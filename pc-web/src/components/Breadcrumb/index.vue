@@ -1,0 +1,109 @@
+<template>
+  <el-breadcrumb class="app-breadcrumb" :separator-icon="ArrowRight">
+    <transition-group name="breadcrumb">
+      <el-breadcrumb-item v-for="(item, index) in levelList" :key="item.path">
+        <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect" :aria-current="index === levelList.length - 1 ? 'page' : undefined"><svg-icon v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon" />{{ item.meta.title }}</span>
+        <a v-else :href="router.resolve(item.redirect || item.path).href" @click.prevent="handleLink(item)"><svg-icon v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon" />{{ item.meta.title }}</a>
+      </el-breadcrumb-item>
+    </transition-group>
+  </el-breadcrumb>
+</template>
+
+<script setup lang="ts">
+import { ArrowRight } from '@element-plus/icons-vue'
+import usePermissionStore from '@/store/modules/permission'
+
+const route = useRoute()
+const router = useRouter()
+const permissionStore = usePermissionStore()
+const levelList = ref<any[]>([])
+
+function getBreadcrumb(): void {
+  // only show routes with meta.title
+  let matched: any[] = []
+  const pathNum = findPathNum(route.path)
+  // multi-level menu
+  if (pathNum > 2) {
+    const reg = /\/\w+/gi
+    const pathList = route.path.match(reg)?.map((item: string, index: number) => {
+      if (index !== 0) item = item.slice(1)
+      return item
+    }) || []
+    getMatched(pathList, permissionStore.defaultRoutes, matched)
+  } else {
+    matched = route.matched.filter((item: any) => item.meta && item.meta.title)
+  }
+  // 判断是否为首页
+  if (!isDashboard(matched[0])) {
+    matched = [{ path: "/index", meta: { title: "首页" } }].concat(matched)
+  }
+  levelList.value = matched.filter(item => item.meta && item.meta.title && (item.meta.breadcrumb as boolean) !== false)
+}
+function findPathNum(str: string, char = "/"): number {
+  let index = str.indexOf(char)
+  let num = 0
+  while (index !== -1) {
+    num++
+    index = str.indexOf(char, index + 1)
+  }
+  return num
+}
+function getMatched(pathList: string[], routeList: any[], matched: any[]): void {
+  let data = routeList.find(item => item.path == pathList[0] || (item.name + '').toLowerCase() == pathList[0])
+  if (data) {
+    matched.push(data)
+    if (data.children && pathList.length) {
+      pathList.shift()
+      getMatched(pathList, data.children, matched)
+    }
+  }
+}
+function isDashboard(route?: any): boolean {
+  const name = route && route.name
+  if (!name) {
+    return false
+  }
+  return String(name).trim() === 'Index'
+}
+function handleLink(item: any): void {
+  const { redirect, path } = item
+  if (redirect) {
+    router.push(redirect as string)
+    return
+  }
+  router.push(path)
+}
+
+watchEffect(() => {
+  // if you go to the redirect page, do not update the breadcrumbs
+  if (route.path.startsWith('/redirect/')) {
+    return
+  }
+  getBreadcrumb()
+})
+getBreadcrumb()
+</script>
+
+<style lang="scss" scoped>
+.app-breadcrumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--admin-font-sm);
+  color: var(--admin-muted);
+
+  :deep(.el-breadcrumb__inner),
+  :deep(.el-breadcrumb__item),
+  a, .no-redirect {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--admin-space-1);
+    min-width: 0;
+    white-space: nowrap;
+    color: inherit;
+  }
+
+  [aria-current="page"] { color: var(--admin-fg); }
+  a:hover { color: var(--admin-active-fg); }
+}
+</style>
