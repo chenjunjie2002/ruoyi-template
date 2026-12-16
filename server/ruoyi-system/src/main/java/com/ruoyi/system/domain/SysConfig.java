@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
@@ -17,11 +18,14 @@ import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 
+import java.io.Serial;
+
 /**
  * 参数配置表 sys_config
  * 
  * @author ruoyi
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Accessors(chain = true)
 @FieldNameConstants
@@ -30,6 +34,7 @@ import com.ruoyi.common.core.domain.BaseEntity;
 @TableName(value = "`sys_config`", excludeProperty = "delFlag")
 public class SysConfig extends BaseEntity
 {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /** 参数主键 */
@@ -53,26 +58,11 @@ public class SysConfig extends BaseEntity
     @Excel(name = "系统内置", readConverterExp = "Y=是,N=否")
     private String configType;
 
-    public Long getConfigId()
-    {
-        return configId;
-    }
-
-    public void setConfigId(Long configId)
-    {
-        this.configId = configId;
-    }
-
     @NotBlank(message = "参数名称不能为空")
     @Size(min = 0, max = 100, message = "参数名称不能超过100个字符")
     public String getConfigName()
     {
         return configName;
-    }
-
-    public void setConfigName(String configName)
-    {
-        this.configName = configName;
     }
 
     @NotBlank(message = "参数键名长度不能为空")
@@ -82,11 +72,6 @@ public class SysConfig extends BaseEntity
         return configKey;
     }
 
-    public void setConfigKey(String configKey)
-    {
-        this.configKey = configKey;
-    }
-
     @NotBlank(message = "参数键值不能为空")
     @Size(min = 0, max = 500, message = "参数键值长度不能超过500个字符")
     public String getConfigValue()
@@ -94,21 +79,6 @@ public class SysConfig extends BaseEntity
         return configValue;
     }
 
-    public void setConfigValue(String configValue)
-    {
-        this.configValue = configValue;
-    }
-
-    public String getConfigType()
-    {
-        return configType;
-    }
-
-    public void setConfigType(String configType)
-    {
-        this.configType = configType;
-    }
-    
     @Override
     public String toString() {
         return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)

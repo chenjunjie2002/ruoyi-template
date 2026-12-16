@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.core.domain.BaseEntity;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
@@ -19,6 +20,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  *
  * @author ruoyi
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Accessors(chain = true)
 @FieldNameConstants
@@ -39,46 +41,6 @@ public class SysNoticeRead extends BaseEntity
 
     /** 阅读时间 */
     private Date readTime;
-
-    public Long getReadId()
-    {
-        return readId;
-    }
-
-    public void setReadId(Long readId)
-    {
-        this.readId = readId;
-    }
-
-    public Long getNoticeId()
-    {
-        return noticeId;
-    }
-
-    public void setNoticeId(Long noticeId)
-    {
-        this.noticeId = noticeId;
-    }
-
-    public Long getUserId()
-    {
-        return userId;
-    }
-
-    public void setUserId(Long userId)
-    {
-        this.userId = userId;
-    }
-
-    public Date getReadTime()
-    {
-        return readTime;
-    }
-
-    public void setReadTime(Date readTime)
-    {
-        this.readTime = readTime;
-    }
 
     @Override
     public String toString()

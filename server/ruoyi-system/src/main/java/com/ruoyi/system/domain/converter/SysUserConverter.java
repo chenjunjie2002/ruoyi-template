@@ -3,11 +3,11 @@ package com.ruoyi.system.domain.converter;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.system.domain.dto.UpdateUserProfileDto;
+import lombok.experimental.UtilityClass;
 
-public class SysUserConverter
-{
-    public static SysUser updateUserProfileDtoToSysUser(UpdateUserProfileDto updateUserProfileDto)
-    {
+@UtilityClass
+public class SysUserConverter {
+    public SysUser updateUserProfileDtoToSysUser(UpdateUserProfileDto updateUserProfileDto) {
         SysUser user = new SysUser();
         user.setDeptId(UserConstants.KEEP_DEPT_ID);
         user.setNickName(updateUserProfileDto.getNickName());

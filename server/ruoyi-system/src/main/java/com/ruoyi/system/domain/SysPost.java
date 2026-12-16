@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
@@ -24,6 +25,7 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * 
  * @author ruoyi
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Accessors(chain = true)
 @FieldNameConstants
@@ -64,21 +66,11 @@ public class SysPost extends BaseEntity
         return postId;
     }
 
-    public void setPostId(Long postId)
-    {
-        this.postId = postId;
-    }
-
     @NotBlank(message = "岗位编码不能为空")
     @Size(min = 0, max = 64, message = "岗位编码长度不能超过64个字符")
     public String getPostCode()
     {
         return postCode;
-    }
-
-    public void setPostCode(String postCode)
-    {
-        this.postCode = postCode;
     }
 
     @NotBlank(message = "岗位名称不能为空")
@@ -88,20 +80,10 @@ public class SysPost extends BaseEntity
         return postName;
     }
 
-    public void setPostName(String postName)
-    {
-        this.postName = postName;
-    }
-
     @NotNull(message = "显示顺序不能为空")
     public Integer getPostSort()
     {
         return postSort;
-    }
-
-    public void setPostSort(Integer postSort)
-    {
-        this.postSort = postSort;
     }
 
     public String getStatus()
@@ -109,21 +91,11 @@ public class SysPost extends BaseEntity
         return status;
     }
 
-    public void setStatus(String status)
-    {
-        this.status = status;
-    }
-
     public boolean isFlag()
     {
         return flag;
     }
 
-    public void setFlag(boolean flag)
-    {
-        this.flag = flag;
-    }
-    
     @Override
     public String toString() {
         return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
