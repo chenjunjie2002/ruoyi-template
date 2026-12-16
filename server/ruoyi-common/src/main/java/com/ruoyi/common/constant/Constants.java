@@ -12,6 +12,9 @@ public class Constants
 {
     public static final String OSS_AVATAR_PREFIX = "avatar/";
     public static final String OSS_UPLOAD_PREFIX = "upload/";
+    public static final String OSS_AVATAR_KEY_PATTERN = OSS_AVATAR_PREFIX + "[0-9]+/[a-f0-9]{32}[.]png";
+    public static final int OSS_FILE_NAME_MAX_LENGTH = 255;
+    public static final int OSS_AVATAR_KEY_MAX_LENGTH = 128;
     public static final int OSS_POLICY_SECONDS = 300;
     public static final int OSS_MAX_BYTES = 10 * 1024 * 1024;
 

@@ -37,7 +37,7 @@ export async function uploadFile({ file }: { file: File }, avatar = false): Prom
   body.append('file', file)
   await axios.post(token.host, body, {
     timeout: 120000,
-    validateStatus: (status: number) => status === 200
+    validateStatus: (status: number) => status === Number(token.successActionStatus)
   })
   return { url: token.url, key: token.key }
 }

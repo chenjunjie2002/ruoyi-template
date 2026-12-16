@@ -2,16 +2,16 @@
   <view class="container">
     <view class="example">
       <uni-forms ref="form" :model="user" labelWidth="80px">
-        <uni-forms-item label="用户昵称" name="nickName">
+        <uni-forms-item label="用户昵称" name="nickName" required>
           <uni-easyinput v-model="user.nickName" placeholder="请输入昵称" />
         </uni-forms-item>
-        <uni-forms-item label="手机号码" name="phonenumber">
+        <uni-forms-item label="手机号码" name="phonenumber" required>
           <uni-easyinput v-model="user.phonenumber" placeholder="请输入手机号码" />
         </uni-forms-item>
-        <uni-forms-item label="邮箱" name="email">
+        <uni-forms-item label="邮箱" name="email" required>
           <uni-easyinput v-model="user.email" placeholder="请输入邮箱" />
         </uni-forms-item>
-        <uni-forms-item label="性别" name="sex" required>
+        <uni-forms-item label="性别" name="sex">
           <uni-data-checkbox v-model="user.sex" :localdata="sexs" />
         </uni-forms-item>
       </uni-forms>
@@ -52,7 +52,7 @@
         required: true,
         errorMessage: '手机号码不能为空'
       }, {
-        pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/,
+        pattern: /^1[3-9][0-9]\d{8}$/,
         errorMessage: '请输入正确的手机号码'
       }]
     },
@@ -69,7 +69,8 @@
 
   function getUser() {
     getUserProfile().then(response => {
-      user.value = response.data
+      const { nickName, phonenumber, email, sex } = response.data
+      user.value = { nickName, phonenumber, email, sex }
     })
   }
 

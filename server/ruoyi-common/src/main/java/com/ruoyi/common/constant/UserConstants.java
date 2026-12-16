@@ -33,6 +33,14 @@ public class UserConstants
     /** 部门停用状态 */
     public static final String DEPT_DISABLE = "1";
 
+    public static final int NICK_NAME_MAX_LENGTH = 30;
+    public static final int EMAIL_MAX_LENGTH = 50;
+    public static final String MOBILE_PATTERN = "1[3-9][0-9]{9}";
+    public static final String SEX_PATTERN = "[012]";
+
+    /** SysUserMapper.updateUser 使用此值跳过部门字段。 */
+    public static final long KEEP_DEPT_ID = 0L;
+
     /** 字典正常状态 */
     public static final String DICT_NORMAL = "0";
 

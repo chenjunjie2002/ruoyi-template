@@ -1,8 +1,9 @@
 package com.ruoyi.system.domain.dto;
 
+import com.ruoyi.common.constant.Constants;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,7 +18,7 @@ import lombok.experimental.FieldNameConstants;
 public class OssUploadDto
 {
     @NotBlank
-    @Size(max = 255)
+    @Size(max = Constants.OSS_FILE_NAME_MAX_LENGTH)
     private String fileName;
 
     @NotNull

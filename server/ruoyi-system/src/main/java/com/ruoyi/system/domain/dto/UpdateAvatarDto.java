@@ -1,6 +1,8 @@
 package com.ruoyi.system.domain.dto;
 
+import com.ruoyi.common.constant.Constants;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,6 +18,7 @@ import lombok.experimental.FieldNameConstants;
 public class UpdateAvatarDto
 {
     @NotBlank
-    @Size(max = 128)
+    @Size(max = Constants.OSS_AVATAR_KEY_MAX_LENGTH)
+    @Pattern(regexp = Constants.OSS_AVATAR_KEY_PATTERN, message = "头像地址不正确")
     private String key;
 }

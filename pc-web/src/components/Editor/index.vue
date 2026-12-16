@@ -121,9 +121,9 @@ let quillRoot: any = null
 function onQuillReady(quill: any) {
   if (!quill) return
   quillInstance = quill
-  if (props.showToolbar && props.type === 'url') {
+  if (!props.readOnly && props.type === 'url') {
     const toolbar = quill.getModule('toolbar')
-    if (toolbar) {
+    if (props.showToolbar && toolbar) {
       toolbar.addHandler('image', (value: any) => {
         if (value) {
           proxy.$refs.uploadRef?.click()
@@ -148,16 +148,13 @@ onBeforeUnmount(() => {
 
 // 上传前校检格式和大小
 function handleBeforeUpload(file: File) {
-  const type = ["image/jpeg", "image/jpg", "image/png"]
-  const isJPG = type.includes(file.type)
-  //检验文件格式
-  if (!isJPG) {
+  if (!["image/jpeg", "image/jpg", "image/png"].includes(file.type) || !/\.(jpe?g|png)$/i.test(file.name)) {
     proxy.$modal.msgError(`图片格式错误!`)
     return false
   }
   // 校检文件大小
   if (props.fileSize) {
-    const isLt = file.size / 1024 / 1024 < props.fileSize
+    const isLt = file.size <= props.fileSize * 1024 * 1024
     if (!isLt) {
       proxy.$modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
       return false
@@ -186,7 +183,7 @@ function handlePasteCapture(e: ClipboardEvent | DragEvent) {
   if (clipboard && clipboard.items) {
     for (let i = 0; i < clipboard.items.length; i++) {
       const item = clipboard.items[i]
-      if (item.type.indexOf('image') !== -1) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
         e.preventDefault()
         e.stopImmediatePropagation()
         const file = item.getAsFile()

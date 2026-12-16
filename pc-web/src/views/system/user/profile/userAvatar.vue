@@ -1,6 +1,6 @@
 <template>
   <div class="user-info-head">
-    <img :src="options.img" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper" @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg" />
+    <img :src="userStore.avatar" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper" @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg" />
     <el-dialog :title="title" v-model="open" append-to-body @opened="modalOpened" @close="closeDialog">
       <el-row>
         <el-col :xs="24" :md="12" :style="{ height: 'clamp(14rem, 40dvh, 24rem)' }">
@@ -68,6 +68,7 @@ const options = reactive<any>({
 
 /** 编辑头像 */
 function editCropper() {
+  options.img = userStore.avatar
   open.value = true
 }
 
@@ -94,14 +95,15 @@ function changeScale(num: number) {
 
 /** 上传预处理 */
 function beforeUpload(file: File) {
-  if (file.type.indexOf("image/") == -1) {
+  if (!["image/jpeg", "image/png"].includes(file.type)) {
     proxy.$modal.msgError("文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。")
   } else {
     const reader = new FileReader()
-    reader.readAsDataURL(file)
     reader.onload = () => {
-      options.img = reader.result
+      if (open.value) options.img = reader.result
     }
+    reader.onerror = () => proxy.$modal.msgError("上传图片失败")
+    reader.readAsDataURL(file)
   }
   return false
 }
@@ -111,9 +113,14 @@ function uploadImg() {
   if (uploading.value || !proxy.$refs.cropper) return
   uploading.value = true
   proxy.$refs.cropper.getCropBlob((data: Blob) => {
+    if (!data?.size) {
+      uploading.value = false
+      proxy.$modal.msgError("上传图片失败")
+      return
+    }
     uploadAvatar(data).then(response => {
       open.value = false
-      options.img = response.data
+      options.img = response.data.url
       userStore.avatar = options.img
       proxy.$modal.msgSuccess("修改成功")
       visible.value = false

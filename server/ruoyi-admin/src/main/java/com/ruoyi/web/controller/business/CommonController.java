@@ -1,13 +1,16 @@
-package com.ruoyi.web.controller.common;
+package com.ruoyi.web.controller.business;
 
 import cn.hutool.core.codec.Base64;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.IdUtil;
+import com.aliyun.oss.ClientException;
 import com.aliyun.oss.OSS;
+import com.aliyun.oss.OSSException;
 import com.aliyun.oss.model.PolicyConditions;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -23,6 +26,7 @@ import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.Locale;
 import lombok.extern.log4j.Log4j2;
@@ -37,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 通用请求处理
- * 
+ *
  * @author ruoyi
  */
 @Log4j2
@@ -54,7 +58,7 @@ public class CommonController
 
     /**
      * 通用下载请求
-     * 
+     *
      * @param fileName 文件名称
      * @param delete 是否删除
      */
@@ -91,13 +95,14 @@ public class CommonController
         String host = serverConfig.getUploadHost();
         boolean avatar = ossUploadDto.getAvatar();
         String ext = FileUtil.extName(ossUploadDto.getFileName()).toLowerCase(Locale.ROOT);
-        if (avatar ? !"png".equals(ext) : !ArrayUtil.contains(MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION, ext))
+        if (avatar ? !MimeTypeUtils.getExtension(MimeTypeUtils.IMAGE_PNG).equals(ext)
+                : !ArrayUtil.contains(MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION, ext))
         {
             throw new ServiceException("文件格式不正确");
         }
         String prefix = avatar ? Constants.OSS_AVATAR_PREFIX : Constants.OSS_UPLOAD_PREFIX;
         String key = prefix + SecurityUtils.getUserId() + "/" + IdUtil.fastSimpleUUID() + "." + ext;
-        Instant now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(now);
         String date = timestamp.substring(0, 8);
         String region = serverConfig.getRegion();
@@ -111,7 +116,7 @@ public class CommonController
                 .setSignatureVersion("OSS4-HMAC-SHA256")
                 .setCredential(serverConfig.getAccessKeyId() + "/" + date + "/" + region + "/oss/aliyun_v4_request")
                 .setOssDate(timestamp)
-                .setSuccessActionStatus("200")
+                .setSuccessActionStatus(String.valueOf(HttpStatus.SUCCESS))
                 .setContentType(contentType)
                 .setForbidOverwrite("true");
 
@@ -124,9 +129,19 @@ public class CommonController
         conditions.addConditionItem("x-oss-date", token.getOssDate());
         conditions.addConditionItem(PolicyConditions.COND_SUCCESS_ACTION_STATUS, token.getSuccessActionStatus());
         conditions.addConditionItem("content-type", token.getContentType());
-        String policy = ossClient.generatePostPolicy(Date.from(now.plusSeconds(Constants.OSS_POLICY_SECONDS)), conditions);
-        token.setPolicy(Base64.encode(policy));
-        token.setSignature(ossClient.calculatePostSignature(policy, Date.from(now)));
+        try
+        {
+            Date expiration = Date.from(now.plusSeconds(Constants.OSS_POLICY_SECONDS));
+            String policy = ossClient.generatePostPolicy(expiration, conditions);
+            token.setPolicy(Base64.encode(policy));
+            token.setSignature(ossClient.calculatePostSignature(policy, Date.from(now)));
+        }
+        catch (OSSException | ClientException ex)
+        {
+            ServiceException failure = new ServiceException("OSS 上传签名失败");
+            failure.initCause(ex);
+            throw failure;
+        }
         return R.ok(token);
     }
 

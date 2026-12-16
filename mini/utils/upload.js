@@ -18,7 +18,7 @@ export default function upload(token, filePath) {
       },
       timeout: 120000,
       success: res => {
-        if (res.statusCode === 200) return resolve()
+        if (res.statusCode === Number(token.successActionStatus)) return resolve()
         reject(res.statusCode)
       },
       fail: reject

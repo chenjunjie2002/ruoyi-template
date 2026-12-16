@@ -81,7 +81,7 @@ export function getUserProfile(): Promise<UserProfileResult> {
 }
 
 // 修改用户个人信息
-export function updateUserProfile(data: SysUser): Promise<AjaxResult> {
+export function updateUserProfile(data: Pick<SysUser, 'nickName' | 'phonenumber' | 'email' | 'sex'>): Promise<AjaxResult<void>> {
   return request({
     url: '/system/user/profile',
     method: 'put',
