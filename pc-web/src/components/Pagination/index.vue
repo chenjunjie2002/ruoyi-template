@@ -6,7 +6,7 @@
         v-model:page-size="pageSize"
         :layout="layout"
         :page-sizes="pageSizes"
-        :pager-count="pagerCount"
+        :pager-count="compact ? Math.min(5, pagerCount) : pagerCount"
         :total="total"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
@@ -15,8 +15,10 @@
 </template>
 
 <script setup lang="ts">
+import {useMediaQuery} from '@vueuse/core'
 import {scrollTo} from '@/utils/scroll-to'
 
+const compact = useMediaQuery('(max-width: 991px)')
 const props = defineProps({
   total: {
     required: true,
@@ -36,10 +38,10 @@ const props = defineProps({
       return [10, 20, 30, 50]
     }
   },
-  // 移动端页码按钮的数量端默认值5
+  // 在紧凑布局中最多展示 5 个页码。
   pagerCount: {
     type: Number,
-    default: document.body.clientWidth < 992 ? 5 : 7
+    default: 7
   },
   layout: {
     type: String,
@@ -95,30 +97,76 @@ function handleCurrentChange(val: number) {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .pagination-container {
-  background: var(--admin-surface);
   font-size: var(--admin-font-sm);
+  container-type: inline-size;
+
+  &.hidden { display: none; }
+
+  :deep(.el-pagination) {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: .5rem;
+    --el-pagination-border-radius: var(--admin-radius);
+    --el-pagination-button-bg-color: transparent;
+    --el-pagination-button-disabled-bg-color: transparent;
+    --el-pagination-text-color: var(--admin-body);
+    --el-pagination-hover-color: var(--mac-blue);
+
+    .el-pagination__total { color: var(--admin-muted); }
+    .el-pagination__sizes, .el-pagination__total:not(:has(~ .el-pagination__sizes)) {
+      margin-inline-end: auto;
+    }
+
+    .btn-prev, .btn-next, .el-pager li {
+      border: 1px solid transparent;
+      border-radius: var(--admin-radius);
+      transition: background-color .16s, border-color .16s, box-shadow .16s;
+    }
+
+    .el-pager li.is-active {
+      color: var(--mac-menu-text);
+      background: var(--mac-menu-active);
+      border-color: var(--mac-menu-edge);
+      box-shadow: var(--admin-control-shadow);
+    }
+
+    :is(.el-pager li:not(.is-active), .btn-prev, .btn-next):hover:not(:disabled) {
+      background-color: var(--admin-hover-row);
+      border-color: var(--glass-edge);
+    }
+
+    .btn-prev:disabled, .btn-next:disabled {
+      color: var(--admin-muted);
+      opacity: .52;
+    }
+  }
 }
 
-.pagination-container.hidden {
-  display: none;
+@container (width < 44rem) {
+  .pagination-container :deep(.el-pagination) {
+    .el-pagination__sizes { margin-inline-start: .5rem; }
+    .el-pagination__jump { margin-inline-start: .75rem; }
+  }
 }
 
-.pagination-container :deep(.el-pagination) {
-  --el-pagination-border-radius: var(--admin-radius);
-  --el-pagination-button-bg-color: transparent;
-  --el-pagination-button-disabled-bg-color: transparent;
+@media (max-width: 768px) {
+  .pagination-container :deep(.el-pagination) {
+    justify-content: center;
+    .el-pagination__jump, .el-pagination__sizes { display: none; }
+    .el-pagination__total { margin-inline: 0 .5rem; }
+    .el-pager li, .btn-prev, .btn-next { min-width: clamp(28px, 10cqi, 44px); height: 44px; }
+  }
 }
 
-.pagination-container :deep(.el-pager li.is-active) {
-  color: var(--mac-blue);
-  background: var(--mac-menu-active);
-  border: 1px solid var(--admin-control-edge);
-  box-shadow: var(--admin-control-shadow);
-}
-
-.pagination-container :deep(:is(.el-pager li:not(.is-active), .btn-prev, .btn-next):hover:not(:disabled)) {
-  background: var(--admin-accent);
+@container (width < 23rem) {
+  .pagination-container :deep(.el-pagination:has(.el-pager li:nth-child(5)) .el-pagination__total) {
+    flex-basis: 100%;
+    justify-content: center;
+    margin: 0;
+  }
 }
 </style>

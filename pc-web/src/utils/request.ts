@@ -1,3 +1,4 @@
+import {guardRequest} from '@/utils/version'
 import axios from 'axios'
 import {ElLoading, ElMessage, ElMessageBox, ElNotification} from 'element-plus'
 import {getToken} from '@/utils/auth'
@@ -18,6 +19,9 @@ const service = axios.create({
     timeout: 10000,
     headers: {'Content-Type': 'application/json;charset=utf-8'}
 })
+
+const adapter = axios.getAdapter(service.defaults.adapter!)
+service.defaults.adapter = (config: {method?: string}) => guardRequest(() => adapter(config), config.method)
 
 // request拦截器
 service.interceptors.request.use((config: any) => {
@@ -112,6 +116,7 @@ service.interceptors.response.use((res: any) => {
         }
     },
     (error: any) => {
+        if (axios.isCancel(error)) return Promise.reject(error)
         console.error(error)
         let {message} = error
         if (message == "Network Error") {

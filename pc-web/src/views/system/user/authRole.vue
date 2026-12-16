@@ -1,6 +1,6 @@
 <template>
-  <div class="app-container">
-    <h4 class="form-header h4">基本信息</h4>
+  <div class="app-container auth-role">
+    <h4 class="form-header"><el-icon aria-hidden="true"><User/></el-icon>基本信息</h4>
     <el-form :model="form" label-width="80px">
       <el-row :gutter="16">
         <el-col :xs="24" :sm="12">
@@ -16,7 +16,7 @@
       </el-row>
     </el-form>
 
-    <h4 class="form-header h4">角色信息</h4>
+    <h4 class="form-header"><el-icon aria-hidden="true"><UserFilled/></el-icon>角色信息</h4>
     <virtual-table v-loading="loading" :data="pageRoles"
                    row-key="roleId" :columns="tableColumns" v-model:selection="selectedRoles" reserve-selection
                    :selectable="checkSelectable" select-on-click>
@@ -31,8 +31,8 @@
     <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
 
     <el-row class="table-footer" justify="center">
-      <el-button type="primary" @click="submitForm()">提交</el-button>
-      <el-button @click="close()">返回</el-button>
+      <el-button type="primary" icon="Check" @click="submitForm()">提交</el-button>
+      <el-button icon="ArrowLeft" @click="close()">返回</el-button>
     </el-row>
   </div>
 </template>
@@ -108,3 +108,25 @@ function submitForm() {
   }
 })()
 </script>
+
+<style scoped lang="scss">
+.auth-role > .el-form {
+  padding: var(--admin-space-4);
+  margin-bottom: var(--admin-gap);
+  background: var(--glass-sheen), var(--glass-panel);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--admin-panel-radius);
+  backdrop-filter: var(--glass-panel-filter);
+  box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
+
+  .el-row { row-gap: var(--admin-space-3); }
+  .el-form-item { margin: 0; }
+  :deep(.el-input.is-disabled .el-input__wrapper) {
+    background: var(--glass-inset);
+    .el-input__inner {
+      color: var(--admin-body);
+      -webkit-text-fill-color: var(--admin-body);
+    }
+  }
+}
+</style>

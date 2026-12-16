@@ -1,3 +1,4 @@
+import {guardRequest} from './version'
 import config from '@/config'
 import {getToken} from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
@@ -6,7 +7,11 @@ import {tansParams, toast} from '@/utils/common'
 
 const timeout = 10000
 
-export default async function request(options) {
+export default function request(options) {
+    return guardRequest(() => send(options), options.method || 'get')
+}
+
+async function send(options) {
     const token = options.headers?.isToken === false ? '' : getToken()
     const header = {...options.header}
     if (token) header.Authorization = 'Bearer ' + token

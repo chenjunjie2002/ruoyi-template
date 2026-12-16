@@ -55,13 +55,13 @@
       </div>
       <div class="center-board">
         <div class="action-bar">
-          <el-button icon="Download" type="primary" text @click="download">
+          <el-button icon="Download" type="primary" plain @click="download">
             导出vue文件
           </el-button>
-          <el-button class="copy-btn-main" icon="DocumentCopy" type="primary" text @click="copy">
+          <el-button class="copy-btn-main" icon="DocumentCopy" type="success" plain @click="copy">
             复制代码
           </el-button>
-          <el-button class="delete-btn" icon="Delete" text @click="empty" type="danger">
+          <el-button class="delete-btn" icon="Delete" plain @click="empty" type="danger">
             清空
           </el-button>
         </div>
@@ -327,9 +327,13 @@ onUnmounted(() => {
 $lighterBlue: var(--el-color-primary);
 
 .form-builder {
-  background-color: var(--glass-panel);
-  border-radius: var(--admin-panel-radius);
-  box-shadow: var(--glass-shadow);
+  .left-board, .center-board, .right-board {
+    background: var(--glass-sheen), var(--glass-panel);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--admin-panel-radius);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: var(--glass-panel-filter);
+  }
 
   .builder-workspace {
     display: grid;
@@ -353,34 +357,38 @@ $lighterBlue: var(--el-color-primary);
 
 
           .components-draggable {
-            padding-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+            gap: .5rem;
+            padding-bottom: var(--admin-space-4);
 
             .components-item {
-              display: inline-block;
-              width: 48%;
-              margin: 1%;
-              transition: transform 0ms !important;
+              min-inline-size: 0;
 
               .components-body {
-                padding: 8px 10px;
-                background: var(--el-border-color-extra-light);
-                font-size: 12px;
-                cursor: move;
-                border: 1px dashed var(--el-border-color-extra-light);
-                border-radius: 3px;
+                display: flex;
+                align-items: center;
+                min-height: 44px;
+                height: 100%;
+                padding: .5rem .625rem;
+                background: var(--admin-control-fill);
+                font-size: var(--admin-font-sm);
+                cursor: grab;
+                border: 1px solid var(--admin-control-edge);
+                border-radius: var(--admin-radius);
+                box-shadow: var(--admin-control-shadow);
 
                 .svg-icon {
-                  font-size: 15px;
-                  margin-right: 5px;
+                  color: var(--icon-color);
+                  flex: none;
+                  font-size: 1rem;
+                  margin-right: .375rem;
                 }
 
                 &:hover {
-                  border: 1px dashed var(--el-color-primary);
-                  color: var(--el-color-primary);
-
-                  .svg-icon {
-                    color: var(--el-color-primary);
-                  }
+                  border-color: var(--mac-menu-edge);
+                  background: var(--admin-control-hover);
+                  color: var(--mac-blue);
                 }
               }
             }
@@ -397,29 +405,22 @@ $lighterBlue: var(--el-color-primary);
     box-sizing: border-box;
 
     .action-bar {
-      position: relative;
-      min-height: 42px;
-      padding: 0 15px;
-      box-sizing: border-box;;
-      border: 1px solid var(--el-border-color-extra-light);
-      border-top: none;
-      border-left: none;
+      padding: .75rem;
+      border-bottom: 1px solid var(--glass-line);
+      border-radius: var(--admin-panel-radius) var(--admin-panel-radius) 0 0;
+      background: var(--admin-toolbar);
       display: flex;
       align-items: center;
       justify-content: flex-end;
       flex-wrap: wrap;
-      gap: .25rem;
+      gap: .5rem;
 
-      u .delete-btn {
-        color: var(--el-color-danger);
-      }
+      .el-button { margin: 0; }
     }
 
     .center-scrollbar {
       max-height: 70dvh;
       overflow: hidden;
-      border-left: 1px solid var(--el-border-color-extra-light);
-      border-right: 1px solid var(--el-border-color-extra-light);
       box-sizing: border-box;
 
       .el-scrollbar__view {
@@ -431,7 +432,6 @@ $lighterBlue: var(--el-color-primary);
         box-sizing: border-box;
 
         & > .el-form {
-          // 69 = 12+15+42
           min-height: min(55dvh, 30rem);
           flex: 1;
 
@@ -455,12 +455,12 @@ $lighterBlue: var(--el-color-primary);
             .components-item.sortable-ghost {
               width: 100%;
               height: 60px;
-              background: var(--el-border-color-extra-light);
+              background: var(--admin-hover-row);
             }
 
             .active-from-item {
               & > .el-form-item {
-                background: var(--el-border-color-extra-light);
+                background: var(--admin-selected-row);
                 border-radius: 6px;
               }
 
@@ -537,7 +537,7 @@ $lighterBlue: var(--el-color-primary);
           .drawing-row-item {
             &:hover {
               & > .el-form-item {
-                background: var(--el-border-color-extra-light);
+                background: var(--admin-hover-row);
                 border-radius: 6px;
               }
 
@@ -548,9 +548,8 @@ $lighterBlue: var(--el-color-primary);
               display: inline-grid;
               place-items: center;
               margin-inline-end: .375rem;
-              width: 22px;
-              height: 22px;
-              line-height: 22px;
+              width: var(--admin-control-height);
+              height: var(--admin-control-height);
               text-align: center;
               border-radius: 50%;
               font-size: 12px;
@@ -562,7 +561,7 @@ $lighterBlue: var(--el-color-primary);
             & > .drawing-item-copy {
               border-color: $lighterBlue;
               color: $lighterBlue;
-              background: var(--admin-surface);
+              background: var(--admin-control-fill);
 
               &:hover {
                 background: var(--admin-primary);
@@ -573,7 +572,7 @@ $lighterBlue: var(--el-color-primary);
             & > .drawing-item-delete {
               border-color: var(--el-color-danger);
               color: var(--el-color-danger);
-              background: var(--admin-surface);
+              background: var(--admin-control-fill);
 
               &:hover {
                 background: var(--el-color-danger);
@@ -585,9 +584,8 @@ $lighterBlue: var(--el-color-primary);
           .empty-info {
             margin: 2rem auto;
             text-align: center;
-            font-size: 18px;
-            color: var(--mac-violet);
-            letter-spacing: 4px;
+            font-size: var(--admin-font-md);
+            color: var(--admin-muted);
           }
 
         }

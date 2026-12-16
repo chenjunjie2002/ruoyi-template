@@ -9,7 +9,7 @@
     <view v-else-if="loading" class="page-state">加载中</view>
     <button v-else-if="failed" class="page-retry" @click="loadForm">重新加载</button>
     <template v-else>
-      <uni-segmented-control activeColor="#0066ce" v-if="type === 'role'" :current="activeTab"
+      <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
                              :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
       <uni-forms v-show="!activeTab" :model="form" label-position="top">
         <uni-forms-item v-for="item in visibleFields" :key="item.key" :name="item.key"
@@ -570,7 +570,9 @@ onLoad(params => {
   min-height: 28vh;
   max-height: 50vh;
   border: 1px solid var(--admin-border);
-  border-radius: 8px;
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--glass-inset);
 }
 
 /* #ifdef H5 */
@@ -600,9 +602,14 @@ onLoad(params => {
   position: sticky;
   bottom: 0;
   z-index: 2;
-  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  margin: 0 -10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
   background: var(--glass-dense);
-  border-top: 1px solid var(--admin-border);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
 }
 
 .actions button {
@@ -618,6 +625,6 @@ onLoad(params => {
 
 .actions button[type=primary] {
   color: #fff;
-  background: linear-gradient(#0878e6, #0066ce);
+  background: var(--primary-fill);
 }
 </style>

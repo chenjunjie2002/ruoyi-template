@@ -28,8 +28,8 @@
       <button v-else-if="failed" class="page-retry" @click="loadRows">重新加载</button>
       <view v-else-if="!rows.length" class="page-state">暂无数据</view>
       <view v-else class="result-list">
-        <view v-for="row in rows" :key="row[page.id]" class="record">
-          <button class="summary" @click="toggle(row)">
+        <view v-for="row in rows" :key="row[page.id]" class="record" :class="{ expanded: expanded === row[page.id] }">
+          <button class="summary" :aria-expanded="expanded === row[page.id]" @click="toggle(row)">
             <view class="record-info">
               <view class="record-heading">
                 <text class="record-title">{{ row[primary.key] }}</text>
@@ -323,7 +323,7 @@ button::after {
 .log-tabs {
   margin-bottom: 14px;
   border-radius: 12px;
-  background: rgba(118,118,128,.14);
+  background: var(--control-pressed);
   padding: 3px;
 }
 
@@ -346,10 +346,6 @@ button::after {
 .search-line {
   margin-bottom: 14px;
   padding: 12px;
-  border-radius: 16px;
-  background: var(--glass-panel);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(10px);
 }
 
 .search-line .query-field {
@@ -414,12 +410,8 @@ button::after {
 }
 
 .result-list {
-  padding: 8px;
-  background: var(--glass-panel);
-  backdrop-filter: blur(14px) saturate(115%);
-  box-shadow: var(--glass-shadow);
-  border: 1px solid var(--glass-edge);
-  border-radius: 16px;
+  padding: 6px;
+  background: var(--glass-sheen), var(--record-surface);
   margin-bottom: 14px;
 }
 
@@ -429,8 +421,14 @@ button::after {
 
 .record {
   background: var(--record-fill);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
   border-radius: 12px;
   overflow: hidden;
+}
+
+.record.expanded {
+  background: var(--record-active);
+  box-shadow: var(--control-shadow);
 }
 
 .record + .record {
@@ -461,7 +459,8 @@ button::after {
 .record-status {
   flex-shrink: 0;
   font-size: 12px;
-  padding: 2px 8px;
+  padding: 3px 9px;
+  font-weight: 550;
   color: var(--admin-success);
   background: var(--admin-success-bg);
   border-radius: 20px;
@@ -486,7 +485,9 @@ button::after {
 }
 
 .detail {
-  padding: 0 16px 14px;
+  margin: 0 16px;
+  padding: 8px 0 14px;
+  border-top: 1px solid var(--glass-line);
 }
 
 .detail-row {

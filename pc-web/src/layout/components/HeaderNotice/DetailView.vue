@@ -37,12 +37,6 @@
           </span>
         </div>
 
-        <div class="notice-divider">
-          <span class="notice-divider-dot"></span>
-          <span class="notice-divider-dot"></span>
-          <span class="notice-divider-dot"></span>
-        </div>
-
         <div class="notice-body">
           <div v-if="hasContent" class="notice-content" v-html="detail.noticeContent"/>
           <div v-else class="notice-empty notice-empty--inner">
@@ -121,8 +115,12 @@ defineExpose({
 .notice-page {
   max-width: 760px;
   margin: 0 auto;
-  padding: 8px 8px 20px;
-  animation: notice-fade-up 0.28s ease both;
+  padding: .25rem;
+  overflow-wrap: anywhere;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: notice-fade-up .24s ease both;
+  }
 }
 
 @keyframes notice-fade-up {
@@ -140,57 +138,49 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 12px;
-  border-radius: 2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  margin-bottom: 14px;
+  padding: .25rem .75rem;
+  border-radius: 1rem;
+  font-size: var(--admin-font-sm);
+  font-weight: 550;
+  margin-bottom: .625rem;
 }
 
 .type-notify {
   background: var(--notice-tag-notify-bg, #fff8e6);
   color: var(--notice-tag-notify-color, #b7791f);
-  border-left: 3px solid var(--el-color-warning);
 }
 
 .type-announce {
   background: var(--notice-tag-announce-bg, #e8f5e9);
   color: var(--notice-tag-announce-color, #276749);
-  border-left: 3px solid var(--el-color-success);
 }
 
 .notice-title {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: clamp(1.125rem, 3vw, 1.375rem);
+  font-weight: 600;
   color: var(--notice-title-color, #1a202c);
   line-height: 1.45;
-  margin: 0 0 16px;
-  letter-spacing: -0.2px;
+  margin: 0 0 .625rem;
 }
 
 .notice-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid var(--notice-border-color, #e9ecef);
-  border-bottom: 1px solid var(--notice-border-color, #e9ecef);
-  margin-bottom: 28px;
+  gap: .375rem 1rem;
+  margin-bottom: 1rem;
 }
 
 .meta-item {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--admin-font-sm);
   color: var(--notice-meta-color, #718096);
 }
 
 .meta-item .el-icon {
-  font-size: 12px;
+  font-size: var(--admin-font-sm);
   color: var(--notice-meta-icon-color, #a0aec0);
 }
 
@@ -210,41 +200,24 @@ defineExpose({
   background: var(--el-color-danger);
 }
 
-.notice-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.notice-divider::before,
-.notice-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--notice-divider-gradient, linear-gradient(to right, transparent, #dee2e6, transparent));
-}
-
-.notice-divider-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--notice-divider-dot-color, #cbd5e0);
-}
-
 .notice-body {
-  background: var(--notice-body-bg, #fff);
-  border-radius: 6px;
+  background: var(--glass-sheen), var(--notice-body-bg);
+  border-radius: .875rem;
   padding: clamp(var(--admin-space-3), 3vw, var(--admin-space-5));
-  border: 1px solid var(--admin-border);
-  min-height: 120px;
+  border: 1px solid var(--glass-edge);
+  min-height: 7.5rem;
 }
 
 .notice-content {
-  font-size: 14px;
-  line-height: 1.85;
+  font-size: var(--admin-font-md);
+  line-height: 1.8;
   color: var(--notice-content-color, #2d3748);
   word-break: break-word;
+}
+
+.notice-content :deep(pre) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .notice-content :deep(p) {
@@ -282,7 +255,8 @@ defineExpose({
 
 .notice-content :deep(img) {
   max-width: 100%;
-  border-radius: 4px;
+  height: auto;
+  border-radius: var(--admin-radius);
   margin: 8px 0;
 }
 

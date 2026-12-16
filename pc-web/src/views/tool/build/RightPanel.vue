@@ -867,7 +867,8 @@ function tagChange(tagIcon: string): void {
 <style lang="scss" scoped>
 .right-board {
   width: min(100%, 48rem);
-  padding-top: 3px;
+  margin-inline: auto;
+  padding: var(--admin-space-3);
 
   &:deep() {
     .el-tabs__header {
@@ -891,7 +892,7 @@ function tagChange(tagIcon: string): void {
 
     &:deep() {
       .el-scrollbar__view {
-        padding: 30px 20px;
+        padding: var(--admin-space-4) var(--admin-space-2);
       }
 
     }
@@ -899,19 +900,18 @@ function tagChange(tagIcon: string): void {
 }
 
 .reg-item {
-  padding: 12px 6px;
-  background: var(--el-border-color-extra-light);
-  position: relative;
-  border-radius: 4px;
+  padding: var(--admin-space-3);
+  background: var(--glass-inset);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--admin-radius);
 
   .close-btn {
     margin-inline-start: auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
-    line-height: 16px;
+    width: var(--admin-control-height);
+    height: var(--admin-control-height);
     background: var(--admin-control-track);
     border-radius: 50%;
     color: var(--admin-danger);
@@ -972,13 +972,13 @@ function tagChange(tagIcon: string): void {
   width: 44px;
   height: 44px;
   cursor: pointer;
-  background: var(--admin-primary);
-  z-index: 1;
-  border-radius: 0 0 6px 0;
+  background: var(--admin-control-fill);
+  border: 1px solid var(--admin-control-edge);
+  border-radius: var(--admin-radius);
   justify-content: center;
   align-items: center;
-  color: #fff;
-  font-size: 18px;
+  color: var(--mac-blue);
+  font-size: var(--admin-font-lg);
 }
 
 .node-label {

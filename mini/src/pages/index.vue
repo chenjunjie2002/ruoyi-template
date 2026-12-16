@@ -14,7 +14,7 @@
       <view v-if="loading" class="page-state">加载中</view>
       <button v-else-if="failed" class="page-retry" @click="loadNotices">重新加载</button>
       <view v-else-if="!notices.length" class="page-state">暂无数据</view>
-      <view v-for="item in notices" :key="item.noticeId" class="notice">
+      <view v-for="item in notices" :key="item.noticeId" class="notice" :class="{ expanded: selectedId === item.noticeId }">
         <view class="notice-row" hover-class="touch-wave" @click="openNotice(item)">
           <view class="notice-info">
             <text class="notice-title">{{ item.noticeTitle }}</text>
@@ -108,10 +108,11 @@ onShow(() => useConfigStore().updateTabBar())
 
 .notices {
   color: var(--admin-fg);
+  background: var(--glass-sheen), var(--record-surface);
 }
 
 .notice-heading {
-  background: var(--glass-inset);
+  background: var(--record-heading);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -125,8 +126,14 @@ onShow(() => useConfigStore().updateTabBar())
 .notice {
   margin: 8px;
   padding: 0 14px;
-  background: var(--glass-inset);
-  border-radius: 13px;
+  background: var(--record-fill);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+  border-radius: 12px;
+}
+
+.notice.expanded {
+  background: var(--record-active);
+  box-shadow: var(--control-shadow);
 }
 
 .notice-row {
@@ -164,7 +171,8 @@ onShow(() => useConfigStore().updateTabBar())
 
 .notice-body {
   overflow-wrap: anywhere;
-  padding-bottom: 22px;
+  border-top: 1px solid var(--glass-line);
+  padding: 14px 0 18px;
   line-height: 1.8;
 }
 

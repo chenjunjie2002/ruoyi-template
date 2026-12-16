@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
 .lock-card {
   position: relative;
   z-index: 1;
-  background: var(--glass-panel);
+  background: var(--glass-sheen), var(--glass-panel);
   backdrop-filter: var(--glass-panel-filter);
   border: 1px solid var(--glass-edge);
   border-radius: 24px;

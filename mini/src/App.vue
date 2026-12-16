@@ -5,7 +5,8 @@ import {onBeforeUnmount} from 'vue'
 import config from './config'
 import {useConfigStore} from '@/store'
 import {checkLogin} from './permission'
-import {onLaunch} from '@dcloudio/uni-app'
+import {startVersionCheck, resumeVersionCheck, pauseVersionCheck} from '@/utils/version'
+import {onLaunch, onShow, onHide} from '@dcloudio/uni-app'
 
 // #ifdef H5
 const motionTargets = [
@@ -36,8 +37,15 @@ function showRipple(event) {
 onBeforeUnmount(() => document.removeEventListener('pointerdown', showRipple, true))
 // #endif
 
+onShow(resumeVersionCheck)
+onHide(pauseVersionCheck)
+
 onLaunch(({path}) => {
   const settings = useConfigStore()
+  startVersionCheck(() => {
+    settings.setConfig(config)
+    settings.applyTheme()
+  })
   settings.setConfig(config)
   settings.applyTheme()
   // #ifdef H5

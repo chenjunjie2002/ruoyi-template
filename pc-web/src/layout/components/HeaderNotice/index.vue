@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-popover ref="noticePopover" placement="bottom-end" :width="320" trigger="manual" v-model:visible="noticeVisible"
+    <el-popover ref="noticePopover" placement="bottom-end" width="min(25rem, calc(100vw - 2rem))" trigger="manual" v-model:visible="noticeVisible"
                 popper-class="notice-popover">
       <!-- 弹出内容 -->
       <div class="notice-header">
@@ -19,7 +19,7 @@
         </el-icon>
         暂无公告
       </div>
-      <div v-else>
+      <el-scrollbar v-else max-height="min(58dvh, 25rem)">
         <div v-for="item in noticeList" :key="item.noticeId" class="notice-item" :class="{ 'is-read': item.isRead }"
              @click="previewNotice(item)">
           <el-tag size="small" :type="item.noticeType === '1' ? 'warning' : 'success'" class="notice-tag">
@@ -28,7 +28,7 @@
           <span class="notice-item-title">{{ item.noticeTitle }}</span>
           <span class="notice-item-date">{{ item.createTime }}</span>
         </div>
-      </div>
+      </el-scrollbar>
 
       <!-- 触发器 -->
       <template #reference>
@@ -137,8 +137,8 @@ function markAllRead(): void {
 
   .notice-badge {
 
-    background: var(--el-color-danger);
-    color: white;
+    background: var(--admin-danger);
+    color: var(--admin-surface);
     border-radius: 10px;
     font-size: 10px;
     height: 16px;
@@ -151,25 +151,26 @@ function markAllRead(): void {
   }
 }
 
-.notice-popover {
-  padding: 0 !important;
+:global(.el-popover.notice-popover) {
+  padding: .375rem;
+  border-radius: 1rem;
 }
 
 .notice-popover .notice-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  background: var(--admin-accent-light);
-  border-bottom: 1px solid var(--admin-border);
-  font-size: 13px;
+  padding: .75rem;
+  background: var(--glass-sheen), var(--admin-toolbar);
+  border-radius: .75rem;
+  font-size: var(--admin-font-md);
   font-weight: 600;
   color: var(--admin-fg);
 }
 
 .notice-popover .notice-mark-all {
-  font-size: 12px;
-  color: var(--el-color-primary);
+  font-size: var(--admin-font-sm);
+  color: var(--mac-blue);
   font-weight: normal;
   cursor: pointer;
 }
@@ -188,38 +189,33 @@ function markAllRead(): void {
 }
 
 .notice-popover .notice-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--admin-border);
+  gap: .125rem .75rem;
+  padding: .75rem;
+  border-radius: .75rem;
   cursor: pointer;
-  transition: background 0.15s;
-}
-
-.notice-popover .notice-item:last-child {
-  border-bottom: none;
+  transition: background-color .15s;
 }
 
 .notice-popover .notice-item:hover {
-  background: var(--admin-accent-light);
+  background: var(--admin-hover-row);
 }
 
-.notice-popover .notice-item.is-read .notice-tag,
-.notice-popover .notice-item.is-read .notice-item-title,
-.notice-popover .notice-item.is-read .notice-item-date {
-  opacity: 0.45;
-  filter: grayscale(1);
+.notice-popover .notice-item.is-read .notice-item-title {
+  font-weight: 400;
   color: var(--admin-muted);
 }
 
 .notice-popover .notice-tag {
-  flex-shrink: 0;
+  grid-row: span 2;
+  border-radius: 1rem;
 }
 
 .notice-popover .notice-item-title {
-  flex: 1;
-  font-size: 12px;
+  font-weight: 600;
+  font-size: var(--admin-font-sm);
   color: var(--admin-fg);
   overflow: hidden;
   white-space: nowrap;
@@ -227,8 +223,8 @@ function markAllRead(): void {
 }
 
 .notice-popover .notice-item-date {
-  flex-shrink: 0;
-  font-size: 11px;
+  font-size: .8125rem;
   color: var(--admin-muted);
+  overflow-wrap: anywhere;
 }
 </style>

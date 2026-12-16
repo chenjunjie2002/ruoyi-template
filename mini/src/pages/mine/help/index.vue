@@ -5,7 +5,7 @@
   </page-meta>
   <!-- #endif -->
   <view class="help-container">
-    <uni-segmented-control activeColor="#0066ce" :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
+    <uni-segmented-control style-type="text" active-color="var(--mac-blue)" :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
     <view class="menu-list">
       <view v-for="item in list[current].childList" :key="item.title"
             class="question list-cell list-cell-arrow" hover-class="touch-wave" @click="handleText(item)">

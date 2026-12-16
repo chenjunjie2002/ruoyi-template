@@ -57,16 +57,11 @@ function addIframe(): void {
 
 .home-header {
   margin: clamp(1rem, 1.35vw, 1.5rem) clamp(1rem, 1.35vw, 1.5rem) 0;
-  padding: clamp(1rem, 1.6vw, 1.5rem);
+  padding: .625rem .75rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: .25rem 1rem;
-  background: var(--glass-panel);
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--admin-panel-radius);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-panel-filter);
 
   .profile-avatar {
     grid-area: 1 / 1 / 3;
@@ -75,7 +70,7 @@ function addIframe(): void {
     border-radius: 50%;
     object-fit: cover;
     border: 2px solid var(--glass-edge);
-    box-shadow: var(--admin-shadow);
+    box-shadow: var(--glass-shadow);
   }
 
   span {
@@ -97,14 +92,14 @@ function addIframe(): void {
     display: inline-flex;
     align-items: center;
     gap: .5rem;
-    color: var(--admin-active-fg);
-    background: var(--admin-control-fill);
+    color: var(--mac-menu-text);
+    background: var(--mac-menu-active);
     border: 1px solid var(--admin-control-edge);
     box-shadow: var(--admin-control-shadow);
     padding: 0 .875rem;
-    border-radius: var(--admin-radius);
+    border-radius: 2rem;
     font-size: var(--admin-font-sm);
-    min-height: var(--admin-control-height);
+    min-height: max(var(--admin-control-height), 2.25rem);
 
     &:hover {
       background: var(--admin-surface);

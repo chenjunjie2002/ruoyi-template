@@ -31,6 +31,12 @@
         @scroll="trackScroll"
         fixed
     >
+      <template #empty>
+        <div class="table-empty">
+          <el-icon aria-hidden="true"><FolderOpened/></el-icon>
+          <span>{{ labels.emptyText }}</span>
+        </div>
+      </template>
       <template #header-cell="{ column }">
         <el-checkbox
             v-if="column.key === 'selection'"
@@ -318,7 +324,7 @@ function scrollByKey(event: KeyboardEvent) {
   background: var(--admin-table-surface);
   backdrop-filter: var(--glass-panel-filter);
   color: var(--admin-body);
-  border: 1px solid var(--admin-border);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
 
   &:focus-visible {
@@ -345,6 +351,7 @@ function scrollByKey(event: KeyboardEvent) {
 
   :deep(.el-table-v2__header-row) {
     background: var(--admin-table-heading);
+    box-shadow: var(--glass-rim);
     border-bottom: 1px solid var(--admin-border);
   }
 
@@ -370,11 +377,18 @@ function scrollByKey(event: KeyboardEvent) {
   :deep(.el-table-v2__row) {
     color: var(--admin-body);
     background: var(--admin-table-row);
-    border-color: color-mix(in srgb, var(--admin-border) 64%, transparent);
-    transition: background-color .14s;
-    &.even { background: var(--admin-stripe); }
-    &:hover { background: color-mix(in srgb, var(--mac-blue) 7%, var(--admin-table-row)); }
-    &.is-selected { background: color-mix(in srgb, var(--mac-blue) 14%, var(--admin-table-row)); }
+    border-color: color-mix(in srgb, var(--glass-line) 65%, transparent);
+    transition: background-color .16s ease, box-shadow .16s ease;
+
+    &.even { background-color: var(--admin-stripe); }
+    &:hover, &:focus-within {
+      background-color: var(--admin-hover-row);
+      box-shadow: var(--glass-rim);
+    }
+    &.is-selected {
+      background-color: var(--admin-selected-row);
+      box-shadow: inset 3px 0 var(--mac-blue);
+    }
   }
 
   :deep(.el-table-v2__row-cell) {
@@ -421,6 +435,26 @@ function scrollByKey(event: KeyboardEvent) {
   }
 }
 
+.table-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 100%;
+  gap: .5rem;
+  color: var(--admin-muted);
+
+  .el-icon {
+    padding: .625rem;
+    border: 1px solid var(--glass-edge);
+    border-radius: .9rem;
+    box-sizing: content-box;
+    font-size: 1.375rem;
+    color: var(--mac-blue);
+    background: var(--admin-control-fill);
+    box-shadow: var(--admin-control-shadow);
+  }
+}
+
 .has-row-click :deep(.el-table-v2__row) {
   cursor: pointer;
 }
@@ -448,7 +482,14 @@ function scrollByKey(event: KeyboardEvent) {
     min-width: 0;
   }
 
-  :deep(.el-button.is-link > span) {
+  &:not(.table-actions) :deep(.el-button.is-link) {
+    color: var(--mac-blue);
+    &:hover, &:focus-visible { text-decoration: underline; }
+  }
+
+  &:not(.table-actions) :deep(.el-button.is-link > span) {
+    display: block;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -459,7 +500,7 @@ function scrollByKey(event: KeyboardEvent) {
   }
 
   :deep(.el-tag.el-tag--light) {
-    --el-tag-bg-color: color-mix(in srgb, var(--el-tag-text-color) 11%, transparent);
+    --el-tag-bg-color: color-mix(in srgb, var(--el-tag-text-color) 10%, var(--mac-tint-base));
     border-radius: 999px;
     padding-inline: .5rem;
     &.el-tag--small { padding-inline: .375rem; }
@@ -489,7 +530,8 @@ function scrollByKey(event: KeyboardEvent) {
     font-size: .8125rem;
     color: var(--action-tone);
     background: color-mix(in srgb, var(--action-tone) var(--mac-tint-end), var(--mac-tint-base));
-    border: 1px solid color-mix(in srgb, var(--action-tone) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--action-tone) 17%, transparent);
+    box-shadow: var(--glass-rim);
     &.is-disabled { opacity: .45; }
     &:hover:not(.is-disabled), &:focus-visible {
       background: color-mix(in srgb, var(--action-tone) 18%, var(--admin-control-selected));

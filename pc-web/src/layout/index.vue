@@ -78,7 +78,7 @@ function setLayout() {
   flex: 1;
   min-width: 0;
   background: var(--admin-window);
-  backdrop-filter: var(--glass-panel-filter);
+  backdrop-filter: var(--glass-window-filter);
   border: 1px solid var(--glass-edge);
   border-radius: 0 var(--admin-window-radius) var(--admin-window-radius) 0;
   box-shadow: var(--glass-shadow);
@@ -113,7 +113,7 @@ function setLayout() {
 
 .window-toolbar {
   flex: none;
-  background: var(--admin-toolbar);
+  background: var(--glass-sheen), var(--admin-toolbar);
   backdrop-filter: var(--glass-nav-filter);
   border-bottom: 1px solid var(--admin-border);
 }

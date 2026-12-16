@@ -1,19 +1,23 @@
 @mixin appearance {
-  --admin-primary: #0066ce;
+  --admin-primary: #0c59b9;
+  --primary-fill: linear-gradient(#086fd8, #065abb);
   --admin-active: #e8f2fd;
-  --mac-blue: #1261ca;
-  --mac-violet: #6744c3;
-  --mac-teal: #007966;
+  --mac-blue: #0c59b9;
+  --mac-violet: #6037b9;
+  --mac-teal: #006d5e;
   --mac-orange: #ad5309;
   --mac-pink: #bb3674;
   --mac-blue-fill: linear-gradient(#f4faff, #e0efff);
   --mac-violet-fill: linear-gradient(#faf7ff, #eee7ff);
   --mac-red-fill: linear-gradient(#fff8f8, #ffe7e8);
-  --record-fill: rgba(255,255,255,.9);
-  --record-stripe: rgba(242,249,255,.9);
+  --record-surface: rgba(248,252,255,.35);
+  --record-heading: linear-gradient(110deg, rgba(182,224,255,.46), rgba(222,228,255,.45) 62%, rgba(197,239,249,.48));
+  --record-fill: rgba(255,255,255,.45);
+  --record-stripe: rgba(234,245,255,.33);
+  --record-active: rgba(255,255,255,.75);
   --admin-fg: #1d1d1f;
   --field-focus: #4685d3;
-  --admin-muted: #61616b;
+  --admin-muted: #445368;
   --admin-border: rgba(56,79,111,.14);
   --admin-danger: #c42b28;
   --admin-success: #006b59;
@@ -21,9 +25,13 @@
   --admin-panel: #fff;
   --admin-nav: rgba(248,251,255,.8);
   --admin-wallpaper: var(--day-wallpaper);
+  --window-tint: radial-gradient(ellipse at 95% 8%, rgba(172,169,255,.36), transparent 55%), linear-gradient(132deg,rgba(140,217,255,.1),rgba(247,252,255,.07) 50%,rgba(98,233,222,.19));
   --glass-edge: rgba(255, 255, 255, .79);
-  --glass-panel: rgba(255, 255, 255, .61);
-  --glass-inset: rgba(255, 255, 255, .52);
+  --glass-panel: rgba(255,255,255,.45);
+  --glass-sheen: linear-gradient(124deg, rgba(255,255,255,.25), transparent 43%, rgba(255,255,255,.07));
+  --glass-line: rgba(48,78,117,.1);
+  --glass-filter: blur(18px) saturate(115%);
+  --glass-inset: rgba(255,255,255,.56);
   --glass-dense: rgba(253, 254, 255, .88);
   --glass-shadow: inset 0 1px rgba(255,255,255,.85), 0 8px 26px rgba(20,56,90,.08);
   --control-fill: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.7));
@@ -39,7 +47,7 @@ page {
   /* #ifdef MP-WEIXIN */
   @include appearance;
   /* #endif */
-  background: var(--admin-panel) var(--admin-wallpaper) 36% center / cover no-repeat;
+  background: var(--window-tint), var(--admin-panel) var(--admin-wallpaper) 36% center / cover no-repeat;
   background-attachment: fixed;
   min-height: calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px));
   font-size: 15px;
@@ -54,14 +62,14 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
 }
 
 /* 原生导航沿用平台布局，玻璃材质仅应用于内容容器。 */
-.menu-list, .mobile-panel, .normal-login-container {
+.menu-list, .mobile-panel, .normal-login-container, .work-grid, .search-line, .result-list {
   box-sizing: border-box;
-  background: var(--glass-panel);
+  background: var(--glass-sheen), var(--glass-panel);
   border: 1px solid var(--glass-edge);
   border-radius: 16px;
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
 }
 
 .mobile-panel {
@@ -75,7 +83,7 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
 .normal-login-container .action-btn .cu-btn {
   min-height: 46px;
   border-radius: 10px;
-  background: linear-gradient(#0878e6, #0066ce);
+  background: var(--primary-fill);
   box-shadow: var(--control-shadow);
   color: white;
   font-size: 16px;
@@ -105,7 +113,6 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   max-width: 432px;
   padding: clamp(24px, 6vw, 40px) clamp(18px, 5vw, 36px);
   border-radius: 24px;
-  background: var(--glass-panel);
 
   .logo-content {
     gap: 10px;
@@ -131,8 +138,12 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   .appearance-button::after { border: 0; }
 
   .auth-logo {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
+    background: rgba(255,255,255,.85);
+    border: 3px solid rgba(255,255,255,.52);
+    border-radius: 12px;
+    box-shadow: var(--control-shadow);
   }
 
   .input-item {
@@ -235,7 +246,7 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   height: 30px;
   border-radius: 9px;
   background: linear-gradient(145deg, #60afff, #1478ed);
-  box-shadow: inset 0 1px 1px #ffffff80, 0 2px 5px #1756aa24;
+  box-shadow: inset 0 1px 1px #ffffff99, inset 0 0 0 1px #ffffff30, 0 3px 6px #1756aa21;
   color: white;
 }
 
@@ -265,7 +276,7 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
 }
 
 .list-cell + .list-cell {
-  border-top: 1px solid var(--admin-border);
+  border-top: 1px solid var(--glass-line);
 }
 
 .list-cell-arrow::after {
@@ -290,8 +301,8 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
 
 .appearance-choice label {
   padding: 0 14px;
-  min-height: 40px;
-  line-height: 40px;
+  min-height: 44px;
+  line-height: 44px;
   font-size: 14px;
   font-weight: 500;
   border-radius: 9px;
@@ -319,14 +330,70 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   color: var(--admin-danger) !important;
 }
 
-.uni-easyinput__content, .uni-select, .uni-pagination__btn {
+.uni-easyinput__content, .uni-select {
   background: var(--glass-inset) !important;
   border-color: var(--admin-border) !important;
   border-radius: 10px !important;
 }
 
+// 翻页与分段控件使用与列表操作相同的主题和触控尺寸。
+.uni-pagination {
+  .uni-pagination__btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--control-shadow);
+    background: var(--control-fill) !important;
+  }
+
+  .uni-pagination__child-btn, .current-index-text {
+    color: var(--mac-blue);
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .uni-pagination__total, .uni-pagination__num-tag {
+    color: var(--admin-muted);
+    font-size: 14px;
+  }
+
+  .uni-pagination__num-tag.page--active {
+    color: var(--mac-blue);
+    background: var(--mac-blue-fill);
+    box-shadow: var(--control-shadow);
+    border-radius: 8px;
+  }
+}
+
+.segmented-control.segmented-control--text {
+  padding: 3px;
+  height: auto;
+  border-radius: 12px;
+  background: var(--control-pressed);
+
+  .segmented-control__item > view {
+    width: 100%;
+  }
+
+  .segmented-control__text {
+    display: block;
+    padding: 0;
+    line-height: 44px;
+    color: var(--admin-fg) !important;
+    border: 0;
+    border-radius: 9px;
+  }
+
+  .segmented-control__item--text {
+    background: var(--control-fill);
+    color: var(--mac-blue) !important;
+    font-weight: 550;
+    box-shadow: var(--control-shadow);
+  }
+}
+
 .mobile-panel .uni-data-checklist .checklist-group .checklist-box.is--tag {
-  min-height: 40px;
+  min-height: 44px;
   box-sizing: border-box;
   padding: 7px 12px;
   margin: 3px 4px 3px 0;
@@ -386,7 +453,8 @@ body, uni-page-head, uni-tabbar, uni-button, uni-input, uni-textarea, input, tex
 }
 
 uni-page-head .uni-page-head, .uni-tabbar-bottom .uni-tabbar {
-  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   background-color: var(--admin-nav) !important;
   color: var(--admin-fg) !important;
   border-color: var(--admin-border) !important;
@@ -450,6 +518,27 @@ uni-page-head .uni-page-head-btn svg path {
       transition-delay: .5s, .5s, 0s;
     }
   }
+}
+
+@mixin opaque-surfaces {
+  body {
+    --admin-wallpaper: none !important;
+    --window-tint: none !important;
+    --admin-nav: var(--admin-panel) !important;
+    --glass-panel: var(--admin-panel) !important;
+    --glass-dense: var(--admin-panel) !important;
+    --record-surface: var(--admin-panel) !important;
+    --glass-sheen: none !important;
+    --glass-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @include opaque-surfaces;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  @include opaque-surfaces;
 }
 
 @media (prefers-reduced-motion: reduce) {

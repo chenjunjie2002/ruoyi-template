@@ -15,6 +15,7 @@
         append-to-body
     >
       <el-input
+          class="search-field"
           v-model="search"
           ref="headerSearchSelectRef"
           size="large"
@@ -266,8 +267,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   display: none;
 }
 
+:global(.el-dialog.menu-search-dialog:not(.is-fullscreen)) {
+  --el-dialog-width: min(94vw, 38rem);
+}
+
+.search-field :deep(.el-input__wrapper) {
+  min-height: 2.875rem;
+  border-radius: .875rem;
+  font-size: var(--admin-font-md);
+  .el-input__prefix { color: var(--mac-blue); }
+}
+
 :deep(.highlight) {
-  color: var(--el-color-primary);
+  color: var(--mac-blue);
   font-weight: 600;
 }
 
@@ -288,11 +300,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   background: var(--admin-field);
   color: var(--admin-muted);
   font-family: inherit;
-  font-size: .75rem;
+  font-size: .8125rem;
   cursor: pointer;
 
   &:hover {
-    background: var(--admin-accent-hover);
+    background: var(--admin-control-hover);
     color: var(--admin-fg);
   }
 
@@ -301,8 +313,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
     padding: 2px var(--admin-space-1);
     border: 1px solid var(--admin-border);
     border-radius: var(--el-border-radius-small);
-    background: var(--admin-surface);
+    background: var(--admin-control-fill);
     font: inherit;
+    font-size: .75rem;
   }
 }
 
@@ -318,32 +331,36 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 }
 
 .result-wrap {
-  height: min(42dvh, 17.5rem);
+  height: min(44dvh, 21rem);
   margin: .5rem 0;
 
   .search-item {
     display: flex;
-    height: 48px;
+    min-height: 3.5rem;
     align-items: center;
-    padding-right: 10px;
-    border-radius: var(--el-border-radius-small);
-    transition: background 0.15s;
+    gap: .75rem;
+    padding: .375rem .75rem;
+    border-radius: .75rem;
+    transition: background-color .15s, box-shadow .15s;
 
     .left {
-      width: 60px;
-      text-align: center;
-      flex-shrink: 0;
+      flex: none;
+      display: grid;
+      place-items: center;
 
       .menu-icon {
-        width: 21px;
-        height: 21px;
-        color: var(--icon-color);
+        width: 2.125rem;
+        height: 2.125rem;
+        padding: .5rem;
+        border-radius: 28%;
+        color: white;
+        background: linear-gradient(150deg, color-mix(in srgb, var(--icon-tint) 67%, white), var(--icon-tint) 80%);
+        box-shadow: inset 0 1px #ffffff9e, 0 2px 5px color-mix(in srgb, var(--icon-tint) 22%, transparent);
       }
     }
 
     .search-info {
-      padding-left: 5px;
-      width: 100%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
@@ -352,11 +369,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 
       .menu-title,
       .menu-path {
-        height: 20px;
+        line-height: 1.35rem;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
+
+      .menu-title { font-weight: 550; }
 
       .menu-path {
         color: var(--admin-muted);
@@ -366,6 +385,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   }
 
   .search-item:hover,
+  .search-item:focus-visible,
   .search-item.is-active {
     cursor: pointer;
     background: var(--mac-menu-active);
@@ -388,6 +408,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 
     .empty-text {
       font-size: 14px;
+      overflow-wrap: anywhere;
       color: var(--admin-muted);
       margin: 0 0 6px;
 
@@ -409,7 +430,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   align-items: center;
   gap: var(--admin-space-3);
   flex-wrap: wrap;
-  padding: 10px 20px;
+  padding: .75rem .25rem 0;
   border-top: 1px solid var(--admin-border);
   color: var(--admin-muted);
   font-size: 12px;
@@ -429,12 +450,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
     padding: 0 5px;
     border: 1px solid var(--admin-border);
     border-radius: var(--el-border-radius-small);
-    background: var(--admin-accent);
+    background: var(--admin-control-fill);
     color: var(--admin-fg);
     font-size: 11px;
     font-family: inherit;
     line-height: 1;
-    box-shadow: 0 1px 0 var(--admin-muted);
+    box-shadow: var(--admin-control-shadow);
   }
 }
 </style>

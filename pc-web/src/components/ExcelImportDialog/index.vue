@@ -1,6 +1,6 @@
 <template>
   <el-dialog :title="title" v-model="visible" append-to-body @close="handleClose">
-    <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="headers" :action="uploadUrl"
+    <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="headers" :action="uploadUrl" :http-request="uploadExcel"
                :disabled="isUploading" :on-progress="handleProgress" :on-change="handleFileChange"
                :on-remove="handleFileRemove" :on-success="handleSuccess" :auto-upload="false" drag>
       <el-icon class="el-icon--upload">
@@ -35,6 +35,8 @@
 </template>
 
 <script setup lang="ts">
+import {uploadProps} from 'element-plus'
+import {guardRequest} from '@/utils/version'
 import type {AjaxResult} from '@/types/api/common'
 import {getToken} from '@/utils/auth'
 
@@ -105,6 +107,15 @@ function handleClose(): void {
 // 下载模板
 function handleDownloadTemplate(): void {
   proxy.download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
+}
+
+// 复用组件默认上传，交给 el-upload 根据 Promise 结果触发成功或失败回调。
+function uploadExcel(options: Record<string, unknown>) {
+  return guardRequest(() => new Promise((resolve, reject) => {
+    const xhr = uploadProps.httpRequest.default({...options, onSuccess: resolve, onError: reject})
+    xhr.timeout = 120000
+    xhr.ontimeout = xhr.onabort = reject
+  })).finally(() => { isUploading.value = false })
 }
 
 // 上传进度

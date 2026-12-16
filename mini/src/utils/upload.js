@@ -1,6 +1,8 @@
+import {guardRequest} from './version'
+
 // OSS 直传只发送签名表单，不携带应用登录令牌。
 export default function upload(token, filePath) {
-    return new Promise((resolve, reject) => {
+    return guardRequest(() => new Promise((resolve, reject) => {
         uni.uploadFile({
             url: token.host,
             filePath,
@@ -23,5 +25,5 @@ export default function upload(token, filePath) {
             },
             fail: reject
         })
-    })
+    }))
 }

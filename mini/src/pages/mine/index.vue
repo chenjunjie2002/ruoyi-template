@@ -54,7 +54,8 @@ onShow(() => useConfigStore().updateTabBar())
   align-items: center;
   gap: 16px;
   padding: 28px 20px;
-  background: var(--glass-inset);
+  background: var(--record-heading);
+  border-bottom: 1px solid var(--glass-line);
   color: var(--admin-fg);
 }
 
@@ -62,7 +63,7 @@ onShow(() => useConfigStore().updateTabBar())
   flex-shrink: 0;
   width: 64px;
   height: 64px;
-  border: 2px solid #fff;
+  border: 2px solid var(--glass-edge);
   box-shadow: var(--glass-shadow);
   border-radius: 50%;
 }

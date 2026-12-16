@@ -1,3 +1,4 @@
+import {guardRequest} from '@/utils/version'
 import request from '@/utils/request'
 import axios from 'axios'
 import type {UploadFileResult} from '@/types/api/common'
@@ -35,9 +36,9 @@ export async function uploadFile({file}: { file: File }, avatar = false): Promis
     body.append('x-oss-signature', token.signature)
     // OSS 要求 file 最后提交。独立发送，避免将应用的 Authorization 传给 OSS。
     body.append('file', file)
-    await axios.post(token.host, body, {
+    await guardRequest(() => axios.post(token.host, body, {
         timeout: 120000,
         validateStatus: (status: number) => status === Number(token.successActionStatus)
-    })
+    }))
     return {url: token.url, key: token.key}
 }

@@ -4,7 +4,7 @@
     <!-- 自定义标题 -->
     <template #header>
       <div class="detail-heading">
-        <el-icon style="color:var(--mac-violet);margin-right:8px;">
+        <el-icon class="detail-symbol">
           <List/>
         </el-icon>
         <span class="detail-heading-name">{{ row.dictName }}</span>
@@ -31,6 +31,7 @@
 
       <el-tabs v-else v-model="activeTab">
         <el-tab-pane name="summary" label="共计条目">
+          <template #label><el-icon><DataAnalysis/></el-icon>共计条目</template>
           <el-row :gutter="12" class="stat-row">
             <el-col :span="disabledCount > 0 ? 8 : 12">
               <div class="stat-card">
@@ -54,6 +55,7 @@
 
         </el-tab-pane>
         <el-tab-pane name="data" label="字典数据">
+          <template #label><el-icon><List/></el-icon>字典数据</template>
           <div v-for="item in dataList" :key="item.dictCode" class="dict-item">
             <div class="dict-cell">
               <div class="dict-cell-key">标签</div>
@@ -129,23 +131,32 @@ function loadData() {
 .detail-heading {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: .375rem .5rem;
+  overflow-wrap: anywhere;
+}
+
+.detail-symbol {
+  color: var(--mac-violet);
+  font-size: var(--admin-font-lg);
 }
 
 .detail-heading-name {
   font-size: 16px;
   font-weight: 600;
   color: var(--dict-detail-title-color, #2c3e50);
-  margin-right: 8px;
 }
 
 .detail-heading-type {
-  font-size: 14px;
-  color: var(--dict-detail-subtext-color, #95a5a6);
-  font-family: var(--admin-font);
+  padding: .125rem .5rem;
+  border-radius: var(--admin-radius);
+  background: var(--dict-detail-card-bg);
+  font-size: var(--admin-font-sm);
+  color: var(--dict-detail-subtext-color);
 }
 
-.dict-detail {
-  padding: 0;
+.dict-detail :deep(.el-tabs__item .el-icon) {
+  margin-inline-end: .375rem;
 }
 
 .detail-loading {
@@ -171,21 +182,22 @@ function loadData() {
 }
 
 .stat-row {
-  margin-bottom: 16px;
+  margin-bottom: .25rem;
 }
 
 .stat-card {
-  background: var(--dict-detail-card-bg, #f7f9fb);
-  border: 1px solid var(--dict-detail-border-color, #e8ecf0);
-  border-radius: 6px;
-  padding: 10px 14px;
+  background: var(--glass-sheen), var(--dict-detail-card-bg);
+  border: 1px solid var(--dict-detail-border-color);
+  border-radius: .875rem;
+  box-shadow: var(--admin-shadow-lighter);
+  padding: 1rem .25rem;
   text-align: center;
 }
 
 .stat-num {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--dict-detail-title-color, #2c3e50);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--mac-blue);
 }
 
 .stat-num.success {
@@ -197,44 +209,54 @@ function loadData() {
 }
 
 .stat-label {
-  font-size: 11px;
+  font-size: var(--admin-font-sm);
   color: var(--dict-detail-subtext-color, #95a5a6);
   margin-top: 4px;
 }
 
 .dict-item {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  border: 1px solid var(--dict-detail-border-color, #e8ecf0);
-  border-radius: 6px;
-  overflow: hidden;
-  margin-bottom: 8px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  padding: .75rem 0;
+  border-radius: .875rem;
+  border: 1px solid var(--dict-detail-border-color);
+  background: var(--glass-sheen), var(--dict-detail-card-bg);
+}
+
+.dict-item + .dict-item {
+  margin-top: .5rem;
 }
 
 .dict-cell {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  border-right: 1px solid var(--dict-detail-cell-divider, #f0f4f8);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .375rem;
+  padding: 0 clamp(.5rem, 2.5vw, 1rem);
 }
 
-.dict-cell:last-child {
-  border-right: 0;
+.dict-cell + .dict-cell {
+  border-inline-start: 1px solid var(--dict-detail-cell-divider);
 }
 
 .dict-cell-key {
-  padding: 9px 14px;
-  font-size: 12px;
-  color: var(--dict-detail-subtext-color, #888);
-  background: var(--dict-detail-card-bg, #f7f9fb);
-  border-right: 1px solid var(--dict-detail-cell-divider, #f0f4f8);
+  color: var(--dict-detail-subtext-color);
+  font-size: var(--admin-font-sm);
 }
 
 .dict-cell-val {
-  padding: 9px 14px;
-  font-size: 13px;
-  color: var(--dict-detail-title-color, #2c3e50);
-  word-break: break-all;
-  display: flex;
-  align-items: center;
+  max-width: 100%;
+  font-size: var(--admin-font-md);
+  color: var(--dict-detail-title-color);
+  overflow-wrap: anywhere;
+}
+
+.dict-cell-val :deep(.el-tag) {
+  max-width: 100%;
+  height: auto;
+  min-height: 1.375rem;
+  padding-block: .125rem;
+  line-height: 1.3;
+  white-space: normal;
 }
 </style>

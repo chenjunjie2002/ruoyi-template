@@ -11,15 +11,15 @@
       </span>
       <div class="tree-actions" v-show="!collapsed">
         <el-tooltip :content="isExpandedAll ? '收起全部' : '展开全部'" placement="right">
-          <el-icon class="tree-action-icon" @click="toggleExpandAll">
-            <ArrowDown v-if="isExpandedAll"/>
-            <ArrowUp v-else/>
-          </el-icon>
+          <button type="button" class="tree-action-icon" :aria-label="isExpandedAll ? '收起全部' : '展开全部'"
+                  :aria-expanded="isExpandedAll" @click="toggleExpandAll">
+            <el-icon><ArrowDown v-if="isExpandedAll"/><ArrowUp v-else/></el-icon>
+          </button>
         </el-tooltip>
         <el-tooltip content="刷新" placement="right">
-          <el-icon class="tree-action-icon" @click="handleRefresh">
-            <Refresh/>
-          </el-icon>
+          <button type="button" class="tree-action-icon" aria-label="刷新" @click="handleRefresh">
+            <el-icon><Refresh/></el-icon>
+          </button>
         </el-tooltip>
         <slot name="actions"></slot>
       </div>
@@ -164,7 +164,7 @@ const props = defineProps({
   // 收起时的宽度
   collapsedWidth: {
     type: Number,
-    default: 20
+    default: 44
   },
   // 最小宽度
   minWidth: {
@@ -577,7 +577,7 @@ onBeforeUnmount(() => {
 .tree-sidebar {
   flex-shrink: 0;
   width: 220px;
-  background: var(--glass-panel);
+  background: var(--glass-sheen), var(--glass-panel);
   backdrop-filter: var(--glass-panel-filter);
   box-shadow: var(--glass-shadow);
   border: 1px solid var(--glass-edge);
@@ -590,8 +590,11 @@ onBeforeUnmount(() => {
   position: relative;
   transition: width 0.25s ease;
 
-  &.collapsed {
-    width: 42px;
+  @media (min-width: 769px) {
+    &.collapsed {
+      .tree-header { padding-inline: 0; justify-content: center; }
+      .collapse-button-container { margin-inline: 0; }
+    }
   }
 
   &.resizing {
@@ -629,85 +632,64 @@ onBeforeUnmount(() => {
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  background: var(--admin-surface);
-  border-radius: 0 4px 4px 0;
-  transition: all 0.2s ease;
 
-  .tree-sidebar.collapsed & {
-    right: 0;
-    background: var(--admin-surface);
-    border-radius: 0 4px 4px 0;
-  }
-
-  .tree-sidebar.resizing & {
-    pointer-events: none;
-  }
-}
-
-.collapse-button {
-  min-width: 2rem;
-  min-height: 2rem;
-  font-size: 20px;
-  color: var(--admin-muted);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s;
-
-  &:hover {
-    color: var(--admin-active-fg);
-    background: var(--admin-accent);
-  }
+  .tree-sidebar.resizing & { pointer-events: none; }
 }
 
 .tree-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
-  height: 40px;
-  border-bottom: 1px solid var(--admin-border);
-  background: var(--glass-nav);
+  padding-inline: .5rem .125rem;
+  min-height: 46px;
+  border-bottom: 1px solid var(--glass-line);
   flex-shrink: 0;
 
   .tree-title {
-    font-size: 13px;
+    flex: 1;
+    min-width: 0;
+    font-size: var(--admin-font-sm);
     font-weight: 600;
     color: var(--admin-fg);
     white-space: nowrap;
     overflow: hidden;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: .3rem;
 
     .el-icon {
-      color: var(--admin-active-fg);
-      font-size: 16px;
+      flex: none;
+      color: var(--mac-blue);
+      font-size: 1rem;
     }
   }
 
   .tree-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
   }
-}
 
-.tree-action-icon {
-  font-size: 20px;
-  color: var(--admin-muted);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s;
+  .tree-action-icon, .collapse-button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    padding: 0;
+    width: 1.75rem;
+    height: 2rem;
+    border-radius: var(--admin-radius);
+    font-size: .925rem;
+    color: var(--mac-blue);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color .18s, box-shadow .18s;
 
-  &:hover {
-    color: var(--admin-active-fg);
-    background: var(--admin-accent);
+    &:hover, &:focus-visible {
+      background-color: var(--admin-control-selected);
+      box-shadow: var(--admin-control-shadow);
+    }
   }
+
+  .tree-action-icon:last-of-type { color: var(--mac-teal); }
+  .collapse-button { color: var(--mac-violet); }
 }
 
 .tree-search {
@@ -742,18 +724,19 @@ onBeforeUnmount(() => {
   }
 
   :deep(.el-tree-node__content) {
-    height: 32px;
-    border-radius: 4px;
+    min-height: 34px;
+    border-radius: var(--admin-radius);
     margin-bottom: 1px;
 
     &:hover {
-      background: var(--admin-accent);
+      background: var(--admin-hover-row);
     }
   }
 
   :deep(.el-tree-node.is-current > .el-tree-node__content) {
-    background: var(--admin-active-bg);
-    color: var(--admin-active-fg);
+    background: var(--mac-menu-active);
+    box-shadow: var(--admin-control-shadow);
+    color: var(--mac-menu-text);
     font-weight: 600;
 
     .node-icon {
@@ -793,14 +776,12 @@ onBeforeUnmount(() => {
     display: none;
   }
 
-  .tree-header, .collapse-button {
+  .tree-header :is(.tree-action-icon, .collapse-button) {
     height: 44px;
+    width: 44px;
   }
 
-  .collapse-button {
-    width: 44px;
-    color: var(--mac-blue);
-  }
+  .tree-wrap :deep(.el-tree-node__content) { min-height: 44px; }
 
   .tree-wrap {
     max-height: 30dvh;

@@ -91,27 +91,27 @@ onShow(() => useConfigStore().updateTabBar())
 .work-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 3vw, 18px);
+  padding: clamp(10px, 3.4vw, 24px);
+  gap: clamp(6px, 2vw, 14px);
+  border-radius: 22px;
 }
 
 .work-entry {
   width: 100%;
-  min-height: clamp(104px, 15vh, 140px);
-  padding: 16px 4px;
+  min-height: clamp(96px, 14vh, 134px);
+  padding: 12px 2px;
   line-height: 1.5;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  background: var(--glass-panel);
-  backdrop-filter: blur(15px) saturate(115%);
+  gap: 10px;
+  background: transparent;
   color: var(--admin-fg);
-  border: 1px solid var(--glass-edge);
   border-radius: 16px;
-  font-size: 14px;
+  font-size: clamp(13px, 3.6vw, 15px);
   font-weight: 500;
-  box-shadow: var(--glass-shadow);
+  overflow-wrap: anywhere;
 }
 
 .work-entry::after {
@@ -119,13 +119,22 @@ onShow(() => useConfigStore().updateTabBar())
 }
 
 .work-active {
-  background: var(--admin-active);
+  background: var(--control-pressed);
 }
 
+/* #ifdef H5 */
+@media (hover: hover) {
+  .work-entry:hover {
+    background: var(--glass-inset);
+    box-shadow: var(--control-shadow);
+  }
+}
+/* #endif */
+
 .work-entry .module-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
+  width: clamp(44px, 13.5vw, 60px);
+  height: clamp(44px, 13.5vw, 60px);
+  border-radius: 28%;
 }
 
 @media (min-width: 700px) {

@@ -1,19 +1,9 @@
 <template>
   <div class="app-container">
-    <el-tabs v-model="activeTab">
-      <el-tab-pane label="缓存列表" name="names">
-        <el-card>
-          <template #header>
-            <Collection style="width: 1em; height: 1em; vertical-align: middle;"/>
-            <span style="vertical-align: middle;">缓存列表</span>
-            <el-button
-                style="float: right; padding: 3px 0"
-                link
-                type="primary"
-                icon="Refresh"
-                aria-label="刷新" @click="refreshCacheNames()"
-            ></el-button>
-          </template>
+    <section class="cache-panel">
+      <el-tabs v-model="activeTab">
+        <el-tab-pane name="names">
+          <template #label><el-icon aria-hidden="true"><Collection/></el-icon>缓存列表</template>
           <virtual-table v-loading="loading" :data="cacheNames" row-key="id"
                          :columns="cacheNamesColumns" highlight @row-click="selectCacheName">
             <template #cacheName="{ row }">
@@ -30,22 +20,10 @@
               ></el-button>
             </template>
           </virtual-table>
-        </el-card>
-      </el-tab-pane>
+        </el-tab-pane>
 
-      <el-tab-pane label="键名列表" name="keys">
-        <el-card>
-          <template #header>
-            <Key style="width: 1em; height: 1em; vertical-align: middle;"/>
-            <span style="vertical-align: middle;">键名列表</span>
-            <el-button
-                style="float: right; padding: 3px 0"
-                link
-                type="primary"
-                icon="Refresh"
-                aria-label="刷新" @click="refreshCacheKeys()"
-            ></el-button>
-          </template>
+        <el-tab-pane name="keys">
+          <template #label><el-icon aria-hidden="true"><Key/></el-icon>键名列表</template>
           <virtual-table v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
                          :columns="cacheKeysColumns" highlight @row-click="handleCacheValue($event.cacheKey)">
             <template #cacheKey="{ row }">
@@ -61,51 +39,36 @@
               ></el-button>
             </template>
           </virtual-table>
-        </el-card>
-      </el-tab-pane>
+        </el-tab-pane>
 
-      <el-tab-pane label="缓存内容" name="value">
-        <el-card>
-          <template #header>
-            <Document style="width: 1em; height: 1em; vertical-align: middle;"/>
-            <span style="vertical-align: middle;">缓存内容</span>
-            <el-button
-                style="float: right; padding: 3px 0"
-                link
-                type="danger"
-                icon="Delete"
-                @click="handleClearCacheAll()"
-            >清理全部
-            </el-button
-            >
-          </template>
+        <el-tab-pane name="value">
+          <template #label><el-icon aria-hidden="true"><Document/></el-icon>缓存内容</template>
           <el-form :model="cacheForm">
-            <el-row :gutter="32">
-              <el-col :offset="1" :span="22">
-                <el-form-item label="缓存名称:" prop="cacheName">
-                  <el-input v-model="cacheForm.cacheName" :readOnly="true"/>
-                </el-form-item>
-              </el-col>
-              <el-col :offset="1" :span="22">
-                <el-form-item label="缓存键名:" prop="cacheKey">
-                  <el-input v-model="cacheForm.cacheKey" :readOnly="true"/>
-                </el-form-item>
-              </el-col>
-              <el-col :offset="1" :span="22">
-                <el-form-item label="缓存内容:" prop="cacheValue">
-                  <el-input
-                      v-model="cacheForm.cacheValue"
-                      type="textarea"
-                      :rows="8"
-                      :readOnly="true"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
+            <el-form-item label="缓存名称:" prop="cacheName">
+              <el-input v-model="cacheForm.cacheName" :readOnly="true"/>
+            </el-form-item>
+            <el-form-item label="缓存键名:" prop="cacheKey">
+              <el-input v-model="cacheForm.cacheKey" :readOnly="true"/>
+            </el-form-item>
+            <el-form-item label="缓存内容:" prop="cacheValue">
+              <el-input
+                  v-model="cacheForm.cacheValue"
+                  type="textarea"
+                  :rows="8"
+                  :readOnly="true"
+              />
+            </el-form-item>
           </el-form>
-        </el-card>
-      </el-tab-pane>
-    </el-tabs>
+          <div class="clear-actions">
+            <el-button type="danger" plain icon="Delete" @click="handleClearCacheAll()">清理全部</el-button>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+      <el-button v-if="activeTab === 'names'" plain type="primary" icon="Refresh" aria-label="刷新"
+                 title="刷新" @click="refreshCacheNames()"/>
+      <el-button v-else-if="activeTab === 'keys'" plain type="primary" icon="Refresh" aria-label="刷新"
+                 title="刷新" @click="refreshCacheKeys()"/>
+    </section>
   </div>
 </template>
 
@@ -243,3 +206,49 @@ function handleClearCacheAll(): void {
 
 getCacheNames()
 </script>
+
+<style scoped lang="scss">
+.cache-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: var(--admin-gap);
+  background: var(--glass-sheen), var(--glass-panel);
+  backdrop-filter: var(--glass-panel-filter);
+  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--admin-panel-radius);
+
+  > .el-tabs { display: contents; }
+  :deep(.el-tabs__header) { grid-area: 1 / 1; margin: 0; }
+  :deep(.el-tabs__content) { grid-area: 2 / 1 / auto / -1; min-width: 0; }
+  :deep(.el-tabs__item) {
+    gap: .5rem;
+    .el-icon { color: var(--mac-teal); }
+  }
+
+  > .el-button { grid-area: 1 / 2; }
+  .el-form { padding: .5rem; }
+  .clear-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: .875rem .5rem 0;
+    border-top: 1px solid var(--glass-line);
+  }
+  &:not(:has(> .el-button)) :deep(.el-tabs__header) { grid-column-end: -1; }
+}
+
+@media (max-width: 600px) {
+  .cache-panel {
+    gap: .5rem;
+    :deep(.el-tabs__item) {
+      padding-inline: clamp(.3125rem, 1.6vw, .5rem);
+      font-size: .8125rem;
+      .el-icon { display: none; }
+    }
+    > .el-button { width: 44px; padding: 0; }
+    .el-form { padding-inline: 0; }
+  }
+}
+</style>

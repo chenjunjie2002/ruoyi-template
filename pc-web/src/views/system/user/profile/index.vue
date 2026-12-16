@@ -1,52 +1,55 @@
 <template>
-  <div class="app-container">
-    <el-tabs v-model="selectedTab">
-      <el-tab-pane label="个人信息" name="profile">
+  <div class="app-container profile-page">
+    <el-tabs v-model="selectedTab" class="profile-tabs">
+      <el-tab-pane name="profile">
+        <template #label><svg-icon icon-class="user"/>个人信息</template>
         <div>
           <div class="text-center">
             <userAvatar/>
           </div>
-          <ul class="list-group list-group-striped">
-            <li class="list-group-item">
+          <ul class="profile-details">
+            <li>
               <svg-icon icon-class="user"/>
               用户名称
-              <div class="pull-right">{{ state.user.userName }}</div>
+              <span>{{ state.user.userName }}</span>
             </li>
-            <li class="list-group-item">
+            <li>
               <svg-icon icon-class="phone"/>
               手机号码
-              <div class="pull-right">{{ state.user.phonenumber }}</div>
+              <span>{{ state.user.phonenumber }}</span>
             </li>
-            <li class="list-group-item">
+            <li>
               <svg-icon icon-class="email"/>
               用户邮箱
-              <div class="pull-right">{{ state.user.email }}</div>
+              <span>{{ state.user.email }}</span>
             </li>
-            <li class="list-group-item">
+            <li>
               <svg-icon icon-class="tree"/>
               所属部门
-              <div class="pull-right" v-if="state.user.dept">{{ state.user.dept.deptName }} / {{
+              <span v-if="state.user.dept">{{ state.user.dept.deptName }} / {{
                   state.postGroup
                 }}
-              </div>
+              </span>
             </li>
-            <li class="list-group-item">
+            <li>
               <svg-icon icon-class="peoples"/>
               所属角色
-              <div class="pull-right">{{ state.roleGroup }}</div>
+              <span>{{ state.roleGroup }}</span>
             </li>
-            <li class="list-group-item">
+            <li>
               <svg-icon icon-class="date"/>
               创建日期
-              <div class="pull-right">{{ state.user.createTime }}</div>
+              <span>{{ state.user.createTime }}</span>
             </li>
           </ul>
         </div>
       </el-tab-pane>
-      <el-tab-pane label="基本资料" name="userinfo">
+      <el-tab-pane name="userinfo">
+        <template #label><svg-icon icon-class="edit"/>基本资料</template>
         <userInfo :user="state.user"/>
       </el-tab-pane>
-      <el-tab-pane label="修改密码" name="resetPwd">
+      <el-tab-pane name="resetPwd">
+        <template #label><svg-icon icon-class="password"/>修改密码</template>
         <resetPwd/>
       </el-tab-pane>
     </el-tabs>
@@ -91,3 +94,94 @@ onMounted(() => {
   getUser()
 })
 </script>
+
+<style scoped lang="scss">
+.profile-page {
+  max-width: 52rem;
+  margin-inline: auto;
+
+  .profile-tabs {
+    padding: clamp(.75rem, 2.4vw, 2rem);
+    box-shadow: var(--glass-shadow);
+    :deep(.el-tabs__nav-wrap:not(.is-scrollable) .el-tabs__nav-scroll) {
+      display: flex;
+      justify-content: safe center;
+      .el-tabs__nav { flex: none; }
+    }
+    :deep(.el-tabs__item) {
+      gap: .5rem;
+      .svg-icon { color: var(--icon-color); font-size: 1rem; }
+    }
+  }
+
+  :deep(.el-tab-pane) {
+    padding: .5rem 0 .25rem;
+    max-width: 38rem;
+    margin-inline: auto;
+  }
+
+  :deep(.el-form) {
+    --el-input-height: 40px;
+    .el-form-item { margin-bottom: 1.5rem; }
+    .el-form-item__label { align-items: center; height: auto; }
+    .el-input__wrapper { min-height: 40px; }
+    .el-input__prefix { color: var(--mac-blue); }
+    .el-form-item:last-child {
+      margin: 0;
+      padding-top: 1rem;
+      border-top: 1px solid var(--glass-line);
+      .el-form-item__content {
+        margin-inline-start: 0 !important;
+        justify-content: flex-end;
+      }
+    }
+  }
+}
+
+.profile-details {
+  padding: 0 1rem;
+  list-style: none;
+  margin: 1.25rem 0 0;
+  border-radius: .875rem;
+  background: var(--glass-inset);
+  box-shadow: var(--glass-rim);
+
+  li {
+    display: grid;
+    grid-template-columns: 1.125rem max-content minmax(0, 1fr);
+    align-items: center;
+    gap: .625rem;
+    padding-block: .8125rem;
+    color: var(--admin-muted);
+    border-bottom: 1px solid var(--glass-line);
+
+    &:last-child { border: 0; }
+    .svg-icon { color: var(--icon-color); font-size: 1rem; }
+    span {
+      text-align: end;
+      overflow-wrap: anywhere;
+      color: var(--admin-fg);
+      font-weight: 500;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .profile-page .profile-tabs :deep(.el-tabs__item) {
+    padding-inline: .625rem;
+    .svg-icon { display: none; }
+  }
+
+  .profile-page :deep(.el-form) {
+    .el-form-item:not(:last-child) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .25rem;
+      .el-form-item__label { width: auto !important; justify-content: start; }
+    }
+    .el-input__wrapper { min-height: 44px; }
+  }
+
+  .profile-details { padding-inline: .75rem; }
+}
+</style>
