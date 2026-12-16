@@ -1,7 +1,89 @@
 {
   "name": "ruoyi-app",
   "private": true,
+  "scripts": {
+    "dev:h5:dev": "cross-env UNI_OUTPUT_DIR=dist/dev/dev/h5 uni -p h5 --mode development",
+    "build:h5:dev": "cross-env UNI_OUTPUT_DIR=dist/build/dev/h5 uni build -p h5 --mode development",
+    "dev:h5:test": "cross-env UNI_OUTPUT_DIR=dist/dev/test/h5 uni -p h5 --mode test",
+    "build:h5:test": "cross-env UNI_OUTPUT_DIR=dist/build/test/h5 uni build -p h5 --mode test",
+    "dev:h5:prod": "cross-env UNI_OUTPUT_DIR=dist/dev/prod/h5 uni -p h5 --mode production",
+    "build:h5:prod": "cross-env UNI_OUTPUT_DIR=dist/build/prod/h5 uni build -p h5 --mode production",
+    "dev:h5": "npm run dev:h5:dev --",
+    "build:h5": "npm run build:h5:prod --",
+    "dev:mp-weixin:dev": "cross-env UNI_OUTPUT_DIR=dist/dev/dev/mp-weixin uni -p mp-weixin --mode development",
+    "build:mp-weixin:dev": "cross-env UNI_OUTPUT_DIR=dist/build/dev/mp-weixin uni build -p mp-weixin --mode development",
+    "dev:mp-weixin:test": "cross-env UNI_OUTPUT_DIR=dist/dev/test/mp-weixin uni -p mp-weixin --mode test",
+    "build:mp-weixin:test": "cross-env UNI_OUTPUT_DIR=dist/build/test/mp-weixin uni build -p mp-weixin --mode test",
+    "dev:mp-weixin:prod": "cross-env UNI_OUTPUT_DIR=dist/dev/prod/mp-weixin uni -p mp-weixin --mode production",
+    "build:mp-weixin:prod": "cross-env UNI_OUTPUT_DIR=dist/build/prod/mp-weixin uni build -p mp-weixin --mode production",
+    "dev:mp-weixin": "npm run dev:mp-weixin:dev --",
+    "build:mp-weixin": "npm run build:mp-weixin:prod --",
+    "upload:mp-weixin:dev": "node upload-weixin.cjs dev",
+    "upload:mp-weixin:test": "node upload-weixin.cjs test",
+    "upload:mp-weixin:prod": "node upload-weixin.cjs prod",
+    "upload:mp-weixin": "node upload-weixin.cjs prod"
+  },
+  "uni-app": {
+    "scripts": {
+      "h5-development": {
+        "title": "H5（开发环境）",
+        "env": {
+          "UNI_PLATFORM": "h5",
+          "MINI_ENV": "development"
+        }
+      },
+      "h5-test": {
+        "title": "H5（测试环境）",
+        "env": {
+          "UNI_PLATFORM": "h5",
+          "MINI_ENV": "test"
+        }
+      },
+      "h5-production": {
+        "title": "H5（生产环境）",
+        "env": {
+          "UNI_PLATFORM": "h5",
+          "MINI_ENV": "production"
+        }
+      },
+      "mp-weixin-development": {
+        "title": "微信小程序（开发环境）",
+        "env": {
+          "UNI_PLATFORM": "mp-weixin",
+          "MINI_ENV": "development"
+        }
+      },
+      "mp-weixin-test": {
+        "title": "微信小程序（测试环境）",
+        "env": {
+          "UNI_PLATFORM": "mp-weixin",
+          "MINI_ENV": "test"
+        }
+      },
+      "mp-weixin-production": {
+        "title": "微信小程序（生产环境）",
+        "env": {
+          "UNI_PLATFORM": "mp-weixin",
+          "MINI_ENV": "production"
+        }
+      }
+    }
+  },
   "dependencies": {
-    "quill": "2.0.2"
+    "@dcloudio/uni-app": "3.0.0-alpha-5020720260921001",
+    "@dcloudio/uni-h5": "3.0.0-alpha-5020720260921001",
+    "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5020720260921001",
+    "pinia": "2.1.7",
+    "quill": "2.0.2",
+    "vue": "3.4.21",
+    "vue-i18n": "9.14.5"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-cli-shared": "3.0.0-alpha-5020720260921001",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5020720260921001",
+    "cross-env": "7.0.3",
+    "sass": "1.77.8",
+    "vite": "5.2.8",
+    "cross-spawn": "7.0.6"
   }
 }
