@@ -6,7 +6,6 @@
             v-model="queryParams.roleName"
             placeholder="请输入角色名称"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.roleKey"
             placeholder="请输入权限字符"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -34,7 +32,6 @@
                    v-model="queryParams.status"
                    placeholder="角色状态"
                    clearable
-                   style="width: 240px"
         >
           <el-option
               v-for="dict in sys_normal_disable"
@@ -44,7 +41,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" style="width: 308px">
+      <el-form-item label="创建时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD"
@@ -106,54 +103,43 @@
     </el-row>
 
     <!-- 表格数据 -->
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="roleList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="角色编号" prop="roleId"/>
-      <el-table-column label="角色名称" prop="roleName" :show-overflow-tooltip="true"/>
-      <el-table-column label="权限字符" prop="roleKey" :show-overflow-tooltip="true"/>
-      <el-table-column label="显示顺序" prop="roleSort"/>
-      <el-table-column label="状态" align="center">
-        <template #default="scope">
-          <el-radio-group
-              v-model="scope.row.status"
-              :aria-label="scope.row.roleName"
-              class="table-status"
-              @change="handleStatusChange(scope.row)"
-          >
-            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
-                dict.label
-              }}
-            </el-radio>
-          </el-radio-group>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-tooltip content="修改" placement="top" v-if="scope.row.roleId !== 1">
-            <el-button aria-label="修改" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                       v-hasPermi="['system:role:edit']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="删除" placement="top" v-if="scope.row.roleId !== 1">
-            <el-button aria-label="删除" link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                       v-hasPermi="['system:role:remove']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="数据权限" placement="top" v-if="scope.row.roleId !== 1">
-            <el-button aria-label="数据权限" link type="primary" icon="CircleCheck" @click="handleDataScope(scope.row)"
-                       v-hasPermi="['system:role:edit']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="分配用户" placement="top" v-if="scope.row.roleId !== 1">
-            <el-button aria-label="分配用户" link type="primary" icon="User" @click="handleAuthUser(scope.row)"
-                       v-hasPermi="['system:role:edit']"></el-button>
-          </el-tooltip>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="roleList" row-key="roleId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #status="{ row }">
+        <el-radio-group
+            v-model="row.status"
+            :aria-label="row.roleName"
+            class="table-status"
+            @change="handleStatusChange(row)"
+        >
+          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
+              dict.label
+            }}
+          </el-radio>
+        </el-radio-group>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-tooltip content="修改" placement="top" v-if="row.roleId !== 1">
+          <el-button aria-label="修改" link type="primary" icon="Edit" @click="handleUpdate(row)"
+                     v-hasPermi="['system:role:edit']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="删除" placement="top" v-if="row.roleId !== 1">
+          <el-button aria-label="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                     v-hasPermi="['system:role:remove']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="数据权限" placement="top" v-if="row.roleId !== 1">
+          <el-button aria-label="数据权限" link type="info" icon="CircleCheck" @click="handleDataScope(row)"
+                     v-hasPermi="['system:role:edit']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="分配用户" placement="top" v-if="row.roleId !== 1">
+          <el-button aria-label="分配用户" link type="success" icon="User" @click="handleAuthUser(row)"
+                     v-hasPermi="['system:role:edit']"></el-button>
+        </el-tooltip>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -286,6 +272,17 @@ import {roleMenuTreeselect, treeselect as menuTreeselect} from "@/api/system/men
 import type {RoleDeptTreeResult, RoleQueryParams, SysRole} from '@/types/api/system/role'
 import type {TreeSelect} from '@/types/api/common'
 import type {RoleMenuTreeselectResult} from '@/types/api/system/menu'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'roleId', title: '角色编号', align: 'left'},
+  {key: 'roleName', icon: 'peoples', title: '角色名称', weight: 1.2, align: 'left'},
+  {key: 'roleKey', title: '权限字符', weight: 1.3, align: 'left'},
+  {key: 'roleSort', title: '显示顺序', align: 'left'},
+  {key: 'status', title: '状态', weight: 1.4},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 1.65}
+]
 
 const router = useRouter()
 const {proxy} = getCurrentInstance()

@@ -23,14 +23,6 @@
 
         <screenfull id="screenfull" class="right-menu-item hover-effect"/>
 
-        <el-tooltip content="主题模式" effect="dark" placement="bottom">
-          <button type="button" class="right-menu-item hover-effect theme-switch-wrapper" aria-label="主题模式"
-                  @click="toggleTheme">
-            <svg-icon v-if="settingsStore.isDark" icon-class="sunny"/>
-            <svg-icon v-if="!settingsStore.isDark" icon-class="moon"/>
-          </button>
-        </el-tooltip>
-
         <el-tooltip content="布局大小" effect="dark" placement="bottom">
           <size-select id="size-select" class="right-menu-item hover-effect"/>
         </el-tooltip>
@@ -39,6 +31,14 @@
           <header-notice id="header-notice" class="right-menu-item hover-effect"/>
         </el-tooltip>
       </template>
+
+      <el-tooltip content="主题模式" effect="dark" placement="bottom">
+        <button type="button" class="right-menu-item hover-effect theme-switch-wrapper" aria-label="主题模式"
+                :aria-pressed="settingsStore.isDark" @click="toggleTheme">
+          <svg-icon v-if="settingsStore.isDark" icon-class="sunny"/>
+          <svg-icon v-if="!settingsStore.isDark" icon-class="moon"/>
+        </button>
+      </el-tooltip>
 
       <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="click">
         <button type="button" class="avatar-wrapper" :aria-label="userStore.nickName" :title="userStore.nickName">
@@ -166,7 +166,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
         {
           clipPath: !wasDark ? [...clipPath].reverse() : clipPath
         }, {
-          duration: 650,
+          duration: 200,
           easing: "cubic-bezier(0.4, 0, 0.2, 1)",
           fill: "forwards",
           pseudoElement: !wasDark ? "::view-transition-old(root)" : "::view-transition-new(root)"
@@ -174,8 +174,8 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
     )
     await transition.finished
   } catch (error) {
-    console.warn("View transition failed, falling back to immediate toggle:", error)
-    settingsStore.toggleTheme()
+    console.warn("View transition failed:", error)
+    if (settingsStore.isDark === wasDark) settingsStore.toggleTheme()
   }
 }
 </script>
@@ -189,8 +189,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   height: var(--admin-header-height);
   padding-inline: var(--admin-space-2) var(--admin-space-3);
   color: var(--admin-fg);
-  background: var(--admin-surface);
-  border-bottom: 1px solid var(--admin-border);
+  background: transparent;
 }
 
 .nav3 .hamburger-container {
@@ -206,6 +205,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 
   &:hover {
     background: var(--admin-accent);
+    color: var(--admin-active-fg);
   }
 }
 
@@ -223,7 +223,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 .right-menu {
   display: flex;
   align-items: center;
-  gap: var(--admin-space-1);
+  gap: .125rem;
   margin-inline-start: auto;
   flex: none;
 }
@@ -232,16 +232,18 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 36px;
+  min-height: 34px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--admin-radius);
+  transition: background-color .18s, color .18s;
   color: var(--admin-fg);
   background: transparent;
-  font-size: 18px;
+  font-size: 17px;
 
   &.hover-effect:hover {
     background: var(--admin-accent);
+    color: var(--admin-active-fg);
     cursor: pointer;
   }
 }
@@ -269,8 +271,8 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 }
 
 .user-avatar {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
 }

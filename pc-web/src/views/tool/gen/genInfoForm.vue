@@ -98,9 +98,11 @@
       </el-col>
 
       <el-col :xs="24" :sm="12">
-        <el-form-item prop="genView">
-          <template #label>扩展功能</template>
-          <el-checkbox v-model="info.view">生成详情页</el-checkbox>
+        <el-form-item prop="view" label="生成详情页">
+          <el-radio-group v-model="info.view">
+            <el-radio :value="true">是</el-radio>
+            <el-radio :value="false">否</el-radio>
+          </el-radio-group>
         </el-form-item>
       </el-col>
 
@@ -114,8 +116,10 @@
               </el-icon>
             </el-tooltip>
           </template>
-          <el-radio v-model="info.genType" value="0">zip压缩包</el-radio>
-          <el-radio v-model="info.genType" value="1">自定义路径</el-radio>
+          <el-radio-group v-model="info.genType">
+            <el-radio value="0">zip压缩包</el-radio>
+            <el-radio value="1">自定义路径</el-radio>
+          </el-radio-group>
         </el-form-item>
       </el-col>
 

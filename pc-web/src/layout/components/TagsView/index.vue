@@ -91,32 +91,34 @@
     </button>
 
     <!-- 右键上下文菜单 -->
-    <ul v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
-      <li @click="refreshSelectedTag(selectedTag)">
-        <refresh-right style="width: 1em; height: 1em;"/>
-        刷新页面
-      </li>
-      <li v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)">
-        <close style="width: 1em; height: 1em;"/>
-        关闭当前
-      </li>
-      <li @click="closeOthersTags">
-        <circle-close style="width: 1em; height: 1em;"/>
-        关闭其他
-      </li>
-      <li v-if="!isFirstView()" @click="closeLeftTags">
-        <back style="width: 1em; height: 1em;"/>
-        关闭左侧
-      </li>
-      <li v-if="!isLastView()" @click="closeRightTags">
-        <right style="width: 1em; height: 1em;"/>
-        关闭右侧
-      </li>
-      <li @click="closeAllTags(selectedTag)">
-        <circle-close style="width: 1em; height: 1em;"/>
-        全部关闭
-      </li>
-    </ul>
+    <teleport to="body">
+      <ul ref="contextMenu" v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
+        <li @click="refreshSelectedTag(selectedTag)">
+          <refresh-right style="width: 1em; height: 1em;"/>
+          刷新页面
+        </li>
+        <li v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)">
+          <close style="width: 1em; height: 1em;"/>
+          关闭当前
+        </li>
+        <li @click="closeOthersTags">
+          <circle-close style="width: 1em; height: 1em;"/>
+          关闭其他
+        </li>
+        <li v-if="!isFirstView()" @click="closeLeftTags">
+          <back style="width: 1em; height: 1em;"/>
+          关闭左侧
+        </li>
+        <li v-if="!isLastView()" @click="closeRightTags">
+          <right style="width: 1em; height: 1em;"/>
+          关闭右侧
+        </li>
+        <li @click="closeAllTags(selectedTag)">
+          <circle-close style="width: 1em; height: 1em;"/>
+          全部关闭
+        </li>
+      </ul>
+    </teleport>
   </div>
 </template>
 
@@ -130,6 +132,7 @@ import usePermissionStore from '@/store/modules/permission'
 const visible = ref<boolean>(false)
 const top = ref<number>(0)
 const left = ref<number>(0)
+const contextMenu = ref<HTMLElement>()
 const selectedTag = ref<any>({})
 const affixTags = ref<any[]>([])
 const scrollPaneRef = ref<any>(null)
@@ -419,6 +422,12 @@ function openMenu(tag: any, e: MouseEvent): void {
   top.value = e.clientY
   visible.value = true
   selectedTag.value = tag
+  nextTick(() => {
+    const menu = contextMenu.value
+    if (!menu) return
+    left.value = Math.max(8, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8))
+    top.value = Math.max(8, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8))
+  })
 }
 
 function closeMenu(): void {
@@ -436,9 +445,9 @@ function handleScroll(): void {
   display: flex;
   align-items: stretch;
   height: var(--admin-tabbar-height);
-  background: var(--admin-surface);
-  border-bottom: 1px solid var(--admin-border);
-  font-size: var(--admin-font-sm);
+  padding: 0 .625rem .5rem;
+  background: transparent;
+  font-size: .8125rem;
 }
 
 .tags-view-wrapper {
@@ -457,24 +466,32 @@ function handleScroll(): void {
 .tags-view-item {
   display: inline-flex;
   align-items: center;
-  gap: var(--admin-space-1);
-  min-height: var(--admin-control-height);
-  padding: 0 var(--admin-space-3);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius);
-  color: var(--admin-fg);
+  justify-content: center;
+  gap: .375rem;
+  min-height: calc(var(--admin-tabbar-height) - 10px);
+  padding: 0 .875rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  color: var(--admin-muted);
   white-space: nowrap;
-  transition: background-color .15s, color .15s;
+  transition: background-color .16s, color .16s;
 }
 
 .tags-view-item:hover {
   background: var(--admin-accent);
+  color: var(--admin-fg);
 }
 
 .tags-view-item.active {
-  color: var(--admin-active-fg);
-  background: var(--admin-active-bg);
-  border-color: transparent;
+  color: var(--admin-fg);
+  background: var(--admin-control-fill);
+  font-weight: 550;
+  box-shadow: var(--admin-control-shadow);
+  border-color: var(--admin-control-edge);
+
+  .svg-icon {
+    color: var(--icon-color);
+  }
 }
 
 .tags-view-container--chrome .tags-view-item {
@@ -539,16 +556,34 @@ function handleScroll(): void {
   display: none;
 }
 
+@media (max-width: 480px) {
+  .tags-view-container {
+    padding-inline: .25rem;
+    &:has(.tags-nav-btn:not(:disabled)) .tags-nav-btn:disabled {
+      display: inline-grid;
+      visibility: hidden;
+    }
+  }
+  .tags-view-wrapper { padding-inline: .125rem; }
+  .tags-view-item {
+    gap: .25rem;
+    padding-inline: .5rem;
+  }
+}
+
 .contextmenu {
   position: fixed;
   z-index: 2000;
   min-width: 9rem;
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
   margin: 0;
   padding: var(--admin-space-1);
   list-style: none;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
-  background: var(--admin-popover);
+  background: var(--glass-dense);
+  backdrop-filter: var(--glass-dense-filter);
   color: var(--admin-fg);
   box-shadow: var(--admin-popover-shadow);
 
@@ -572,17 +607,13 @@ function handleScroll(): void {
   position: fixed;
   inset: 0;
   z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
   height: 100dvh;
-  margin: 0;
-  background: var(--admin-canvas);
+  border: 0;
+  border-radius: 0;
+  background: var(--admin-window);
 
-  .app-main {
-    flex: 1;
-    overflow: auto;
-    min-height: 0;
+  .tags-view-container {
+    margin-top: .5rem;
   }
 }
 </style>

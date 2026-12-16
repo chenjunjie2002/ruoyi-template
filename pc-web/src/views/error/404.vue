@@ -37,6 +37,12 @@ const message = computed(() => {
 }
 
 .wscn-http404 {
+  background: var(--glass-panel);
+  border-radius: var(--admin-panel-radius);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: var(--glass-panel-filter);
+  box-shadow: var(--glass-shadow);
+  padding: clamp(1rem, 4vw, 3rem);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   align-items: center;

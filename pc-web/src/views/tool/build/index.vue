@@ -324,10 +324,12 @@ onUnmounted(() => {
 </script>
 
 <style lang='scss'>
-$lighterBlue: #409EFF;
+$lighterBlue: var(--el-color-primary);
 
 .form-builder {
-  background-color: var(--el-bg-color-overlay);
+  background-color: var(--glass-panel);
+  border-radius: var(--admin-panel-radius);
+  box-shadow: var(--glass-shadow);
 
   .builder-workspace {
     display: grid;
@@ -368,17 +370,16 @@ $lighterBlue: #409EFF;
                 border-radius: 3px;
 
                 .svg-icon {
-                  // color: #777;
                   font-size: 15px;
                   margin-right: 5px;
                 }
 
                 &:hover {
-                  border: 1px dashed #787be8;
-                  color: #787be8;
+                  border: 1px dashed var(--el-color-primary);
+                  color: var(--el-color-primary);
 
                   .svg-icon {
-                    color: #787be8;
+                    color: var(--el-color-primary);
                   }
                 }
               }
@@ -410,7 +411,7 @@ $lighterBlue: #409EFF;
       gap: .25rem;
 
       u .delete-btn {
-        color: #F56C6C;
+        color: var(--el-color-danger);
       }
     }
 
@@ -483,7 +484,7 @@ $lighterBlue: #409EFF;
             cursor: move;
 
             &.unfocus-bordered:not(.activeFromItem) > div:first-child {
-              border: 1px dashed #ccc;
+              border: 1px dashed var(--admin-input);
             }
 
             .el-form-item {
@@ -495,7 +496,7 @@ $lighterBlue: #409EFF;
             position: relative;
             cursor: move;
             box-sizing: border-box;
-            border: 1px dashed #ccc;
+            border: 1px dashed var(--admin-input);
             border-radius: 3px;
             padding: 0 2px;
             margin-bottom: 15px;
@@ -526,7 +527,7 @@ $lighterBlue: #409EFF;
             .component-name {
               flex-basis: 100%;
               font-size: 12px;
-              color: #bbb;
+              color: var(--admin-muted);
               display: inline-block;
               padding: 0 6px;
             }
@@ -561,22 +562,22 @@ $lighterBlue: #409EFF;
             & > .drawing-item-copy {
               border-color: $lighterBlue;
               color: $lighterBlue;
-              background: #fff;
+              background: var(--admin-surface);
 
               &:hover {
-                background: $lighterBlue;
-                color: #fff;
+                background: var(--admin-primary);
+                color: white;
               }
             }
 
             & > .drawing-item-delete {
-              border-color: #F56C6C;
-              color: #F56C6C;
-              background: #fff;
+              border-color: var(--el-color-danger);
+              color: var(--el-color-danger);
+              background: var(--admin-surface);
 
               &:hover {
-                background: #F56C6C;
-                color: #fff;
+                background: var(--el-color-danger);
+                color: var(--admin-surface);
               }
             }
           }
@@ -585,7 +586,7 @@ $lighterBlue: #409EFF;
             margin: 2rem auto;
             text-align: center;
             font-size: 18px;
-            color: #ccb1ea;
+            color: var(--mac-violet);
             letter-spacing: 4px;
           }
 

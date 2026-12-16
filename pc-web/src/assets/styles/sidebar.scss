@@ -7,63 +7,36 @@
     --sidebar-width: var(--admin-sidebar-collapsed);
   }
 
-  .main-container {
-    min-width: 0;
-    min-height: 100%;
-    margin-inline-start: var(--sidebar-width);
-    transition: margin-inline-start .2s ease-out;
-  }
-
-  .main-container.sidebarHide,
-  .mobile .main-container {
-    margin-inline-start: 0;
-  }
-
   .sidebar-container {
-    --sidebar-surface: var(--admin-surface);
-    --sidebar-foreground: var(--admin-fg);
-    --sidebar-border: var(--admin-border);
-    --sidebar-hover: var(--admin-accent);
-    --sidebar-active: var(--admin-active-bg);
-    --sidebar-active-text: var(--admin-active-fg);
-    position: fixed;
-    inset: 0 auto 0 0;
+    --sidebar-surface: var(--glass-nav);
+    --sidebar-foreground: var(--admin-body);
+    --sidebar-hover: color-mix(in srgb, var(--admin-fg) 6%, transparent);
+    --sidebar-active: var(--mac-menu-active);
+    --sidebar-active-text: var(--el-color-primary);
+    flex: none;
     width: var(--sidebar-width);
     z-index: 11;
+    min-width: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     color: var(--sidebar-foreground);
     background: var(--sidebar-surface);
-    border-inline-end: 1px solid var(--sidebar-border);
-    transition: width .2s ease-out;
+    border: 1px solid var(--glass-edge);
+    border-inline-end: 1px solid var(--admin-control-edge);
+    border-radius: var(--admin-window-radius) 0 0 var(--admin-window-radius);
+    backdrop-filter: var(--glass-nav-filter);
+    box-shadow: var(--glass-shadow);
+    transition: width .18s ease-out;
 
     &.theme-dark {
-      --sidebar-surface: var(--admin-nav-dark);
+      --sidebar-surface: color-mix(in srgb, var(--admin-nav-dark) 90%, transparent);
       --sidebar-foreground: var(--admin-nav-dark-text);
-      --sidebar-border: var(--admin-nav-dark-border);
       --sidebar-hover: var(--admin-nav-dark-hover);
-      --sidebar-active: linear-gradient(112deg, var(--admin-primary), #3458d8);
-      background: radial-gradient(ellipse 140% 36% at 5% 0, #22457988, transparent), var(--sidebar-surface);
-
-      .el-menu {
-        --el-menu-bg-color: transparent;
-      }
-
-      .sidebar-logo-container {
-        border-bottom: 1px solid var(--sidebar-border);
-      }
-
-      .el-menu-item.is-active {
-        color: white;
-        box-shadow: 0 5px 14px #07133355;
-      }
-
-      .el-sub-menu.is-opened > .el-sub-menu__title {
-        color: #8fcaff;
-      }
-
-      --sidebar-active-text: var(--admin-nav-dark-text);
+      --sidebar-active-text: #8bc6ff;
+      --mac-menu-active: linear-gradient(110deg, #ffffff25, #92caff26);
+      --mac-menu-text: #e4f3ff;
+      --mac-menu-edge: #ffffff26;
     }
 
     > .el-scrollbar {
@@ -79,38 +52,51 @@
       border: 0;
       --el-menu-item-height: var(--admin-menu-height);
       --el-menu-sub-item-height: var(--admin-menu-height);
-      --el-menu-bg-color: var(--sidebar-surface);
+      --el-menu-bg-color: transparent;
       --el-menu-text-color: var(--sidebar-foreground);
       --el-menu-hover-bg-color: var(--sidebar-hover);
       --el-menu-active-color: var(--sidebar-active-text);
       --el-menu-base-level-padding: var(--admin-space-2);
-      font-size: var(--admin-font-sm);
+      font-size: var(--admin-font-md);
     }
 
     .el-scrollbar__view > .el-menu {
       width: 100%;
-      padding: var(--admin-space-3) var(--admin-space-2);
+      padding: .375rem .625rem 1rem;
     }
 
     .el-menu-item,
     .el-sub-menu__title {
-      margin-block: .32rem;
+      margin-block: .125rem;
+      font-weight: 450;
       border-radius: var(--admin-radius);
       font-size: inherit;
     }
 
     .el-menu-item.is-active {
       background: var(--sidebar-active);
-      color: var(--sidebar-active-text);
+      color: var(--mac-menu-text);
+      box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 5px #18519314;
+      font-weight: 600;
     }
 
     .el-sub-menu.is-active > .el-sub-menu__title {
-      color: var(--sidebar-active-text);
+      font-weight: 550;
+    }
+
+    .el-scrollbar__view > .el-menu > div + div {
+      margin-top: .25rem;
     }
 
     .svg-icon {
       flex-shrink: 0;
-      margin-inline-end: var(--admin-space-2);
+      font-size: 1.375rem;
+      margin-inline-end: .625rem;
+      padding: 3px;
+      border-radius: .43rem;
+      color: white;
+      background: linear-gradient(155deg, color-mix(in srgb, var(--icon-tint) 68%, white), var(--icon-tint) 94%);
+      box-shadow: inset 0 1px 1px #ffffff8a, 0 1px 3px #19426824;
     }
 
     .menu-title {
@@ -121,21 +107,24 @@
     }
 
     .el-menu--collapse .el-menu-tooltip__trigger,
-    .el-menu--collapse > .el-sub-menu > .el-sub-menu__title {
+    .el-menu--collapse .el-sub-menu > .el-sub-menu__title {
       justify-content: center;
       padding-inline: 0;
 
       .svg-icon {
         margin: 0;
       }
+      .el-sub-menu__icon-arrow, .menu-title {
+        display: none;
+      }
     }
   }
 
   .mobile .sidebar-container.mobile-navigation {
-    position: static;
-    width: 100%;
-    border: 0;
-    border-bottom: 1px solid var(--sidebar-border);
+    border-radius: var(--admin-panel-radius);
+    margin: var(--admin-gap);
+    width: auto;
+    border: 1px solid var(--admin-border);
     max-height: 45dvh;
 
     > .el-scrollbar {
@@ -143,7 +132,7 @@
     }
   }
 
-  .withoutAnimation :is(.main-container, .sidebar-container) {
+  .withoutAnimation .sidebar-container {
     transition: none;
   }
 }
@@ -162,5 +151,26 @@
 
   .svg-icon {
     margin-inline-end: var(--admin-space-2);
+  }
+}
+
+:is(.topbar-menu, .topmenu-container).el-menu--horizontal {
+  align-items: center;
+
+  > .el-menu-item, > .el-sub-menu > .el-sub-menu__title {
+    height: var(--admin-menu-height);
+    line-height: var(--admin-menu-height);
+    border-radius: var(--admin-radius);
+    border-bottom: 0;
+  }
+}
+
+:is(.topbar-menu, .topmenu-container).el-menu--horizontal, .el-menu--popup {
+  > .el-menu-item.is-active, > .el-sub-menu.is-active > .el-sub-menu__title {
+    background: var(--mac-menu-active);
+    box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 5px #18519314;
+    border-bottom: 0;
+    color: var(--mac-menu-text) !important;
+    font-weight: 600;
   }
 }

@@ -6,7 +6,6 @@
             v-model="queryParams.postCode"
             placeholder="请输入岗位编码"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.postName"
             placeholder="请输入岗位名称"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -29,7 +27,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="岗位状态" clearable style="width: 200px">
+        <el-select v-else v-model="queryParams.status" placeholder="岗位状态" clearable>
           <el-option
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -90,34 +88,23 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="postList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="岗位编号" align="center" prop="postId"/>
-      <el-table-column label="岗位编码" align="center" prop="postCode"/>
-      <el-table-column label="岗位名称" align="center" prop="postName"/>
-      <el-table-column label="岗位排序" align="center" prop="postSort"/>
-      <el-table-column label="状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:post:edit']">
-            修改
-          </el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:post:remove']">删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="postList" row-key="postId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:post:edit']">
+          修改
+        </el-button>
+        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                   v-hasPermi="['system:post:remove']">删除
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -166,6 +153,17 @@
 <script setup lang="ts" name="Post">
 import {addPost, delPost, getPost, listPost, updatePost} from "@/api/system/post"
 import type {PostQueryParams, SysPost} from '@/types/api/system/post'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'postId', title: '岗位编号'},
+  {key: 'postCode', title: '岗位编码', weight: 1.3},
+  {key: 'postName', icon: 'post', title: '岗位名称', weight: 1.3},
+  {key: 'postSort', title: '岗位排序'},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 1.6}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_normal_disable} = useDict("sys_normal_disable")

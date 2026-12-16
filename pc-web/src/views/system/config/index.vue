@@ -6,7 +6,6 @@
             v-model="queryParams.configName"
             placeholder="请输入参数名称"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.configKey"
             placeholder="请输入参数键名"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -29,7 +27,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.configType" placeholder="系统内置" clearable style="width: 240px">
+        <el-select v-else v-model="queryParams.configType" placeholder="系统内置" clearable>
           <el-option
               v-for="dict in sys_yes_no"
               :key="dict.value"
@@ -38,7 +36,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" style="width: 308px;">
+      <el-form-item label="创建时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD"
@@ -110,35 +108,23 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="configList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="参数主键" align="center" prop="configId"/>
-      <el-table-column label="参数名称" align="center" prop="configName" :show-overflow-tooltip="true"/>
-      <el-table-column label="参数键名" align="center" prop="configKey" :show-overflow-tooltip="true"/>
-      <el-table-column label="参数键值" align="center" prop="configValue" :show-overflow-tooltip="true"/>
-      <el-table-column label="系统内置" align="center" prop="configType">
-        <template #default="scope">
-          <dict-tag :options="sys_yes_no" :value="scope.row.configType"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true"/>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                     v-hasPermi="['system:config:edit']">修改
-          </el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:config:remove']">删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="configList" row-key="configId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #configType="{ row }">
+        <dict-tag :options="sys_yes_no" :value="row.configType"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)"
+                   v-hasPermi="['system:config:edit']">修改
+        </el-button>
+        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                   v-hasPermi="['system:config:remove']">删除
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -187,6 +173,18 @@
 <script setup lang="ts" name="Config">
 import type {ConfigQueryParams, SysConfig} from '@/types/api/system/config'
 import {addConfig, delConfig, getConfig, listConfig, refreshCache, updateConfig} from "@/api/system/config"
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'configId', title: '参数主键'},
+  {key: 'configName', icon: 'edit', title: '参数名称', weight: 1.32},
+  {key: 'configKey', title: '参数键名', weight: 1.46},
+  {key: 'configValue', title: '参数键值', weight: 1.3},
+  {key: 'configType', title: '系统内置'},
+  {key: 'remark', title: '备注', weight: 1.3},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 1.72}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_yes_no} = useDict("sys_yes_no")

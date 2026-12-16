@@ -6,7 +6,6 @@
             v-model="queryParams.userName"
             placeholder="请输入用户名称"
             clearable
-            style="width: 240px;"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.ipaddr"
             placeholder="请输入登录地址"
             clearable
-            style="width: 240px;"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -29,7 +27,6 @@
                    v-model="queryParams.status"
                    placeholder="登录状态"
                    clearable
-                   style="width: 240px"
         >
           <el-option
               v-for="dict in sys_common_status"
@@ -39,7 +36,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="登录时间" style="width: 308px">
+      <el-form-item label="登录时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD HH:mm:ss"
@@ -103,29 +100,16 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" ref="logininforRef" v-loading="loading" :data="logininforList"
-              @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="访问编号" align="center" prop="infoId"/>
-      <el-table-column label="用户名称" align="center" prop="userName" :show-overflow-tooltip="true" sortable="custom"
-                       :sort-orders="['descending', 'ascending']"/>
-      <el-table-column label="地址" align="center" prop="ipaddr" :show-overflow-tooltip="true"/>
-      <el-table-column label="登录地点" align="center" prop="loginLocation" :show-overflow-tooltip="true"/>
-      <el-table-column label="操作系统" align="center" prop="os" :show-overflow-tooltip="true"/>
-      <el-table-column label="浏览器" align="center" prop="browser" :show-overflow-tooltip="true"/>
-      <el-table-column label="登录状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_common_status" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="描述" align="center" prop="msg" :show-overflow-tooltip="true"/>
-      <el-table-column label="访问时间" align="center" prop="loginTime" sortable="custom"
-                       :sort-orders="['descending', 'ascending']">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.loginTime) }}</span>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="logininforList" row-key="infoId" :columns="tableColumns"
+                   :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
+                   @sort-change="handleSortChange" @update:selection="handleSelectionChange">
+      <template #status="{ row }">
+        <dict-tag :options="sys_common_status" :value="row.status"/>
+      </template>
+      <template #loginTime="{ row }">
+        <span>{{ parseTime(row.loginTime) }}</span>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -140,6 +124,19 @@
 <script setup lang="ts" name="Logininfor">
 import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/monitor/logininfor"
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'infoId', title: '访问编号'},
+  {key: 'userName', icon: 'logininfor', title: '用户名称', sortable: true},
+  {key: 'ipaddr', title: '地址', weight: 1.25},
+  {key: 'loginLocation', title: '登录地点', weight: 1.22},
+  {key: 'os', title: '操作系统'},
+  {key: 'browser', title: '浏览器'},
+  {key: 'status', title: '登录状态', weight: 0.78},
+  {key: 'msg', title: '描述'},
+  {key: 'loginTime', title: '访问时间', weight: 1.65, sortable: true}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_common_status} = useDict("sys_common_status")
@@ -187,7 +184,7 @@ function resetQuery() {
   dateRange.value = []
   proxy.resetForm("queryRef")
   queryParams.value.pageNum = 1
-  proxy.$refs["logininforRef"].sort(defaultSort.value.prop, defaultSort.value.order)
+  handleSortChange(defaultSort.value)
 }
 
 /** 多选框选中数据 */

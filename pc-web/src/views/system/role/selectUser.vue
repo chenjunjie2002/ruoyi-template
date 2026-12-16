@@ -7,7 +7,6 @@
             v-model="queryParams.userName"
             placeholder="请输入用户名称"
             clearable
-            style="width: 180px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -16,7 +15,6 @@
             v-model="queryParams.phonenumber"
             placeholder="请输入手机号码"
             clearable
-            style="width: 180px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -26,24 +24,15 @@
       </el-form-item>
     </el-form>
     <el-row>
-      <el-table :cell-style="responsiveCellStyle" @row-click="clickRow" ref="refTable" :data="userList"
-                @selection-change="handleSelectionChange" height="260px">
-        <el-table-column type="selection"></el-table-column>
-        <el-table-column label="用户名称" prop="userName" :show-overflow-tooltip="true"/>
-        <el-table-column label="用户昵称" prop="nickName" :show-overflow-tooltip="true"/>
-        <el-table-column label="邮箱" prop="email" :show-overflow-tooltip="true"/>
-        <el-table-column label="手机" prop="phonenumber" :show-overflow-tooltip="true"/>
-        <el-table-column label="状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-      </el-table>
+      <virtual-table :data="userList" row-key="userId" :columns="tableColumns"
+                     @update:selection="handleSelectionChange" select-on-click>
+        <template #status="{ row }">
+          <dict-tag :options="sys_normal_disable" :value="row.status"/>
+        </template>
+        <template #createTime="{ row }">
+          <span>{{ parseTime(row.createTime) }}</span>
+        </template>
+      </virtual-table>
       <pagination
           v-show="total > 0"
           :total="total"
@@ -64,6 +53,16 @@
 <script setup lang="ts" name="SelectUser">
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
+  {key: 'nickName', title: '用户昵称', align: 'left'},
+  {key: 'email', title: '邮箱', weight: 1.7, align: 'left'},
+  {key: 'phonenumber', title: '手机', weight: 1.24, align: 'left'},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'createTime', title: '创建时间', weight: 1.65}
+]
 
 const props = defineProps({
   roleId: {
@@ -92,11 +91,6 @@ function show() {
   queryParams.roleId = props.roleId
   getList()
   visible.value = true
-}
-
-/**选择行 */
-function clickRow(row: SysUser) {
-  proxy.$refs["refTable"].toggleRowSelection(row)
 }
 
 // 多选框选中数据

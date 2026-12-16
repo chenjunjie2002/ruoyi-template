@@ -1,21 +1,21 @@
 <template>
   <div class="icon-dialog">
-    <el-dialog v-model="value" :close-on-click-modal="false" :modal-append-to-body="false" @open="onOpen"
+    <el-dialog v-model="value" :close-on-click-modal="false" append-to-body @open="onOpen"
                @close="onClose">
-      <template #header="{ close, titleId, titleClass }">
-        选择图标
-        <el-input v-model="key" size="small" :style="{ width: '260px' }" placeholder="请输入图标名称"
+      <template #header="{ titleId, titleClass }">
+        <span :id="titleId" :class="titleClass">选择图标</span>
+        <el-input v-model="key" class="icon-search" placeholder="请输入图标名称"
                   prefix-icon="Search"
                   clearable/>
       </template>
       <ul class="icon-ul">
-        <li v-for="icon in iconList" :key="icon" :class="active === icon ? 'active-item' : ''" @click="onSelect(icon)">
-          <div>
+        <li v-for="icon in iconList" :key="icon">
+          <button type="button" :aria-pressed="active === icon" :title="icon" @click="onSelect(icon)">
             <el-icon :size="30">
               <component :is="icon"/>
             </el-icon>
-            <div>{{ icon }}</div>
-          </div>
+            <span>{{ icon }}</span>
+          </button>
         </li>
       </ul>
     </el-dialog>
@@ -58,63 +58,48 @@ watch(key, (val: string) => {
 })
 </script>
 <style lang="scss" scoped>
-.icon-ul {
-  margin: 0;
-  padding: 0;
-  font-size: 0;
-
-  li {
-    list-style-type: none;
-    text-align: center;
-    font-size: 14px;
-    display: inline-flex;
-    width: 16.66%;
-    box-sizing: border-box;
-    height: 108px;
-    padding: 6px 6px 6px 6px;
-    cursor: pointer;
-    overflow: hidden;
-    align-items: center;
-    justify-content: center;
-
-    &:hover {
-      background: #f2f2f2;
-    }
-
-    &.active-item {
-      background: #e1f3fb;
-      color: #7a6df0
-    }
-
-    i {
-      font-size: 30px;
-      line-height: 50px;
-      margin-bottom: 10px;
-    }
-  }
+.icon-search {
+  flex: 1;
+  min-width: 0;
+  max-width: 22rem;
 }
 
-.icon-dialog {
-  :deep() {
-    .el-dialog {
-      border-radius: 8px;
-      margin-bottom: 0;
-      margin-top: 4vh !important;
-      display: flex;
-      flex-direction: column;
-      max-height: 92vh;
+.icon-ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+  gap: .5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  button {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: .5rem;
+    padding: .75rem .25rem;
+    background: var(--glass-inset);
+    border-radius: var(--admin-radius);
+    border: 1px solid var(--admin-border);
+    font-size: .8125rem;
+    color: var(--admin-body);
+    cursor: pointer;
+
+    .el-icon {
+      color: var(--mac-blue);
+    }
+
+    span {
+      max-width: 100%;
+      white-space: nowrap;
+      text-overflow: ellipsis;
       overflow: hidden;
-      box-sizing: border-box;
+    }
 
-      .el-dialog__header {
-        padding-top: 14px;
-      }
-
-      .el-dialog__body {
-        margin: 0 20px 20px 20px;
-        padding: 0;
-        overflow: auto;
-      }
+    &:hover, &[aria-pressed="true"] {
+      background: var(--mac-menu-active);
+      color: var(--mac-menu-text);
+      border-color: var(--mac-blue);
     }
   }
 }

@@ -1,8 +1,11 @@
 <template>
-  <view>
-    <uni-card>
-      <text class="uni-body view-content">{{ content }}</text>
-    </uni-card>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
+  <view class="mobile-panel">
+    <text class="view-content">{{ content }}</text>
   </view>
 </template>
 
@@ -24,15 +27,9 @@ export default {
 </script>
 
 <style scoped>
-page {
-  background-color: #ffffff;
-}
-
 .view-content {
-  font-size: 26rpx;
-  padding: 12px 5px 0;
-  color: #333;
-  line-height: 24px;
-  font-weight: normal;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.75;
 }
 </style>

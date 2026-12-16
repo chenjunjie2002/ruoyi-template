@@ -10,8 +10,6 @@
 </template>
 
 <script setup lang="ts">
-import useTagsViewStore from '@/store/modules/tagsView'
-
 const tagAndTagSpacing = ref<number>(4)
 const {proxy} = getCurrentInstance()
 
@@ -22,43 +20,19 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  scrollWrapper.value.removeEventListener('scroll', emitScroll)
+  scrollWrapper.value.removeEventListener('scroll', emitScroll, true)
 })
 
 function handleScroll(e: WheelEvent): void {
-  const eventDelta = -e.deltaY * 40
-  const $scrollWrapper = scrollWrapper.value
-  $scrollWrapper.scrollLeft = $scrollWrapper.scrollLeft + eventDelta / 4
-  emits('updateArrows')
+  const distance = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+  scrollWrapper.value.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? distance * 16 : distance
 }
 
 function smoothScrollTo(target: number): void {
-  const $scrollWrapper = scrollWrapper.value
-  const start: number = $scrollWrapper.scrollLeft
-  const distance: number = target - start
-  const duration = 300
-  let startTime: number | null = null
-
-  function ease(t: number, b: number, c: number, d: number): number {
-    t /= d / 2
-    if (t < 1) return c / 2 * t * t + b
-    t--
-    return -c / 2 * (t * (t - 2) - 1) + b
-  }
-
-  function step(timestamp: number): void {
-    if (!startTime) startTime = timestamp
-    const elapsed = timestamp - startTime
-    $scrollWrapper.scrollLeft = ease(elapsed, start, distance, duration)
-    if (elapsed < duration) {
-      requestAnimationFrame(step)
-    } else {
-      $scrollWrapper.scrollLeft = target
-      emits('updateArrows')
-    }
-  }
-
-  requestAnimationFrame(step)
+  scrollWrapper.value.scrollTo({
+    left: target,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  })
 }
 
 const emits = defineEmits<{
@@ -71,52 +45,19 @@ const emitScroll = (): void => {
   emits('updateArrows')
 }
 
-const tagsViewStore = useTagsViewStore()
-const visitedViews = computed(() => tagsViewStore.visitedViews)
-
-function moveToTarget(currentTag: any): void {
-  const $container = proxy.$refs.scrollContainer.$el
-  const $containerWidth = $container.offsetWidth
-  const $scrollWrapper = scrollWrapper.value
-
-  let firstTag: any = null
-  let lastTag: any = null
-
-  if (visitedViews.value.length > 0) {
-    firstTag = visitedViews.value[0]
-    lastTag = visitedViews.value[visitedViews.value.length - 1]
-  }
-
-  if (firstTag === currentTag) {
-    smoothScrollTo(0)
-  } else if (lastTag === currentTag) {
-    smoothScrollTo($scrollWrapper.scrollWidth - $containerWidth)
-  } else {
-    const tagListDom = document.getElementsByClassName('tags-view-item')
-    const currentIndex = visitedViews.value.findIndex((item: any) => item === currentTag)
-    let prevTag: HTMLElement | null = null
-    let nextTag: HTMLElement | null = null
-    for (const k in tagListDom) {
-      if (k !== 'length' && Object.hasOwnProperty.call(tagListDom, k)) {
-        if ((tagListDom[k] as HTMLElement).dataset?.path === visitedViews.value[currentIndex - 1].path) {
-          prevTag = tagListDom[k] as HTMLElement
-        }
-        const element = tagListDom[k] as HTMLElement
-        if (element.dataset?.path === visitedViews.value[currentIndex + 1].path) {
-          nextTag = element
-        }
-      }
-    }
-
-    if (prevTag && nextTag) {
-      const afterNextTagOffsetLeft = nextTag.offsetLeft + nextTag.offsetWidth + tagAndTagSpacing.value
-      const beforePrevTagOffsetLeft = prevTag.offsetLeft - tagAndTagSpacing.value
-      if (afterNextTagOffsetLeft > $scrollWrapper.scrollLeft + $containerWidth) {
-        smoothScrollTo(afterNextTagOffsetLeft - $containerWidth)
-      } else if (beforePrevTagOffsetLeft < $scrollWrapper.scrollLeft) {
-        smoothScrollTo(beforePrevTagOffsetLeft)
-      }
-    }
+function moveToTarget(currentTag: { path: string }): void {
+  const wrapper: HTMLElement = scrollWrapper.value
+  const active = Array.from(wrapper.querySelectorAll<HTMLElement>('.tags-view-item'))
+      .find(tag => tag.dataset.path === currentTag.path)
+  if (!active) return
+  const viewport = wrapper.getBoundingClientRect()
+  const tag = active.getBoundingClientRect()
+  // 窄屏无法同时容纳相邻三个标签时，优先完整显示当前标签。
+  const padding = tagAndTagSpacing.value
+  if (tag.left < viewport.left) {
+    smoothScrollTo(wrapper.scrollLeft + tag.left - viewport.left - padding)
+  } else if (tag.right > viewport.right) {
+    smoothScrollTo(wrapper.scrollLeft + tag.right - viewport.right + padding)
   }
 }
 
@@ -157,7 +98,7 @@ defineExpose({
   }
 
   :deep(.el-scrollbar__wrap) {
-    height: calc(var(--admin-tabbar-height) - 1px);
+    height: 100%;
     display: flex;
     align-items: stretch;
   }

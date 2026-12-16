@@ -6,7 +6,6 @@
             v-model="queryParams.tableName"
             placeholder="请输入表名称"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,11 +14,10 @@
             v-model="queryParams.tableComment"
             placeholder="请输入表描述"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="创建时间" style="width: 308px">
+      <el-form-item label="创建时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD"
@@ -82,46 +80,35 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" ref="genRef" v-loading="loading" :data="tableList"
-              @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
-      <el-table-column type="selection" align="center"></el-table-column>
-      <el-table-column label="序号" type="index" align="center">
-        <template #default="scope">
-          <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1 }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="表名称" align="center" prop="tableName" :show-overflow-tooltip="true"/>
-      <el-table-column label="表描述" align="center" prop="tableComment" :show-overflow-tooltip="true"/>
-      <el-table-column label="实体" align="center" prop="className" :show-overflow-tooltip="true"/>
-      <el-table-column label="创建时间" align="center" prop="createTime" sortable="custom"
-                       :sort-orders="['descending', 'ascending']"/>
-      <el-table-column label="更新时间" align="center" prop="updateTime" sortable="custom"
-                       :sort-orders="['descending', 'ascending']"/>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-tooltip content="预览" placement="top">
-            <el-button aria-label="预览" link type="primary" icon="View" @click="handlePreview(scope.row)"
-                       v-hasPermi="['tool:gen:preview']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="编辑" placement="top">
-            <el-button aria-label="编辑" link type="primary" icon="Edit" @click="handleEditTable(scope.row)"
-                       v-hasPermi="['tool:gen:edit']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="删除" placement="top">
-            <el-button aria-label="删除" link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                       v-hasPermi="['tool:gen:remove']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="同步" placement="top">
-            <el-button aria-label="同步" link type="primary" icon="Refresh" @click="handleSynchDb(scope.row)"
-                       v-hasPermi="['tool:gen:edit']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="生成代码" placement="top">
-            <el-button aria-label="生成代码" link type="primary" icon="Download" @click="handleGenTable(scope.row)"
-                       v-hasPermi="['tool:gen:code']"></el-button>
-          </el-tooltip>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="tableList" row-key="tableId" :columns="tableColumns"
+                   :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
+                   @sort-change="handleSortChange" @update:selection="handleSelectionChange">
+      <template #index="{ index }">
+        <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + index + 1 }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-tooltip content="预览" placement="top">
+          <el-button aria-label="预览" link type="primary" icon="View" @click="handlePreview(row)"
+                     v-hasPermi="['tool:gen:preview']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="编辑" placement="top">
+          <el-button aria-label="编辑" link type="primary" icon="Edit" @click="handleEditTable(row)"
+                     v-hasPermi="['tool:gen:edit']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="删除" placement="top">
+          <el-button aria-label="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                     v-hasPermi="['tool:gen:remove']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="同步" placement="top">
+          <el-button aria-label="同步" link type="success" icon="Refresh" @click="handleSynchDb(row)"
+                     v-hasPermi="['tool:gen:edit']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="生成代码" placement="top">
+          <el-button aria-label="生成代码" link type="warning" icon="Download" @click="handleGenTable(row)"
+                     v-hasPermi="['tool:gen:code']"></el-button>
+        </el-tooltip>
+      </template>
+    </virtual-table>
     <pagination
         v-show="total>0"
         :total="total"
@@ -153,6 +140,17 @@
 import {delTable, genCode, listTable, previewTable, synchDb} from "@/api/tool/gen"
 import importTable from "./importTable.vue"
 import type {GenQueryParams, GenTable} from '@/types/api/tool/gen'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'index', title: '序号', weight: 0.62},
+  {key: 'tableName', icon: 'tree-table', title: '表名称'},
+  {key: 'tableComment', title: '表描述'},
+  {key: 'className', title: '实体'},
+  {key: 'createTime', title: '创建时间', weight: 1.65, sortable: true},
+  {key: 'updateTime', title: '更新时间', weight: 1.65, sortable: true},
+  {key: 'actions', title: '操作', weight: 1.9}
+]
 
 const route = useRoute()
 const {proxy} = getCurrentInstance()
@@ -253,7 +251,7 @@ function resetQuery() {
   dateRange.value = []
   proxy.resetForm("queryRef")
   queryParams.value.pageNum = 1
-  proxy.$refs["genRef"].sort(defaultSort.value.prop, defaultSort.value.order)
+  handleSortChange(defaultSort.value)
 }
 
 /** 预览按钮 */

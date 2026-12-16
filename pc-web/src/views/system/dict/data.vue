@@ -2,7 +2,7 @@
   <div class="app-container">
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
       <el-form-item label="字典名称" prop="dictType">
-        <el-select v-model="queryParams.dictType" style="width: 200px">
+        <el-select v-model="queryParams.dictType">
           <el-option
               v-for="item in typeOptions"
               :key="item.dictId"
@@ -16,7 +16,6 @@
             v-model="queryParams.dictLabel"
             placeholder="请输入字典标签"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -30,7 +29,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="数据状态" clearable style="width: 200px">
+        <el-select v-else v-model="queryParams.status" placeholder="数据状态" clearable>
           <el-option
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -100,45 +99,32 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="dataList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="字典编码" align="center" prop="dictCode"/>
-      <el-table-column label="字典标签" align="center" prop="dictLabel">
-        <template #default="scope">
-          <span
-              v-if="(scope.row.listClass == '' || scope.row.listClass == 'default') && (scope.row.cssClass == '' || scope.row.cssClass == null)">{{
-              scope.row.dictLabel
-            }}</span>
-          <el-tag v-else :type="scope.row.listClass == 'primary' ? '' : scope.row.listClass"
-                  :class="scope.row.cssClass">{{ scope.row.dictLabel }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="字典键值" align="center" prop="dictValue"/>
-      <el-table-column label="字典排序" align="center" prop="dictSort"/>
-      <el-table-column label="状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true"/>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:dict:edit']">
-            修改
-          </el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:dict:remove']">删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="dataList" row-key="dictCode" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #dictLabel="{ row }">
+        <span
+            v-if="(row.listClass == '' || row.listClass == 'default') && (row.cssClass == '' || row.cssClass == null)">{{
+            row.dictLabel
+          }}</span>
+        <el-tag v-else :type="row.listClass == 'primary' ? '' : row.listClass"
+                :class="row.cssClass">{{ row.dictLabel }}
+        </el-tag>
+      </template>
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:dict:edit']">
+          修改
+        </el-button>
+        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                   v-hasPermi="['system:dict:remove']">删除
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -210,6 +196,18 @@ interface ListClassOption {
   value: string
   label: string
 }
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'dictCode', title: '字典编码'},
+  {key: 'dictLabel', title: '字典标签', weight: 1.3},
+  {key: 'dictValue', title: '字典键值'},
+  {key: 'dictSort', title: '字典排序'},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'remark', title: '备注', weight: 1.3},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 1.88}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_normal_disable} = useDict("sys_normal_disable")

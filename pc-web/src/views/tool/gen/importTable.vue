@@ -7,7 +7,6 @@
             v-model="queryParams.tableName"
             placeholder="请输入表名称"
             clearable
-            style="width: 180px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -16,7 +15,6 @@
             v-model="queryParams.tableComment"
             placeholder="请输入表描述"
             clearable
-            style="width: 180px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -26,14 +24,8 @@
       </el-form-item>
     </el-form>
     <el-row>
-      <el-table :cell-style="responsiveCellStyle" @row-click="clickRow" ref="table" :data="dbTableList"
-                @selection-change="handleSelectionChange" height="260px">
-        <el-table-column type="selection"></el-table-column>
-        <el-table-column prop="tableName" label="表名称" :show-overflow-tooltip="true"></el-table-column>
-        <el-table-column prop="tableComment" label="表描述" :show-overflow-tooltip="true"></el-table-column>
-        <el-table-column prop="createTime" label="创建时间"></el-table-column>
-        <el-table-column prop="updateTime" label="更新时间"></el-table-column>
-      </el-table>
+      <virtual-table :data="dbTableList" row-key="tableName" :columns="tableColumns"
+                     @update:selection="handleSelectionChange" select-on-click/>
       <pagination
           v-show="total>0"
           :total="total"
@@ -55,6 +47,14 @@
 import {importTable, listDbTable} from "@/api/tool/gen"
 import type {GenQueryParams, GenTable} from '@/types/api/tool/gen'
 
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'tableName', icon: 'tree-table', title: '表名称', align: 'left'},
+  {key: 'tableComment', title: '表描述', align: 'left'},
+  {key: 'createTime', title: '创建时间', weight: 1.65, align: 'left'},
+  {key: 'updateTime', title: '更新时间', weight: 1.65, align: 'left'}
+]
+
 const total = ref<number>(0)
 const visible = ref<boolean>(false)
 const tables = ref<string[]>([])
@@ -74,11 +74,6 @@ const emit = defineEmits(["ok"])
 function show(): void {
   getList()
   visible.value = true
-}
-
-/** 单击选择行 */
-function clickRow(row: GenTable) {
-  proxy.$refs.table.toggleRowSelection(row)
 }
 
 /** 多选框选中数据 */

@@ -6,7 +6,6 @@
             v-model="queryParams.jobName"
             placeholder="请输入任务名称"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -20,7 +19,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.jobGroup" placeholder="请选择任务组名" clearable style="width: 200px">
+        <el-select v-else v-model="queryParams.jobGroup" placeholder="请选择任务组名" clearable>
           <el-option
               v-for="dict in sys_job_group"
               :key="dict.value"
@@ -39,7 +38,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="请选择任务状态" clearable style="width: 200px">
+        <el-select v-else v-model="queryParams.status" placeholder="请选择任务状态" clearable>
           <el-option
               v-for="dict in sys_job_status"
               :key="dict.value"
@@ -110,55 +109,43 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="jobList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="任务编号" align="center" prop="jobId"/>
-      <el-table-column label="任务名称" align="center" :show-overflow-tooltip="true">
-        <template #default="scope">
-          <a class="link-type" style="cursor:pointer" @click="handleView(scope.row)">{{ scope.row.jobName }}</a>
-        </template>
-      </el-table-column>
-      <el-table-column label="任务组名" align="center" prop="jobGroup">
-        <template #default="scope">
-          <dict-tag :options="sys_job_group" :value="scope.row.jobGroup"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="调用目标字符串" align="center" prop="invokeTarget" :show-overflow-tooltip="true"/>
-      <el-table-column label="cron执行表达式" align="center" prop="cronExpression" :show-overflow-tooltip="true"/>
-      <el-table-column label="状态" align="center">
-        <template #default="scope">
-          <el-radio-group
-              v-model="scope.row.status"
-              :aria-label="scope.row.jobName"
-              class="table-status"
-              @change="handleStatusChange(scope.row)"
-          >
-            <el-radio v-for="dict in sys_job_status" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
-          </el-radio-group>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-tooltip content="修改" placement="top">
-            <el-button aria-label="修改" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"
-                       v-hasPermi="['monitor:job:edit']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="删除" placement="top">
-            <el-button aria-label="删除" link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                       v-hasPermi="['monitor:job:remove']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="执行一次" placement="top">
-            <el-button aria-label="执行一次" link type="primary" icon="CaretRight" @click="handleRun(scope.row)"
-                       v-hasPermi="['monitor:job:changeStatus']"></el-button>
-          </el-tooltip>
-          <el-tooltip content="调度日志" placement="top">
-            <el-button aria-label="调度日志" link type="primary" icon="Operation" @click="handleJobLog(scope.row)"
-                       v-hasPermi="['monitor:job:query']"></el-button>
-          </el-tooltip>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="jobList" row-key="jobId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #jobName="{ row }">
+        <el-button link type="primary" @click="handleView(row)">{{ row.jobName }}</el-button>
+      </template>
+      <template #jobGroup="{ row }">
+        <dict-tag :options="sys_job_group" :value="row.jobGroup"/>
+      </template>
+      <template #status="{ row }">
+        <el-radio-group
+            v-model="row.status"
+            :aria-label="row.jobName"
+            class="table-status"
+            @change="handleStatusChange(row)"
+        >
+          <el-radio v-for="dict in sys_job_status" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+        </el-radio-group>
+      </template>
+      <template #actions="{ row }">
+        <el-tooltip content="修改" placement="top">
+          <el-button aria-label="修改" link type="primary" icon="Edit" @click="handleUpdate(row)"
+                     v-hasPermi="['monitor:job:edit']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="删除" placement="top">
+          <el-button aria-label="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                     v-hasPermi="['monitor:job:remove']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="执行一次" placement="top">
+          <el-button aria-label="执行一次" link type="success" icon="CaretRight" @click="handleRun(row)"
+                     v-hasPermi="['monitor:job:changeStatus']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="调度日志" placement="top">
+          <el-button aria-label="调度日志" link type="info" icon="Operation" @click="handleJobLog(row)"
+                     v-hasPermi="['monitor:job:query']"></el-button>
+        </el-tooltip>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -171,7 +158,7 @@
     <!-- 添加或修改定时任务对话框 -->
     <el-dialog :title="title" v-model="open" append-to-body>
       <el-form ref="jobRef" :model="form" :rules="rules" label-width="120px">
-        <el-row>
+        <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
             <el-form-item label="任务名称" prop="jobName">
               <el-input v-model="form.jobName" placeholder="请输入任务名称"/>
@@ -220,10 +207,7 @@
             <el-form-item label="cron表达式" prop="cronExpression">
               <el-input v-model="form.cronExpression" placeholder="请输入cron执行表达式">
                 <template #append>
-                  <el-button type="primary" @click="handleShowCron">
-                    生成表达式
-                    <i class="el-icon-time el-icon--right"></i>
-                  </el-button>
+                  <el-button type="primary" icon="Clock" @click="handleShowCron">生成表达式</el-button>
                 </template>
               </el-input>
             </el-form-item>
@@ -240,7 +224,7 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12">
+          <el-col :span="24">
             <el-form-item label="执行策略" prop="misfirePolicy">
               <el-radio-group v-model="form.misfirePolicy">
                 <el-radio-button value="1">立即执行</el-radio-button>
@@ -249,7 +233,7 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12">
+          <el-col :span="24">
             <el-form-item label="是否并发" prop="concurrent">
               <el-radio-group v-model="form.concurrent">
                 <el-radio-button value="0">允许</el-radio-button>
@@ -281,6 +265,17 @@ import JobDetail from './detail.vue'
 import Crontab from '@/components/Crontab/index.vue'
 import {addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob} from "@/api/monitor/job"
 import type {JobQueryParams, SysJob} from '@/types/api/monitor/job'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'jobId', title: '任务编号'},
+  {key: 'jobName', icon: 'job', title: '任务名称', weight: 1.4},
+  {key: 'jobGroup', title: '任务组名'},
+  {key: 'invokeTarget', title: '调用目标字符串', weight: 1.5},
+  {key: 'cronExpression', title: 'cron执行表达式', weight: 1.6},
+  {key: 'status', title: '状态', weight: 1.45},
+  {key: 'actions', title: '操作', weight: 1.65}
+]
 
 const router = useRouter()
 const {proxy} = getCurrentInstance()

@@ -43,9 +43,15 @@ function back(): void {
 
 <style lang="scss" scoped>
 .errPage-container {
+  background: var(--glass-panel);
+  border-radius: var(--admin-panel-radius);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: var(--glass-panel-filter);
+  box-shadow: var(--glass-shadow);
+  padding: clamp(1rem, 4vw, 3rem);
   width: min(100%, 50rem);
   margin: clamp(1rem, 8vw, 6rem) auto;
-  padding-inline: 1rem;
+
 
   img {
     max-width: 100%;
@@ -53,7 +59,7 @@ function back(): void {
   }
 
   .pan-back-btn {
-    background: #008489;
+    background: var(--admin-primary);
     color: #fff;
     border: none !important;
   }
@@ -72,7 +78,7 @@ function back(): void {
   .text-jumbo {
     font-size: clamp(2rem, 6vw, 3.75rem);
     font-weight: 700;
-    color: #484848;
+    color: var(--admin-fg);
   }
 
   .list-unstyled {
@@ -83,7 +89,7 @@ function back(): void {
     }
 
     a {
-      color: #008489;
+      color: var(--admin-primary);
       text-decoration: none;
 
       &:hover {

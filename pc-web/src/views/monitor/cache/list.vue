@@ -14,49 +14,22 @@
                 aria-label="刷新" @click="refreshCacheNames()"
             ></el-button>
           </template>
-          <el-table :cell-style="responsiveCellStyle"
-                    v-loading="loading"
-                    :data="cacheNames"
-                    max-height="65dvh"
-                    highlight-current-row
-                    @row-click="selectCacheName"
-                    style="width: 100%"
-          >
-            <el-table-column
-                label="序号"
-                type="index"
-            ></el-table-column>
-
-            <el-table-column
-                label="缓存名称"
-                align="center"
-                prop="cacheName"
-                :show-overflow-tooltip="true"
-                :formatter="nameFormatter"
-            ></el-table-column>
-
-            <el-table-column
-                label="备注"
-                align="center"
-                prop="remark"
-                :show-overflow-tooltip="true"
-            />
-            <el-table-column
-                label="操作"
-                align="center"
-                class-name="table-actions"
-            >
-              <template #default="scope">
-                <el-button
-                    link
-                    type="primary"
-                    icon="Delete"
-                    aria-label="清理"
-                    @click.stop="handleClearCacheName(scope.row)"
-                ></el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+          <virtual-table v-loading="loading" :data="cacheNames" row-key="id"
+                         :columns="cacheNamesColumns" highlight @row-click="selectCacheName">
+            <template #cacheName="{ row }">
+              <span>{{ nameFormatter(row) }}</span>
+            </template>
+            <template #actions="{ row }">
+              <el-button
+                  link
+                  type="danger"
+                  icon="Delete"
+                  aria-label="清理"
+                  :disabled="!row.cacheName"
+                  @click.stop="handleClearCacheName(row)"
+              ></el-button>
+            </template>
+          </virtual-table>
         </el-card>
       </el-tab-pane>
 
@@ -73,41 +46,21 @@
                 aria-label="刷新" @click="refreshCacheKeys()"
             ></el-button>
           </template>
-          <el-table :cell-style="responsiveCellStyle"
-                    v-loading="subLoading"
-                    :data="cacheKeys"
-                    max-height="65dvh"
-                    highlight-current-row
-                    @row-click="handleCacheValue"
-                    style="width: 100%"
-          >
-            <el-table-column
-                label="序号"
-                type="index"
-            ></el-table-column>
-            <el-table-column
-                label="缓存键名"
-                align="center"
-                :show-overflow-tooltip="true"
-                :formatter="keyFormatter"
-            >
-            </el-table-column>
-            <el-table-column
-                label="操作"
-                align="center"
-                class-name="table-actions"
-            >
-              <template #default="scope">
-                <el-button
-                    link
-                    type="primary"
-                    icon="Delete"
-                    aria-label="清理"
-                    @click.stop="handleClearCacheKey(scope.row)"
-                ></el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+          <virtual-table v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
+                         :columns="cacheKeysColumns" highlight @row-click="handleCacheValue($event.cacheKey)">
+            <template #cacheKey="{ row }">
+              <span>{{ keyFormatter(row.cacheKey) }}</span>
+            </template>
+            <template #actions="{ row }">
+              <el-button
+                  link
+                  type="danger"
+                  icon="Delete"
+                  aria-label="清理"
+                  @click.stop="handleClearCacheKey(row.cacheKey)"
+              ></el-button>
+            </template>
+          </virtual-table>
         </el-card>
       </el-tab-pane>
 
@@ -119,8 +72,8 @@
             <el-button
                 style="float: right; padding: 3px 0"
                 link
-                type="primary"
-                icon="Refresh"
+                type="danger"
+                icon="Delete"
                 @click="handleClearCacheAll()"
             >清理全部
             </el-button
@@ -167,10 +120,8 @@ import {
 } from "@/api/monitor/cache"
 import type {SysCache} from '@/types/api/monitor/cache'
 
-interface CacheName {
-  cacheName: string
-
-  [key: string]: any
+interface CacheName extends SysCache {
+  id: string | number
 }
 
 interface CacheForm {
@@ -179,10 +130,24 @@ interface CacheForm {
   cacheValue?: string
 }
 
+const cacheNamesColumns = [
+  {key: 'index', title: '序号', weight: 0.62},
+  {key: 'cacheName', title: '缓存名称', weight: 1.85},
+  {key: 'remark', icon: 'redis-list', title: '备注', weight: 1.3},
+  {key: 'actions', title: '操作', weight: 0.7}
+]
+
+const cacheKeysColumns = [
+  {key: 'index', title: '序号', weight: 0.62},
+  {key: 'cacheKey', title: '缓存键名', weight: 3},
+  {key: 'actions', title: '操作', weight: 0.7}
+]
+
 const {proxy} = getCurrentInstance()
 
 const cacheNames = ref<CacheName[]>([])
 const cacheKeys = ref<string[]>([])
+const cacheRows = computed(() => cacheKeys.value.map((cacheKey: string) => ({cacheKey})))
 const cacheForm = ref<CacheForm>({})
 const loading = ref<boolean>(true)
 const subLoading = ref<boolean>(false)
@@ -193,7 +158,7 @@ const activeTab = ref("names")
 function getCacheNames(): void {
   loading.value = true
   listCacheName().then(response => {
-    cacheNames.value = response.data!
+    cacheNames.value = (response.data || []).map((item, index) => ({...item, id: item.cacheName || index}))
     loading.value = false
   })
 }
@@ -206,13 +171,15 @@ function refreshCacheNames(): void {
 
 /** 清理指定名称缓存 */
 function handleClearCacheName(row: SysCache): void {
-  clearCacheName(row.cacheName as string).then(() => {
+  if (!row.cacheName) return
+  clearCacheName(row.cacheName).then(() => {
     proxy.$modal.msgSuccess("清理缓存名称[" + row.cacheName + "]成功")
     getCacheKeys()
   })
 }
 
 function selectCacheName(row: SysCache): void {
+  if (!row.cacheName) return
   getCacheKeys(row)
   activeTab.value = "keys"
 }
@@ -248,7 +215,7 @@ function handleClearCacheKey(cacheKey: string): void {
 
 /** 列表前缀去除 */
 function nameFormatter(row: SysCache): string {
-  if (!row?.cacheName) return ''
+  if (!row.cacheName) return '—'
   return row.cacheName.replace(":", "")
 }
 

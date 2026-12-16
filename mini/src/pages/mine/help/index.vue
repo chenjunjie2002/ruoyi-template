@@ -1,9 +1,14 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="help-container">
-    <uni-segmented-control :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
+    <uni-segmented-control activeColor="#0066ce" :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
     <view class="menu-list">
       <view v-for="item in list[current].childList" :key="item.title"
-            class="question list-cell list-cell-arrow" @click="handleText(item)">
+            class="question list-cell list-cell-arrow" hover-class="touch-wave" @click="handleText(item)">
         {{ item.title }}
       </view>
     </view>

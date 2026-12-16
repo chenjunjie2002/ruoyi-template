@@ -1,5 +1,10 @@
 <template>
-  <view class="pwd-retrieve-container">
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
+  <view class="mobile-panel">
     <uni-forms ref="form" :model="user" labelWidth="80px">
       <uni-forms-item required name="oldPassword" label="旧密码">
         <uni-easyinput type="password" v-model="user.oldPassword" placeholder="请输入旧密码"/>
@@ -75,14 +80,3 @@ async function submit() {
   }
 }
 </script>
-
-<style lang="scss" scoped>
-page {
-  background-color: #ffffff;
-}
-
-.pwd-retrieve-container {
-  padding-top: 36rpx;
-  padding: 15px;
-}
-</style>

@@ -1,4 +1,9 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="avatar-page">
     <view class="crop-area" :style="{ height: frameSize + 'px' }"
           @mousemove="moveCrop" @mouseup="endDrag" @mouseleave="endDrag">
@@ -18,8 +23,8 @@
       </view>
     </view>
     <view class="crop-actions">
-      <button type="primary" :disabled="busy" @click="getImage">选择头像</button>
-      <button type="warn" :disabled="busy || !imageSrc" :loading="busy" @click="getImageInfo">提交</button>
+      <button type="default" :disabled="busy" @click="getImage">选择头像</button>
+      <button type="primary" :disabled="busy || !imageSrc" :loading="busy" @click="getImageInfo">提交</button>
     </view>
     <view class="canvas-container">
       <canvas canvas-id="myCanvas" :style="imageStyle"></canvas>
@@ -258,13 +263,19 @@ export default {
   display: flex;
   gap: 14px;
   max-width: 640px;
-  margin: auto;
+  margin: 16px auto;
+  background: var(--glass-panel);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
   padding: 16px 20px;
 }
 
 .crop-actions button {
   flex: 1;
   margin: 0;
+  min-height: 46px;
+  font-size: 16px;
+  border-radius: 10px;
 }
 
 .canvas-container {

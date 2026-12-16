@@ -4,7 +4,7 @@
     <!-- 自定义标题 -->
     <template #header>
       <div class="detail-heading">
-        <el-icon style="color:#5b9bd5;margin-right:8px;">
+        <el-icon style="color:var(--mac-violet);margin-right:8px;">
           <List/>
         </el-icon>
         <span class="detail-heading-name">{{ row.dictName }}</span>
@@ -141,7 +141,7 @@ function loadData() {
 .detail-heading-type {
   font-size: 14px;
   color: var(--dict-detail-subtext-color, #95a5a6);
-  font-family: monospace;
+  font-family: var(--admin-font);
 }
 
 .dict-detail {
@@ -189,11 +189,11 @@ function loadData() {
 }
 
 .stat-num.success {
-  color: #27ae60;
+  color: var(--mac-teal);
 }
 
 .stat-num.danger {
-  color: #e74c3c;
+  color: var(--admin-danger);
 }
 
 .stat-label {

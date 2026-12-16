@@ -6,7 +6,6 @@
             v-model="queryParams.menuName"
             placeholder="请输入菜单名称"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -20,7 +19,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="菜单状态" clearable style="width: 200px">
+        <el-select v-else v-model="queryParams.status" placeholder="菜单状态" clearable>
           <el-option
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -48,7 +47,7 @@
       </el-col>
       <el-col :span="1.5">
         <el-button
-            type="warning"
+            type="success"
             plain
             icon="Check"
             @click="handleSaveSort"
@@ -68,62 +67,44 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle"
-              v-if="refreshTable"
-              v-loading="loading"
-              :data="menuList"
-              row-key="menuId"
-              :default-expand-all="isExpandAll"
-              :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-    >
-      <el-table-column prop="menuName" label="菜单名称" :show-overflow-tooltip="true">
-        <template #default="scope">
-          <svg-icon :icon-class="scope.row.icon"/>
-          <span class="ml5">{{ scope.row.menuName }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="menuName" label="类型" :show-overflow-tooltip="true">
-        <template #default="scope">
-          <el-tag v-if="scope.row.menuType === 'M' && scope.row.isFrame === '0'" type="danger" size="small">外链
-          </el-tag>
-          <el-tag v-else-if="scope.row.menuType === 'M'" type="primary" size="small">目录</el-tag>
-          <el-tag v-else-if="scope.row.menuType === 'C' && scope.row.isFrame === '0'" type="danger" size="small">外链
-          </el-tag>
-          <el-tag v-else-if="scope.row.menuType === 'C'" type="success" size="small">菜单</el-tag>
-          <el-tag v-else-if="scope.row.menuType === 'F'" type="warning" size="small">按钮</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="orderNum" label="排序">
-        <template #default="scope">
-          <el-input-number v-model="scope.row.orderNum" controls-position="right" :min="0" style="width: 88px"/>
-        </template>
-      </el-table-column>
-      <el-table-column prop="perms" label="权限标识" :show-overflow-tooltip="true"/>
-      <el-table-column prop="component" label="组件路径" :show-overflow-tooltip="true"/>
-      <el-table-column prop="status" label="状态">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:menu:edit']">
-            修改
-          </el-button>
-          <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['system:menu:add']">
-            新增
-          </el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:menu:remove']">删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="menuList" row-key="menuId" :columns="tableColumns"
+                   tree-column="menuName" :expand-all="isExpandAll">
+      <template #menuName="{ row }">
+        <svg-icon :icon-class="row.icon"/>
+        <span class="ml5">{{ row.menuName }}</span>
+      </template>
+      <template #menuType="{ row }">
+        <el-tag v-if="row.menuType === 'M' && row.isFrame === '0'" type="danger" size="small">外链
+        </el-tag>
+        <el-tag v-else-if="row.menuType === 'M'" type="primary" size="small">目录</el-tag>
+        <el-tag v-else-if="row.menuType === 'C' && row.isFrame === '0'" type="danger" size="small">外链
+        </el-tag>
+        <el-tag v-else-if="row.menuType === 'C'" type="success" size="small">菜单</el-tag>
+        <el-tag v-else-if="row.menuType === 'F'" type="warning" size="small">按钮</el-tag>
+      </template>
+      <template #orderNum="{ row }">
+        <el-input-number v-model="row.orderNum" controls-position="right" :min="0"/>
+      </template>
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:menu:edit']">
+          修改
+        </el-button>
+        <el-button aria-label="新增" title="新增" link type="success" icon="Plus" @click="handleAdd(row)" v-hasPermi="['system:menu:add']">
+          新增
+        </el-button>
+        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                   v-hasPermi="['system:menu:remove']">删除
+        </el-button>
+      </template>
+    </virtual-table>
 
     <!-- 添加或修改菜单对话框 -->
     <el-dialog :title="title" v-model="open" append-to-body>
       <el-form ref="menuRef" :model="form" :rules="rules" label-width="100px">
-        <el-row>
+        <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="上级菜单">
               <el-tree-select
@@ -342,6 +323,16 @@ import SvgIcon from "@/components/SvgIcon/index.vue"
 import IconSelect from "@/components/IconSelect/index.vue"
 import type {MenuQueryParams, SysMenu} from '@/types/api/system/menu'
 
+const tableColumns = [
+  {key: 'menuName', title: '菜单名称', weight: 2.4, align: 'left'},
+  {key: 'menuType', title: '类型', weight: 0.88},
+  {key: 'orderNum', title: '排序', weight: 1.12},
+  {key: 'perms', title: '权限标识', weight: 1.45, align: 'left'},
+  {key: 'component', title: '组件路径', weight: 1.55, align: 'left'},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'actions', title: '操作', weight: 2.18}
+]
+
 const {proxy} = getCurrentInstance()
 const {sys_show_hide, sys_normal_disable} = useDict("sys_show_hide", "sys_normal_disable")
 
@@ -352,7 +343,6 @@ const showSearch = ref<boolean>(true)
 const title = ref<string>("")
 const menuOptions = ref<any[]>([])
 const isExpandAll = ref<boolean>(false)
-const refreshTable = ref<boolean>(true)
 const iconSelectRef = ref<any | null>(null)
 const originalOrders = ref<Record<number, number>>({})
 
@@ -450,11 +440,7 @@ function handleAdd(row?: SysMenu) {
 
 /** 展开/折叠操作 */
 function toggleExpandAll() {
-  refreshTable.value = false
   isExpandAll.value = !isExpandAll.value
-  nextTick(() => {
-    refreshTable.value = true
-  })
 }
 
 /** 修改按钮操作 */

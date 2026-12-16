@@ -1,7 +1,12 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="container">
     <button v-if="failed" class="page-retry" @click="getUser">重新加载</button>
-    <view v-else class="example">
+    <view v-else class="mobile-panel">
       <uni-forms ref="form" :model="user" :rules="rules" labelWidth="80px">
         <uni-forms-item label="用户昵称" name="nickName" required>
           <uni-easyinput v-model="user.nickName" placeholder="请输入昵称"/>
@@ -13,7 +18,7 @@
           <uni-easyinput v-model="user.email" placeholder="请输入邮箱"/>
         </uni-forms-item>
         <uni-forms-item label="性别" name="sex">
-          <uni-data-checkbox v-model="user.sex" :localdata="sexs"/>
+          <uni-data-checkbox mode="tag" v-model="user.sex" :localdata="sexs"/>
         </uni-forms-item>
       </uni-forms>
       <button type="primary" :loading="submitting" :disabled="submitting || loading" @click="submit">提交</button>
@@ -96,12 +101,3 @@ async function submit() {
 
 getUser()
 </script>
-
-<style scoped>
-.example {
-  max-width: 660px;
-  margin: auto;
-  padding: 16px;
-  background: #fff;
-}
-</style>

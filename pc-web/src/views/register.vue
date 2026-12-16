@@ -1,9 +1,14 @@
 <template>
   <div class="auth-page">
-    <div class="auth-brand" aria-hidden="true"></div>
     <div class="auth-content">
       <el-form ref="registerRef" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form">
-        <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>
+        <header class="auth-header">
+          <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>
+          <button class="auth-theme" type="button" aria-label="主题模式" :aria-pressed="settings.isDark"
+                  @click="settings.toggleTheme()">
+            <svg-icon :icon-class="settings.isDark ? 'sunny' : 'moon'"/>
+          </button>
+        </header>
         <el-form-item label="账号" prop="username">
           <el-input
               v-model="registerForm.username"
@@ -92,10 +97,12 @@
 import logo from '@/assets/logo/logo.png'
 import {ElMessageBox} from "element-plus"
 import {getCodeImg, register} from "@/api/login"
+import useSettingsStore from '@/store/modules/settings'
 import defaultSettings from '@/settings'
 import {usePasswordRule} from "@/utils/passwordRule"
 import type {RegisterForm} from '@/types/api/login'
 
+const settings = useSettingsStore()
 const title = import.meta.env.VITE_APP_TITLE
 const footerContent = defaultSettings.footerContent
 const router = useRouter()

@@ -1,6 +1,7 @@
 <template>
   <main class="app-main" :aria-label="route.meta.title">
     <header v-if="route.name === 'Index'" class="home-header">
+      <img class="profile-avatar" v-if="user.avatar" :src="user.avatar" alt=""/>
       <span>{{ title }}</span>
       <h1>{{ user.nickName || user.name }}</h1>
       <router-link to="/user/profile">个人中心
@@ -51,76 +52,80 @@ function addIframe(): void {
 <style lang="scss" scoped>
 .app-main {
   min-width: 0;
-  min-height: calc(100dvh - var(--admin-header-height));
-  background: var(--admin-canvas);
+  flex: 1 0 auto;
 }
 
 .home-header {
-  margin: 1rem 1rem 0;
-  padding: clamp(1.25rem, 2.4vw, 2.4rem);
-  color: white;
-  background: url('@/assets/images/orbit.svg') right 7% center / auto 155% no-repeat,
-  radial-gradient(ellipse at 82% 80%, #264ea2, transparent 58%),
-  linear-gradient(110deg, #0b1f44, #142f64);
-  border: 0;
-  border-radius: 1rem;
+  margin: clamp(1rem, 1.35vw, 1.5rem) clamp(1rem, 1.35vw, 1.5rem) 0;
+  padding: clamp(1rem, 1.6vw, 1.5rem);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem 1rem;
+  background: var(--glass-panel);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--admin-panel-radius);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-panel-filter);
+
+  .profile-avatar {
+    grid-area: 1 / 1 / 3;
+    width: clamp(3rem, 5vw, 4rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--glass-edge);
+    box-shadow: var(--admin-shadow);
+  }
 
   span {
-    font-size: .9rem;
-    color: #bcdcff;
-    letter-spacing: .08em;
+    grid-column: 2;
+    font-size: var(--admin-font-sm);
+    color: var(--admin-muted);
   }
 
   h1 {
-    margin: .5rem 0 1rem;
+    grid-column: 2;
+    margin: 0;
     font-weight: 600;
-    font-size: clamp(1.5rem, 2.2vw, 2.25rem);
-    line-height: 1.24;
+    font-size: clamp(1.4rem, 2vw, 1.75rem);
     overflow-wrap: anywhere;
-    max-width: 54%;
   }
 
   a {
+    grid-area: 1 / 3 / 3;
     display: inline-flex;
     align-items: center;
-    gap: .75rem;
-    background: #ffffff14;
-    border: 1px solid #ffffff4a;
-    padding: 0 1rem;
-    border-radius: .6rem;
+    gap: .5rem;
+    color: var(--admin-active-fg);
+    background: var(--admin-control-fill);
+    border: 1px solid var(--admin-control-edge);
+    box-shadow: var(--admin-control-shadow);
+    padding: 0 .875rem;
+    border-radius: var(--admin-radius);
     font-size: var(--admin-font-sm);
-    min-height: 44px;
+    min-height: var(--admin-control-height);
 
     &:hover {
-      background: #ffffff30;
+      background: var(--admin-surface);
     }
   }
+}
 
-  @media (max-width: 640px) {
+@media (max-width: 768px) {
+  .home-header {
     margin: .75rem .75rem 0;
-    background-size: 65% auto, cover, cover;
-    background-position: right -1rem center, center, center;
+    gap: .125rem .625rem;
+    a { padding-inline: .625rem; }
   }
 }
 
-.hasTagsView .app-main {
-  min-height: calc(100dvh - var(--admin-header-height) - var(--admin-tabbar-height));
-}
-
-.fixed-header ~ .app-main {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+@media (max-width: 380px) {
+  .home-header .profile-avatar { display: none; }
+  .home-header { grid-template-columns: 0 minmax(0, 1fr) auto; }
 }
 
 .app-main:has(.copyright) {
   padding-bottom: 36px;
-}
-
-@media (max-width: 991px) {
-  .mobile .fixed-header ~ .app-main {
-    overflow: visible;
-    min-height: calc(100dvh - var(--admin-header-height) - var(--admin-tabbar-height));
-  }
 }
 </style>

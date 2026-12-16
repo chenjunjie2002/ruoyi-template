@@ -113,6 +113,7 @@ getBreadcrumb()
 
   [aria-current="page"] {
     color: var(--admin-fg);
+    font-weight: 600;
   }
 
   a:hover {

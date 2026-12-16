@@ -6,7 +6,6 @@
             v-model="queryParams.jobName"
             placeholder="请输入任务名称"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -25,7 +24,6 @@
                    v-model="queryParams.jobGroup"
                    placeholder="请选择任务组名"
                    clearable
-                   style="width: 240px"
         >
           <el-option
               v-for="dict in sys_job_group"
@@ -45,7 +43,6 @@
                    v-model="queryParams.status"
                    placeholder="请选择执行状态"
                    clearable
-                   style="width: 240px"
         >
           <el-option
               v-for="dict in sys_common_status"
@@ -55,7 +52,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="执行时间" style="width: 308px">
+      <el-form-item label="执行时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD"
@@ -115,36 +112,23 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="jobLogList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="日志编号" align="center" prop="jobLogId"/>
-      <el-table-column label="任务名称" align="center" prop="jobName" :show-overflow-tooltip="true"/>
-      <el-table-column label="任务组名" align="center" prop="jobGroup" :show-overflow-tooltip="true">
-        <template #default="scope">
-          <dict-tag :options="sys_job_group" :value="scope.row.jobGroup"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="调用目标字符串" align="center" prop="invokeTarget" :show-overflow-tooltip="true"/>
-      <el-table-column label="日志信息" align="center" prop="jobMessage" :show-overflow-tooltip="true"/>
-      <el-table-column label="执行状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_common_status" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="执行时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['monitor:job:query']">
-            详细
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="jobLogList" row-key="jobLogId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #jobGroup="{ row }">
+        <dict-tag :options="sys_job_group" :value="row.jobGroup"/>
+      </template>
+      <template #status="{ row }">
+        <dict-tag :options="sys_common_status" :value="row.status"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="详细" title="详细" link type="primary" icon="View" @click="handleView(row)" v-hasPermi="['monitor:job:query']">
+          详细
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -164,6 +148,18 @@ import JobDetail from './detail.vue'
 import {getJob} from "@/api/monitor/job"
 import {cleanJobLog, delJobLog, listJobLog} from "@/api/monitor/jobLog"
 import type {JobLogQueryParams, SysJobLog} from '@/types/api/monitor/jobLog'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'jobLogId', title: '日志编号'},
+  {key: 'jobName', icon: 'job', title: '任务名称', weight: 1.4},
+  {key: 'jobGroup', title: '任务组名'},
+  {key: 'invokeTarget', title: '调用目标字符串', weight: 1.4},
+  {key: 'jobMessage', title: '日志信息', weight: 1.4},
+  {key: 'status', title: '执行状态', weight: 0.78},
+  {key: 'createTime', title: '执行时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 0.86}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_common_status, sys_job_group} = useDict("sys_common_status", "sys_job_group")

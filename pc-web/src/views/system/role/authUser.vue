@@ -6,7 +6,6 @@
             v-model="queryParams.userName"
             placeholder="请输入用户名称"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.phonenumber"
             placeholder="请输入手机号码"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -59,31 +57,20 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="userList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="用户名称" prop="userName" :show-overflow-tooltip="true"/>
-      <el-table-column label="用户昵称" prop="nickName" :show-overflow-tooltip="true"/>
-      <el-table-column label="邮箱" prop="email" :show-overflow-tooltip="true"/>
-      <el-table-column label="手机" prop="phonenumber" :show-overflow-tooltip="true"/>
-      <el-table-column label="状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="CircleClose" @click="cancelAuthUser(scope.row)"
-                     v-hasPermi="['system:role:remove']">取消授权
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="取消授权" title="取消授权" link type="primary" icon="CircleClose" @click="cancelAuthUser(row)"
+                   v-hasPermi="['system:role:remove']">取消授权
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -100,6 +87,17 @@
 import selectUser from "./selectUser.vue"
 import {allocatedUserList, authUserCancel, authUserCancelAll} from "@/api/system/role"
 import type {AuthUserQueryParams, SysUser} from '@/types/api/system/user'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
+  {key: 'nickName', title: '用户昵称', align: 'left'},
+  {key: 'email', title: '邮箱', weight: 1.7, align: 'left'},
+  {key: 'phonenumber', title: '手机', weight: 1.24, align: 'left'},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 1.6}
+]
 
 const route = useRoute()
 const {proxy} = getCurrentInstance()

@@ -1,10 +1,9 @@
 // 企业后台与 Element Plus 共享主题。
 :root {
-  --admin-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji",
-  "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --admin-font: "JetBrains Mono", "Resource Han Rounded CN", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   --admin-font-size: 16px;
   --admin-font-sm: .875rem;
+  --admin-font-md: .9375rem;
   --admin-font-lg: 1.125rem;
   --admin-radius: .5rem;
   --admin-space-1: .25rem;
@@ -13,42 +12,88 @@
   --admin-space-4: 1rem;
   --admin-space-5: 1.25rem;
   --admin-space-6: 1.5rem;
-  --admin-header-height: 60px;
-  --admin-tabbar-height: 46px;
-  --admin-sidebar-width: clamp(13.5rem, 16vw, 17rem);
-  --admin-sidebar-collapsed: 60px;
-  --admin-menu-height: 46px;
-  --admin-control-height: 36px;
-  --admin-table-row-height: 50px;
+  --admin-header-height: 54px;
+  --admin-tabbar-height: 40px;
+  --admin-sidebar-width: clamp(12.5rem, 15.5vw, 15.25rem);
+  --admin-sidebar-collapsed: 64px;
+  --admin-menu-height: 37px;
+  --admin-control-height: 32px;
+  --admin-table-row-height: 43px;
+  --admin-gap: 1rem;
+  --admin-frame: clamp(.75rem, 1.25vw, 1.5rem);
+  --admin-panel-radius: .875rem;
+  --admin-window-radius: 1.5rem;
 
-  --admin-surface: hsl(0 0% 100%);
-  --admin-canvas: #eef3fa;
+  --admin-surface: #fff;
+  --admin-canvas: #f5f5f7;
   --admin-popover: var(--admin-surface);
-  --admin-fg: #162743;
-  --admin-muted: #526581;
-  --admin-border: #dce5f1;
-  --admin-accent: #edf3fc;
-  --admin-accent-hover: hsl(200 10% 90%);
-  --admin-accent-light: #f6f9fd;
-  --admin-accent-dark: hsl(216 14% 93%);
-  --admin-accent-darker: hsl(216 11% 91%);
-  --admin-placeholder: hsl(217 10.6% 65%);
-  --admin-input: var(--admin-border);
-  --admin-mask: rgb(0 0 0 / 45%);
-  --admin-shadow: 0 10px 30px #132f5b14;
-  --admin-shadow-lighter: 0 5px 20px #132f5b0c;
-  --admin-popover-shadow: 0 12px 32px 4px rgb(0 0 0 / 4%),
-  0 8px 20px rgb(0 0 0 / 8%);
-  --admin-dialog-shadow: 0 16px 48px 16px rgb(0 0 0 / 8%),
-  0 12px 32px rgb(0 0 0 / 12%), 0 8px 16px -8px rgb(0 0 0 / 16%);
-  --admin-primary: #2456db;
-  --admin-danger: hsl(348 100% 61%);
-  --admin-success: hsl(144 57% 58%);
-  --admin-warning: hsl(42 84% 61%);
-  --admin-nav-dark: #0b1934;
-  --admin-nav-dark-text: #dae8ff;
-  --admin-nav-dark-hover: #1b3155;
-  --admin-nav-dark-border: #203453;
+  --admin-fg: #1d1d1f;
+  --admin-body: #303036;
+  --admin-muted: #525c6b;
+  --admin-border: rgb(56 79 111 / 12%);
+  --admin-input: rgb(34 46 66 / 19%);
+  --admin-accent: #ececf1;
+  --admin-accent-hover: #e2e2e9;
+  --admin-accent-light: #f6f6f8;
+  --admin-accent-dark: #dedee5;
+  --admin-accent-darker: #c9cad2;
+  --admin-placeholder: #74747e;
+  --admin-primary: #0066ce;
+  --admin-primary-hover: #0057b3;
+  --admin-danger: #c42b28;
+  --admin-success: #137143;
+  --admin-warning: #995900;
+  --admin-nav-dark: #282932;
+  --admin-nav-dark-text: #f4f4f6;
+  --admin-nav-dark-hover: #ffffff16;
+  --admin-nav-dark-border: #ffffff1c;
+  --admin-mask: rgb(38 64 101 / 16%);
+  --admin-shadow: 0 6px 20px #2425320a, 0 1px 3px #2425320a;
+  --admin-shadow-lighter: 0 4px 14px #2c61900a, 0 1px 3px #13173a08;
+  --admin-popover-shadow: 0 10px 36px #17172c24, 0 1px 5px #17172c14;
+  --admin-dialog-shadow: 0 25px 80px #14152533, 0 4px 18px #11182718;
+  --mac-blue: #1261ca;
+  --mac-teal: #007966;
+  --mac-violet: #6744c3;
+  --mac-orange: #ad5309;
+  --mac-cyan: #057694;
+  --mac-pink: #bb3674;
+  --mac-menu-active: linear-gradient(110deg, #ffffffed, #d4ecffdb);
+  --mac-menu-edge: #ffffffea;
+  --mac-menu-text: #1656a3;
+  --mac-tint-start: 5%;
+  --mac-tint-end: 13%;
+  --mac-tint-edge: 24%;
+  --mac-tint-base: #ffffffde;
+  --admin-table-surface: #f6fbffa6;
+  --admin-table-row: #ffffffed;
+  --admin-table-heading-fg: #334e73;
+  --admin-control-fill: linear-gradient(#ffffffeb, #ffffffa6);
+  --admin-control-edge: rgb(21 38 60 / 14%);
+  --admin-control-shadow: inset 0 1px #fff, 0 1px 2px #1d293519, 0 2px 6px #1d293506;
+  --admin-control-hover: #ffffffed;
+  --admin-control-pressed: #cadaedb0;
+  --admin-control-track: #1a2d4612;
+  --admin-control-selected: #ffffffed;
+  --admin-field: #ffffff9c;
+  --admin-table-heading: linear-gradient(102deg, #dff2ffdf, #ecf2ffde 60%, #e5f6ffde);
+  --admin-stripe: #f3f9ffef;
+  --admin-hover-row: #277fff18;
+  --admin-selected-row: #0076ff22;
+  --admin-toolbar: rgb(250 252 255 / 54%);
+  --admin-window: rgb(248 251 255 / 46%);
+  --admin-wallpaper: url('../images/meadow-light.webp') center / cover no-repeat;
+  --admin-sky: linear-gradient(135deg, #cee2ff24, #fcfdff20 64%, #fffae838), var(--admin-wallpaper);
+  --glass-edge: rgb(255 255 255 / 73%);
+  --glass-rim: inset 0 1px #ffffffe0, inset 0 -1px #ffffff40;
+  --glass-shadow: var(--glass-rim), 0 10px 34px #1a263416;
+  --glass-nav: rgb(255 255 255 / 57%);
+  --glass-panel: rgb(255 255 255 / 63%);
+  --glass-dense: rgb(253 254 255 / 88%);
+  --glass-inset: rgb(255 255 255 / 49%);
+  --glass-nav-filter: blur(20px) saturate(110%);
+  --glass-panel-filter: blur(15px) saturate(108%);
+  --glass-dense-filter: blur(30px) saturate(120%);
 
   --navbar-bg: var(--admin-surface);
   --navbar-text: var(--admin-fg);
@@ -88,9 +133,13 @@
   --notice-tag-announce-color: var(--el-color-success-dark-2);
 }
 
+:root[data-custom-primary] {
+  --admin-primary-hover: color-mix(in srgb, var(--admin-primary) 88%, black);
+}
+
 :root,
 :root.dark {
-  --admin-active-bg: color-mix(in srgb, var(--el-color-primary) 15%, var(--admin-surface));
+  --admin-active-bg: color-mix(in srgb, var(--el-color-primary) 10%, var(--admin-surface));
   --admin-active-fg: var(--el-color-primary);
   --el-font-family: var(--admin-font);
   --el-font-size-base: var(--admin-font-sm);
@@ -99,7 +148,7 @@
   --el-bg-color-page: var(--admin-canvas);
   --el-bg-color-overlay: var(--admin-popover);
   --el-text-color-primary: var(--admin-fg);
-  --el-text-color-regular: var(--admin-fg);
+  --el-text-color-regular: var(--admin-body);
   --el-text-color-secondary: var(--admin-muted);
   --el-text-color-placeholder: var(--admin-muted);
   --el-text-color-disabled: #c0c4cc;
@@ -108,9 +157,9 @@
   --el-border-color-lighter: var(--admin-border);
   --el-border-color-extra-light: var(--admin-border);
   --el-border-color-dark: var(--admin-border);
-  --el-border-color-hover: var(--admin-accent);
+  --el-border-color-hover: var(--admin-input);
   --el-border-radius-base: var(--admin-radius);
-  --el-border-radius-small: 2px;
+  --el-border-radius-small: 6px;
   --el-fill-color: var(--admin-accent);
   --el-fill-color-light: var(--admin-accent);
   --el-fill-color-lighter: var(--admin-accent-light);
@@ -127,7 +176,7 @@
   --el-color-danger: var(--admin-danger);
   --el-color-success: var(--admin-success);
   --el-color-warning: var(--admin-warning);
-  --el-color-info: #909399;
+  --el-color-info: var(--admin-muted);
   --el-color-info-light-3: #b1b3b8;
   --el-color-info-light-5: var(--admin-border);
   --el-color-info-light-7: #dedfe0;
@@ -141,23 +190,65 @@
 }
 
 :root.dark {
-  --admin-surface: #13213a;
-  --admin-canvas: #091326;
-  --admin-popover: #162742;
-  --admin-fg: hsl(0 0% 95%);
-  --admin-muted: hsl(240 5% 64.9%);
-  --admin-border: #2c405e;
-  --admin-accent: #1c3050;
-  --admin-accent-hover: hsl(216 5% 24%);
-  --admin-accent-light: #101e35;
-  --admin-accent-dark: hsl(240 0% 22%);
-  --admin-accent-darker: hsl(240 0% 26%);
-  --admin-placeholder: hsl(218 11% 65%);
-  --admin-input: rgb(255 255 255 / 10%);
+  --admin-surface: #2b2b30;
+  --admin-canvas: #202024;
+  --admin-fg: #f5f5f7;
+  --admin-body: #e4e4e9;
+  --admin-muted: #d2d7df;
+  --admin-border: rgb(240 245 255 / 13%);
+  --admin-input: rgb(255 255 255 / 19%);
+  --admin-popover: #323237;
+  --admin-wallpaper: url('../images/meadow.webp') center / cover no-repeat;
+  --admin-sky: linear-gradient(135deg, #24232972, #26252150, #16192285), var(--admin-wallpaper);
+  --glass-edge: rgb(255 255 255 / 24%);
+  --glass-rim: inset 0 1px #ffffff2b, inset 0 -1px #ffffff09;
+  --glass-shadow: var(--glass-rim), 0 12px 36px #00000028;
+  --glass-nav: rgb(49 51 57 / 53%);
+  --glass-panel: rgb(25 26 31 / 51%);
+  --glass-inset: rgb(14 15 19 / 34%);
+  --glass-dense: rgb(38 39 44 / 88%);
+  --mac-blue: #8cc5ff;
+  --mac-teal: #6de7c6;
+  --mac-violet: #c6abff;
+  --mac-orange: #ffbc71;
+  --mac-cyan: #6cddfa;
+  --mac-pink: #ffa0cb;
+  --mac-menu-active: linear-gradient(110deg, #ffffff25, #92caff26);
+  --mac-menu-edge: #ffffff26;
+  --mac-menu-text: #e4f3ff;
+  --mac-tint-start: 20%;
+  --mac-tint-end: 12%;
+  --mac-tint-edge: 26%;
+  --mac-tint-base: #181b2566;
+  --admin-table-surface: #1c1f2c66;
+  --admin-table-row: #14171f75;
+  --admin-table-heading-fg: #cee4ff;
+  --admin-control-fill: linear-gradient(#ffffff2b, #ffffff1b);
+  --admin-control-edge: #ffffff23;
+  --admin-control-shadow: inset 0 1px #ffffff1c, 0 1px 2px #0003;
+  --admin-control-hover: #ffffff30;
+  --admin-control-pressed: #0000003b;
+  --admin-control-track: #090a0b45;
+  --admin-control-selected: #ffffff33;
+  --admin-field: #07090c38;
+  --admin-window: rgb(49 51 57 / 57%);
+  --admin-table-heading: linear-gradient(102deg, #39496499, #2b344b88 60%, #32466091);
+  --admin-stripe: #23293785;
+  --admin-hover-row: #ffffff18;
+  --admin-selected-row: #288af247;
+  --admin-toolbar: rgb(47 48 54 / 54%);
+  --admin-success: #77dab0;
+  --admin-warning: #ffc16c;
+  --admin-danger: #ff9099;
+  --admin-accent: #3a3a40;
+  --admin-accent-hover: #44444b;
+  --admin-accent-light: #303036;
+  --admin-accent-dark: #414147;
+  --admin-accent-darker: #505057;
+  --admin-placeholder: #babac1;
   --admin-mask: rgb(0 0 0 / 40%);
-  --admin-active-bg: var(--admin-accent);
-  --admin-active-fg: #a1c6ff;
-  --el-color-primary: color-mix(in srgb, var(--admin-primary) 42%, white);
+  --el-color-primary: color-mix(in srgb, var(--admin-primary) 38%, white);
+  --admin-active-fg: var(--el-color-primary);
   color-scheme: dark;
 }
 
@@ -167,19 +258,19 @@
   --el-color-danger-light-7: #ffccd6;
   --el-color-danger-light-8: #ffebef;
   --el-color-danger-light-9: #fff5f7;
-  --el-color-danger-dark-2: #e63357;
+  --el-color-danger-dark-2: #b32334;
   --el-color-success-light-3: #8bdfad;
   --el-color-success-light-5: #bbedce;
   --el-color-success-light-7: #d7f4e2;
   --el-color-success-light-8: #effaf4;
   --el-color-success-light-9: #f7fdf9;
-  --el-color-success-dark-2: #4ebc7a;
+  --el-color-success-dark-2: #107342;
   --el-color-warning-light-3: #f4d180;
   --el-color-warning-light-5: #f9e6b8;
   --el-color-warning-light-7: #fbefd0;
   --el-color-warning-light-8: #fdf8ed;
   --el-color-warning-light-9: #fefcf6;
-  --el-color-warning-dark-2: #d7aa42;
+  --el-color-warning-dark-2: #8e5300;
   --el-color-info-light-9: #f4f4f5;
 }
 
@@ -189,7 +280,7 @@
   --el-color-danger-light-7: #71192a;
   --el-color-danger-light-8: #4b111c;
   --el-color-danger-light-9: #320b13;
-  --el-color-danger-dark-2: #ff7591;
+  --el-color-danger-dark-2: #ff99a7;
   --el-color-success-light-3: #4ebc7a;
   --el-color-success-light-5: #357e53;
   --el-color-success-light-7: #275d3d;
@@ -221,4 +312,28 @@
   --el-color-primary-light-8: color-mix(in srgb, var(--admin-primary) 31%, black);
   --el-color-primary-light-9: color-mix(in srgb, var(--admin-primary) 20%, black);
   --el-color-primary-dark-2: color-mix(in srgb, var(--admin-primary) 66%, white);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --admin-frame: 0px;
+    --admin-window-radius: 0px;
+    --admin-gap: .75rem;
+    --admin-control-height: 44px;
+    --admin-menu-height: 44px;
+    --admin-tabbar-height: 48px;
+    --glass-nav-filter: blur(12px);
+    --glass-panel-filter: blur(10px);
+    --glass-dense-filter: blur(8px);
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --glass-nav: var(--admin-surface);
+    --glass-panel: var(--admin-surface);
+    --glass-dense: var(--admin-surface);
+    --admin-window: var(--admin-canvas);
+    --admin-toolbar: var(--admin-surface);
+  }
 }

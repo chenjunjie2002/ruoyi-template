@@ -4,7 +4,7 @@
       <el-tab-pane v-for="group in menuGroups" :key="group.path" :label="group.title">
         <div class="menu-grid">
           <app-link v-for="item in group.items" :key="item.path" :to="item.to" class="menu-entry">
-            <span class="menu-symbol"><svg-icon :icon-class="item.icon"/></span>
+            <svg-icon class="menu-symbol" :icon-class="item.icon"/>
             <strong>{{ item.title }}</strong>
             <el-icon aria-hidden="true">
               <ArrowRight/>
@@ -1187,35 +1187,44 @@ function goTarget(url: string): void {
 <style scoped lang="scss">
 .menu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(11rem, 18%)), 1fr));
   @media (max-width: 600px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .6rem;
     .menu-entry {
       flex-direction: column;
       gap: .5rem;
+      padding: .625rem;
+
+      .menu-symbol {
+        width: 2.375rem;
+        height: 2.375rem;
+        padding: .5rem;
+        border-radius: .75rem;
+      }
 
       .el-icon {
         display: none;
       }
     }
   }
-  gap: 1rem;
+  gap: .75rem;
   padding: .25rem;
 }
 
 .menu-entry {
   display: flex;
   align-items: center;
-  gap: .875rem;
-  padding: clamp(.85rem, 1.5vw, 1.5rem);
-  background: linear-gradient(125deg, var(--admin-accent-light), var(--admin-surface));
-  border: 1px solid var(--admin-border);
+  gap: clamp(.625rem, .8vw, .875rem);
+  padding: clamp(.75rem, 1.1vw, 1.25rem);
+  background: var(--glass-inset);
+  border: 1px solid var(--admin-control-edge);
+  box-shadow: var(--glass-rim);
   border-radius: .9rem;
-  transition: transform .2s, border-color .2s, box-shadow .2s;
+  transition: border-color .2s, box-shadow .2s;
 
   strong {
-    font-size: .95rem;
+    font-size: var(--admin-font-sm);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -1226,38 +1235,21 @@ function goTarget(url: string): void {
   }
 
   &:hover, &:focus-visible {
-    border-color: var(--admin-primary);
+    border-color: var(--admin-active-fg);
     box-shadow: var(--admin-shadow);
-    color: var(--admin-primary);
-    transform: translateY(-2px);
+    color: var(--admin-active-fg);
   }
 }
 
 .menu-symbol {
-  display: grid;
-  place-items: center;
   flex: none;
-  width: 2.8rem;
-  aspect-ratio: 1;
-  background: var(--admin-active-bg);
-  color: var(--admin-active-fg);
-  border-radius: .85rem;
-  font-size: 1.35rem;
-
-  .menu-entry:nth-child(4n + 2) & {
-    background: #10b89f20;
-    color: #078a81;
-  }
-
-  .menu-entry:nth-child(4n + 3) & {
-    background: #885ae51a;
-    color: #8961d9;
-  }
-
-  .menu-entry:nth-child(4n) & {
-    background: #0d9cdb18;
-    color: #0785bd;
-  }
+  width: 3rem;
+  height: 3rem;
+  padding: .75rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--icon-tint) 65%, white), var(--icon-tint));
+  color: white;
+  border-radius: .925rem;
+  box-shadow: inset 0 1px 1px #ffffff70, 0 2px 5px #1756aa24;
 }
 
 .home {

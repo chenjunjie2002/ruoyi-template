@@ -8,6 +8,7 @@
     <el-dialog
         v-model="show"
         aria-label="菜单搜索"
+        class="menu-search-dialog"
         @close="close"
         @opened="onDialogOpened"
         :show-close="false"
@@ -31,24 +32,27 @@
         找到 <strong>{{ options.length }}</strong> 个结果
       </div>
 
-      <div class="result-wrap">
+      <div ref="resultWrap" class="result-wrap">
         <el-scrollbar>
 
           <template v-if="options.length > 0">
             <div
                 class="search-item"
-                tabindex="1"
+                role="button"
+                tabindex="0"
                 v-for="(item, index) in options"
                 :key="item.path"
                 :class="{ 'is-active': index === activeIndex }"
-                :style="activeStyle(index)"
+                @click="change(item)"
+                @keydown.enter.prevent="change(item)"
+                @keydown.space.prevent="change(item)"
                 @mouseenter="activeIndex = index"
                 @mouseleave="activeIndex = -1"
             >
               <div class="left">
                 <svg-icon class="menu-icon" :icon-class="item.icon"/>
               </div>
-              <div class="search-info" @click="change(item)">
+              <div class="search-info">
                 <div class="menu-title" v-html="highlightText(item.title.join(' / '))"></div>
                 <div class="menu-path" v-html="highlightText(item.path)"></div>
               </div>
@@ -86,7 +90,6 @@
 import Fuse from 'fuse.js'
 import {getNormalPath} from '@/utils/ruoyi'
 import {isHttp} from '@/utils/validate'
-import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
 interface SearchItem {
@@ -100,11 +103,11 @@ const search = ref<string>('')
 const options = ref<SearchItem[]>([])
 const searchPool = ref<SearchItem[]>([])
 const activeIndex = ref<number>(-1)
+const resultWrap = ref<HTMLElement>()
 const show = ref<boolean>(false)
 const fuse = ref<Fuse<SearchItem> | undefined>(undefined)
 const headerSearchSelectRef = ref<any>(null)
 const router = useRouter()
-const theme = computed(() => useSettingsStore().theme)
 const routes = computed(() => usePermissionStore().defaultRoutes)
 
 function click(): void {
@@ -210,20 +213,13 @@ function querySearch(query: string): void {
   }
 }
 
-function activeStyle(index: number): Record<string, string> {
-  if (index !== activeIndex.value) return {}
-  return {
-    "background-color": theme.value,
-    "color": "#fff"
-  }
-}
-
 function navigateResult(direction: 'up' | 'down'): void {
   if (direction === "up") {
     activeIndex.value = activeIndex.value <= 0 ? options.value.length - 1 : activeIndex.value - 1
   } else if (direction === "down") {
     activeIndex.value = activeIndex.value >= options.value.length - 1 ? 0 : activeIndex.value + 1
   }
+  nextTick(() => resultWrap.value?.querySelector('.search-item.is-active')?.scrollIntoView({block: 'nearest'}))
 }
 
 function selectActiveResult(): void {
@@ -266,8 +262,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 </script>
 
 <style lang='scss' scoped>
-:deep(.el-dialog__header) {
-  padding: 6px !important;
+:global(.el-dialog.menu-search-dialog .el-dialog__header) {
+  display: none;
 }
 
 :deep(.highlight) {
@@ -276,8 +272,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 }
 
 :deep(.is-active .highlight) {
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 600;
+  color: var(--mac-blue);
+  font-weight: 650;
 }
 
 .search-trigger {
@@ -286,9 +282,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   gap: var(--admin-space-2);
   min-height: var(--admin-control-height);
   padding-inline: var(--admin-space-2);
-  border: 0;
-  border-radius: 999px;
-  background: var(--admin-accent);
+  border: 1px solid var(--admin-control-edge);
+  border-radius: var(--admin-radius);
+  min-width: clamp(7rem, 12vw, 12rem);
+  background: var(--admin-field);
   color: var(--admin-muted);
   font-family: inherit;
   font-size: .75rem;
@@ -300,6 +297,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   }
 
   kbd {
+    margin-inline-start: auto;
     padding: 2px var(--admin-space-1);
     border: 1px solid var(--admin-border);
     border-radius: var(--el-border-radius-small);
@@ -321,7 +319,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 
 .result-wrap {
   height: min(42dvh, 17.5rem);
-  margin: 4px 0;
+  margin: .5rem 0;
 
   .search-item {
     display: flex;
@@ -337,14 +335,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
       flex-shrink: 0;
 
       .menu-icon {
-        width: 18px;
-        height: 18px;
+        width: 21px;
+        height: 21px;
+        color: var(--icon-color);
       }
     }
 
     .search-info {
       padding-left: 5px;
-      margin-top: 10px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -362,7 +360,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 
       .menu-path {
         color: var(--admin-muted);
-        font-size: 10px;
+        font-size: .75rem;
       }
     }
   }
@@ -370,8 +368,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   .search-item:hover,
   .search-item.is-active {
     cursor: pointer;
-    background: var(--admin-active-bg);
-    color: var(--admin-active-fg);
+    background: var(--mac-menu-active);
+    color: var(--mac-menu-text);
+    box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 5px #18519314;
   }
 
   .empty-state {

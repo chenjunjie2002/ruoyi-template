@@ -1,5 +1,10 @@
 <template>
-  <view class="container">
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
+  <view class="mobile-panel menu-list">
     <button v-if="failed" class="page-retry" @click="getUser">重新加载</button>
     <uni-list v-else>
       <uni-list-item :showExtraIcon="true" :extraIcon="{type: 'person-filled'}" title="昵称"
@@ -39,9 +44,3 @@ async function getUser() {
 
 onShow(getUser)
 </script>
-
-<style scoped>
-page {
-  background-color: #ffffff;
-}
-</style>

@@ -1,43 +1,57 @@
 <template>
-  <view class="normal-login-container">
-    <view class="logo-content align-center justify-center flex">
-      <image style="width: 100rpx;height: 100rpx;" :src="globalConfig.appInfo.logo" mode="widthFix">
-      </image>
-      <text class="title">若依移动端注册</text>
-    </view>
-    <view class="login-form-content">
-      <view class="input-item flex align-center">
-        <text class="required">*</text>
-        <view class="iconfont icon-user icon"></view>
-        <input v-model="registerForm.username" class="input" type="text" placeholder="请输入账号" maxlength="30"/>
-      </view>
-      <view class="input-item flex align-center">
-        <text class="required">*</text>
-        <view class="iconfont icon-password icon"></view>
-        <input v-model="registerForm.password" :password="true" class="input" placeholder="请输入密码" maxlength="20"/>
-      </view>
-      <view class="input-item flex align-center">
-        <text class="required">*</text>
-        <view class="iconfont icon-password icon"></view>
-        <input v-model="registerForm.confirmPassword" :password="true" class="input" placeholder="请输入重复密码"
-               maxlength="20"/>
-      </view>
-      <view class="input-item flex align-center" v-if="captchaEnabled">
-        <text class="required">*</text>
-        <view class="iconfont icon-code icon"></view>
-        <input v-model="registerForm.code" type="text" class="input" placeholder="请输入验证码" maxlength="4"/>
-        <view class="login-code">
-          <image :src="codeUrl" @click="getCode" class="login-code-img"></image>
-        </view>
-      </view>
-      <view class="action-btn">
-        <button @click="handleRegister" :loading="submitting" :disabled="submitting"
-                class="register-btn cu-btn block bg-blue lg round">注册
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
+  <view class="auth-page">
+    <view class="normal-login-container">
+      <view class="logo-content align-center justify-center flex">
+        <image class="auth-logo" :src="globalConfig.appInfo.logo" mode="widthFix">
+        </image>
+        <text class="title">若依移动端注册</text>
+        <button class="appearance-button" aria-label="主题模式" @click="$appearance.toggleTheme()">
+          <uni-icons type="color" size="22" color="var(--mac-violet)"/>
         </button>
       </view>
-    </view>
-    <view class="xieyi text-center">
-      <text @click="handleUserLogin" class="text-blue">使用已有账号登录</text>
+      <view class="login-form-content">
+        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'username'}">
+          <text class="required">*</text>
+          <view class="iconfont icon-user icon"></view>
+          <input v-model="registerForm.username" @focus="focusedField = 'username'" @blur="focusedField = ''"
+                 class="input" type="text" placeholder="请输入账号" maxlength="30"/>
+        </view>
+        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'password'}">
+          <text class="required">*</text>
+          <view class="iconfont icon-password icon"></view>
+          <input v-model="registerForm.password" @focus="focusedField = 'password'" @blur="focusedField = ''"
+                 :password="true" class="input" placeholder="请输入密码" maxlength="20"/>
+        </view>
+        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'confirmPassword'}">
+          <text class="required">*</text>
+          <view class="iconfont icon-password icon"></view>
+          <input v-model="registerForm.confirmPassword" @focus="focusedField = 'confirmPassword'" @blur="focusedField = ''"
+                 :password="true" class="input" placeholder="请输入重复密码"
+                 maxlength="20"/>
+        </view>
+        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
+          <text class="required">*</text>
+          <view class="iconfont icon-code icon"></view>
+          <input v-model="registerForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
+                 type="text" class="input" placeholder="请输入验证码" maxlength="4"/>
+          <view class="login-code">
+            <image :src="codeUrl" @click="getCode" class="login-code-img"></image>
+          </view>
+        </view>
+        <view class="action-btn">
+          <button @click="handleRegister" :loading="submitting" :disabled="submitting"
+                  class="register-btn cu-btn block bg-blue lg round">注册
+          </button>
+        </view>
+      </view>
+      <view class="xieyi text-center">
+        <text @click="handleUserLogin" class="text-blue">使用已有账号登录</text>
+      </view>
     </view>
   </view>
 </template>
@@ -49,6 +63,7 @@ import {useConfigStore} from '@/store'
 
 const {proxy} = getCurrentInstance()
 const globalConfig = useConfigStore().config
+const focusedField = ref("")
 const codeUrl = ref("")
 // 验证码开关
 const captchaEnabled = ref(true)
@@ -108,85 +123,3 @@ async function handleRegister() {
 
 getCode()
 </script>
-
-<style lang="scss" scoped>
-page {
-  background-color: #ffffff;
-}
-
-.normal-login-container {
-  width: 100%;
-
-  .logo-content {
-    width: 100%;
-    font-size: 21px;
-    text-align: center;
-    padding-top: min(12vh, 110px);
-
-    image {
-      border-radius: 4px;
-    }
-
-    .title {
-      margin-left: 10px;
-    }
-  }
-
-  .login-form-content {
-    text-align: center;
-    margin: 20px auto;
-    margin-top: min(7vh, 68px);
-    width: min(90%, 420px);
-
-    .required {
-      color: #ce2542;
-      margin-left: 12px;
-      font-weight: 700;
-    }
-
-    .input-item {
-      margin: 20px auto;
-      background-color: #f5f6f7;
-      height: 45px;
-      border-radius: 20px;
-
-      .icon {
-        font-size: 38rpx;
-        margin-left: 10px;
-        color: #999;
-      }
-
-      .input {
-        flex: 1;
-        min-width: 0;
-        font-size: 14px;
-        line-height: 20px;
-        text-align: left;
-        padding-left: 15px;
-      }
-
-    }
-
-    .register-btn {
-      margin-top: 40px;
-      height: 45px;
-    }
-
-    .xieyi {
-      color: #333;
-      margin-top: 20px;
-    }
-
-    .login-code {
-      height: 38px;
-      display: flex;
-
-      .login-code-img {
-        height: 38px;
-        margin-left: 10px;
-        width: min(27vw, 105px);
-      }
-    }
-  }
-}
-</style>

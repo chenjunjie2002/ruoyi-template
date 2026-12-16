@@ -38,7 +38,6 @@ interface SettingsState {
     dynamicTitle: boolean
     footerVisible: boolean
     footerContent: string
-    isDark: boolean
 }
 
 const useSettingsStore = defineStore(
@@ -58,9 +57,11 @@ const useSettingsStore = defineStore(
             sidebarLogo: storageSetting.sidebarLogo === undefined ? sidebarLogo : storageSetting.sidebarLogo,
             dynamicTitle: storageSetting.dynamicTitle === undefined ? dynamicTitle : storageSetting.dynamicTitle,
             footerVisible: storageSetting.footerVisible === undefined ? footerVisible : storageSetting.footerVisible,
-            footerContent: footerContent,
-            isDark: isDark.value
+            footerContent: footerContent
         }),
+        getters: {
+            isDark: () => isDark.value
+        },
         actions: {
             // 修改布局设置
             changeSetting(data: { key: string; value: any }) {
@@ -76,7 +77,6 @@ const useSettingsStore = defineStore(
             },
             // 切换暗黑模式
             toggleTheme() {
-                this.isDark = !this.isDark
                 toggleDark()
                 nextTick(() => {
                     handleThemeStyle(this.theme)

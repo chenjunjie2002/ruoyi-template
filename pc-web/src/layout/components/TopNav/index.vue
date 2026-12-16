@@ -6,7 +6,7 @@
       :ellipsis="false"
   >
     <template v-for="(item, index) in topMenus">
-      <el-menu-item :style="{'--theme': theme}" :index="item.path" :key="index" v-if="index < visibleNumber">
+      <el-menu-item :index="item.path" :key="index" v-if="index < visibleNumber">
         <svg-icon
             v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
             :icon-class="item.meta.icon"/>
@@ -15,7 +15,7 @@
     </template>
 
     <!-- 顶部菜单超出数量折叠 -->
-    <el-sub-menu :style="{'--theme': theme}" index="more" v-if="topMenus.length > visibleNumber">
+    <el-sub-menu index="more" v-if="topMenus.length > visibleNumber">
       <template #title>更多菜单</template>
       <template v-for="(item, index) in topMenus">
         <el-menu-item
@@ -36,7 +36,6 @@
 import {constantRoutes} from "@/router"
 import {isHttp} from '@/utils/validate'
 import useAppStore from '@/store/modules/app'
-import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
 // 顶部栏初始数
@@ -47,13 +46,11 @@ const currentIndex = ref<string | null>(null)
 const hideList = ['/index', '/user/profile']
 
 const appStore = useAppStore()
-const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
 const route = useRoute()
 const router = useRouter()
 
 // 主题颜色
-const theme = computed(() => settingsStore.theme)
 // 所有的路由信息
 const routers = computed(() => permissionStore.topbarRouters)
 
@@ -173,7 +170,7 @@ onMounted(() => {
 <style lang="scss">
 .topmenu-container.el-menu--horizontal {
   --el-menu-horizontal-height: calc(var(--admin-header-height) - 1px);
-  --el-menu-bg-color: var(--admin-surface);
+  --el-menu-bg-color: transparent;
   --el-menu-text-color: var(--admin-fg);
   --el-menu-hover-bg-color: var(--admin-accent);
   --el-menu-active-color: var(--admin-active-fg);

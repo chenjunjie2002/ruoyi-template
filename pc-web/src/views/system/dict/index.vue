@@ -6,7 +6,6 @@
             v-model="queryParams.dictName"
             placeholder="请输入字典名称"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.dictType"
             placeholder="请输入字典类型"
             clearable
-            style="width: 240px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -34,7 +32,6 @@
                    v-model="queryParams.status"
                    placeholder="字典状态"
                    clearable
-                   style="width: 240px"
         >
           <el-option
               v-for="dict in sys_normal_disable"
@@ -44,7 +41,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" style="width: 308px">
+      <el-form-item label="创建时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD"
@@ -116,41 +113,29 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="typeList"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="字典编号" align="center" prop="dictId"/>
-      <el-table-column label="字典名称" align="center" prop="dictName" :show-overflow-tooltip="true"/>
-      <el-table-column label="字典类型" align="center" :show-overflow-tooltip="true">
-        <template #default="scope">
-          <el-button link type="primary" @click="handleViewData(scope.row)">{{ scope.row.dictType }}</el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true"/>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:dict:edit']">
-            修改
-          </el-button>
-          <el-button link type="primary" icon="Operation" @click="handleDataList(scope.row)"
-                     v-hasPermi="['system:dict:edit']">列表
-          </el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:dict:remove']">删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="typeList" row-key="dictId" :columns="tableColumns"
+                   @update:selection="handleSelectionChange">
+      <template #dictType="{ row }">
+        <el-button link type="primary" @click="handleViewData(row)">{{ row.dictType }}</el-button>
+      </template>
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:dict:edit']">
+          修改
+        </el-button>
+        <el-button aria-label="列表" title="列表" link type="info" icon="Operation" @click="handleDataList(row)"
+                   v-hasPermi="['system:dict:edit']">列表
+        </el-button>
+        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+                   v-hasPermi="['system:dict:remove']">删除
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -208,6 +193,17 @@ import DictDataDrawer from './detail.vue'
 import useDictStore from '@/store/modules/dict'
 import {addType, delType, getType, listType, refreshCache, updateType} from "@/api/system/dict/type"
 import type {DictTypeQueryParams, SysDictType} from '@/types/api/system/dict'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'dictId', title: '字典编号'},
+  {key: 'dictName', icon: 'dict', title: '字典名称'},
+  {key: 'dictType', title: '字典类型', weight: 1.45},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'remark', title: '备注', weight: 1.3},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 1.6}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_normal_disable} = useDict("sys_normal_disable")

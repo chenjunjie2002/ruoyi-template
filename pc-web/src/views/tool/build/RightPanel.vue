@@ -912,9 +912,9 @@ function tagChange(tagIcon: string): void {
     width: 16px;
     height: 16px;
     line-height: 16px;
-    background: rgba(0, 0, 0, .2);
+    background: var(--admin-control-track);
     border-radius: 50%;
-    color: #fff;
+    color: var(--admin-danger);
     z-index: 1;
     cursor: pointer;
     font-size: 12px;
@@ -923,12 +923,12 @@ function tagChange(tagIcon: string): void {
 
 .select-item {
   display: flex;
-  border: 1px dashed #fff;
+  border: 1px dashed transparent;
   box-sizing: border-box;
 
   & .close-btn {
     cursor: pointer;
-    color: #f56c6c;
+    color: var(--admin-danger);
   }
 
   & .el-input + .el-input {
@@ -941,14 +941,14 @@ function tagChange(tagIcon: string): void {
 }
 
 .select-item.sortable-chosen {
-  border: 1px dashed #409eff;
+  border: 1px dashed var(--mac-blue);
 }
 
 .select-line-icon {
   line-height: 32px;
   font-size: 22px;
   padding: 0 4px;
-  color: #777;
+  color: var(--admin-muted);
 }
 
 .option-drag {
@@ -957,7 +957,7 @@ function tagChange(tagIcon: string): void {
 
 .time-range {
   .el-date-editor {
-    width: 227px;
+    width: min(100%, 15rem);
   }
 
   :deep() {
@@ -972,7 +972,7 @@ function tagChange(tagIcon: string): void {
   width: 44px;
   height: 44px;
   cursor: pointer;
-  background: #409eff;
+  background: var(--admin-primary);
   z-index: 1;
   border-radius: 0 0 6px 0;
   justify-content: center;
@@ -986,7 +986,7 @@ function tagChange(tagIcon: string): void {
 }
 
 .node-icon {
-  color: #bebfc3;
+  color: var(--mac-teal);
 }
 
 .custom-tree-node {

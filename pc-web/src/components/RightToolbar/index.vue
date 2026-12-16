@@ -3,7 +3,7 @@
     <div class="table-tool-actions">
       <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top"
                   v-if="search">
-        <el-button :aria-label="showSearch ? '隐藏搜索' : '显示搜索'" icon="Search" @click="toggleSearch()"/>
+        <el-button :aria-expanded="showSearch" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'" icon="Search" @click="toggleSearch()"/>
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="刷新" placement="top">
         <el-button aria-label="刷新" icon="Refresh" @click="refresh()"/>
@@ -80,6 +80,13 @@ const props = defineProps({
 
 const emits = defineEmits(['update:showSearch', 'queryTable'])
 
+// 窄屏首次进入优先展示列表。展开后由用户控制，窗口变化不收起正在填写的筛选条件。
+onMounted(() => {
+  if (props.search && window.matchMedia('(max-width: 768px)').matches) {
+    emits('update:showSearch', false)
+  }
+})
+
 // 显隐数据
 const value = ref<number[]>([])
 // 弹出层标题
@@ -116,7 +123,7 @@ function toggleSearch(): void {
   while ((el = el!.parentElement) && el !== document.body) {
     if ((formEl = el.querySelector('.el-form'))) break
   }
-  if (!formEl) return emits('update:showSearch', !props.showSearch)
+  if (!formEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return emits('update:showSearch', !props.showSearch)
   animateSearch(formEl, props.showSearch)
 }
 

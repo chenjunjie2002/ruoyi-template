@@ -1,16 +1,21 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="mine-container">
     <view class="menu-list">
       <view class="profile">
         <image class="profile-avatar" :src="user.avatar" mode="aspectFill" @click="open('avatar/index')"/>
-        <view class="profile-info" @click="open('info/index')">
+        <view class="profile-info" hover-class="touch-wave" @click="open('info/index')">
           <text class="user-name">{{ user.name }}</text>
           <text>个人信息</text>
         </view>
-        <uni-icons type="right" size="18" color="#fff" @click="open('info/index')"/>
+        <uni-icons type="right" size="18" color="var(--admin-primary)" @click="open('info/index')"/>
       </view>
-      <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" @click="open(item.path)">
-        <uni-icons :type="item.icon" size="22" color="#175cc6"/>
+      <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" hover-class="touch-wave" @click="open(item.path)">
+        <view class="module-icon" :class="'symbol-' + item.icon"><uni-icons :type="item.icon" color="#fff" size="19"/></view>
         <text>{{ item.title }}</text>
       </view>
     </view>
@@ -18,7 +23,8 @@
 </template>
 
 <script setup>
-import {useUserStore} from '@/store'
+import {onShow} from '@dcloudio/uni-app'
+import {useConfigStore, useUserStore} from '@/store'
 import tab from '@/plugins/tab'
 
 const user = useUserStore()
@@ -33,6 +39,7 @@ const items = [
 function open(path) {
   tab.navigateTo('/pages/mine/' + path)
 }
+onShow(() => useConfigStore().updateTabBar())
 </script>
 
 <style scoped>
@@ -47,8 +54,8 @@ function open(path) {
   align-items: center;
   gap: 16px;
   padding: 28px 20px;
-  background: linear-gradient(120deg, #102d61, #175ac3 68%, #087e9e);
-  color: #fff;
+  background: var(--glass-inset);
+  color: var(--admin-fg);
 }
 
 .profile-avatar {
@@ -56,6 +63,7 @@ function open(path) {
   width: 64px;
   height: 64px;
   border: 2px solid #fff;
+  box-shadow: var(--glass-shadow);
   border-radius: 50%;
 }
 

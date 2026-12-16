@@ -1,7 +1,5 @@
 <template>
   <div class="lock-container">
-    <!-- 动态粒子背景 -->
-    <canvas ref="particleCanvas" class="particle-bg" aria-hidden="true"></canvas>
     <div class="lock-content">
 
       <!-- 时钟 -->
@@ -57,12 +55,7 @@ const isShaking = ref<boolean>(false)
 const currentTime = ref<string>('')
 const currentDate = ref<string>('')
 const passwordInput = ref<HTMLInputElement | null>(null)
-const particleCanvas = ref<HTMLCanvasElement | null>(null)
-
-let removeResizeListener: (() => void) | undefined
-let timer: any = null
-let animationId: any = null
-let particles: Array<{ x: number, y: number, r: number, dx: number, dy: number, alpha: number }> = []
+let timer: ReturnType<typeof setInterval>
 
 const onAvatarError = (e: Event) => {
   (e.target as HTMLImageElement).src = defAva
@@ -117,68 +110,13 @@ const goLogin = () => {
   })
 }
 
-const initParticles = () => {
-  const canvas = particleCanvas.value
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  const resize = () => {
-    canvas.width = window.innerWidth
-    canvas.height = window.innerHeight
-  }
-  resize()
-  window.addEventListener('resize', resize)
-  removeResizeListener = () => window.removeEventListener('resize', resize)
-
-  particles = Array.from({length: 80}, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: Math.random() * 2 + 1,
-    dx: (Math.random() - 0.5) * 0.6,
-    dy: (Math.random() - 0.5) * 0.6,
-    alpha: Math.random() * 0.5 + 0.2
-  }))
-
-  const draw = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    particles.forEach(p => {
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(255,255,255,${p.alpha})`
-      ctx.fill()
-      p.x += p.dx
-      p.y += p.dy
-      if (p.x < 0 || p.x > canvas.width) p.dx *= -1
-      if (p.y < 0 || p.y > canvas.height) p.dy *= -1
-    })
-    for (let i = 0; i < particles.length; i++) {
-      for (let j = i + 1; j < particles.length; j++) {
-        const a = particles[i], b = particles[j]
-        const dist = Math.hypot(a.x - b.x, a.y - b.y)
-        if (dist < 120) {
-          ctx.beginPath()
-          ctx.moveTo(a.x, a.y)
-          ctx.lineTo(b.x, b.y)
-          ctx.strokeStyle = `rgba(255,255,255,${0.15 * (1 - dist / 120)})`
-          ctx.lineWidth = 0.5
-          ctx.stroke()
-        }
-      }
-    }
-    animationId = requestAnimationFrame(draw)
-  }
-  draw()
-}
-
 onMounted(() => {
   startClock()
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) initParticles()
   nextTick(() => passwordInput.value?.focus())
 })
 
 onBeforeUnmount(() => {
-  removeResizeListener?.()
   clearInterval(timer)
-  cancelAnimationFrame(animationId)
 })
 </script>
 
@@ -186,32 +124,21 @@ onBeforeUnmount(() => {
 .lock-container {
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse at 30% 40%, #15438b, transparent 62%), linear-gradient(125deg, #071428, #0e2046 56%, #0b1230);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  background: var(--admin-sky);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: safe center;
   z-index: 9999;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  overflow: hidden;
-}
-
-.particle-bg {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  pointer-events: none;
-  z-index: 0;
+  font-family: var(--admin-font);
+  overflow: auto;
 }
 
 .lock-time {
   position: relative;
   z-index: 1;
-  font-size: 72px;
+  font-size: clamp(2.5rem, 12vw, 4.5rem);
   font-weight: 200;
-  color: #fff;
+  color: var(--admin-fg);
   letter-spacing: 4px;
   text-shadow: 0 0 40px rgba(255, 255, 255, 0.3);
   margin-bottom: 8px;
@@ -222,7 +149,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--admin-muted);
   margin-bottom: 48px;
   letter-spacing: 2px;
 }
@@ -230,17 +157,16 @@ onBeforeUnmount(() => {
 .lock-card {
   position: relative;
   z-index: 1;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--glass-panel);
+  backdrop-filter: var(--glass-panel-filter);
+  border: 1px solid var(--glass-edge);
   border-radius: 24px;
   padding: clamp(1.25rem, 4vw, 3rem);
   width: min(100%, 26rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--glass-shadow);
 }
 
 .avatar-wrap {
@@ -260,7 +186,7 @@ onBeforeUnmount(() => {
 .lock-icon {
   grid-area: 1 / 1;
   place-self: end;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--glass-dense);
   border-radius: 50%;
   width: 26px;
   height: 26px;
@@ -268,11 +194,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  backdrop-filter: blur(8px);
+
 }
 
 .lock-username {
-  color: #fff;
+  color: var(--admin-fg);
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 6px;
@@ -280,7 +206,7 @@ onBeforeUnmount(() => {
 }
 
 .lock-hint {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--admin-muted);
   font-size: 13px;
   margin-bottom: 28px;
 }
@@ -289,16 +215,16 @@ onBeforeUnmount(() => {
   width: 100%;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--glass-dense);
+  border: 1px solid var(--admin-border);
   border-radius: 50px;
   padding: 4px 4px 4px 20px;
-  transition: border-color 0.3s;
+  transition: border-color .2s, box-shadow .2s;
 }
 
 .input-wrap:focus-within {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.13);
+  border-color: color-mix(in srgb, var(--mac-blue) 76%, var(--admin-input));
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--mac-blue) 15%, transparent);
 }
 
 .input-wrap.shake {
@@ -324,24 +250,25 @@ onBeforeUnmount(() => {
 }
 
 .lock-input {
+  min-width: 0;
   flex: 1;
   background: transparent;
   border: none;
   outline: none;
-  color: #fff;
+  color: var(--admin-fg);
   font-size: 15px;
   padding: 10px 0;
 }
 
 .lock-input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--admin-muted);
 }
 
 .unlock-btn {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--admin-primary), #3458d8);
+  background: linear-gradient(var(--admin-primary), var(--admin-primary-hover));
   border: none;
   color: #fff;
   font-size: 18px;
@@ -369,10 +296,10 @@ onBeforeUnmount(() => {
 
 .error-msg {
   margin-top: 14px;
-  color: #ff7675;
+  color: var(--admin-danger);
   font-size: 13px;
   text-align: center;
-  animation: fadeIn 0.3s ease;
+  animation: fadeIn .18s ease;
 }
 
 @keyframes fadeIn {
@@ -391,21 +318,14 @@ onBeforeUnmount(() => {
 }
 
 .lock-footer a {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--admin-muted);
   font-size: 13px;
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .lock-footer a:hover {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.lock-container {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  align-items: center;
-  justify-items: stretch;
+  color: var(--admin-active-fg);
 }
 
 .lock-content {

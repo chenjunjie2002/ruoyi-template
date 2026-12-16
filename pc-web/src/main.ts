@@ -3,6 +3,7 @@ import {createApp} from 'vue'
 import Cookies from 'js-cookie'
 
 import ElementPlus from 'element-plus'
+import '@fontsource-variable/noto-sans-sc'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import locale from 'element-plus/es/locale/lang/zh-cn'
@@ -28,6 +29,7 @@ import {addDateRange, handleTree, parseTime, resetForm, selectDictLabel, selectD
 
 // 分页组件
 import Pagination from '@/components/Pagination/index.vue'
+import VirtualTable from '@/components/VirtualTable.vue'
 // 自定义表格工具组件
 import RightToolbar from '@/components/RightToolbar/index.vue'
 // 富文本组件
@@ -45,9 +47,6 @@ const app = createApp(App)
 
 // 全局方法挂载
 app.config.globalProperties.useDict = useDict
-app.config.globalProperties.responsiveCellStyle = ({column}: { column: { label?: string } }) => ({
-    '--table-cell-label': JSON.stringify(column.label || '')
-})
 app.config.globalProperties.download = download
 app.config.globalProperties.parseTime = parseTime
 app.config.globalProperties.resetForm = resetForm
@@ -60,6 +59,7 @@ app.config.globalProperties.selectDictLabels = selectDictLabels
 // 全局组件挂载
 app.component('DictTag', DictTag)
 app.component('Pagination', Pagination)
+app.component('VirtualTable', VirtualTable)
 app.component('FileUpload', FileUpload)
 app.component('ImageUpload', ImageUpload)
 app.component('ImagePreview', ImagePreview)

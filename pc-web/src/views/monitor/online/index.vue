@@ -6,7 +6,6 @@
             v-model="queryParams.userName"
             placeholder="请输入用户名称"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.ipaddr"
             placeholder="请输入登录地址"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -24,36 +22,20 @@
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
       </el-form-item>
     </el-form>
-    <el-table :cell-style="responsiveCellStyle"
-              v-loading="loading"
-              :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
-              style="width: 100%;"
-    >
-      <el-table-column label="序号" type="index" align="center">
-        <template #default="scope">
-          <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="会话编号" align="center" prop="tokenId" :show-overflow-tooltip="true"/>
-      <el-table-column label="登录名称" align="center" prop="userName" :show-overflow-tooltip="true"/>
-      <el-table-column label="所属部门" align="center" prop="deptName" :show-overflow-tooltip="true"/>
-      <el-table-column label="主机" align="center" prop="ipaddr" :show-overflow-tooltip="true"/>
-      <el-table-column label="登录地点" align="center" prop="loginLocation" :show-overflow-tooltip="true"/>
-      <el-table-column label="操作系统" align="center" prop="os" :show-overflow-tooltip="true"/>
-      <el-table-column label="浏览器" align="center" prop="browser" :show-overflow-tooltip="true"/>
-      <el-table-column label="登录时间" align="center" prop="loginTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.loginTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Delete" @click="handleForceLogout(scope.row)"
-                     v-hasPermi="['monitor:online:forceLogout']">强退
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
+                   row-key="tokenId" :columns="tableColumns">
+      <template #index="{ index }">
+        <span>{{ (pageNum - 1) * pageSize + index + 1 }}</span>
+      </template>
+      <template #loginTime="{ row }">
+        <span>{{ parseTime(row.loginTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="强退" title="强退" link type="danger" icon="Delete" @click="handleForceLogout(row)"
+                   v-hasPermi="['monitor:online:forceLogout']">强退
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
   </div>
@@ -62,6 +44,19 @@
 <script setup lang="ts" name="Online">
 import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
+
+const tableColumns = [
+  {key: 'index', title: '序号', weight: 0.62},
+  {key: 'tokenId', title: '会话编号', weight: 1.35},
+  {key: 'userName', icon: 'online', title: '登录名称'},
+  {key: 'deptName', title: '所属部门', weight: 1.12},
+  {key: 'ipaddr', title: '主机', weight: 1.25},
+  {key: 'loginLocation', title: '登录地点', weight: 1.22},
+  {key: 'os', title: '操作系统'},
+  {key: 'browser', title: '浏览器'},
+  {key: 'loginTime', title: '登录时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 0.85}
+]
 
 const {proxy} = getCurrentInstance()
 

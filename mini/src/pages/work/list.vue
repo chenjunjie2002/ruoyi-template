@@ -1,4 +1,9 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="work-list">
     <view v-if="!page" class="page-state">{{ errorCode[403] }}</view>
     <template v-else>
@@ -8,10 +13,16 @@
         </button>
       </view>
       <view class="search-line">
-        <uni-easyinput v-model="keyword" :placeholder="primary.label" confirmType="search" :disabled="loading"
-                       @confirm="search" @clear="resetSearch"/>
-        <button class="action" :disabled="loading" @click="search">搜索</button>
-        <button v-if="canAdd" class="action primary" @click="edit()">新增</button>
+        <view class="query-field">
+          <uni-easyinput v-model="keyword" :placeholder="primary.label" confirmType="search" :disabled="loading"
+                         @confirm="search" @clear="resetSearch"/>
+        </view>
+        <button class="action" :disabled="loading" @click="search">
+          <uni-icons type="search" size="17" color="inherit"/>搜索
+        </button>
+        <button v-if="canAdd" class="action" @click="edit()">
+          <uni-icons type="plusempty" size="17" color="inherit"/>新增
+        </button>
       </view>
       <view v-if="loading" class="page-state">加载中</view>
       <button v-else-if="failed" class="page-retry" @click="loadRows">重新加载</button>
@@ -30,7 +41,7 @@
                 <text v-for="column in summary" :key="column.key">{{ valueOf(row, column) }}</text>
               </view>
             </view>
-            <uni-icons :type="expanded === row[page.id] ? 'up' : 'down'" size="17" color="#617595"/>
+            <uni-icons :type="expanded === row[page.id] ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
           </button>
           <view v-if="expanded === row[page.id]" class="detail">
             <view v-for="column in columns" :key="column.key" class="detail-row">
@@ -39,10 +50,15 @@
             </view>
             <rich-text v-if="type === 'notice'" class="article" :nodes="row.noticeContent || ''"/>
             <view class="record-actions">
-              <button v-if="type === 'dict'" class="action" @click="openData(row)">字典数据</button>
-              <button v-if="canEdit && !row.admin" class="action" @click="edit(row)">修改</button>
+              <button v-if="type === 'dict'" class="action dict-action" @click="openData(row)">
+                <uni-icons type="list" size="17" color="inherit"/>字典数据
+              </button>
+              <button v-if="canEdit && !row.admin" class="action" @click="edit(row)">
+                <uni-icons type="compose" size="17" color="inherit"/>修改
+              </button>
               <button v-if="allowRemove(row)"
-                      class="action danger" :disabled="removing" @click="remove(row)">删除
+                      class="action danger" :disabled="removing" @click="remove(row)">
+                <uni-icons type="trash" size="17" color="inherit"/>删除
               </button>
             </view>
           </view>
@@ -281,7 +297,7 @@ onPullDownRefresh(() => loadRows().finally(() => uni.stopPullDownRefresh()))
   max-width: 800px;
   margin: 0 auto;
   padding: 14px clamp(12px, 4vw, 24px) 32px;
-  color: #142a46;
+  color: var(--admin-fg);
   font-size: 15px;
 }
 
@@ -307,30 +323,36 @@ button::after {
 .log-tabs {
   margin-bottom: 14px;
   border-radius: 12px;
-  background: #e4eaf3;
-  padding: 4px;
+  background: rgba(118,118,128,.14);
+  padding: 3px;
 }
 
 .log-tabs button {
   display: grid;
   place-items: center;
   flex: 1;
-  color: #385270;
+  color: var(--admin-muted);
   font-weight: 500;
 }
 
 .log-tabs .selected {
-  background: #fff;
-  color: #1558c4;
-  font-weight: 600;
+  background: var(--control-fill);
+  color: var(--mac-blue);
+  font-weight: 550;
   border-radius: 9px;
+  box-shadow: var(--control-shadow);
 }
 
 .search-line {
   margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(10px);
 }
 
-.search-line :deep(.uni-easyinput) {
+.search-line .query-field {
   flex: 1;
   min-width: 0;
 }
@@ -340,39 +362,79 @@ button::after {
   border-radius: 10px;
 }
 
+@media (max-width: 389px) {
+  .search-line {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-line .query-field, .search-line .action:only-of-type {
+    grid-column: 1 / -1;
+  }
+}
+
 .action, .page-retry {
-  display: grid;
-  place-items: center;
-  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  padding: 0 clamp(7px, 2vw, 14px);
   border-radius: 10px;
-  background: #e5eefd;
-  color: #144fa9;
-  font-weight: 600;
+  background: var(--mac-blue-fill);
+  color: var(--mac-blue);
+  font-weight: 550;
+  border: 1px solid rgba(30,124,230,.24);
+  box-shadow: var(--control-shadow);
 }
 
 .page-retry {
   margin: 14px auto;
 }
 
-.primary {
-  background: #165bd2;
-  color: #fff;
+.action:active {
+  background: var(--control-pressed);
+  box-shadow: inset 0 1px 2px rgba(20,20,30,.08);
+}
+
+.action[disabled] {
+  opacity: .52;
+}
+
+.dict-action {
+  color: var(--mac-violet);
+  background: var(--mac-violet-fill);
+  border-color: rgba(118,80,204,.24);
 }
 
 .danger {
-  color: #bf243d;
-  background: #fff0f2;
+  color: var(--admin-danger);
+  background: var(--mac-red-fill);
+  border-color: rgba(213,64,70,.24);
 }
 
 .result-list {
-  background: #fff;
-  border: 1px solid #dfe7f3;
+  padding: 8px;
+  background: var(--glass-panel);
+  backdrop-filter: blur(14px) saturate(115%);
+  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-edge);
   border-radius: 16px;
   margin-bottom: 14px;
 }
 
+.record:nth-child(even) {
+  background: var(--record-stripe);
+}
+
+.record {
+  background: var(--record-fill);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
 .record + .record {
-  border-top: 1px solid #e8edf5;
+  margin-top: 6px;
 }
 
 .summary {
@@ -400,20 +462,20 @@ button::after {
   flex-shrink: 0;
   font-size: 12px;
   padding: 2px 8px;
-  color: #006b59;
-  background: #e4f7f2;
-  border-radius: 6px;
+  color: var(--admin-success);
+  background: var(--admin-success-bg);
+  border-radius: 20px;
 }
 
 .inactive {
-  background: #f1f3f7;
-  color: #52647b;
+  background: var(--control-pressed);
+  color: var(--admin-muted);
 }
 
 .record-description {
   margin-top: 5px;
   font-size: 13px;
-  color: #546882;
+  color: var(--admin-muted);
   justify-content: space-between;
 }
 
@@ -439,7 +501,7 @@ button::after {
 }
 
 .detail-label {
-  color: #52647b;
+  color: var(--admin-muted);
 }
 
 /* #ifdef H5 */

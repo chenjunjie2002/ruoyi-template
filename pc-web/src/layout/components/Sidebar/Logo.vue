@@ -38,7 +38,7 @@ const title = import.meta.env.VITE_APP_TITLE
   align-items: center;
   height: 100%;
   gap: var(--admin-space-2);
-  padding-inline: var(--admin-space-3);
+  padding-inline: 1.125rem;
 }
 
 .collapse .sidebar-logo-link {
@@ -48,8 +48,8 @@ const title = import.meta.env.VITE_APP_TITLE
 
 .sidebar-logo {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
 

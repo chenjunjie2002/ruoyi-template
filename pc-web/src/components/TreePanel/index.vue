@@ -6,7 +6,7 @@
     <div v-if="!collapsed" class="resize-handle" @mousedown="startResize" @touchstart="startResize"
          :class="{ active: isResizing }"/>
     <div class="tree-header">
-      <span class="tree-title" v-show="!collapsed">
+      <span class="tree-title" v-show="!collapsed || compact">
         <el-icon><component :is="titleIcon"/></el-icon> {{ title }}
       </span>
       <div class="tree-actions" v-show="!collapsed">
@@ -32,7 +32,9 @@
             @click="toggleCollapsed"
         >
           <el-icon>
-            <DArrowRight v-if="collapsed"/>
+            <ArrowDown v-if="compact && collapsed"/>
+            <ArrowUp v-else-if="compact"/>
+            <DArrowRight v-else-if="collapsed"/>
             <DArrowLeft v-else/>
           </el-icon>
         </el-button>
@@ -69,7 +71,7 @@
         <template #default="{ node, data }">
           <slot name="node" :node="node" :data="data">
             <span class="tree-node">
-              <el-icon class="node-icon">
+              <el-icon class="node-icon" :class="{ branch: data.children?.length }">
                 <Folder v-if="data.children && data.children.length"/>
                 <Document v-else/>
               </el-icon>
@@ -83,6 +85,8 @@
 </template>
 
 <script setup lang="ts">
+import {useMediaQuery} from '@vueuse/core'
+
 const props = defineProps({
   // 树形数据
   treeData: {
@@ -204,8 +208,17 @@ const treeRef = ref<any>(null)
 
 // 响应式数据
 const searchKeyword = ref<string>('')
-const collapsed = ref<boolean>(props.defaultCollapsed)
-const sidebarWidth = ref<number>(props.defaultCollapsed ? props.collapsedWidth : props.defaultWidth)
+const compact = useMediaQuery('(max-width: 768px)')
+const desktopCollapsed = ref(props.defaultCollapsed)
+const phoneCollapsed = ref(true)
+const collapsed = computed({
+  get: () => compact.value ? phoneCollapsed.value : desktopCollapsed.value,
+  set: (value: boolean) => {
+    if (compact.value) phoneCollapsed.value = value
+    else desktopCollapsed.value = value
+  }
+})
+const sidebarWidth = ref<number>(collapsed.value ? props.collapsedWidth : props.defaultWidth)
 const isResizing = ref<boolean>(false)
 const startX = ref<number>(0)
 const startWidth = ref<number>(0)
@@ -564,9 +577,11 @@ onBeforeUnmount(() => {
 .tree-sidebar {
   flex-shrink: 0;
   width: 220px;
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius);
+  background: var(--glass-panel);
+  backdrop-filter: var(--glass-panel-filter);
+  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--admin-panel-radius);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -654,7 +669,7 @@ onBeforeUnmount(() => {
   padding: 0 10px;
   height: 40px;
   border-bottom: 1px solid var(--admin-border);
-  background: var(--admin-surface);
+  background: var(--glass-nav);
   flex-shrink: 0;
 
   .tree-title {
@@ -722,6 +737,10 @@ onBeforeUnmount(() => {
     }
   }
 
+  :deep(.el-tree) {
+    background: transparent;
+  }
+
   :deep(.el-tree-node__content) {
     height: 32px;
     border-radius: 4px;
@@ -751,9 +770,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
 
   .node-icon {
-    font-size: 14px;
-    color: var(--admin-muted);
+    font-size: 15px;
+    color: var(--mac-cyan);
     flex-shrink: 0;
+    &.branch { color: var(--mac-blue); }
   }
 
   .node-label {
@@ -771,6 +791,15 @@ onBeforeUnmount(() => {
 
   .resize-handle {
     display: none;
+  }
+
+  .tree-header, .collapse-button {
+    height: 44px;
+  }
+
+  .collapse-button {
+    width: 44px;
+    color: var(--mac-blue);
   }
 
   .tree-wrap {

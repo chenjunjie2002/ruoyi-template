@@ -6,7 +6,6 @@
             v-model="queryParams.deptName"
             placeholder="请输入部门名称"
             clearable
-            style="width: 200px"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -20,7 +19,7 @@
           </el-radio>
           <el-radio value="">全部</el-radio>
         </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="部门状态" clearable style="width: 200px">
+        <el-select v-else v-model="queryParams.status" placeholder="部门状态" clearable>
           <el-option
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -48,7 +47,7 @@
       </el-col>
       <el-col :span="1.5">
         <el-button
-            type="warning"
+            type="success"
             plain
             icon="Check"
             @click="handleSaveSort"
@@ -68,49 +67,34 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle"
-              v-if="refreshTable"
-              v-loading="loading"
-              :data="deptList"
-              row-key="deptId"
-              :default-expand-all="isExpandAll"
-              :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-    >
-      <el-table-column prop="deptName" label="部门名称"></el-table-column>
-      <el-table-column prop="orderNum" label="排序">
-        <template #default="scope">
-          <el-input-number v-model="scope.row.orderNum" controls-position="right" :min="0" style="width: 88px"/>
-        </template>
-      </el-table-column>
-      <el-table-column prop="status" label="状态">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:dept:edit']">
-            修改
-          </el-button>
-          <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['system:dept:add']">
-            新增
-          </el-button>
-          <el-button v-if="scope.row.parentId != 0" link type="primary" icon="Delete" @click="handleDelete(scope.row)"
-                     v-hasPermi="['system:dept:remove']">删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
+                   tree-column="deptName" :expand-all="isExpandAll">
+      <template #orderNum="{ row }">
+        <el-input-number v-model="row.orderNum" controls-position="right" :min="0"/>
+      </template>
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:dept:edit']">
+          修改
+        </el-button>
+        <el-button aria-label="新增" title="新增" link type="success" icon="Plus" @click="handleAdd(row)" v-hasPermi="['system:dept:add']">
+          新增
+        </el-button>
+        <el-button aria-label="删除" title="删除" v-if="row.parentId != 0" link type="danger" icon="Delete" @click="handleDelete(row)"
+                   v-hasPermi="['system:dept:remove']">删除
+        </el-button>
+      </template>
+    </virtual-table>
 
     <!-- 添加或修改部门对话框 -->
     <el-dialog :title="title" v-model="open" append-to-body>
       <el-form ref="deptRef" :model="form" :rules="rules" label-width="80px">
-        <el-row>
+        <el-row :gutter="16">
           <el-col :span="24" v-if="form.parentId !== 0">
             <el-form-item label="上级部门" prop="parentId">
               <el-tree-select
@@ -177,6 +161,14 @@ import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, u
 import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 import type {TreeSelect} from '@/types/api/common'
 
+const tableColumns = [
+  {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
+  {key: 'orderNum', title: '排序', weight: 1.24},
+  {key: 'status', title: '状态', weight: 0.78},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'actions', title: '操作', weight: 2.05}
+]
+
 const {proxy} = getCurrentInstance()
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
@@ -187,7 +179,6 @@ const showSearch = ref<boolean>(true)
 const title = ref<string>("")
 const deptOptions = ref<TreeSelect[]>([])
 const isExpandAll = ref<boolean>(true)
-const refreshTable = ref<boolean>(true)
 const originalOrders = ref<Record<number, number>>({})
 
 const data = reactive({
@@ -264,11 +255,7 @@ function handleAdd(row?: SysDept) {
 
 /** 展开/折叠操作 */
 function toggleExpandAll() {
-  refreshTable.value = false
   isExpandAll.value = !isExpandAll.value
-  nextTick(() => {
-    refreshTable.value = true
-  })
 }
 
 /** 修改按钮操作 */

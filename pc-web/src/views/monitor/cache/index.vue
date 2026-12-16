@@ -2,105 +2,15 @@
   <div class="app-container">
     <el-tabs @tab-change="resizeCharts">
       <el-tab-pane label="基本信息">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <table cellspacing="0" style="width: 100%">
-            <tbody>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">Redis版本</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.redis_version }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">运行模式</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.redis_mode == "standalone" ? "单机" : "集群" }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">端口</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.tcp_port }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">客户端数</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.connected_clients }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">运行时间(天)</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.uptime_in_days }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">使用内存</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.used_memory_human }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">使用CPU</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ parseFloat(cache.info.used_cpu_user_children).toFixed(2) }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">内存配置</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.maxmemory_human }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">AOF是否开启</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.aof_enabled == "0" ? "否" : "是" }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">RDB是否成功</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{ cache.info.rdb_last_bgsave_status }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">Key数量</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.dbSize">{{ cache.dbSize }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">网络入口/出口</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="cache.info">{{
-                    cache.info.instantaneous_input_kbps
-                  }}kps/{{ cache.info.instantaneous_output_kbps }}kps
-                </div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <virtual-table :data="infoRows" :columns="infoColumns" row-key="name"/>
       </el-tab-pane>
 
       <el-tab-pane label="命令统计">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <div ref="commandstats" style="height: clamp(16rem, 48dvh, 26rem)"/>
-        </div>
+        <div ref="commandstats" style="height: clamp(16rem, 48dvh, 26rem)"/>
       </el-tab-pane>
 
       <el-tab-pane label="内存信息">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <div ref="usedmemory" style="height: clamp(16rem, 48dvh, 26rem)"/>
-        </div>
+        <div ref="usedmemory" style="height: clamp(16rem, 48dvh, 26rem)"/>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -109,11 +19,65 @@
 <script setup lang="ts" name="Cache">
 import {getCache} from '@/api/monitor/cache'
 import * as echarts from 'echarts'
+import useSettingsStore from '@/store/modules/settings'
 
-const cache = ref([])
+const settings = useSettingsStore()
+const cache = ref<any>({})
+const infoColumns = [
+  {key: 'name', title: '属性', align: 'left'},
+  {key: 'value', title: '值', align: 'left', weight: 2}
+]
+const infoRows = computed(() => {
+  const {info, dbSize} = cache.value
+  if (!info) return []
+  return [
+    {name: 'Redis版本', value: info.redis_version},
+    {name: '运行模式', value: info.redis_mode === 'standalone' ? '单机' : '集群'},
+    {name: '端口', value: info.tcp_port},
+    {name: '客户端数', value: info.connected_clients},
+    {name: '运行时间(天)', value: info.uptime_in_days},
+    {name: '使用内存', value: info.used_memory_human},
+    {name: '使用CPU', value: parseFloat(info.used_cpu_user_children).toFixed(2)},
+    {name: '内存配置', value: info.maxmemory_human},
+    {name: 'AOF是否开启', value: info.aof_enabled == '0' ? '否' : '是'},
+    {name: 'RDB是否成功', value: info.rdb_last_bgsave_status},
+    {name: 'Key数量', value: dbSize},
+    {name: '网络入口/出口', value: info.instantaneous_input_kbps + 'kps/' + info.instantaneous_output_kbps + 'kps'}
+  ]
+})
 const commandstats = ref<HTMLElement | null>(null)
 const usedmemory = ref<HTMLElement | null>(null)
 const {proxy} = getCurrentInstance()
+
+function updateChartTheme() {
+  const style = getComputedStyle(document.documentElement)
+  const foreground = style.getPropertyValue('--admin-body').trim()
+  const palette = ['--el-color-primary', '--admin-success', '--admin-warning'].map(key => style.getPropertyValue(key).trim())
+  palette.splice(1, 0, '#0891b2', '#36b99a', '#9274ef')
+  const theme = {
+    color: palette,
+    textStyle: {color: foreground, fontFamily: style.fontFamily},
+    tooltip: {
+      backgroundColor: style.getPropertyValue('--admin-popover').trim(),
+      borderColor: style.getPropertyValue('--admin-border').trim(),
+      textStyle: {color: foreground}
+    }
+  }
+  if (commandstats.value) echarts.getInstanceByDom(commandstats.value)?.setOption({
+    ...theme, series: [{label: {color: foreground}}]
+  })
+  if (usedmemory.value) echarts.getInstanceByDom(usedmemory.value)?.setOption({
+    ...theme, series: [{
+      axisLabel: {color: foreground},
+      title: {color: foreground},
+      detail: {color: foreground, fontSize: 22},
+      axisLine: {lineStyle: {color: [[1, style.getPropertyValue('--admin-border').trim()]]}},
+      progress: {show: true, itemStyle: {color: palette[0]}}
+    }]
+  })
+}
+
+watch(() => [settings.isDark, settings.theme], updateChartTheme, {flush: 'post'})
 
 function resizeCharts() {
   nextTick(() => {
@@ -142,8 +106,9 @@ function getList(): void {
 
     if (!commandstats.value || !usedmemory.value) return
     const chartWidth = commandstats.value.closest(".app-container")?.clientWidth || undefined
-    const commandstatsInstance = echarts.init(commandstats.value, "macarons", {width: chartWidth})
+    const commandstatsInstance = echarts.init(commandstats.value, undefined, {width: chartWidth})
     commandstatsInstance.setOption({
+      animation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       tooltip: {
         trigger: "item",
         formatter: "{a} <br/>{b} : {c} ({d}%)"
@@ -153,16 +118,18 @@ function getList(): void {
           name: "命令",
           type: "pie",
           roseType: "radius",
-          radius: [15, 95],
-          center: ["50%", "38%"],
+          radius: ["12%", "56%"],
+          center: ["50%", "50%"],
           data: response.data!.commandStats,
           animationEasing: "cubicInOut",
-          animationDuration: 1000
+          animationDuration: 180
         }
       ]
     })
-    const usedmemoryInstance = echarts.init(usedmemory.value, "macarons", {width: chartWidth})
+    const usedmemoryInstance = echarts.init(usedmemory.value, undefined, {width: chartWidth})
     usedmemoryInstance.setOption({
+      animation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      animationDuration: 180,
       tooltip: {
         formatter: "{b} <br/>{a} : " + cache.value!.info.used_memory_human
       },
@@ -184,6 +151,7 @@ function getList(): void {
         }
       ]
     })
+    updateChartTheme()
   }).finally(() => {
     proxy.$modal.closeLoading()
   })

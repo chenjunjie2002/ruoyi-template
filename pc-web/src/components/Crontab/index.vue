@@ -1,6 +1,6 @@
 <template>
-  <div>
-    <el-tabs type="border-card">
+  <div class="cron-editor">
+    <el-tabs>
       <el-tab-pane label="秒" v-if="shouldHide('second')">
         <CrontabSecond
             @update="updateCrontabValue"
@@ -68,64 +68,13 @@
     <div class="popup-main">
       <div class="popup-result">
         <p class="title">时间表达式</p>
-        <table>
-          <thead>
-          <tr>
-            <th v-for="item of tabTitles" :key="item">{{ item }}</th>
-            <th>Cron 表达式</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-            <td>
-              <span v-if="crontabValueObj.second.length < 10">{{ crontabValueObj.second }}</span>
-              <el-tooltip v-else :content="crontabValueObj.second" placement="top">
-                <span>{{ crontabValueObj.second }}</span></el-tooltip>
-            </td>
-            <td>
-              <span v-if="crontabValueObj.min.length < 10">{{ crontabValueObj.min }}</span>
-              <el-tooltip v-else :content="crontabValueObj.min" placement="top"><span>{{ crontabValueObj.min }}</span>
-              </el-tooltip>
-            </td>
-            <td>
-              <span v-if="crontabValueObj.hour.length < 10">{{ crontabValueObj.hour }}</span>
-              <el-tooltip v-else :content="crontabValueObj.hour" placement="top"><span>{{ crontabValueObj.hour }}</span>
-              </el-tooltip>
-            </td>
-            <td>
-              <span v-if="crontabValueObj.day.length < 10">{{ crontabValueObj.day }}</span>
-              <el-tooltip v-else :content="crontabValueObj.day" placement="top"><span>{{ crontabValueObj.day }}</span>
-              </el-tooltip>
-            </td>
-            <td>
-              <span v-if="crontabValueObj.month.length < 10">{{ crontabValueObj.month }}</span>
-              <el-tooltip v-else :content="crontabValueObj.month" placement="top">
-                <span>{{ crontabValueObj.month }}</span></el-tooltip>
-            </td>
-            <td>
-              <span v-if="crontabValueObj.week.length < 10">{{ crontabValueObj.week }}</span>
-              <el-tooltip v-else :content="crontabValueObj.week" placement="top"><span>{{ crontabValueObj.week }}</span>
-              </el-tooltip>
-            </td>
-            <td>
-              <span v-if="crontabValueObj.year.length < 10">{{ crontabValueObj.year }}</span>
-              <el-tooltip v-else :content="crontabValueObj.year" placement="top"><span>{{ crontabValueObj.year }}</span>
-              </el-tooltip>
-            </td>
-            <td class="result">
-              <span v-if="crontabValueString.length < 90">{{ crontabValueString }}</span>
-              <el-tooltip v-else :content="crontabValueString" placement="top"><span>{{ crontabValueString }}</span>
-              </el-tooltip>
-            </td>
-          </tr>
-          </tbody>
-        </table>
+        <virtual-table :data="expressionRows" row-key="cron" :columns="expressionColumns"/>
       </div>
       <CrontabResult :ex="crontabValueString"></CrontabResult>
 
       <div class="pop_btn">
         <el-button type="primary" @click="submitFill">确定</el-button>
-        <el-button type="warning" @click="clearCron">重置</el-button>
+        <el-button icon="Refresh" @click="clearCron">重置</el-button>
         <el-button @click="hidePopup">取消</el-button>
       </div>
     </div>
@@ -155,7 +104,16 @@ const props = defineProps({
     default: ""
   }
 })
-const tabTitles = ref<string[]>(["秒", "分钟", "小时", "日", "月", "周", "年"])
+const expressionColumns = [
+  {key: 'second', title: '秒'},
+  {key: 'min', title: '分钟'},
+  {key: 'hour', title: '小时'},
+  {key: 'day', title: '日'},
+  {key: 'month', title: '月'},
+  {key: 'week', title: '周'},
+  {key: 'year', title: '年'},
+  {key: 'cron', title: 'Cron 表达式', weight: 3}
+]
 const tabActive = ref<number>(0)
 const hideComponent = ref<string[]>([])
 const expression = ref<string>('')
@@ -183,6 +141,7 @@ const crontabValueString = computed(() => {
       + obj.week
       + (obj.year === "" ? "" : " " + obj.year)
 })
+const expressionRows = computed(() => [{...crontabValueObj.value, cron: crontabValueString.value}])
 watch(expression, () => resolveExp())
 
 function shouldHide(key: string): boolean {
@@ -267,70 +226,73 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.pop_btn {
-  text-align: center;
-  margin-top: 20px;
+.cron-editor {
+  :deep(.el-radio) {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    line-height: 1.5;
+    margin-right: 0;
+  }
+
+  :deep(.el-radio__label) {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  :deep(.el-form-item) {
+    margin-bottom: .625rem;
+  }
+
+  :deep(.el-input-number) { width: min(100%, 8rem); }
+  :deep(.el-select) { max-width: 100%; }
 }
 
 .popup-main {
-  position: relative;
-  margin: 10px auto;
-  border-radius: 5px;
-  font-size: 12px;
-  overflow: hidden;
-}
-
-.popup-title {
-  overflow: hidden;
-  line-height: 34px;
-  padding-top: 6px;
-  background: var(--admin-accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
 }
 
 .popup-result {
-  box-sizing: border-box;
-  line-height: 24px;
-  margin: 25px auto;
-  padding: 15px 10px 10px;
-  border: 1px solid var(--admin-border);
-  position: relative;
+  border-top: 1px solid var(--admin-border);
+  padding-top: .75rem;
+  min-width: 0;
+
+  :deep(.title) {
+    margin: 0 0 .5rem;
+    font-size: var(--admin-font-sm);
+    font-weight: 600;
+    color: var(--admin-fg);
+  }
+
+  :deep(.popup-result-scroll) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      border-radius: .55rem;
+      padding: .375rem .25rem;
+      text-align: center;
+      background: var(--glass-inset);
+      color: var(--mac-teal);
+      font-size: .8125rem;
+    }
+  }
 }
 
-.popup-result .title {
-  font-size: 14px;
-  margin: 0 auto .5rem;
-  text-align: center;
-  line-height: 30px;
-  background: var(--admin-surface);
-}
-
-.popup-result table {
-  text-align: center;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.popup-result table td:not(.result) {
-  width: 3.5rem;
-  min-width: 3.5rem;
-  max-width: 3.5rem;
-}
-
-.popup-result table span {
-  display: block;
-  width: 100%;
-  font-family: arial;
-  line-height: 30px;
-  height: 30px;
-  white-space: nowrap;
-  overflow: hidden;
-  border: 1px solid var(--admin-border);
-}
-
-.popup-result-scroll {
-  font-size: 12px;
-  line-height: 24px;
-  height: 10em;
-  overflow-y: auto;
+.pop_btn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  .el-button { margin: 0; }
 }
 </style>

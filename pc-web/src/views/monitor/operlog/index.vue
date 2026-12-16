@@ -6,7 +6,6 @@
             v-model="queryParams.title"
             placeholder="请输入系统模块"
             clearable
-            style="width: 240px;"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -15,7 +14,6 @@
             v-model="queryParams.businessType"
             placeholder="操作类型"
             clearable
-            style="width: 240px"
         >
           <el-option
               v-for="dict in sys_oper_type"
@@ -30,7 +28,6 @@
             v-model="queryParams.operName"
             placeholder="请输入操作人员"
             clearable
-            style="width: 240px;"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -39,7 +36,6 @@
             v-model="queryParams.operIp"
             placeholder="请输入操作地址"
             clearable
-            style="width: 240px;"
             @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -53,7 +49,6 @@
                    v-model="queryParams.status"
                    placeholder="操作状态"
                    clearable
-                   style="width: 240px"
         >
           <el-option
               v-for="dict in sys_common_status"
@@ -63,7 +58,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="操作时间" style="width: 308px">
+      <el-form-item label="操作时间">
         <el-date-picker
             v-model="dateRange"
             value-format="YYYY-MM-DD HH:mm:ss"
@@ -116,44 +111,27 @@
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" ref="operlogRef" v-loading="loading" :data="operlogList"
-              @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
-      <el-table-column type="selection" align="center"/>
-      <el-table-column label="日志编号" align="center" prop="operId"/>
-      <el-table-column label="系统模块" align="center" prop="title" :show-overflow-tooltip="true"/>
-      <el-table-column label="操作类型" align="center" prop="businessType">
-        <template #default="scope">
-          <dict-tag :options="sys_oper_type" :value="scope.row.businessType"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作人员" align="center" prop="operName" :show-overflow-tooltip="true" sortable="custom"
-                       :sort-orders="['descending', 'ascending']"/>
-      <el-table-column label="操作地址" align="center" prop="operIp" :show-overflow-tooltip="true"/>
-      <el-table-column label="操作状态" align="center" prop="status">
-        <template #default="scope">
-          <dict-tag :options="sys_common_status" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作日期" align="center" prop="operTime" sortable="custom"
-                       :sort-orders="['descending', 'ascending']">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.operTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="消耗时间" align="center" prop="costTime" :show-overflow-tooltip="true" sortable="custom"
-                       :sort-orders="['descending', 'ascending']">
-        <template #default="scope">
-          <span>{{ scope.row.costTime }}毫秒</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="table-actions">
-        <template #default="scope">
-          <el-button link type="primary" icon="View" @click="handleDetail(scope.row, scope.index)"
-                     v-hasPermi="['monitor:operlog:query']">详细
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="operlogList" row-key="operId" :columns="tableColumns"
+                   :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
+                   @sort-change="handleSortChange" @update:selection="handleSelectionChange">
+      <template #businessType="{ row }">
+        <dict-tag :options="sys_oper_type" :value="row.businessType"/>
+      </template>
+      <template #status="{ row }">
+        <dict-tag :options="sys_common_status" :value="row.status"/>
+      </template>
+      <template #operTime="{ row }">
+        <span>{{ parseTime(row.operTime) }}</span>
+      </template>
+      <template #costTime="{ row }">
+        <span>{{ row.costTime }}毫秒</span>
+      </template>
+      <template #actions="{ row }">
+        <el-button aria-label="详细" title="详细" link type="primary" icon="View" @click="handleDetail(row)"
+                   v-hasPermi="['monitor:operlog:query']">详细
+        </el-button>
+      </template>
+    </virtual-table>
 
     <pagination
         v-show="total > 0"
@@ -171,6 +149,19 @@
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
+
+const tableColumns = [
+  {key: 'selection', weight: 0.46},
+  {key: 'operId', title: '日志编号'},
+  {key: 'title', icon: 'form', title: '系统模块'},
+  {key: 'businessType', title: '操作类型'},
+  {key: 'operName', title: '操作人员', sortable: true},
+  {key: 'operIp', title: '操作地址'},
+  {key: 'status', title: '操作状态', weight: 0.78},
+  {key: 'operTime', title: '操作日期', weight: 1.65, sortable: true},
+  {key: 'costTime', title: '消耗时间', sortable: true},
+  {key: 'actions', title: '操作', weight: 0.83}
+]
 
 const {proxy} = getCurrentInstance()
 const {sys_oper_type, sys_common_status} = useDict("sys_oper_type", "sys_common_status")
@@ -224,7 +215,7 @@ function resetQuery() {
   dateRange.value = []
   proxy.resetForm("queryRef")
   queryParams.value.pageNum = 1
-  proxy.$refs["operlogRef"].sort(defaultSort.value.prop, defaultSort.value.order)
+  handleSortChange(defaultSort.value)
 }
 
 /** 多选框选中数据 */

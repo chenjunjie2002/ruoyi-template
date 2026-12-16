@@ -1,17 +1,79 @@
 <script setup>
+// #ifdef H5
+import {onBeforeUnmount} from 'vue'
+// #endif
 import config from './config'
 import {useConfigStore} from '@/store'
 import {checkLogin} from './permission'
 import {onLaunch} from '@dcloudio/uni-app'
 
+// #ifdef H5
+const motionTargets = [
+  'uni-button', '.work-entry', '.list-cell', '.notice-row', '.profile-avatar', '.profile-info',
+  '.checklist-box', '.appearance-choice uni-label', '.uni-tabbar__item', '.uni-page-head-btn',
+  '.uni-pagination__btn', '.login-code-img', '.login-form-content .text-blue'
+].join(',')
+
+function showRipple(event) {
+  if (!event.isPrimary || event.button !== 0 || !window.CSS?.registerProperty ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const item = event.target.closest(motionTargets)
+  if (!item || item.closest('[disabled], [aria-disabled="true"], .is-disabled, .is-loading')) return
+  const rect = item.getBoundingClientRect()
+  item.getAnimations().find(a => a.id === 'mac-ripple')?.cancel()
+  const ink = item.matches('uni-button:not(.appearance-button, .summary, .work-entry)') ? 'currentColor' : 'var(--mac-blue)'
+  const glow = `color-mix(in srgb, ${ink} var(--wave-ink), transparent)`
+  const center = `color-mix(in srgb, ${ink} calc(var(--wave-ink) * .45), transparent)`
+  const backgroundImage = `radial-gradient(circle farthest-corner at ${event.clientX - rect.left}px ${event.clientY - rect.top}px,
+    ${center} calc(var(--wave-size) - 12%), ${glow} var(--wave-size),
+    transparent calc(var(--wave-size) + 10%)), ${getComputedStyle(item).backgroundImage}`
+  item.animate([
+    {backgroundImage, '--wave-size': '0%', '--wave-ink': '24%'},
+    {backgroundImage, '--wave-size': '108%', '--wave-ink': '0%'}
+  ], {id: 'mac-ripple', duration: 540, easing: 'cubic-bezier(.25,.42,.34,1)'})
+}
+
+onBeforeUnmount(() => document.removeEventListener('pointerdown', showRipple, true))
+// #endif
+
 onLaunch(({path}) => {
-  useConfigStore().setConfig(config)
+  const settings = useConfigStore()
+  settings.setConfig(config)
+  settings.applyTheme()
   // #ifdef H5
+  document.addEventListener('pointerdown', showRipple, {capture: true, passive: true})
   if (path && path !== 'pages/login') checkLogin('/' + path)
   // #endif
 })
 </script>
 
 <style lang="scss">
-@import '@/static/scss/index.scss'
+@import '@/static/scss/index.scss';
+
+@mixin wallpapers {
+  --day-wallpaper: url('./meadow-light.webp');
+  --night-wallpaper: url('./meadow.webp');
+}
+
+/* #ifdef H5 */
+body { @include wallpapers; }
+/* #endif */
+
+/* #ifdef MP-WEIXIN */
+page { @include wallpapers; }
+/* #endif */
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./JetBrainsMono.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: "Resource Han Rounded CN";
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('./ResourceHanRoundedCN-UI.woff2') format('woff2');
+}
 </style>

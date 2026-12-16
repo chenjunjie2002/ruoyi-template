@@ -1,8 +1,13 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="home-page">
-    <view class="notices">
+    <view class="notices menu-list">
       <view class="notice-heading">
-        <uni-icons type="notification" color="#99eafc" size="24"/>
+        <view class="module-icon symbol-notification"><uni-icons type="notification" color="#fff" size="19"/></view>
         <text>通知公告</text>
         <uni-badge v-if="unreadCount" :text="unreadCount" type="error"/>
       </view>
@@ -10,7 +15,7 @@
       <button v-else-if="failed" class="page-retry" @click="loadNotices">重新加载</button>
       <view v-else-if="!notices.length" class="page-state">暂无数据</view>
       <view v-for="item in notices" :key="item.noticeId" class="notice">
-        <view class="notice-row" @click="openNotice(item)">
+        <view class="notice-row" hover-class="touch-wave" @click="openNotice(item)">
           <view class="notice-info">
             <text class="notice-title">{{ item.noticeTitle }}</text>
             <view class="notice-meta">
@@ -19,7 +24,7 @@
               <text>{{ item.createTime }}</text>
             </view>
           </view>
-          <uni-icons :type="selectedId === item.noticeId ? 'up' : 'down'" color="#697e9a" size="17"/>
+          <uni-icons :type="selectedId === item.noticeId ? 'up' : 'down'" color="var(--admin-muted)" size="17"/>
         </view>
         <view v-if="selectedId === item.noticeId" class="notice-body">
           <text v-if="reading">加载中</text>
@@ -31,6 +36,7 @@
 </template>
 
 <script setup>
+import {useConfigStore} from '@/store'
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getToken} from '@/utils/auth'
@@ -89,6 +95,7 @@ async function openNotice(item) {
 
 onShow(loadNotices)
 onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
+onShow(() => useConfigStore().updateTabBar())
 </script>
 
 <style scoped>
@@ -100,30 +107,26 @@ onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
 }
 
 .notices {
-  border: 1px solid #e0e8f3;
-  border-radius: 18px;
-  overflow: hidden;
-  background: white;
-  color: #162d4d;
+  color: var(--admin-fg);
 }
 
 .notice-heading {
-  background: linear-gradient(115deg, #102d61, #175ac3 70%, #087e9e);
+  background: var(--glass-inset);
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #fff;
-  padding: 24px 20px;
+  color: var(--admin-fg);
+  padding: 18px;
+  border-bottom: 1px solid var(--admin-border);
   font-size: 18px;
   font-weight: 600;
 }
 
 .notice {
-  padding: 0 18px;
-}
-
-.notice + .notice {
-  border-top: 1px solid #eaf0f7;
+  margin: 8px;
+  padding: 0 14px;
+  background: var(--glass-inset);
+  border-radius: 13px;
 }
 
 .notice-row {
@@ -141,7 +144,7 @@ onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
 
 .notice-title {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 550;
   line-height: 1.6;
 }
 
@@ -150,12 +153,12 @@ onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 8px;
-  color: #526a85;
+  color: var(--admin-muted);
   font-size: 13px;
 }
 
 .unread {
-  color: #175cc6;
+  color: var(--admin-primary);
   font-weight: 600;
 }
 

@@ -7,7 +7,6 @@
             placeholder="登录名称 / 用户名称"
             clearable
             :prefix-icon="Search"
-            style="width: 220px;"
             @keyup.enter="handleQuery"
             @clear="handleQuery"
         />
@@ -22,18 +21,11 @@
         </span>
       </el-form-item>
     </el-form>
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="userList" size="small" stripe height="340px">
-      <el-table-column type="index" label="序号" align="center"/>
-      <el-table-column label="登录名称" prop="userName" align="center" :show-overflow-tooltip="true"/>
-      <el-table-column label="用户名称" prop="nickName" align="center" :show-overflow-tooltip="true"/>
-      <el-table-column label="所属部门" prop="deptName" align="center" :show-overflow-tooltip="true"/>
-      <el-table-column label="手机号码" prop="phonenumber" align="center"/>
-      <el-table-column label="阅读时间" prop="readTime" align="center">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.readTime) }}</span>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
+      <template #readTime="{ row }">
+        <span>{{ parseTime(row.readTime) }}</span>
+      </template>
+    </virtual-table>
     <pagination
         v-show="total > 0"
         :total="total"
@@ -49,6 +41,15 @@
 import {Search} from "@element-plus/icons-vue"
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
+
+const tableColumns = [
+  {key: 'index', title: '序号', weight: 0.62},
+  {key: 'userName', icon: 'user', title: '登录名称'},
+  {key: 'nickName', title: '用户名称'},
+  {key: 'deptName', title: '所属部门', weight: 1.12},
+  {key: 'phonenumber', title: '手机号码', weight: 1.24},
+  {key: 'readTime', title: '阅读时间', weight: 1.65}
+]
 
 const {proxy} = getCurrentInstance()
 
@@ -108,12 +109,12 @@ defineExpose({
 <style scoped>
 .read-stat {
   font-size: 13px;
-  color: #606266;
+  color: var(--admin-muted);
   line-height: 28px;
 }
 
 .read-stat strong {
-  color: #409eff;
+  color: var(--mac-blue);
   font-size: 15px;
   margin: 0 2px;
 }

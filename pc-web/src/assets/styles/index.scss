@@ -5,6 +5,32 @@
 @use './sidebar.scss';
 @use './ruoyi.scss';
 
+@property --wave-size {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --wave-ink {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../JetBrainsMono.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: "Resource Han Rounded CN";
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('../ResourceHanRoundedCN-UI.woff2') format('woff2');
+}
+
 body {
   height: 100%;
   margin: 0;
@@ -12,14 +38,66 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-family: var(--admin-font);
-  font-size: var(--admin-font-size);
+  font-variant-ligatures: none;
+  font-size: var(--admin-font-sm);
   color: var(--admin-fg);
-  background: var(--admin-canvas);
+  background: var(--admin-sky) fixed;
+  line-height: 1.5;
 }
 
 html {
   height: 100%;
   box-sizing: border-box;
+  font-family: var(--admin-font);
+}
+
+button, input, textarea, select, option, kbd, code, pre,
+.el-button, .el-input__inner, .el-textarea__inner, .el-range-input, .el-select__input,
+.ql-container, .ql-toolbar, .ql-snow .ql-picker {
+  font-family: var(--admin-font);
+  font-variant-ligatures: none;
+}
+
+// 工作区、侧栏和表格使用 Element Plus。弹窗正文等原生滚动容器使用相同的细滑块。
+.el-scrollbar {
+  --el-scrollbar-bg-color: var(--admin-fg);
+  --el-scrollbar-hover-bg-color: var(--admin-fg);
+  --el-scrollbar-opacity: .28;
+  --el-scrollbar-hover-opacity: .5;
+}
+
+:is(html, body, #app, .el-overlay, .el-popper, .el-dialog) {
+  &, * {
+    &::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--admin-fg) 28%, transparent) padding-box;
+
+      &:hover {
+        background-color: color-mix(in srgb, var(--admin-fg) 48%, transparent);
+      }
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--admin-fg) 32%, transparent) transparent;
+  }
 }
 
 #app {
@@ -40,7 +118,7 @@ html {
   padding: 4px 0;
 }
 
-:is(a, button, [tabindex]):focus-visible {
+:is(a, button, [tabindex]):not(input, textarea, select, .el-select__wrapper, .el-input__wrapper):focus-visible {
   outline: 2px solid var(--el-color-primary);
   outline-offset: -2px;
 }
@@ -94,7 +172,7 @@ a:hover {
 
 .app-container {
   min-width: 0;
-  padding: var(--admin-space-4);
+  padding: clamp(1rem, 1.35vw, 1.5rem);
 }
 
 @media (max-width: 768px) {
@@ -160,28 +238,21 @@ a:hover {
 /* 登录与注册 */
 .auth-page {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(22rem, .85fr);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
   min-height: 100dvh;
-  align-items: center;
-  padding: clamp(1rem, 4vw, 5rem) clamp(1rem, 7vw, 9rem) clamp(1rem, 4vw, 5rem) 0;
-  background: radial-gradient(ellipse at 24% 48%, #15438b66, transparent 49%),
-  radial-gradient(ellipse at 88% 96%, #41309666, transparent 47%),
-  linear-gradient(125deg, #071428, #0e2046 56%, #0b1230);
-}
-
-.auth-brand {
-  align-self: stretch;
-  background: url('../images/orbit.svg') center / contain no-repeat;
+  padding: clamp(1rem, 4vw, 4rem);
+  background: var(--admin-sky);
 }
 
 .auth-content {
-  width: min(100%, 29rem);
-  justify-self: center;
-  padding: clamp(1.5rem, 3.6vw, 3.2rem);
-  border-radius: 1.6rem;
-  border: 1px solid var(--admin-border);
-  background: var(--admin-surface);
-  box-shadow: 0 24px 80px #02091955;
+  width: min(100%, 28rem);
+  padding: clamp(1.5rem, 3.6vw, 2.75rem);
+  border-radius: 1.5rem;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-nav);
+  backdrop-filter: var(--glass-nav-filter);
+  box-shadow: var(--glass-shadow), 0 28px 80px #10182126;
 }
 
 .auth-form {
@@ -191,11 +262,13 @@ a:hover {
   }
 
   .el-input__wrapper {
-    background: var(--admin-accent-light);
+    background: var(--glass-inset);
   }
 
   .el-button {
-    font-weight: 600;
+    font-size: 1rem;
+    font-weight: 550;
+    letter-spacing: .08em;
   }
 
   .el-radio {
@@ -213,7 +286,7 @@ a:hover {
   }
 
   .input-icon {
-    color: var(--admin-muted);
+    color: var(--icon-color);
   }
 
   .auth-captcha-field .el-form-item__content {
@@ -232,13 +305,41 @@ a:hover {
   }
 }
 
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: 1.75rem;
+}
+
+.auth-header .auth-theme {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--admin-control-fill);
+  border: 1px solid var(--admin-control-edge);
+  border-radius: 50%;
+  box-shadow: var(--admin-control-shadow);
+  cursor: pointer;
+  font-size: 1.125rem;
+  color: var(--admin-fg);
+
+  .svg-icon { color: var(--icon-color); }
+  &:hover { background: var(--admin-control-hover); }
+  &:active { background: var(--admin-control-pressed); }
+}
+
 .auth-title {
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin: 0 0 1.75rem;
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
-  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.25rem, 4vw, 1.625rem);
+  font-weight: 600;
   line-height: 1.4;
 
   img {
@@ -254,22 +355,11 @@ a:hover {
 }
 
 .auth-footer {
+  text-wrap: balance;
   color: var(--admin-muted);
   font-size: .75rem;
   text-align: center;
   line-height: 1.6;
-}
-
-@media (max-width: 768px) {
-  .auth-page {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1rem;
-    background: url('../images/orbit.svg') center -6rem / 26rem auto no-repeat, #091a39;
-    padding-block-start: clamp(2rem, 17dvh, 10rem);
-  }
-  .auth-brand {
-    display: none;
-  }
 }
 
 /* Full-screen Element Plus loading uses the current theme. */

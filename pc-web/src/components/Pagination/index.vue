@@ -106,17 +106,19 @@ function handleCurrentChange(val: number) {
 }
 
 .pagination-container :deep(.el-pagination) {
-  --el-pagination-border-radius: var(--el-border-radius-small);
+  --el-pagination-border-radius: var(--admin-radius);
   --el-pagination-button-bg-color: transparent;
   --el-pagination-button-disabled-bg-color: transparent;
 }
 
 .pagination-container :deep(.el-pager li.is-active) {
-  color: var(--admin-active-fg);
-  background: var(--admin-active-bg);
+  color: var(--mac-blue);
+  background: var(--mac-menu-active);
+  border: 1px solid var(--admin-control-edge);
+  box-shadow: var(--admin-control-shadow);
 }
 
-.pagination-container :deep(:is(.el-pager li, .btn-prev, .btn-next):hover:not(:disabled)) {
+.pagination-container :deep(:is(.el-pager li:not(.is-active), .btn-prev, .btn-next):hover:not(:disabled)) {
   background: var(--admin-accent);
 }
 </style>

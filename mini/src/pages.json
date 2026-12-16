@@ -103,7 +103,7 @@
   ],
   "tabBar": {
     "color": "#51647d",
-    "selectedColor": "#155bd1",
+    "selectedColor": "#0066ce",
     "borderStyle": "white",
     "backgroundColor": "#ffffff",
     "list": [
@@ -130,7 +130,7 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "RuoYi",
-    "navigationBarBackgroundColor": "#FFFFFF",
-    "backgroundColor": "#f3f6fb"
+    "navigationBarBackgroundColor": "#f5f5f7",
+    "backgroundColor": "#f5f5f7"
   }
 }

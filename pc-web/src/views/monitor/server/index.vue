@@ -2,281 +2,30 @@
   <div class="app-container">
     <el-tabs>
       <el-tab-pane label="CPU">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <table cellspacing="0" style="width: 100%;">
-            <thead>
-            <tr>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">属性</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">值</div>
-              </th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">核心数</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.cpu">{{ server.cpu.cpuNum }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">用户使用率</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.cpu">{{ server.cpu.used }}%</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">系统使用率</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.cpu">{{ server.cpu.sys }}%</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">当前空闲率</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.cpu">{{ server.cpu.free }}%</div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <virtual-table :data="cpuRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
-
       <el-tab-pane label="内存">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <table cellspacing="0" style="width: 100%;">
-            <thead>
-            <tr>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">属性</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">内存</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">JVM</div>
-              </th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">总内存</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.mem">{{ server.mem.total }}G</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.total }}M</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">已用内存</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.mem">{{ server.mem.used }}G</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.used }}M</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">剩余内存</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.mem">{{ server.mem.free }}G</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.free }}M</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">使用率</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.mem" :class="{'text-danger': server.mem.usage > 80}">{{
-                    server.mem.usage
-                  }}%
-                </div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm" :class="{'text-danger': server.jvm.usage > 80}">{{
-                    server.jvm.usage
-                  }}%
-                </div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <virtual-table :data="memoryRows" row-key="name" :columns="memoryColumns">
+          <template #mem="{ row }">
+            <span :class="{'text-danger': row.memWarning}">{{ row.mem }}</span>
+          </template>
+          <template #jvm="{ row }">
+            <span :class="{'text-danger': row.jvmWarning}">{{ row.jvm }}</span>
+          </template>
+        </virtual-table>
       </el-tab-pane>
-
       <el-tab-pane label="服务器信息">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <table cellspacing="0" style="width: 100%;">
-            <tbody>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">服务器名称</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.sys">{{ server.sys.computerName }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">操作系统</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.sys">{{ server.sys.osName }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">服务器IP</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.sys">{{ server.sys.computerIp }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">系统架构</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.sys">{{ server.sys.osArch }}</div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <virtual-table :data="serverRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
-
       <el-tab-pane label="Java虚拟机信息">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <table cellspacing="0" style="width: 100%;table-layout:fixed;">
-            <tbody>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">Java名称</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.name }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">Java版本</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.version }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">启动时间</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.startTime }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">运行时长</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.runTime }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td colspan="1" class="el-table__cell is-leaf">
-                <div class="cell">安装路径</div>
-              </td>
-              <td colspan="3" class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.home }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td colspan="1" class="el-table__cell is-leaf">
-                <div class="cell">项目路径</div>
-              </td>
-              <td colspan="3" class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.sys">{{ server.sys.userDir }}</div>
-              </td>
-            </tr>
-            <tr>
-              <td colspan="1" class="el-table__cell is-leaf">
-                <div class="cell">运行参数</div>
-              </td>
-              <td colspan="3" class="el-table__cell is-leaf">
-                <div class="cell" v-if="server.jvm">{{ server.jvm.inputArgs }}</div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <virtual-table :data="javaRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
-
       <el-tab-pane label="磁盘状态">
-        <div class="el-table el-table--enable-row-hover el-table--medium">
-          <table cellspacing="0" style="width: 100%;">
-            <thead>
-            <tr>
-              <th class="el-table__cell el-table__cell is-leaf">
-                <div class="cell">盘符路径</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">文件系统</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">盘符类型</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">总大小</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">可用大小</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">已用大小</div>
-              </th>
-              <th class="el-table__cell is-leaf">
-                <div class="cell">已用百分比</div>
-              </th>
-            </tr>
-            </thead>
-            <tbody v-if="server.sysFiles">
-            <tr v-for="(sysFile, index) in server.sysFiles" :key="index">
-              <td class="el-table__cell is-leaf">
-                <div class="cell">{{ sysFile.dirName }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">{{ sysFile.sysTypeName }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">{{ sysFile.typeName }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">{{ sysFile.total }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">{{ sysFile.free }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell">{{ sysFile.used }}</div>
-              </td>
-              <td class="el-table__cell is-leaf">
-                <div class="cell" :class="{'text-danger': sysFile.usage > 80}">{{ sysFile.usage }}%</div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+        <virtual-table :data="server.sysFiles || []" row-key="dirName" :columns="diskColumns">
+          <template #usage="{ row }">
+            <span :class="{'text-danger': row.usage > 80}">{{ row.usage }}%</span>
+          </template>
+        </virtual-table>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -285,7 +34,72 @@
 <script setup lang="ts">
 import {getServer} from '@/api/monitor/server'
 
-const server = ref<any>([])
+const server = ref<any>({})
+const propertyColumns = [
+  {key: 'name', title: '属性', align: 'left'},
+  {key: 'value', title: '值', weight: 3, align: 'left'}
+]
+const memoryColumns = [
+  {key: 'name', title: '属性', align: 'left'},
+  {key: 'mem', title: '内存'},
+  {key: 'jvm', title: 'JVM'}
+]
+const diskColumns = [
+  {key: 'dirName', title: '盘符路径', align: 'left', weight: 1.4},
+  {key: 'sysTypeName', title: '文件系统'},
+  {key: 'typeName', title: '盘符类型'},
+  {key: 'total', title: '总大小'},
+  {key: 'free', title: '可用大小'},
+  {key: 'used', title: '已用大小'},
+  {key: 'usage', title: '已用百分比'}
+]
+const cpuRows = computed(() => {
+  const {cpu} = server.value
+  if (!cpu) return []
+  return [
+    {name: '核心数', value: cpu.cpuNum},
+    {name: '用户使用率', value: cpu.used + '%'},
+    {name: '系统使用率', value: cpu.sys + '%'},
+    {name: '当前空闲率', value: cpu.free + '%'}
+  ]
+})
+const memoryRows = computed(() => {
+  const {mem, jvm} = server.value
+  if (!mem && !jvm) return []
+  return [
+    {name: '总内存', mem: mem && mem.total + 'G', jvm: jvm && jvm.total + 'M'},
+    {name: '已用内存', mem: mem && mem.used + 'G', jvm: jvm && jvm.used + 'M'},
+    {name: '剩余内存', mem: mem && mem.free + 'G', jvm: jvm && jvm.free + 'M'},
+    {
+      name: '使用率', mem: mem && mem.usage + '%', jvm: jvm && jvm.usage + '%',
+      memWarning: mem?.usage > 80, jvmWarning: jvm?.usage > 80
+    }
+  ]
+})
+const serverRows = computed(() => {
+  const {sys} = server.value
+  if (!sys) return []
+  return [
+    {name: '服务器名称', value: sys.computerName},
+    {name: '操作系统', value: sys.osName},
+    {name: '服务器IP', value: sys.computerIp},
+    {name: '系统架构', value: sys.osArch}
+  ]
+})
+const javaRows = computed(() => {
+  const {jvm, sys} = server.value
+  if (!jvm && !sys) return []
+  return [
+    {name: 'Java名称', value: jvm?.name},
+    {name: 'Java版本', value: jvm?.version},
+    {name: '启动时间', value: jvm?.startTime},
+    {name: '运行时长', value: jvm?.runTime},
+    {name: '安装路径', value: jvm?.home},
+    {name: '项目路径', value: sys?.userDir},
+    {name: '运行参数', value: jvm?.inputArgs}
+  ]
+})
+
 const {proxy} = getCurrentInstance()
 
 function getList() {

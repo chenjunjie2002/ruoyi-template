@@ -1,4 +1,9 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="work-page">
     <view v-if="loading && !entries.length" class="page-state">加载中</view>
     <button v-else-if="failed" class="page-retry" @click="loadMenus">重新加载</button>
@@ -6,8 +11,8 @@
     <view v-else class="work-grid">
       <button v-for="item in entries" :key="item.type" class="work-entry"
               hover-class="work-active" @click="openPage(item.type)">
-        <view class="module-icon">
-          <uni-icons :type="item.icon" size="28" color="inherit"/>
+        <view class="module-icon" :class="'symbol-' + item.icon">
+          <uni-icons :type="item.icon" size="28" color="#fff"/>
         </view>
         <text>{{ item.title }}</text>
       </button>
@@ -21,7 +26,7 @@ import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getRouters} from '@/api/login'
 import {logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
-import {useUserStore} from '@/store'
+import {useConfigStore, useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
@@ -72,6 +77,7 @@ function openPage(type) {
 
 onShow(loadMenus)
 onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
+onShow(() => useConfigStore().updateTabBar())
 </script>
 
 <style scoped>
@@ -90,7 +96,7 @@ onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
 
 .work-entry {
   width: 100%;
-  min-height: clamp(104px, 16vh, 148px);
+  min-height: clamp(104px, 15vh, 140px);
   padding: 16px 4px;
   line-height: 1.5;
   display: flex;
@@ -98,13 +104,14 @@ onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: #fff;
-  color: #142a46;
-  border: 1px solid #e1e8f2;
+  background: var(--glass-panel);
+  backdrop-filter: blur(15px) saturate(115%);
+  color: var(--admin-fg);
+  border: 1px solid var(--glass-edge);
   border-radius: 16px;
-  font-size: 15px;
-  font-weight: 600;
-  box-shadow: 0 3px 10px rgba(12, 46, 102, .035);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--glass-shadow);
 }
 
 .work-entry::after {
@@ -112,27 +119,13 @@ onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
 }
 
 .work-active {
-  background: #edf4ff;
+  background: var(--admin-active);
 }
 
-.module-icon {
-  display: grid;
-  place-items: center;
+.work-entry .module-icon {
   width: 48px;
   height: 48px;
   border-radius: 15px;
-  background: #eaf2ff;
-  color: #155dda;
-}
-
-.work-entry:nth-child(3n+2) .module-icon {
-  background: #e2f7f6;
-  color: #007b80;
-}
-
-.work-entry:nth-child(3n) .module-icon {
-  background: #f0edff;
-  color: #5a4dcb;
 }
 
 @media (min-width: 700px) {

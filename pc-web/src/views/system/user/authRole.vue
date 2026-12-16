@@ -2,13 +2,13 @@
   <div class="app-container">
     <h4 class="form-header h4">基本信息</h4>
     <el-form :model="form" label-width="80px">
-      <el-row>
-        <el-col :span="8" :offset="2">
+      <el-row :gutter="16">
+        <el-col :xs="24" :sm="12">
           <el-form-item label="用户昵称" prop="nickName">
             <el-input v-model="form.nickName" disabled/>
           </el-form-item>
         </el-col>
-        <el-col :span="8" :offset="2">
+        <el-col :xs="24" :sm="12">
           <el-form-item label="登录账号" prop="userName">
             <el-input v-model="form.userName" disabled/>
           </el-form-item>
@@ -17,33 +17,23 @@
     </el-form>
 
     <h4 class="form-header h4">角色信息</h4>
-    <el-table :cell-style="responsiveCellStyle" v-loading="loading" :row-key="getRowKey" @row-click="clickRow"
-              ref="roleRef" @selection-change="handleSelectionChange"
-              :data="roles.slice((pageNum - 1) * pageSize, pageNum * pageSize)">
-      <el-table-column label="序号" type="index" align="center">
-        <template #default="scope">
-          <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column type="selection" :reserve-selection="true" :selectable="checkSelectable"></el-table-column>
-      <el-table-column label="角色编号" align="center" prop="roleId"/>
-      <el-table-column label="角色名称" align="center" prop="roleName"/>
-      <el-table-column label="权限字符" align="center" prop="roleKey"/>
-      <el-table-column label="创建时间" align="center" prop="createTime">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-    </el-table>
+    <virtual-table v-loading="loading" :data="pageRoles"
+                   row-key="roleId" :columns="tableColumns" v-model:selection="selectedRoles" reserve-selection
+                   :selectable="checkSelectable" select-on-click>
+      <template #index="{ index }">
+        <span>{{ (pageNum - 1) * pageSize + index + 1 }}</span>
+      </template>
+      <template #createTime="{ row }">
+        <span>{{ parseTime(row.createTime) }}</span>
+      </template>
+    </virtual-table>
 
     <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
 
-    <el-form label-width="100px">
-      <div style="text-align: center;margin-left:-120px;margin-top:30px;">
-        <el-button type="primary" @click="submitForm()">提交</el-button>
-        <el-button @click="close()">返回</el-button>
-      </div>
-    </el-form>
+    <el-row class="table-footer" justify="center">
+      <el-button type="primary" @click="submitForm()">提交</el-button>
+      <el-button @click="close()">返回</el-button>
+    </el-row>
   </div>
 </template>
 
@@ -51,6 +41,15 @@
 import {getAuthRole, updateAuthRole} from "@/api/system/user"
 import type {SysRole} from '@/types/api/system/role'
 import type {SysUser} from '@/types/api/system/user'
+
+const tableColumns = [
+  {key: 'index', title: '序号', weight: 0.62},
+  {key: 'selection', weight: 0.46},
+  {key: 'roleId', title: '角色编号'},
+  {key: 'roleName', icon: 'peoples', title: '角色名称', weight: 1.2},
+  {key: 'roleKey', title: '权限字符', weight: 1.3},
+  {key: 'createTime', title: '创建时间', weight: 1.65}
+]
 
 const route = useRoute()
 const {proxy} = getCurrentInstance()
@@ -64,34 +63,19 @@ const loading = ref<boolean>(true)
 const total = ref<number>(0)
 const pageNum = ref<number>(1)
 const pageSize = ref<number>(10)
-const roleIds = ref<number[]>([])
+const selectedRoles = ref<SysRole[]>([])
+const roleIds = computed(() => selectedRoles.value.map((row: SysRole) => row.roleId!))
 const roles = ref<SysRoleWithFlag[]>([])
+const pageRoles = computed(() => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value))
 const form = ref<SysUser>({
   nickName: undefined,
   userName: undefined,
   userId: undefined
 })
 
-/** 单击选中行数据 */
-function clickRow(row: SysRole) {
-  if (checkSelectable(row)) {
-    proxy.$refs["roleRef"].toggleRowSelection(row)
-  }
-}
-
-/** 多选框选中数据 */
-function handleSelectionChange(selection: SysRole[]) {
-  roleIds.value = selection.map(item => item.roleId!)
-}
-
-/** 保存选中的数据编号 */
-function getRowKey(row: SysRole): number {
-  return row.roleId!
-}
-
 // 检查角色状态
 function checkSelectable(row: SysRole): boolean {
-  return row.status === "0" ? true : false
+  return row.status === "0"
 }
 
 /** 关闭按钮 */
@@ -118,13 +102,7 @@ function submitForm() {
       form.value = response.user
       roles.value = response.roles
       total.value = roles.value.length
-      nextTick(() => {
-        roles.value.forEach((row: SysRoleWithFlag) => {
-          if (row.flag) {
-            proxy.$refs["roleRef"].toggleRowSelection(row)
-          }
-        })
-      })
+      selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
       loading.value = false
     })
   }

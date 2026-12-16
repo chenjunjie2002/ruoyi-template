@@ -21,26 +21,18 @@ const requestAnimFrame = (function () {
 })()
 
 /**
- * Because it's so fucking difficult to detect the scrolling element, just move them all
- * @param amount
- */
-function move(amount: number): void {
-    document.documentElement.scrollTop = amount
-    ;(document.body.parentNode as HTMLElement).scrollTop = amount
-    document.body.scrollTop = amount
-}
-
-function position(): number {
-    return document.documentElement.scrollTop || (document.body.parentNode as HTMLElement).scrollTop || document.body.scrollTop
-}
-
-/**
  * @param to
  * @param duration
  * @param callback
  */
 export function scrollTo(to: number, duration?: number, callback?: () => void): void {
-    const start = position()
+    const container = document.querySelector<HTMLElement>('.workspace-viewport') || document.documentElement
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        container.scrollTop = to
+        callback?.()
+        return
+    }
+    const start = container.scrollTop
     const change = to - start
     const increment = 20
     let currentTime = 0
@@ -50,8 +42,7 @@ export function scrollTo(to: number, duration?: number, callback?: () => void): 
         currentTime += increment
         // find the value with the quadratic in-out easing function
         const val = Math.easeInOutQuad(currentTime, start, change, duration!)
-        // move the document.body
-        move(val)
+        container.scrollTop = val
         // do the animation unless its over
         if (currentTime < duration) {
             requestAnimFrame(animateScroll)

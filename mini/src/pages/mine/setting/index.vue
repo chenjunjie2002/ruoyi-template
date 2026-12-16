@@ -1,15 +1,32 @@
 <template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
   <view class="setting-container">
     <view class="menu-list">
-      <view class="list-cell list-cell-arrow" @click="tab.navigateTo('/pages/mine/pwd/index')">
-        <uni-icons type="locked" size="22" color="#175cc6"/>
+      <view class="list-cell list-cell-arrow" hover-class="touch-wave" @click="tab.navigateTo('/pages/mine/pwd/index')">
+        <view class="module-icon symbol-locked"><uni-icons type="locked" color="#fff" size="19"/></view>
         <text>修改密码</text>
       </view>
-      <view class="list-cell" @click="cleanCache">
-        <uni-icons type="refresh" size="22" color="#175cc6"/>
+      <view class="list-cell">
+        <view class="module-icon symbol-color"><uni-icons type="color" color="#fff" size="19"/></view>
+        <text>主题模式</text>
+        <radio-group class="appearance-choice" @change="$appearance.toggleTheme($event.detail.value)">
+          <label :class="{chosen: !$appearance.dark}">
+            <radio value="light" :checked="!$appearance.dark"/>浅色
+          </label>
+          <label :class="{chosen: $appearance.dark}">
+            <radio value="dark" :checked="$appearance.dark"/>深色
+          </label>
+        </radio-group>
+      </view>
+      <view class="list-cell" hover-class="touch-wave" @click="cleanCache">
+        <view class="module-icon symbol-refresh"><uni-icons type="refresh" color="#fff" size="19"/></view>
         <text>清理缓存</text>
       </view>
-      <view class="list-cell logout" @click="handleLogout">退出登录</view>
+      <view class="list-cell logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
     </view>
   </view>
 </template>
@@ -51,7 +68,7 @@ async function handleLogout() {
 }
 
 .logout {
-  color: #c83c46;
+  color: var(--admin-danger);
   justify-content: center;
 }
 </style>

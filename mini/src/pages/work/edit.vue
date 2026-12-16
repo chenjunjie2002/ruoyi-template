@@ -1,10 +1,15 @@
 <template>
-  <view class="edit-page">
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+  </page-meta>
+  <!-- #endif -->
+  <view class="edit-page mobile-panel">
     <view v-if="!page" class="page-state">{{ errorCode[403] }}</view>
     <view v-else-if="loading" class="page-state">加载中</view>
     <button v-else-if="failed" class="page-retry" @click="loadForm">重新加载</button>
     <template v-else>
-      <uni-segmented-control v-if="type === 'role'" :current="activeTab"
+      <uni-segmented-control activeColor="#0066ce" v-if="type === 'role'" :current="activeTab"
                              :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
       <uni-forms v-show="!activeTab" :model="form" label-position="top">
         <uni-forms-item v-for="item in visibleFields" :key="item.key" :name="item.key"
@@ -12,27 +17,28 @@
           <template v-if="item.multiple && options[item.key].length <= 2">
             <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
               <text>{{ choice.text }}</text>
-              <uni-data-checkbox :disabled="choice.disabled" :localdata="assignmentChoices"
+              <uni-data-checkbox mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
                                  :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
                                  @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
             </view>
           </template>
-          <uni-data-checkbox v-else-if="item.multiple" v-model="form[item.key]" multiple
+          <uni-data-checkbox selectedColor="var(--admin-primary)" selectedTextColor="var(--admin-primary)" v-else-if="item.multiple" v-model="form[item.key]" multiple
                              :localdata="options[item.key]"/>
           <uni-data-select v-else-if="item.select && options[item.key].length > 2"
                            v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
-          <uni-data-checkbox v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
+          <uni-data-checkbox mode="tag" v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
                              :localdata="options[item.key]"/>
           <template v-else-if="item.key === 'noticeContent'">
             <!-- #ifdef H5 -->
             <button class="image-button" :loading="uploading" :disabled="uploading || saving" @click="chooseImage">
-              <uni-icons type="image" color="#175cc6" size="20"/>
+              <uni-icons type="image" color="var(--admin-primary)" size="20"/>
               上传图片
             </button>
             <view id="noticeEditor" class="notice-editor"></view>
             <!-- #endif -->
             <!-- #ifndef H5 -->
-            <editor id="noticeEditor" class="notice-editor"
+            <editor id="noticeEditor" class="notice-editor" :class="{'is-focused': editorFocused}"
+                    @focus="editorFocused = true" @blur="editorFocused = false"
                     @ready="initEditor" @input="form.noticeContent = $event.detail.html"/>
             <!-- #endif -->
           </template>
@@ -44,7 +50,7 @@
       <view v-if="activeTab" class="permissions">
         <label v-for="node in menuNodes" :key="node.value" class="permission"
                :style="{ paddingLeft: node.level * 15 + 'px' }" @click.prevent="toggleMenu(node)">
-          <checkbox :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
+          <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
           <text>{{ node.text }}</text>
         </label>
       </view>
@@ -87,6 +93,9 @@ const dictType = ref('')
 const loading = ref(true)
 const failed = ref(false)
 const saving = ref(false)
+// #ifndef H5
+const editorFocused = ref(false)
+// #endif
 const uploading = ref(false)
 const form = ref({})
 const options = ref({})
@@ -507,14 +516,13 @@ onLoad(params => {
   margin: 14px auto;
   padding: 16px clamp(16px, 4vw, 26px);
   border-radius: 16px;
-  background: #fff;
-  color: #142a46;
+  color: var(--admin-fg);
   font-size: 15px;
 }
 
 .edit-page :deep(.uni-forms-item__label) {
   font-weight: 600;
-  color: #162f50;
+  color: var(--admin-fg);
 }
 
 .edit-page :deep(.uni-easyinput__content), .edit-page :deep(.uni-select) {
@@ -548,9 +556,9 @@ onLoad(params => {
   width: fit-content;
   min-height: 44px;
   margin: 0 0 8px;
-  color: #175cc6;
+  color: var(--admin-primary);
   font-size: 14px;
-  background: #edf3ff;
+  background: var(--admin-active);
 }
 
 .notice-editor {
@@ -561,7 +569,7 @@ onLoad(params => {
   width: 100%;
   min-height: 28vh;
   max-height: 50vh;
-  border: 1px solid #d8e2ef;
+  border: 1px solid var(--admin-border);
   border-radius: 8px;
 }
 
@@ -578,16 +586,12 @@ onLoad(params => {
   line-height: 1.6;
 }
 
-.notice-editor:focus-within {
-  outline: 2px solid #165bd2;
-}
-
 .permission {
   display: flex;
   gap: 8px;
   align-items: center;
   min-height: 44px;
-  border-bottom: 1px solid #ebeff6;
+  border-bottom: 1px solid var(--admin-border);
 }
 
 .actions {
@@ -597,7 +601,8 @@ onLoad(params => {
   bottom: 0;
   z-index: 2;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: #fff;
+  background: var(--glass-dense);
+  border-top: 1px solid var(--admin-border);
 }
 
 .actions button {
@@ -606,9 +611,13 @@ onLoad(params => {
   min-height: 44px;
   border-radius: 10px;
   font-size: 16px;
+  color: var(--mac-violet);
+  background: var(--mac-violet-fill);
+  box-shadow: var(--control-shadow);
 }
 
 .actions button[type=primary] {
-  background: #165bd2;
+  color: #fff;
+  background: linear-gradient(#0878e6, #0066ce);
 }
 </style>

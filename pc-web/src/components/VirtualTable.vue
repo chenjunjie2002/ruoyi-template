@@ -1,0 +1,597 @@
+<template>
+  <div ref="host" class="virtual-table"
+       :class="{ 'is-card-list': cards, 'two-fields': twoFields, 'is-wide': wide, 'has-row-click': selectOnClick || highlight }"
+       :tabindex="maxScroll > 0 ? 0 : undefined"
+       @keydown.self="scrollByKey">
+    <el-table-v2
+        v-if="width > 0"
+        ref="table"
+        :data="data"
+        :columns="layout"
+        :row-key="rowKey"
+        :width="width"
+        :height="height"
+        :row-height="rowHeight"
+        :header-height="headerHeight"
+        :v-scrollbar-size="0"
+        :h-scrollbar-size="0"
+        :cache="2"
+        :indent-size="cards ? 10 : 16"
+        :icon-size="18"
+        :expand-column-key="treeColumn"
+        :default-expanded-row-keys="expanded"
+        v-model:expanded-row-keys="expanded"
+        :row-class="rowClass"
+        :row-props="rowProps"
+        :cell-props="cellAttributes"
+        :row-event-handlers="rowEvents"
+        :sort-by="sortBy"
+        :header-cell-props="headerAttributes"
+        @column-sort="changeSort"
+        @scroll="trackScroll"
+        fixed
+    >
+      <template #header-cell="{ column }">
+        <el-checkbox
+            v-if="column.key === 'selection'"
+            :aria-label="labels.selectAllLabel"
+            :model-value="allChecked"
+            :indeterminate="someChecked && !allChecked"
+            :disabled="!selectableRows.length"
+            @change="togglePage"
+        >{{ cards && width >= 340 ? labels.selectAllLabel : '' }}</el-checkbox>
+        <span v-else :title="column.title">{{ column.title }}</span>
+      </template>
+      <template #cell="{ column, rowData, rowIndex }">
+        <el-checkbox
+            v-if="column.key === 'selection'"
+            :aria-label="labels.selectRowLabel"
+            :model-value="checked.has(rowData[rowKey])"
+            :disabled="!canSelect(rowData)"
+            @click.stop
+            @change="toggleRow(rowData)"
+        />
+        <template v-else>
+          <svg-icon v-if="column.icon && (cards || column.width >= 108)" :icon-class="column.icon" class="value-symbol"/>
+          <div class="virtual-value" :class="{ 'table-actions': column.key === 'actions' }"
+               @mouseenter="showFullText" @mouseleave="hideFullText"
+               @focusin="showFullText" @focusout="hideFullText" @keydown.esc="hideFullText">
+            <slot :name="column.key" :row="rowData" :index="rowIndex">
+              <span v-if="column.key === 'index'">{{ rowIndex + 1 }}</span>
+              <span v-else>{{ rowData[column.key] }}</span>
+            </slot>
+          </div>
+        </template>
+      </template>
+    </el-table-v2>
+    <el-tooltip virtual-triggering :virtual-ref="preview?.target" :visible="!!preview"
+                :content="preview?.text" placement="top" effect="light" :show-arrow="false"
+                :enterable="false" :persistent="false" popper-class="table-value-preview"/>
+  </div>
+</template>
+
+<script setup lang="ts">
+import {useElementSize, useResizeObserver, useWindowSize} from '@vueuse/core'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+
+type Key = string | number
+type Row = Record<string, any>
+interface Field {
+  key: string
+  title?: string
+  icon?: string
+  weight?: number
+  hidden?: boolean
+  sortable?: boolean
+  align?: string
+  class?: string
+}
+
+const props = defineProps<{
+  data: Row[]
+  rowKey: string
+  columns: Field[]
+  treeColumn?: string
+  expandAll?: boolean
+  reserveSelection?: boolean
+  selectable?: (row: Row) => boolean
+  selectOnClick?: boolean
+  highlight?: boolean
+  sortBy?: { key: string, order: string }
+  rowProps?: (params: { rowData: Row, rowIndex: number }) => Record<string, any>
+  wide?: boolean
+}>()
+const emit = defineEmits<{
+  'row-click': [row: Row]
+  'sort-change': [sort: { prop: string, order: string }]
+}>()
+const selection = defineModel<Row[]>('selection', {default: () => []})
+const labels = zhCn.el.table
+const host = ref<HTMLElement>()
+const table = ref<{ scrollToTop: (top: number) => void }>()
+const {width: hostWidth} = useElementSize(host)
+const {height: screenHeight, width: screenWidth} = useWindowSize()
+const width = computed(() => Math.floor(hostWidth.value))
+const fields = computed(() => props.columns.filter((field: Field) => !field.hidden))
+const cards = computed(() => !props.wide && (width.value < Math.max(596, fields.value.length * 82) || (screenWidth.value <= 768 && fields.value.length > 4)))
+const twoFields = computed(() => cards.value && width.value >= 496)
+const hasActions = computed(() => fields.value.some((field: Field) => field.key === 'actions'))
+const headerHeight = computed(() => {
+  if (!cards.value) return 38
+  return fields.value.some((field: Field) => field.key === 'selection' || field.sortable) ? 44 : 0
+})
+
+// V2 需要数值列宽。按可用空间和各列权重分配，累计取整让最后一列正好贴边。
+const layout = computed(() => {
+  const total = fields.value.reduce((sum: number, field: Field) => sum + (field.weight ?? 1), 0)
+  const space = props.wide ? Math.max(width.value, screenWidth.value * 1.15, total * 108) : width.value
+  let weight = 0
+  let edge = 0
+  return fields.value.map((field: Field) => {
+    weight += field.weight ?? 1
+    const next = Math.round(space * weight / total)
+    const column = {
+      ...field,
+      dataKey: field.key,
+      width: next - edge,
+      align: field.align || 'center',
+      headerClass: field.key === 'selection' ? 'selection' : '',
+      class: field.class || field.key
+    }
+    edge = next
+    return column
+  })
+})
+
+const rowHeight = computed(() => {
+  if (cards.value) {
+    const count = fields.value.length - Number(hasActions.value)
+    const lines = twoFields.value ? Math.ceil(count / 2) : count
+    const lineHeight = screenWidth.value > 768 ? 36 : (twoFields.value ? 46 : 38)
+    return lines * lineHeight + (hasActions.value ? 50 : 0) + 12
+  }
+  if (screenWidth.value <= 768 || props.wide) return 56
+  return 46
+})
+
+const expanded = ref<Key[]>([])
+const current = ref<Key>()
+const checked = computed(() => new Set(selection.value.map((row: Row) => row[props.rowKey])))
+const canSelect = (row: Row) => !props.selectable || props.selectable(row)
+const selectableRows = computed(() => props.data.filter(canSelect))
+const someChecked = computed(() => selectableRows.value.some((row: Row) => checked.value.has(row[props.rowKey])))
+const allChecked = computed(() => someChecked.value && selectableRows.value.every((row: Row) => checked.value.has(row[props.rowKey])))
+
+function toggleRow(row: Row) {
+  if (!canSelect(row)) return
+  const key = row[props.rowKey]
+  selection.value = checked.value.has(key)
+      ? selection.value.filter((item: Row) => item[props.rowKey] !== key)
+      : [...selection.value, row]
+}
+
+function togglePage(checked: boolean) {
+  const keys = new Set(selectableRows.value.map((row: Row) => row[props.rowKey]))
+  const retained = selection.value.filter((row: Row) => !keys.has(row[props.rowKey]))
+  selection.value = checked ? [...retained, ...selectableRows.value] : retained
+}
+
+const rowEvents = computed(() => props.selectOnClick || props.highlight ? {
+  onClick({rowData}: { rowData: Row }) {
+    if (props.selectOnClick) toggleRow(rowData)
+    if (props.highlight) current.value = rowData[props.rowKey]
+    emit('row-click', rowData)
+  }
+} : {})
+
+function rowClass({rowData, rowIndex}: { rowData: Row, rowIndex: number }) {
+  const key = rowData[props.rowKey]
+  if (checked.value.has(key) || (props.highlight && key != null && current.value === key)) return 'is-selected'
+  return rowIndex % 2 ? 'even' : ''
+}
+
+function cellAttributes({column}: { column: Field }) {
+  return cards.value ? {'data-label': column.title || labels.selectRowLabel} : {}
+}
+
+function changeSort({key}: { key: string }) {
+  const ascending = props.sortBy?.key === key && props.sortBy.order === 'desc'
+  emit('sort-change', {prop: key, order: ascending ? 'ascending' : 'descending'})
+}
+
+function headerAttributes({column}: { column: Field }) {
+  if (!column.sortable) return {}
+  return {
+    tabindex: 0,
+    onKeydown(event: KeyboardEvent) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        changeSort(column)
+      }
+    }
+  }
+}
+
+function branchKeys(rows: Row[]): Key[] {
+  return rows.flatMap(row => row.children?.length ? [row[props.rowKey], ...branchKeys(row.children)] : [])
+}
+
+watch([() => props.data, () => props.expandAll], () => {
+  if (props.treeColumn) expanded.value = props.expandAll ? branchKeys(props.data) : []
+  if (!props.reserveSelection && selection.value.length) selection.value = []
+  current.value = undefined
+  table.value?.scrollToTop(0)
+}, {immediate: true})
+
+const visibleCount = computed(() => {
+  if (!props.treeColumn || !expanded.value.length) return props.data.length
+  const keys = new Set(expanded.value)
+  function count(rows: Row[]): number {
+    let result = rows.length
+    for (const row of rows) {
+      if (keys.has(row[props.rowKey]) && row.children?.length) result += count(row.children)
+    }
+    return result
+  }
+  return count(props.data)
+})
+
+// 表头和分页留在可视区域，数据区由 V2 按行滚动。弹窗、折叠筛选和标签切换均重新测量。
+const available = ref(0)
+function measure() {
+  const el = host.value
+  if (!el?.clientWidth) return
+  const viewport = el.closest('.workspace-viewport')
+  if (el.closest('.el-dialog') || !viewport) {
+    available.value = screenHeight.value * .44
+    return
+  }
+  const bottom = viewport.getBoundingClientRect().bottom
+  const top = el.getBoundingClientRect().top + viewport.scrollTop
+  const pagination = el.nextElementSibling?.matches('.pagination-container') ? el.nextElementSibling : null
+  const tabs = el.closest('.el-tabs')
+  const footer = (tabs || el).parentElement?.querySelector(':scope > .table-footer')
+  const footerSpace = footer ? footer.getBoundingClientRect().height + parseFloat(getComputedStyle(footer).marginTop) : 0
+  available.value = bottom - top - (pagination?.getBoundingClientRect().height || 0) - footerSpace - (tabs ? 50 : 28)
+}
+useResizeObserver(() => host.value?.parentElement, measure)
+useResizeObserver(() => host.value?.closest('.workspace-view'), measure)
+watch([screenHeight, width, visibleCount], measure, {flush: 'post'})
+onActivated(measure)
+const height = computed(() => {
+  const minimum = cards.value && !host.value?.closest('.el-dialog')
+      ? Math.min(rowHeight.value + headerHeight.value, screenHeight.value * .68)
+      : Math.min(214, screenHeight.value * .4)
+  const content = headerHeight.value + (visibleCount.value * rowHeight.value || 112) + (props.wide ? 10 : 0)
+  return Math.floor(Math.min(content, Math.max(minimum, available.value)))
+})
+
+// 同一张表共用一个提示层，滚动回收行时同步关闭，避免提示与数据错位。
+const preview = shallowRef<{target: HTMLElement, text: string}>()
+function showFullText(event: Event) {
+  const target = event.currentTarget as HTMLElement
+  if (target.classList.contains('table-actions') || target.querySelector('input, textarea, .el-select')) return
+  const textBox = target.querySelector<HTMLElement>('.el-button.is-link > span') || target
+  if (textBox.scrollWidth <= textBox.clientWidth + 1) return
+  const text = textBox.textContent?.trim()
+  if (text) preview.value = {target, text}
+}
+
+function hideFullText() {
+  preview.value = undefined
+}
+
+watch([width, () => props.data, fields, expanded], hideFullText)
+onDeactivated(hideFullText)
+
+// 只处理表格自身的键盘滚动，保留单元格中输入框、单选框等控件的默认按键。
+const maxScroll = computed(() => Math.max(0, visibleCount.value * rowHeight.value + headerHeight.value - height.value))
+let scrollTop = 0
+function trackScroll(position: {scrollTop: number}) {
+  hideFullText()
+  scrollTop = position.scrollTop
+}
+
+function scrollByKey(event: KeyboardEvent) {
+  if (event.ctrlKey || event.altKey || event.metaKey || maxScroll.value === 0) return
+  const page = Math.max(rowHeight.value, height.value - headerHeight.value - rowHeight.value)
+  let top = scrollTop
+  switch (event.key) {
+    case 'ArrowDown': top += rowHeight.value; break
+    case 'ArrowUp': top -= rowHeight.value; break
+    case 'PageDown': top += page; break
+    case 'PageUp': top -= page; break
+    case 'End': top = maxScroll.value; break
+    case 'Home': top = 0; break
+    default: return
+  }
+  event.preventDefault()
+  table.value?.scrollToTop(Math.min(Math.max(0, top), maxScroll.value))
+}
+</script>
+
+<style scoped lang="scss">
+.virtual-table {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--admin-table-surface);
+  backdrop-filter: var(--glass-panel-filter);
+  color: var(--admin-body);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-panel-radius);
+
+  &:focus-visible {
+    outline: 2px solid var(--mac-blue);
+    outline-offset: -2px;
+  }
+
+  :deep(.el-table-v2) {
+    --el-table-header-bg-color: transparent;
+    --el-table-header-text-color: var(--admin-table-heading-fg);
+    --el-table-text-color: var(--admin-body);
+    --el-table-border: 1px solid var(--admin-border);
+    --el-table-row-hover-bg-color: var(--admin-active-bg);
+    --el-table-scrollbar-size: 0px;
+    font-size: var(--admin-font-md);
+    font-weight: 440;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :deep(.el-table-v2__main),
+  :deep(.el-table-v2__main .el-table-v2__header-wrapper) {
+    background: transparent;
+  }
+
+  :deep(.el-table-v2__header-row) {
+    background: var(--admin-table-heading);
+    border-bottom: 1px solid var(--admin-border);
+  }
+
+  :deep(.el-table-v2__header-cell) {
+    font-weight: 600;
+    font-size: var(--admin-font-sm);
+    background: transparent;
+    white-space: nowrap;
+    padding-inline: .375rem;
+    gap: .125rem;
+
+    > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .el-checkbox__label {
+      line-height: 1.5;
+      &:empty { display: none; }
+    }
+  }
+
+  :deep(.el-table-v2__row) {
+    color: var(--admin-body);
+    background: var(--admin-table-row);
+    border-color: color-mix(in srgb, var(--admin-border) 64%, transparent);
+    transition: background-color .14s;
+    &.even { background: var(--admin-stripe); }
+    &:hover { background: color-mix(in srgb, var(--mac-blue) 7%, var(--admin-table-row)); }
+    &.is-selected { background: color-mix(in srgb, var(--mac-blue) 14%, var(--admin-table-row)); }
+  }
+
+  :deep(.el-table-v2__row-cell) {
+    min-width: 0;
+    padding-inline: .375rem;
+    &.actions { container: actions / inline-size; }
+    &.status {
+      container: status / inline-size;
+      .el-tag.el-tag--primary, .el-tag.el-tag--success {
+        --el-tag-text-color: var(--mac-teal);
+      }
+      .el-tag__content {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        &::before {
+          content: '';
+          width: .4rem;
+          height: .4rem;
+          border-radius: 50%;
+          background: currentColor;
+        }
+      }
+    }
+    .el-table-v2__expand-icon {
+      flex: none;
+      color: var(--mac-blue);
+    }
+    &:is(.phonenumber, .ipaddr, .operIp) {
+      font-size: .84375rem;
+    }
+    &:is(.createTime, .updateTime, .operTime, .loginTime, .readTime) .virtual-value {
+      white-space: normal;
+      line-height: 1.35;
+      font-size: .84375rem;
+      color: var(--admin-muted);
+    }
+    .el-input-number { width: min(100%, 6rem); }
+  }
+
+  :deep(.el-table-v2__header-cell:first-child:not(.selection)),
+  :deep(.el-table-v2__row-cell:first-child:not(.selection)) {
+    padding-inline-start: .875rem;
+  }
+}
+
+.has-row-click :deep(.el-table-v2__row) {
+  cursor: pointer;
+}
+
+.value-symbol {
+  font-size: 1rem;
+  margin-inline-end: .4rem;
+  flex: none;
+}
+
+.is-wide .virtual-value {
+  width: 100%;
+}
+
+.virtual-value {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:has(.el-input, .el-select, .el-button) { overflow: visible; }
+
+  :deep(.el-input), :deep(.el-select) {
+    min-width: 0;
+  }
+
+  :deep(.el-button.is-link > span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :deep(.el-button.is-link) {
+    max-width: 100%;
+  }
+
+  :deep(.el-tag.el-tag--light) {
+    --el-tag-bg-color: color-mix(in srgb, var(--el-tag-text-color) 11%, transparent);
+    border-radius: 999px;
+    padding-inline: .5rem;
+    &.el-tag--small { padding-inline: .375rem; }
+    font-weight: 550;
+  }
+
+  :deep(.table-status) {
+    --segment-padding: clamp(.42rem, .7vw, .75rem);
+    flex-wrap: nowrap;
+    .el-radio__label { font-size: .8125rem; }
+  }
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: .25rem;
+  overflow: visible;
+
+  :deep(.el-button.is-link) {
+    margin: 0;
+    padding: .25rem .375rem;
+    min-height: 28px;
+    border-radius: .5rem;
+    font-size: .8125rem;
+    color: var(--action-tone);
+    background: color-mix(in srgb, var(--action-tone) var(--mac-tint-end), var(--mac-tint-base));
+    border: 1px solid color-mix(in srgb, var(--action-tone) 13%, transparent);
+    &.is-disabled { opacity: .45; }
+    &:hover:not(.is-disabled), &:focus-visible {
+      background: color-mix(in srgb, var(--action-tone) 18%, var(--admin-control-selected));
+      border-color: color-mix(in srgb, var(--action-tone) 34%, transparent);
+      box-shadow: var(--admin-control-shadow);
+    }
+    &:active { background: var(--admin-control-pressed); }
+
+    &:not(:has(> span)) {
+      width: 28px;
+      padding: 0;
+      font-size: 1rem;
+    }
+  }
+}
+
+// 操作随列宽收紧，先保留文字，较窄时保留有可访问名称的图标。
+@container actions (width < 220px) {
+  .table-actions:has(> :nth-child(3)) :deep(.el-button.is-link:has(> span)) {
+    .el-icon { display: none; }
+    span { margin: 0; }
+  }
+}
+
+@container actions (width < 168px) {
+  .table-actions:has(> :nth-child(3)) :deep(.el-button.is-link:has(> span)) {
+    width: 28px;
+    padding: 0;
+    font-size: 1rem;
+    .el-icon { display: inline-flex; }
+    span { display: none; }
+  }
+}
+
+@container actions (width < 132px) {
+  .table-actions {
+    gap: .125rem;
+    :deep(.el-button.is-link[aria-label]) {
+      width: 24px;
+      min-height: 26px;
+      font-size: .9375rem;
+      padding: 0;
+      span { display: none; }
+    }
+  }
+}
+
+@container status (width < 116px) {
+  .virtual-value :deep(.table-status) {
+    --segment-padding: .3rem;
+    .el-radio__label { font-size: .75rem; }
+  }
+}
+
+@container status (width < 60px) {
+  .virtual-value :deep(.el-tag.el-tag--light) {
+    padding-inline: .25rem;
+  }
+}
+
+@container status (width < 48px) {
+  .virtual-table :deep(.el-table-v2__row-cell.status .el-tag__content::before) {
+    display: none;
+  }
+}
+
+.is-card-list {
+  :deep(.el-table-v2__header-cell) {
+    width: auto !important;
+    flex: 1 1 auto !important;
+    &:not(.selection, .is-sortable) { display: none; }
+    &.selection { flex: none !important; }
+  }
+  :deep(.el-table-v2__row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: .375rem .625rem;
+    border-bottom: 1px solid var(--admin-border);
+  }
+  &.two-fields :deep(.el-table-v2__row) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :deep(.el-table-v2__row > .el-table-v2__row-cell) {
+    width: auto !important;
+    justify-content: flex-start;
+    text-align: start;
+    padding-inline: .375rem;
+    &::before {
+      content: attr(data-label);
+      color: var(--admin-muted);
+      font-size: .8125rem;
+      flex: 0 0 min(7rem, 34%);
+      white-space: normal;
+      line-height: 1.25;
+    }
+    &.actions {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+      &::before { display: none; }
+      .el-button.is-link { min-height: 44px; }
+      .el-button.is-link:not(:has(> span)) { width: 44px; }
+    }
+  }
+}
+</style>
