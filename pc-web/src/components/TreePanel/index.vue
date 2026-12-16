@@ -1,34 +1,39 @@
 <template>
-  <div class="tree-sidebar" :class="{ collapsed: collapsed, resizing: isResizing, 'no-initial-transition': isLoadingFromStorage}" :style="{ width: sidebarWidth + 'px' }">
+  <div class="tree-sidebar"
+       :class="{ collapsed: collapsed, resizing: isResizing, 'no-initial-transition': isLoadingFromStorage}"
+       :style="{ width: sidebarWidth + 'px' }">
     <!-- 右侧拖动条 -->
-    <div v-if="!collapsed" class="resize-handle" @mousedown="startResize" @touchstart="startResize" :class="{ active: isResizing }" />
+    <div v-if="!collapsed" class="resize-handle" @mousedown="startResize" @touchstart="startResize"
+         :class="{ active: isResizing }"/>
     <div class="tree-header">
       <span class="tree-title" v-show="!collapsed">
-        <el-icon><component :is="titleIcon" /></el-icon> {{ title }}
+        <el-icon><component :is="titleIcon"/></el-icon> {{ title }}
       </span>
       <div class="tree-actions" v-show="!collapsed">
         <el-tooltip :content="isExpandedAll ? '收起全部' : '展开全部'" placement="right">
           <el-icon class="tree-action-icon" @click="toggleExpandAll">
-            <ArrowDown v-if="isExpandedAll" />
-            <ArrowUp v-else />
+            <ArrowDown v-if="isExpandedAll"/>
+            <ArrowUp v-else/>
           </el-icon>
         </el-tooltip>
         <el-tooltip content="刷新" placement="right">
-          <el-icon class="tree-action-icon" @click="handleRefresh"><Refresh /></el-icon>
+          <el-icon class="tree-action-icon" @click="handleRefresh">
+            <Refresh/>
+          </el-icon>
         </el-tooltip>
         <slot name="actions"></slot>
       </div>
       <div class="collapse-button-container">
         <el-button
-          link
-          class="collapse-button"
-          :aria-label="collapsed ? '展开' : '收起'"
-          :aria-expanded="!collapsed"
-          @click="toggleCollapsed"
+            link
+            class="collapse-button"
+            :aria-label="collapsed ? '展开' : '收起'"
+            :aria-expanded="!collapsed"
+            @click="toggleCollapsed"
         >
           <el-icon>
-            <DArrowRight v-if="collapsed" />
-            <DArrowLeft v-else />
+            <DArrowRight v-if="collapsed"/>
+            <DArrowLeft v-else/>
           </el-icon>
         </el-button>
       </div>
@@ -37,34 +42,36 @@
     <div class="tree-search" v-show="!collapsed" v-if="showSearch">
       <el-input v-model="searchKeyword" :placeholder="searchPlaceholder" clearable>
         <template #prefix>
-          <el-icon><Search /></el-icon>
+          <el-icon>
+            <Search/>
+          </el-icon>
         </template>
       </el-input>
     </div>
 
     <div class="tree-wrap" v-show="!collapsed">
-      <el-tree 
-        ref="treeRef" 
-        :data="treeData" 
-        :props="treeProps" 
-        :expand-on-click-node="expandOnClickNode"
-        :filter-node-method="filterNodeMethod"
-        :default-expand-all="defaultExpandAll"
-        :default-expanded-keys="defaultExpandedKeys"
-        :node-key="nodeKey"
-        :check-strictly="checkStrictly"
-        :show-checkbox="showCheckbox"
-        @node-click="onNodeClick"
-        @check="onCheck"
-        @node-expand="onNodeExpand"
-        @node-collapse="onNodeCollapse"
+      <el-tree
+          ref="treeRef"
+          :data="treeData"
+          :props="treeProps"
+          :expand-on-click-node="expandOnClickNode"
+          :filter-node-method="filterNodeMethod"
+          :default-expand-all="defaultExpandAll"
+          :default-expanded-keys="defaultExpandedKeys"
+          :node-key="nodeKey"
+          :check-strictly="checkStrictly"
+          :show-checkbox="showCheckbox"
+          @node-click="onNodeClick"
+          @check="onCheck"
+          @node-expand="onNodeExpand"
+          @node-collapse="onNodeCollapse"
       >
         <template #default="{ node, data }">
           <slot name="node" :node="node" :data="data">
             <span class="tree-node">
               <el-icon class="node-icon">
-                <Folder v-if="data.children && data.children.length" />
-                <Document v-else />
+                <Folder v-if="data.children && data.children.length"/>
+                <Document v-else/>
               </el-icon>
               <span class="node-label" :title="node.label">{{ node.label }}</span>
             </span>
@@ -432,12 +439,12 @@ const startResize = (e: MouseEvent | TouchEvent): void => {
   isResizing.value = true
   startX.value = e.type === 'mousedown' ? (e as MouseEvent).clientX : (e as TouchEvent).touches[0].clientX
   startWidth.value = sidebarWidth.value
-  
+
   if (e.type === 'mousedown') {
     document.addEventListener('mousemove', handleResizeMove)
     document.addEventListener('mouseup', stopResize)
   } else {
-    document.addEventListener('touchmove', handleResizeMove, { passive: false })
+    document.addEventListener('touchmove', handleResizeMove, {passive: false})
     document.addEventListener('touchend', stopResize)
   }
   disableUserSelect()
@@ -567,20 +574,20 @@ onBeforeUnmount(() => {
   overflow: hidden;
   position: relative;
   transition: width 0.25s ease;
-  
+
   &.collapsed {
     width: 42px;
   }
-  
+
   &.resizing {
     transition: none;
     will-change: width;
-    
+
     * {
       pointer-events: none !important;
     }
   }
-  
+
   &.no-initial-transition {
     transition: none;
   }
@@ -593,11 +600,11 @@ onBeforeUnmount(() => {
   z-index: 20;
   background: transparent;
   transition: background 0.2s;
-  
+
   &:hover {
     background: var(--admin-active-bg);
   }
-  
+
   &.active {
     background: var(--el-color-primary);
   }
@@ -612,13 +619,13 @@ onBeforeUnmount(() => {
   background: var(--admin-surface);
   border-radius: 0 4px 4px 0;
   transition: all 0.2s ease;
-  
+
   .tree-sidebar.collapsed & {
     right: 0;
     background: var(--admin-surface);
     border-radius: 0 4px 4px 0;
   }
-  
+
   .tree-sidebar.resizing & {
     pointer-events: none;
   }
@@ -633,7 +640,7 @@ onBeforeUnmount(() => {
   padding: 4px;
   border-radius: 4px;
   transition: all 0.2s;
-  
+
   &:hover {
     color: var(--admin-active-fg);
     background: var(--admin-accent);
@@ -697,7 +704,7 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow-y: auto;
   padding: 6px 6px 12px;
-  
+
   .tree-sidebar.resizing & {
     overflow: hidden;
   }
@@ -709,7 +716,7 @@ onBeforeUnmount(() => {
   &::-webkit-scrollbar-thumb {
     background: var(--admin-border);
     border-radius: 4px;
-    
+
     &:hover {
       background: var(--admin-muted);
     }
@@ -755,6 +762,7 @@ onBeforeUnmount(() => {
     white-space: nowrap;
   }
 }
+
 @media (max-width: 768px) {
   .tree-sidebar {
     width: 100% !important;

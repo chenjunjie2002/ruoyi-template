@@ -15,8 +15,7 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class OssUploadDto
-{
+public class OssUploadDto {
     @NotBlank
     @Size(max = Constants.OSS_FILE_NAME_MAX_LENGTH)
     private String fileName;

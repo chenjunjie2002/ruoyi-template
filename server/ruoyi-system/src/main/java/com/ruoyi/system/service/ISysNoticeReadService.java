@@ -1,19 +1,18 @@
 package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ruoyi.system.domain.SysNotice;
 import com.ruoyi.system.domain.SysNoticeRead;
 
 import java.util.List;
 import java.util.Map;
-import com.ruoyi.system.domain.SysNotice;
 
 /**
  * 公告已读记录 服务层
  *
  * @author ruoyi
  */
-public interface ISysNoticeReadService extends IService<SysNoticeRead>
-{
+public interface ISysNoticeReadService extends IService<SysNoticeRead> {
     /**
      * 标记已读（幂等，重复调用不报错）
      *
@@ -50,7 +49,7 @@ public interface ISysNoticeReadService extends IService<SysNoticeRead>
     /**
      * 查询已阅读某公告的用户列表
      *
-     * @param noticeId  公告ID
+     * @param noticeId    公告ID
      * @param searchValue 搜索值
      * @return 已读用户列表
      */

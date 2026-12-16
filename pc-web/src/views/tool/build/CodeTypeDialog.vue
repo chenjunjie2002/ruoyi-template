@@ -9,7 +9,7 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item v-if="showFileName" label="文件名" prop="fileName">
-        <el-input v-model="formData.fileName" placeholder="请输入文件名" clearable />
+        <el-input v-model="formData.fileName" placeholder="请输入文件名" clearable/>
       </el-form-item>
     </el-form>
 
@@ -53,18 +53,21 @@ const typeOptions = ref([
     value: 'dialog'
   }
 ])
+
 function onOpen(): void {
   if (props.showFileName) {
     formData.value.fileName = `${+new Date()}.vue`
   }
 }
+
 function onClose(): void {
   open.value = false
 }
+
 function handelConfirm(): void {
   codeTypeForm.value?.validate((valid: boolean) => {
     if (!valid) return
-    emit('confirm', { ...formData.value })
+    emit('confirm', {...formData.value})
     onClose()
   })
 }

@@ -1,15 +1,15 @@
-import { createSSRApp } from 'vue'
+import {createSSRApp} from 'vue'
 import App from './App'
 import store from './store' // store
-import { install } from './plugins' // plugins
-import { useDict } from '@/utils/dict'
+import {install} from './plugins' // plugins
+import {useDict} from '@/utils/dict'
 
 export function createApp() {
-  const app = createSSRApp(App)
-  app.use(store)
-  app.config.globalProperties.useDict = useDict
-  install(app)
-  return {
-    app
-  }
+    const app = createSSRApp(App)
+    app.use(store)
+    app.config.globalProperties.useDict = useDict
+    install(app)
+    return {
+        app
+    }
 }

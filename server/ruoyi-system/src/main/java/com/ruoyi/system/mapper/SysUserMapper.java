@@ -1,22 +1,21 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.common.core.domain.entity.SysUser;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.Arrays;
 import java.util.List;
-import org.apache.ibatis.annotations.Param;
-import com.ruoyi.common.core.domain.entity.SysUser;
 
 /**
  * 用户表 数据层
- * 
+ *
  * @author ruoyi
  */
-public interface SysUserMapper extends BaseMapper<SysUser>
-{
+public interface SysUserMapper extends BaseMapper<SysUser> {
     /**
      * 根据条件分页查询用户列表
-     * 
+     *
      * @param sysUser 用户信息
      * @return 用户信息集合信息
      */
@@ -24,7 +23,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 根据条件分页查询已配用户角色列表
-     * 
+     *
      * @param user 用户信息
      * @return 用户信息集合信息
      */
@@ -32,7 +31,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 根据条件分页查询未分配用户角色列表
-     * 
+     *
      * @param user 用户信息
      * @return 用户信息集合信息
      */
@@ -40,7 +39,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 通过用户名查询用户
-     * 
+     *
      * @param userName 用户名
      * @return 用户对象信息
      */
@@ -48,7 +47,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 通过用户ID查询用户
-     * 
+     *
      * @param userId 用户ID
      * @return 用户对象信息
      */
@@ -56,7 +55,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 新增用户信息
-     * 
+     *
      * @param user 用户信息
      * @return 结果
      */
@@ -64,7 +63,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 修改用户信息
-     * 
+     *
      * @param user 用户信息
      * @return 结果
      */
@@ -72,7 +71,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 修改用户头像
-     * 
+     *
      * @param user 用户信息
      * @return 结果
      */
@@ -80,7 +79,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 修改用户状态
-     * 
+     *
      * @param user 用户信息
      * @return 结果
      */
@@ -88,7 +87,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 更新用户登录信息（IP和登录时间）
-     * 
+     *
      * @param user 用户登录信息
      * @return 结果
      */
@@ -96,7 +95,7 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 重置用户密码
-     * 
+     *
      * @param user 用户信息
      * @return 结果
      */
@@ -104,29 +103,27 @@ public interface SysUserMapper extends BaseMapper<SysUser>
 
     /**
      * 通过用户ID删除用户
-     * 
+     *
      * @param userId 用户ID
      * @return 结果
      */
-    default int deleteUserById(Long userId)
-    {
+    default int deleteUserById(Long userId) {
         return deleteById(userId);
     }
 
     /**
      * 批量删除用户信息
-     * 
+     *
      * @param userIds 需要删除的用户ID
      * @return 结果
      */
-    default int deleteUserByIds(Long[] userIds)
-    {
+    default int deleteUserByIds(Long[] userIds) {
         return deleteByIds(Arrays.asList(userIds));
     }
 
     /**
      * 校验用户名称是否唯一
-     * 
+     *
      * @param userName 用户名称
      * @return 结果
      */

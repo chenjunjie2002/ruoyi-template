@@ -4,24 +4,28 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.system.domain.SysRoleDept;
 import com.ruoyi.system.mapper.SysRoleDeptMapper;
 import com.ruoyi.system.service.ISysRoleDeptService;
-import java.util.List;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
-public class SysRoleDeptServiceImpl extends ServiceImpl<SysRoleDeptMapper, SysRoleDept> implements ISysRoleDeptService{
+public class SysRoleDeptServiceImpl extends ServiceImpl<SysRoleDeptMapper, SysRoleDept> implements ISysRoleDeptService {
 
     @Override
     public int batchInsertOrUpdate(List<SysRoleDept> list) {
         return baseMapper.batchInsertOrUpdate(list);
     }
+
     @Override
     public int batchInsertSelectiveUseDefaultForNull(List<SysRoleDept> list) {
         return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
     }
+
     @Override
     public int insertOnDuplicateUpdate(SysRoleDept record) {
         return baseMapper.insertOnDuplicateUpdate(record);
     }
+
     @Override
     public int insertOnDuplicateUpdateSelective(SysRoleDept record) {
         return baseMapper.insertOnDuplicateUpdateSelective(record);

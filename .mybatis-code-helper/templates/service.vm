@@ -11,21 +11,21 @@ import ${import};
 import ${serviceFullName};
 #end
 #if($fileHeader)
-${fileHeader}
+    ${fileHeader}
 #end
 @Service
 public class ${serviceType}#if($useServiceInterface) implements ${serviceInterfaceName}#end{
 
-    @Autowired
-    private ${daoType} ${daoName};
+@Autowired
+private ${daoType} ${daoName};
 
 #foreach($method in $methods)
-#if($useServiceInterface)
+    #if($useServiceInterface)
     @Override
-#end
-    public ${method.returnType.shortName} ${method.name}(#foreach($parameter in $method.parameters)${parameter.type.shortName} ${parameter.name}#if($foreach.hasNext), #end#end) {
-        return ${daoName}.${method.name}(#foreach($parameter in $method.parameters)${parameter.name}#if($foreach.hasNext), #end#end);
-    }
+    #end
+public ${method.returnType.shortName} ${method.name}(#foreach($parameter in $method.parameters)${parameter.type.shortName} ${parameter.name}#if($foreach.hasNext), #end#end) {
+return ${daoName}.${method.name}(#foreach($parameter in $method.parameters)${parameter.name}#if($foreach.hasNext), #end#end);
+}
 
 #end
 }

@@ -1,16 +1,16 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="uniapp" type="AppRunConfiguration" factoryName="AppRunConfiguration">
-    <option name="compression" value="true" />
-    <option name="deviceId" />
-    <option name="iosTarget" />
-    <option name="mpDescribeName" />
-    <option name="mpIdName" />
-    <option name="mpKeyName" />
-    <option name="mpVersionName" />
-    <option name="playground" />
-    <option name="projectPath" value="$PROJECT_DIR$/mini" />
-    <option name="runTypeName" value="h5-development" />
-    <option name="scriptName" />
-    <method v="2" />
-  </configuration>
+    <configuration default="false" name="uniapp" type="AppRunConfiguration" factoryName="AppRunConfiguration">
+        <option name="compression" value="true"/>
+        <option name="deviceId"/>
+        <option name="iosTarget"/>
+        <option name="mpDescribeName"/>
+        <option name="mpIdName"/>
+        <option name="mpKeyName"/>
+        <option name="mpVersionName"/>
+        <option name="playground"/>
+        <option name="projectPath" value="$PROJECT_DIR$/mini"/>
+        <option name="runTypeName" value="h5-development"/>
+        <option name="scriptName"/>
+        <method v="2"/>
+    </configuration>
 </component>

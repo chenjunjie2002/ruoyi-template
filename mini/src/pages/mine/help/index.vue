@@ -1,9 +1,9 @@
 <template>
   <view class="help-container">
-    <uni-segmented-control :current="current" :values="categories" @clickItem="current = $event.currentIndex" />
+    <uni-segmented-control :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
     <view class="menu-list">
       <view v-for="item in list[current].childList" :key="item.title"
-        class="question list-cell list-cell-arrow" @click="handleText(item)">
+            class="question list-cell list-cell-arrow" @click="handleText(item)">
         {{ item.title }}
       </view>
     </view>
@@ -11,26 +11,26 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue'
-  import tab from '@/plugins/tab'
+import {ref} from 'vue'
+import tab from '@/plugins/tab'
 
-  const current = ref(0)
-  const list = [{
-    title: '若依问题',
-    childList: [{
-      title: '若依开源吗？',
-      content: '开源'
-    }, {
-      title: '若依可以商用吗？',
-      content: '可以'
-    }, {
-      title: '若依官网地址多少？',
-      content: 'http://ruoyi.vip'
-    }, {
-      title: '若依文档地址多少？',
-      content: 'http://doc.ruoyi.vip'
-    }]
-  },
+const current = ref(0)
+const list = [{
+  title: '若依问题',
+  childList: [{
+    title: '若依开源吗？',
+    content: '开源'
+  }, {
+    title: '若依可以商用吗？',
+    content: '可以'
+  }, {
+    title: '若依官网地址多少？',
+    content: 'http://ruoyi.vip'
+  }, {
+    title: '若依文档地址多少？',
+    content: 'http://doc.ruoyi.vip'
+  }]
+},
   {
     title: '其他问题',
     childList: [{
@@ -44,15 +44,22 @@
       content: '请点击[我的] - [应用设置] - [修改密码]即可修改登录密码',
     }]
   }]
-  const categories = list.map(group => group.title)
+const categories = list.map(group => group.title)
 
-  function handleText(item) {
-    tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
+function handleText(item) {
+  tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
       + '&content=' + encodeURIComponent(item.content))
-  }
+}
 </script>
 
 <style scoped>
-  .help-container { max-width: 660px; margin: auto; padding: 16px; }
-  .menu-list { margin-top: 16px; }
+.help-container {
+  max-width: 660px;
+  margin: auto;
+  padding: 16px;
+}
+
+.menu-list {
+  margin-top: 16px;
+}
 </style>

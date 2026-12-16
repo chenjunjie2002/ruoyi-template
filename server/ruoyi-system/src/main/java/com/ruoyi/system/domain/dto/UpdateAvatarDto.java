@@ -15,8 +15,7 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class UpdateAvatarDto
-{
+public class UpdateAvatarDto {
     @NotBlank
     @Size(max = Constants.OSS_AVATAR_KEY_MAX_LENGTH)
     @Pattern(regexp = Constants.OSS_AVATAR_KEY_PATTERN, message = "头像地址不正确")

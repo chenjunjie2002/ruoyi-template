@@ -5,45 +5,46 @@
     <button v-else-if="failed" class="page-retry" @click="loadForm">重新加载</button>
     <template v-else>
       <uni-segmented-control v-if="type === 'role'" :current="activeTab"
-        :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex" />
+                             :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
       <uni-forms v-show="!activeTab" :model="form" label-position="top">
         <uni-forms-item v-for="item in visibleFields" :key="item.key" :name="item.key"
-          :label="item.label" :required="!!item.required">
+                        :label="item.label" :required="!!item.required">
           <template v-if="item.multiple && options[item.key].length <= 2">
             <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
               <text>{{ choice.text }}</text>
               <uni-data-checkbox :disabled="choice.disabled" :localdata="assignmentChoices"
-                :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
-                @change="setAssignment(item.key, choice.value, $event.detail.value)" />
+                                 :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
+                                 @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
             </view>
           </template>
           <uni-data-checkbox v-else-if="item.multiple" v-model="form[item.key]" multiple
-            :localdata="options[item.key]" />
+                             :localdata="options[item.key]"/>
           <uni-data-select v-else-if="item.select && options[item.key].length > 2"
-            v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required" />
+                           v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
           <uni-data-checkbox v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
-            :localdata="options[item.key]" />
+                             :localdata="options[item.key]"/>
           <template v-else-if="item.key === 'noticeContent'">
             <!-- #ifdef H5 -->
             <button class="image-button" :loading="uploading" :disabled="uploading || saving" @click="chooseImage">
-              <uni-icons type="image" color="#175cc6" size="20" />上传图片
+              <uni-icons type="image" color="#175cc6" size="20"/>
+              上传图片
             </button>
             <view id="noticeEditor" class="notice-editor"></view>
             <!-- #endif -->
             <!-- #ifndef H5 -->
             <editor id="noticeEditor" class="notice-editor"
-              @ready="initEditor" @input="form.noticeContent = $event.detail.html" />
+                    @ready="initEditor" @input="form.noticeContent = $event.detail.html"/>
             <!-- #endif -->
           </template>
           <uni-easyinput v-else v-model="form[item.key]" :type="item.input || 'text'"
-            :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
-            :clearable="!item.readonly" />
+                         :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
+                         :clearable="!item.readonly"/>
         </uni-forms-item>
       </uni-forms>
       <view v-if="activeTab" class="permissions">
         <label v-for="node in menuNodes" :key="node.value" class="permission"
-          :style="{ paddingLeft: node.level * 15 + 'px' }" @click.prevent="toggleMenu(node)">
-          <checkbox :checked="selectedMenus.has(node.value)" :disabled="node.disabled" />
+               :style="{ paddingLeft: node.level * 15 + 'px' }" @click.prevent="toggleMenu(node)">
+          <checkbox :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
           <text>{{ node.text }}</text>
         </label>
       </view>
@@ -56,493 +57,558 @@
 </template>
 
 <script setup>
-  import { computed, nextTick, ref } from 'vue'
-  import { onLoad } from '@dcloudio/uni-app'
-  // #ifdef H5
-  import 'quill/dist/quill.core.css'
-  import { uploadFile } from '@/api/common'
-  import { imageMimeTypes } from '@/utils/constant'
-  // #endif
-  import { getDeptTree, getDeptParents, getMenuTree, getRoleMenuTree, workApi } from '@/api/system/work'
-  import { useDict } from '@/utils/dict'
-  import { workPages, normalStatus, menuType, menuSwitch, rootId, yesNo, passwordLength } from '@/utils/constant'
-  import useDictStore from '@/store/modules/dict'
-  import auth from '@/plugins/auth'
-  import modal from '@/plugins/modal'
-  import tab from '@/plugins/tab'
-  import errorCode from '@/utils/errorCode'
+import {computed, nextTick, ref} from 'vue'
+import {onLoad} from '@dcloudio/uni-app'
+// #ifdef H5
+import 'quill/dist/quill.core.css'
+import {uploadFile} from '@/api/common'
+import {
+  imageMimeTypes,
+  menuSwitch,
+  menuType,
+  normalStatus,
+  passwordLength,
+  rootId,
+  workPages,
+  yesNo
+} from '@/utils/constant'
+// #endif
+import {getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
+import {useDict} from '@/utils/dict'
+import useDictStore from '@/store/modules/dict'
+import auth from '@/plugins/auth'
+import modal from '@/plugins/modal'
+import tab from '@/plugins/tab'
+import errorCode from '@/utils/errorCode'
 
-  const type = ref('')
-  const id = ref('')
-  const dictType = ref('')
-  const loading = ref(true)
-  const failed = ref(false)
-  const saving = ref(false)
-  const uploading = ref(false)
-  const form = ref({})
-  const options = ref({})
-  const menuNodes = ref([])
-  const selectedMenus = ref(new Set())
-  const activeTab = ref(0)
-  const page = computed(() => workPages[type.value])
+const type = ref('')
+const id = ref('')
+const dictType = ref('')
+const loading = ref(true)
+const failed = ref(false)
+const saving = ref(false)
+const uploading = ref(false)
+const form = ref({})
+const options = ref({})
+const menuNodes = ref([])
+const selectedMenus = ref(new Set())
+const activeTab = ref(0)
+const page = computed(() => workPages[type.value])
 
-  const assignmentChoices = [{ text: '是', value: yesNo.yes }, { text: '否', value: yesNo.no }]
-  const status = { key: 'status', label: '状态', dict: 'sys_normal_disable', initial: normalStatus }
-  const remark = { key: 'remark', label: '备注', input: 'textarea', max: 500 }
-  const order = { key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true }
-  const email = { key: 'email', label: '邮箱', max: 50 }
-  const fields = {
-    user: [
-      { key: 'userName', label: '用户名称', required: true, max: 20 },
-      { key: 'nickName', label: '用户昵称', required: true, max: 30 },
-      { key: 'phonenumber', label: '手机号码', max: 11 },
-      { key: 'deptId', label: '部门名称', select: true },
-      email,
-      { key: 'sex', label: '用户性别', dict: 'sys_user_sex' },
-      status,
-      { key: 'password', label: '用户密码', input: 'password', required: true, max: passwordLength.max },
-      { key: 'postIds', label: '岗位', multiple: true },
-      { key: 'roleIds', label: '角色', multiple: true },
-      remark
-    ],
-    role: [
-      { key: 'roleName', label: '角色名称', required: true, max: 30 },
-      { key: 'roleKey', label: '权限字符', required: true, max: 100 },
-      { ...order, key: 'roleSort', label: '显示顺序' },
-      status, remark
-    ],
-    dept: [
-      { key: 'deptName', label: '部门名称', required: true, max: 30 },
-      { key: 'parentId', label: '上级部门', select: true, required: true },
-      { key: 'leader', label: '负责人', max: 20 },
-      order, status,
-      { key: 'phone', label: '联系电话', max: 11 },
-      email
-    ],
-    menu: [
-      { key: 'menuName', label: '菜单名称', required: true, max: 50 },
-      { key: 'menuType', label: '菜单类型', required: true, radio: true, initial: menuType.directory },
-      { key: 'parentId', label: '上级菜单', select: true, required: true, initial: rootId },
-      order,
-      { key: 'path', label: '路由地址', max: 200, required: true },
-      { key: 'perms', label: '权限标识', max: 100 },
-      { key: 'component', label: '组件路径', max: 200 },
-      { key: 'visible', label: '显示状态', dict: 'sys_show_hide', initial: normalStatus },
-      status,
-      { key: 'icon', label: '菜单图标', max: 100 },
-      { key: 'routeName', label: '路由名称', max: 50 },
-      { key: 'query', label: '路由参数', max: 255 },
-      { key: 'isFrame', label: '是否外链', radio: true, initial: menuSwitch.no },
-      { key: 'isCache', label: '是否缓存', radio: true, initial: menuSwitch.yes }
-    ],
-    post: [
-      { key: 'postName', label: '岗位名称', required: true, max: 50 },
-      { key: 'postCode', label: '岗位编码', required: true, max: 64 },
-      { ...order, key: 'postSort', label: '显示顺序' },
-      status, remark
-    ],
-    dict: [
-      { key: 'dictName', label: '字典名称', required: true, max: 100 },
-      { key: 'dictType', label: '字典类型', required: true, max: 100 },
-      status, remark
-    ],
-    data: [
-      { key: 'dictLabel', label: '数据标签', required: true, max: 100 },
-      { key: 'dictValue', label: '数据键值', required: true, max: 100 },
-      { ...order, key: 'dictSort', label: '数据排序' },
-      status,
-      { key: 'dictType', label: '字典类型', readonly: true, required: true },
-      { key: 'cssClass', label: '样式属性', max: 100 },
-      { key: 'listClass', label: '回显样式', select: true, initial: 'default' },
-      { key: 'isDefault', label: '是否默认', dict: 'sys_yes_no', initial: yesNo.no },
-      remark
-    ],
-    config: [
-      { key: 'configName', label: '参数名称', required: true, max: 100 },
-      { key: 'configKey', label: '参数键名', required: true, max: 100 },
-      { key: 'configValue', label: '参数键值', required: true, max: 500 },
-      { key: 'configType', label: '系统内置', dict: 'sys_yes_no', initial: yesNo.no },
-      remark
-    ],
-    notice: [
-      { key: 'noticeTitle', label: '公告标题', required: true, max: 50 },
-      { key: 'noticeType', label: '公告类型', required: true, dict: 'sys_notice_type' },
-      { ...status, dict: 'sys_notice_status' },
-      { key: 'noticeContent', label: '内容' }
+const assignmentChoices = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}]
+const status = {key: 'status', label: '状态', dict: 'sys_normal_disable', initial: normalStatus}
+const remark = {key: 'remark', label: '备注', input: 'textarea', max: 500}
+const order = {key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true}
+const email = {key: 'email', label: '邮箱', max: 50}
+const fields = {
+  user: [
+    {key: 'userName', label: '用户名称', required: true, max: 20},
+    {key: 'nickName', label: '用户昵称', required: true, max: 30},
+    {key: 'phonenumber', label: '手机号码', max: 11},
+    {key: 'deptId', label: '部门名称', select: true},
+    email,
+    {key: 'sex', label: '用户性别', dict: 'sys_user_sex'},
+    status,
+    {key: 'password', label: '用户密码', input: 'password', required: true, max: passwordLength.max},
+    {key: 'postIds', label: '岗位', multiple: true},
+    {key: 'roleIds', label: '角色', multiple: true},
+    remark
+  ],
+  role: [
+    {key: 'roleName', label: '角色名称', required: true, max: 30},
+    {key: 'roleKey', label: '权限字符', required: true, max: 100},
+    {...order, key: 'roleSort', label: '显示顺序'},
+    status, remark
+  ],
+  dept: [
+    {key: 'deptName', label: '部门名称', required: true, max: 30},
+    {key: 'parentId', label: '上级部门', select: true, required: true},
+    {key: 'leader', label: '负责人', max: 20},
+    order, status,
+    {key: 'phone', label: '联系电话', max: 11},
+    email
+  ],
+  menu: [
+    {key: 'menuName', label: '菜单名称', required: true, max: 50},
+    {key: 'menuType', label: '菜单类型', required: true, radio: true, initial: menuType.directory},
+    {key: 'parentId', label: '上级菜单', select: true, required: true, initial: rootId},
+    order,
+    {key: 'path', label: '路由地址', max: 200, required: true},
+    {key: 'perms', label: '权限标识', max: 100},
+    {key: 'component', label: '组件路径', max: 200},
+    {key: 'visible', label: '显示状态', dict: 'sys_show_hide', initial: normalStatus},
+    status,
+    {key: 'icon', label: '菜单图标', max: 100},
+    {key: 'routeName', label: '路由名称', max: 50},
+    {key: 'query', label: '路由参数', max: 255},
+    {key: 'isFrame', label: '是否外链', radio: true, initial: menuSwitch.no},
+    {key: 'isCache', label: '是否缓存', radio: true, initial: menuSwitch.yes}
+  ],
+  post: [
+    {key: 'postName', label: '岗位名称', required: true, max: 50},
+    {key: 'postCode', label: '岗位编码', required: true, max: 64},
+    {...order, key: 'postSort', label: '显示顺序'},
+    status, remark
+  ],
+  dict: [
+    {key: 'dictName', label: '字典名称', required: true, max: 100},
+    {key: 'dictType', label: '字典类型', required: true, max: 100},
+    status, remark
+  ],
+  data: [
+    {key: 'dictLabel', label: '数据标签', required: true, max: 100},
+    {key: 'dictValue', label: '数据键值', required: true, max: 100},
+    {...order, key: 'dictSort', label: '数据排序'},
+    status,
+    {key: 'dictType', label: '字典类型', readonly: true, required: true},
+    {key: 'cssClass', label: '样式属性', max: 100},
+    {key: 'listClass', label: '回显样式', select: true, initial: 'default'},
+    {key: 'isDefault', label: '是否默认', dict: 'sys_yes_no', initial: yesNo.no},
+    remark
+  ],
+  config: [
+    {key: 'configName', label: '参数名称', required: true, max: 100},
+    {key: 'configKey', label: '参数键名', required: true, max: 100},
+    {key: 'configValue', label: '参数键值', required: true, max: 500},
+    {key: 'configType', label: '系统内置', dict: 'sys_yes_no', initial: yesNo.no},
+    remark
+  ],
+  notice: [
+    {key: 'noticeTitle', label: '公告标题', required: true, max: 50},
+    {key: 'noticeType', label: '公告类型', required: true, dict: 'sys_notice_type'},
+    {...status, dict: 'sys_notice_status'},
+    {key: 'noticeContent', label: '内容'}
+  ]
+}
+
+const visibleFields = computed(() => fields[type.value].filter(({key}) => {
+  if (key === 'password') return !id.value
+  if (type.value !== 'menu') return true
+  const kind = form.value.menuType
+  if (key === 'perms') return kind !== menuType.directory
+  if (['component', 'query', 'isCache', 'routeName'].includes(key)) return kind === menuType.page
+  if (['path', 'isFrame', 'visible', 'icon'].includes(key)) return kind !== menuType.button
+  return true
+}))
+
+function flattenTree(nodes, parentIds = []) {
+  const result = []
+  for (const node of nodes) {
+    result.push({
+      value: node.id, text: node.label, disabled: !!node.disabled,
+      level: parentIds.length, parentIds
+    })
+    if (node.children?.length) result.push(...flattenTree(node.children, [...parentIds, node.id]))
+  }
+  return result
+}
+
+async function loadOptions(data) {
+  const choices = {}
+  const dictFields = fields[type.value].filter(item => item.dict)
+  const dictionaries = await useDict(...dictFields.map(item => item.dict))
+  for (const item of dictFields) choices[item.key] = dictionaries[item.dict]
+
+  if (type.value === 'user') {
+    const {data: departments} = await getDeptTree()
+    choices.deptId = flattenTree(departments).map(item => ({
+      ...item, text: '　'.repeat(item.level) + item.text
+    }))
+    choices.postIds = data.posts.map(post => ({
+      value: post.postId, text: post.postName, disabled: post.status !== normalStatus
+    }))
+    choices.roleIds = data.roles.map(role => ({
+      value: role.roleId, text: role.roleName, disabled: role.status !== normalStatus
+    }))
+  }
+  if (type.value === 'dept') {
+    const {data: departments} = id.value ? await getDeptParents(id.value) : await workApi.dept.list()
+    choices.parentId = departments.map(dept => ({
+      value: dept.deptId, text: dept.deptName, disabled: dept.status !== normalStatus
+    }))
+    if (form.value.parentId === rootId) choices.parentId.unshift({text: '主类目', value: rootId})
+  }
+  if (type.value === 'role') {
+    const tree = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
+    menuNodes.value = flattenTree(id.value ? tree.menus : tree.data)
+    const selected = new Set(tree.checkedKeys || [])
+    if (form.value.menuCheckStrictly) {
+      for (const node of menuNodes.value) {
+        if (selected.has(node.value)) node.parentIds.forEach(parent => selected.add(parent))
+      }
+    }
+    selectedMenus.value = selected
+  }
+  if (type.value === 'menu') {
+    const {data: menus} = await workApi.menu.list()
+    const byId = new Map(menus.map(menu => [menu.menuId, menu]))
+    choices.parentId = [{text: '主类目', value: rootId}]
+    for (const menu of menus) {
+      if (menu.menuType === menuType.button) continue
+      const path = new Set()
+      let parent = menu
+      while (parent && !path.has(parent.menuId)) {
+        path.add(parent.menuId)
+        parent = byId.get(parent.parentId)
+      }
+      if (!path.has(Number(id.value))) {
+        choices.parentId.push({value: menu.menuId, text: menu.menuName})
+      }
+    }
+    choices.menuType = [
+      {text: '目录', value: menuType.directory},
+      {text: '菜单', value: menuType.page},
+      {text: '按钮', value: menuType.button}
+    ]
+    choices.isFrame = choices.isCache = [
+      {text: '是', value: menuSwitch.yes}, {text: '否', value: menuSwitch.no}
     ]
   }
-
-  const visibleFields = computed(() => fields[type.value].filter(({ key }) => {
-    if (key === 'password') return !id.value
-    if (type.value !== 'menu') return true
-    const kind = form.value.menuType
-    if (key === 'perms') return kind !== menuType.directory
-    if (['component', 'query', 'isCache', 'routeName'].includes(key)) return kind === menuType.page
-    if (['path', 'isFrame', 'visible', 'icon'].includes(key)) return kind !== menuType.button
-    return true
-  }))
-
-  function flattenTree(nodes, parentIds = []) {
-    const result = []
-    for (const node of nodes) {
-      result.push({
-        value: node.id, text: node.label, disabled: !!node.disabled,
-        level: parentIds.length, parentIds
-      })
-      if (node.children?.length) result.push(...flattenTree(node.children, [...parentIds, node.id]))
-    }
-    return result
+  if (type.value === 'data') {
+    choices.listClass = [
+      {text: '默认', value: 'default'}, {text: '主要', value: 'primary'},
+      {text: '成功', value: 'success'}, {text: '信息', value: 'info'},
+      {text: '警告', value: 'warning'}, {text: '危险', value: 'danger'}
+    ]
   }
+  options.value = choices
+}
 
-  async function loadOptions(data) {
-    const choices = {}
-    const dictFields = fields[type.value].filter(item => item.dict)
-    const dictionaries = await useDict(...dictFields.map(item => item.dict))
-    for (const item of dictFields) choices[item.key] = dictionaries[item.dict]
+function setAssignment(key, id, flag) {
+  const selected = new Set(form.value[key])
+  if (flag === yesNo.yes) selected.add(id)
+  else selected.delete(id)
+  form.value[key] = [...selected]
+}
 
-    if (type.value === 'user') {
-      const { data: departments } = await getDeptTree()
-      choices.deptId = flattenTree(departments).map(item => ({
-        ...item, text: '　'.repeat(item.level) + item.text
-      }))
-      choices.postIds = data.posts.map(post => ({
-        value: post.postId, text: post.postName, disabled: post.status !== normalStatus
-      }))
-      choices.roleIds = data.roles.map(role => ({
-        value: role.roleId, text: role.roleName, disabled: role.status !== normalStatus
-      }))
-    }
-    if (type.value === 'dept') {
-      const { data: departments } = id.value ? await getDeptParents(id.value) : await workApi.dept.list()
-      choices.parentId = departments.map(dept => ({
-        value: dept.deptId, text: dept.deptName, disabled: dept.status !== normalStatus
-      }))
-      if (form.value.parentId === rootId) choices.parentId.unshift({ text: '主类目', value: rootId })
-    }
-    if (type.value === 'role') {
-      const tree = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
-      menuNodes.value = flattenTree(id.value ? tree.menus : tree.data)
-      const selected = new Set(tree.checkedKeys || [])
-      if (form.value.menuCheckStrictly) {
-        for (const node of menuNodes.value) {
-          if (selected.has(node.value)) node.parentIds.forEach(parent => selected.add(parent))
-        }
-      }
-      selectedMenus.value = selected
-    }
-    if (type.value === 'menu') {
-      const { data: menus } = await workApi.menu.list()
-      const byId = new Map(menus.map(menu => [menu.menuId, menu]))
-      choices.parentId = [{ text: '主类目', value: rootId }]
-      for (const menu of menus) {
-        if (menu.menuType === menuType.button) continue
-        const path = new Set()
-        let parent = menu
-        while (parent && !path.has(parent.menuId)) {
-          path.add(parent.menuId)
-          parent = byId.get(parent.parentId)
-        }
-        if (!path.has(Number(id.value))) {
-          choices.parentId.push({ value: menu.menuId, text: menu.menuName })
-        }
-      }
-      choices.menuType = [
-        { text: '目录', value: menuType.directory },
-        { text: '菜单', value: menuType.page },
-        { text: '按钮', value: menuType.button }
-      ]
-      choices.isFrame = choices.isCache = [
-        { text: '是', value: menuSwitch.yes }, { text: '否', value: menuSwitch.no }
-      ]
-    }
-    if (type.value === 'data') {
-      choices.listClass = [
-        { text: '默认', value: 'default' }, { text: '主要', value: 'primary' },
-        { text: '成功', value: 'success' }, { text: '信息', value: 'info' },
-        { text: '警告', value: 'warning' }, { text: '危险', value: 'danger' }
-      ]
-    }
-    options.value = choices
+function toggleMenu(node) {
+  if (node.disabled) return
+  const selected = selectedMenus.value
+  const checked = !selected.has(node.value)
+  if (checked) selected.add(node.value)
+  else selected.delete(node.value)
+  if (!form.value.menuCheckStrictly) return
+  for (const child of menuNodes.value) {
+    if (child.disabled || !child.parentIds.includes(node.value)) continue
+    if (checked) selected.add(child.value)
+    else selected.delete(child.value)
   }
-
-  function setAssignment(key, id, flag) {
-    const selected = new Set(form.value[key])
-    if (flag === yesNo.yes) selected.add(id)
-    else selected.delete(id)
-    form.value[key] = [...selected]
-  }
-
-  function toggleMenu(node) {
-    if (node.disabled) return
-    const selected = selectedMenus.value
-    const checked = !selected.has(node.value)
-    if (checked) selected.add(node.value)
-    else selected.delete(node.value)
-    if (!form.value.menuCheckStrictly) return
-    for (const child of menuNodes.value) {
-      if (child.disabled || !child.parentIds.includes(node.value)) continue
-      if (checked) selected.add(child.value)
-      else selected.delete(child.value)
-    }
-    for (const parent of [...node.parentIds].reverse()) {
-      if (checked || menuNodes.value.some(item => item.parentIds.includes(parent) && selected.has(item.value))) {
-        selected.add(parent)
-      } else {
-        selected.delete(parent)
-      }
+  for (const parent of [...node.parentIds].reverse()) {
+    if (checked || menuNodes.value.some(item => item.parentIds.includes(parent) && selected.has(item.value))) {
+      selected.add(parent)
+    } else {
+      selected.delete(parent)
     }
   }
+}
 
-  async function loadForm() {
-    loading.value = true
-    failed.value = false
-    try {
-      const api = workApi[type.value]
-      const result = id.value || type.value === 'user' ? await api.get(id.value) : {}
-      if (id.value && (!result.data || result.data.admin || String(result.data[page.value.id]) !== id.value)) {
-        type.value = ''
-        return
-      }
-      const record = result.data || {}
-      const values = {}
-      for (const field of fields[type.value]) {
-        if (field.key === 'password' && id.value) continue
-        values[field.key] = record[field.key] ?? field.initial ?? ''
-      }
-      if (id.value) values[page.value.id] = record[page.value.id]
-      if (type.value === 'user') {
-        values.roleIds = result.roleIds || []
-        values.postIds = result.postIds || []
-      }
-      if (type.value === 'data') values.dictType = record.dictType || dictType.value
-      if (type.value === 'role') {
-        values.menuCheckStrictly = record.menuCheckStrictly ?? true
-        values.deptCheckStrictly = record.deptCheckStrictly ?? true
-      }
-      form.value = values
-      await loadOptions(result)
-      // #ifdef H5
-      if (type.value === 'notice') {
-        const { default: Quill } = await import('quill')
-        loading.value = false
-        await nextTick()
-        const root = document.getElementById('noticeEditor')
-        if (!root) return
-        editor = new Quill(root, {
-          modules: { toolbar: false, uploader: { mimetypes: imageMimeTypes, handler: insertImages } }
-        })
-        const content = editor.clipboard.convert({ html: values.noticeContent })
-        editor.setContents(content, 'silent')
-        editor.on('text-change', () => {
-          form.value.noticeContent = editor.root.innerHTML
-        })
-      }
-      // #endif
-    } catch {
-      failed.value = true
-    } finally {
-      loading.value = false
-    }
-  }
-
-  // #ifdef H5
-  let editor
-
-  function chooseImage() {
-    if (!editor || uploading.value) return
-    const range = editor.getSelection() || { index: editor.getLength() - 1, length: 0 }
-    uni.chooseImage({
-      count: 1,
-      success: result => insertImages(range, result.tempFiles)
-    })
-  }
-
-  // 选择、粘贴和拖放图片都复用直传，避免把图片二进制写入公告正文。
-  async function insertImages(range, files) {
-    if (saving.value || uploading.value) return
-    uploading.value = true
-    let index = range.index
-    try {
-      for (const file of files) {
-        if (!imageMimeTypes.includes(file.type)) {
-          modal.msgError('图片格式错误!')
-          return
-        }
-        const filePath = URL.createObjectURL(file)
-        try {
-          const { url } = await uploadFile(filePath, file.name, false)
-          editor.insertEmbed(index, 'image', url, 'user')
-          index++
-        } finally {
-          URL.revokeObjectURL(filePath)
-        }
-      }
-      editor.setSelection(index, 0)
-    } catch {
-      modal.msgError('上传图片失败')
-    } finally {
-      uploading.value = false
-    }
-  }
-  // 图文混合粘贴不会经过 Quill 的文件上传回调，保存前处理内嵌图片。
-  async function uploadInlineImages() {
-    const images = editor.root.querySelectorAll('img')
-    for (const image of images) {
-      const src = image.getAttribute('src') || ''
-      if (/^https?:\/\//i.test(src)) continue
-      const mime = /^data:(image\/[a-z]+);base64,/i.exec(src)?.[1]?.toLowerCase()
-      if (!imageMimeTypes.includes(mime)) {
-        modal.msgError('图片格式错误!')
-        return false
-      }
-      try {
-        const { url } = await uploadFile(src, 'notice.' + mime.split('/')[1], false)
-        image.src = url
-        form.value.noticeContent = editor.root.innerHTML
-      } catch {
-        modal.msgError('上传图片失败')
-        return false
-      }
-    }
-    return true
-  }
-  // #endif
-
-  // #ifndef H5
-  function initEditor() {
-    if (!form.value.noticeContent) return
-    uni.createSelectorQuery().select('#noticeEditor').context(({ context }) => {
-      context.setContents({ html: form.value.noticeContent })
-    }).exec()
-  }
-  // #endif
-
-  function validate() {
-    for (const item of visibleFields.value) {
-      const value = String(form.value[item.key] ?? '').trim()
-      if (item.required && !value) return item.label + '不能为空'
-      if (item.input === 'number' && !/^\d+$/.test(value)) return item.label + '格式不正确'
-    }
-    const { password, phonenumber, email } = form.value
-    if (password && (password.length < passwordLength.min || password.length > passwordLength.max)) {
-      return '长度在 6 到 20 个字符'
-    }
-    if (phonenumber && !/^1[3-9]\d{9}$/.test(phonenumber)) return '请输入正确的手机号码'
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return '请输入正确的邮箱地址'
-    return ''
-  }
-
-  async function submit() {
-    if (saving.value || uploading.value) return
-    const message = validate()
-    if (message) {
-      activeTab.value = 0
-      modal.msg(message)
+async function loadForm() {
+  loading.value = true
+  failed.value = false
+  try {
+    const api = workApi[type.value]
+    const result = id.value || type.value === 'user' ? await api.get(id.value) : {}
+    if (id.value && (!result.data || result.data.admin || String(result.data[page.value.id]) !== id.value)) {
+      type.value = ''
       return
     }
-    saving.value = true
-    const api = workApi[type.value]
-    const data = { ...form.value }
-    for (const item of visibleFields.value) {
-      if (item.input === 'number') data[item.key] = Number(data[item.key])
+    const record = result.data || {}
+    const values = {}
+    for (const field of fields[type.value]) {
+      if (field.key === 'password' && id.value) continue
+      values[field.key] = record[field.key] ?? field.initial ?? ''
     }
-    if (type.value === 'role') data.menuIds = [...selectedMenus.value]
-    try {
-      // #ifdef H5
-      if (type.value === 'notice') {
-        if (!await uploadInlineImages()) return
-        data.noticeContent = form.value.noticeContent
-      }
-      // #endif
-      if (id.value) await api.update(data)
-      else await api.add(data)
-      if (type.value === 'dict' || type.value === 'data') useDictStore().cleanDict()
-      back()
-      modal.msgSuccess(id.value ? '修改成功' : '新增成功')
-    } catch {
-      activeTab.value = 0
-    } finally {
-      saving.value = false
+    if (id.value) values[page.value.id] = record[page.value.id]
+    if (type.value === 'user') {
+      values.roleIds = result.roleIds || []
+      values.postIds = result.postIds || []
     }
+    if (type.value === 'data') values.dictType = record.dictType || dictType.value
+    if (type.value === 'role') {
+      values.menuCheckStrictly = record.menuCheckStrictly ?? true
+      values.deptCheckStrictly = record.deptCheckStrictly ?? true
+    }
+    form.value = values
+    await loadOptions(result)
+    // #ifdef H5
+    if (type.value === 'notice') {
+      const {default: Quill} = await import('quill')
+      loading.value = false
+      await nextTick()
+      const root = document.getElementById('noticeEditor')
+      if (!root) return
+      editor = new Quill(root, {
+        modules: {toolbar: false, uploader: {mimetypes: imageMimeTypes, handler: insertImages}}
+      })
+      const content = editor.clipboard.convert({html: values.noticeContent})
+      editor.setContents(content, 'silent')
+      editor.on('text-change', () => {
+        form.value.noticeContent = editor.root.innerHTML
+      })
+    }
+    // #endif
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
   }
+}
 
-  function back() {
-    if (getCurrentPages().length > 1) return tab.navigateBack()
-    tab.switchTab('/pages/work/index')
-  }
+// #ifdef H5
+let editor
 
-  onLoad(params => {
-    const key = params.type
-    if (!Object.prototype.hasOwnProperty.call(fields, key)) return
-    if (params.id && !/^[1-9]\d*$/.test(params.id)) return
-    if (key === 'data' && !params.dictType) return
-    const permission = workPages[key].permission
-    if (!auth.hasPermi(permission + ':list')) return
-    if (params.id && !auth.hasPermiAnd([permission + ':edit', permission + ':query'])) return
-    if (!params.id && !auth.hasPermi(permission + ':add')) return
-    if (key === 'user' && !auth.hasPermi(permission + ':query')) return
-    type.value = key
-    id.value = params.id || ''
-    dictType.value = params.dictType || ''
-    uni.setNavigationBarTitle({ title: (id.value ? '修改' : '新增') + page.value.name.replace('管理', '') })
-    loadForm()
+function chooseImage() {
+  if (!editor || uploading.value) return
+  const range = editor.getSelection() || {index: editor.getLength() - 1, length: 0}
+  uni.chooseImage({
+    count: 1,
+    success: result => insertImages(range, result.tempFiles)
   })
+}
+
+// 选择、粘贴和拖放图片都复用直传，避免把图片二进制写入公告正文。
+async function insertImages(range, files) {
+  if (saving.value || uploading.value) return
+  uploading.value = true
+  let index = range.index
+  try {
+    for (const file of files) {
+      if (!imageMimeTypes.includes(file.type)) {
+        modal.msgError('图片格式错误!')
+        return
+      }
+      const filePath = URL.createObjectURL(file)
+      try {
+        const {url} = await uploadFile(filePath, file.name, false)
+        editor.insertEmbed(index, 'image', url, 'user')
+        index++
+      } finally {
+        URL.revokeObjectURL(filePath)
+      }
+    }
+    editor.setSelection(index, 0)
+  } catch {
+    modal.msgError('上传图片失败')
+  } finally {
+    uploading.value = false
+  }
+}
+
+// 图文混合粘贴不会经过 Quill 的文件上传回调，保存前处理内嵌图片。
+async function uploadInlineImages() {
+  const images = editor.root.querySelectorAll('img')
+  for (const image of images) {
+    const src = image.getAttribute('src') || ''
+    if (/^https?:\/\//i.test(src)) continue
+    const mime = /^data:(image\/[a-z]+);base64,/i.exec(src)?.[1]?.toLowerCase()
+    if (!imageMimeTypes.includes(mime)) {
+      modal.msgError('图片格式错误!')
+      return false
+    }
+    try {
+      const {url} = await uploadFile(src, 'notice.' + mime.split('/')[1], false)
+      image.src = url
+      form.value.noticeContent = editor.root.innerHTML
+    } catch {
+      modal.msgError('上传图片失败')
+      return false
+    }
+  }
+  return true
+}
+
+// #endif
+
+// #ifndef H5
+function initEditor() {
+  if (!form.value.noticeContent) return
+  uni.createSelectorQuery().select('#noticeEditor').context(({context}) => {
+    context.setContents({html: form.value.noticeContent})
+  }).exec()
+}
+
+// #endif
+
+function validate() {
+  for (const item of visibleFields.value) {
+    const value = String(form.value[item.key] ?? '').trim()
+    if (item.required && !value) return item.label + '不能为空'
+    if (item.input === 'number' && !/^\d+$/.test(value)) return item.label + '格式不正确'
+  }
+  const {password, phonenumber, email} = form.value
+  if (password && (password.length < passwordLength.min || password.length > passwordLength.max)) {
+    return '长度在 6 到 20 个字符'
+  }
+  if (phonenumber && !/^1[3-9]\d{9}$/.test(phonenumber)) return '请输入正确的手机号码'
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return '请输入正确的邮箱地址'
+  return ''
+}
+
+async function submit() {
+  if (saving.value || uploading.value) return
+  const message = validate()
+  if (message) {
+    activeTab.value = 0
+    modal.msg(message)
+    return
+  }
+  saving.value = true
+  const api = workApi[type.value]
+  const data = {...form.value}
+  for (const item of visibleFields.value) {
+    if (item.input === 'number') data[item.key] = Number(data[item.key])
+  }
+  if (type.value === 'role') data.menuIds = [...selectedMenus.value]
+  try {
+    // #ifdef H5
+    if (type.value === 'notice') {
+      if (!await uploadInlineImages()) return
+      data.noticeContent = form.value.noticeContent
+    }
+    // #endif
+    if (id.value) await api.update(data)
+    else await api.add(data)
+    if (type.value === 'dict' || type.value === 'data') useDictStore().cleanDict()
+    back()
+    modal.msgSuccess(id.value ? '修改成功' : '新增成功')
+  } catch {
+    activeTab.value = 0
+  } finally {
+    saving.value = false
+  }
+}
+
+function back() {
+  if (getCurrentPages().length > 1) return tab.navigateBack()
+  tab.switchTab('/pages/work/index')
+}
+
+onLoad(params => {
+  const key = params.type
+  if (!Object.prototype.hasOwnProperty.call(fields, key)) return
+  if (params.id && !/^[1-9]\d*$/.test(params.id)) return
+  if (key === 'data' && !params.dictType) return
+  const permission = workPages[key].permission
+  if (!auth.hasPermi(permission + ':list')) return
+  if (params.id && !auth.hasPermiAnd([permission + ':edit', permission + ':query'])) return
+  if (!params.id && !auth.hasPermi(permission + ':add')) return
+  if (key === 'user' && !auth.hasPermi(permission + ':query')) return
+  type.value = key
+  id.value = params.id || ''
+  dictType.value = params.dictType || ''
+  uni.setNavigationBarTitle({title: (id.value ? '修改' : '新增') + page.value.name.replace('管理', '')})
+  loadForm()
+})
 </script>
 
 <style scoped>
-  .edit-page {
-    max-width: 700px;
-    margin: 14px auto;
-    padding: 16px clamp(16px, 4vw, 26px);
-    border-radius: 16px;
-    background: #fff;
-    color: #142a46;
-    font-size: 15px;
-  }
-  .edit-page :deep(.uni-forms-item__label) { font-weight: 600; color: #162f50; }
-  .edit-page :deep(.uni-easyinput__content), .edit-page :deep(.uni-select) { min-height: 44px; }
-  .edit-page :deep(.uni-forms-item) { margin-bottom: 16px; }
-  .edit-page :deep(.checklist-box) { min-height: 34px; }
-  .edit-page :deep(.segmented-control) { margin-bottom: 14px; }
-  .assignment { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .image-button {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    justify-content: center;
-    width: fit-content;
-    min-height: 44px;
-    margin: 0 0 8px;
-    color: #175cc6;
-    font-size: 14px;
-    background: #edf3ff;
-  }
-  .notice-editor {
-    display: block;
-    box-sizing: border-box;
-    overflow-wrap: anywhere;
-    overflow-y: auto;
-    width: 100%;
-    min-height: 28vh;
-    max-height: 50vh;
-    border: 1px solid #d8e2ef;
-    border-radius: 8px;
-  }
-  /* #ifdef H5 */
-  .notice-editor :deep(img) { max-width: 100%; height: auto; }
-  /* #endif */
-  .notice-editor :deep(.ql-editor) { min-height: 28vh; font-size: 15px; line-height: 1.6; }
-  .notice-editor:focus-within { outline: 2px solid #165bd2; }
-  .permission { display: flex; gap: 8px; align-items: center; min-height: 44px; border-bottom: 1px solid #ebeff6; }
-  .actions {
-    display: flex;
-    gap: 14px;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-    background: #fff;
-  }
-  .actions button { flex: 1; margin: 0; min-height: 44px; border-radius: 10px; font-size: 16px; }
-  .actions button[type=primary] { background: #165bd2; }
+.edit-page {
+  max-width: 700px;
+  margin: 14px auto;
+  padding: 16px clamp(16px, 4vw, 26px);
+  border-radius: 16px;
+  background: #fff;
+  color: #142a46;
+  font-size: 15px;
+}
+
+.edit-page :deep(.uni-forms-item__label) {
+  font-weight: 600;
+  color: #162f50;
+}
+
+.edit-page :deep(.uni-easyinput__content), .edit-page :deep(.uni-select) {
+  min-height: 44px;
+}
+
+.edit-page :deep(.uni-forms-item) {
+  margin-bottom: 16px;
+}
+
+.edit-page :deep(.checklist-box) {
+  min-height: 34px;
+}
+
+.edit-page :deep(.segmented-control) {
+  margin-bottom: 14px;
+}
+
+.assignment {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.image-button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  margin: 0 0 8px;
+  color: #175cc6;
+  font-size: 14px;
+  background: #edf3ff;
+}
+
+.notice-editor {
+  display: block;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  width: 100%;
+  min-height: 28vh;
+  max-height: 50vh;
+  border: 1px solid #d8e2ef;
+  border-radius: 8px;
+}
+
+/* #ifdef H5 */
+.notice-editor :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+/* #endif */
+.notice-editor :deep(.ql-editor) {
+  min-height: 28vh;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.notice-editor:focus-within {
+  outline: 2px solid #165bd2;
+}
+
+.permission {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid #ebeff6;
+}
+
+.actions {
+  display: flex;
+  gap: 14px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  background: #fff;
+}
+
+.actions button {
+  flex: 1;
+  margin: 0;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.actions button[type=primary] {
+  background: #165bd2;
+}
 </style>

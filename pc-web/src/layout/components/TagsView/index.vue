@@ -1,76 +1,128 @@
 <template>
-  <div id="tags-view-container" class="tags-view-container" :class="{ 'tags-view-container--chrome': tagsViewStyle === 'chrome' }">
+  <div id="tags-view-container" class="tags-view-container"
+       :class="{ 'tags-view-container--chrome': tagsViewStyle === 'chrome' }">
     <!-- 左切换箭头 -->
-    <button type="button" class="tags-nav-btn tags-nav-btn--left" aria-label="向左切换" :disabled="!canScrollLeft" @click="scrollLeft">
-      <el-icon><arrow-left /></el-icon>
+    <button type="button" class="tags-nav-btn tags-nav-btn--left" aria-label="向左切换" :disabled="!canScrollLeft"
+            @click="scrollLeft">
+      <el-icon>
+        <arrow-left/>
+      </el-icon>
     </button>
 
     <!-- 标签滚动区 -->
     <scroll-pane ref="scrollPaneRef" class="tags-view-wrapper" @scroll="handleScroll" @update-arrows="updateArrowState">
       <router-link
-        v-for="tag in visitedViews"
-        :key="tag.path"
-        :data-path="tag.path"
-        :class="{ 'active': isActive(tag), 'has-icon': tagsIcon }"
-        :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
-        class="tags-view-item"
-        :aria-current="isActive(tag) ? 'page' : undefined"
-        @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
-        @contextmenu.prevent="openMenu(tag, $event)"
+          v-for="tag in visitedViews"
+          :key="tag.path"
+          :data-path="tag.path"
+          :class="{ 'active': isActive(tag), 'has-icon': tagsIcon }"
+          :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+          class="tags-view-item"
+          :aria-current="isActive(tag) ? 'page' : undefined"
+          @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
+          @contextmenu.prevent="openMenu(tag, $event)"
       >
-        <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon" style="margin-right: 3px;" />
+        <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon"
+                  style="margin-right: 3px;"/>
         {{ tag.title }}
         <span v-if="!isAffix(tag)" @click.prevent.stop="closeSelectedTag(tag)" class="tags-close-btn">
-          <close class="el-icon-close" />
+          <close class="el-icon-close"/>
         </span>
       </router-link>
     </scroll-pane>
 
     <!-- 右切换箭头 -->
-    <button type="button" class="tags-nav-btn tags-nav-btn--right" aria-label="向右切换" :disabled="!canScrollRight" @click="scrollRight">
-      <el-icon><arrow-right /></el-icon>
+    <button type="button" class="tags-nav-btn tags-nav-btn--right" aria-label="向右切换" :disabled="!canScrollRight"
+            @click="scrollRight">
+      <el-icon>
+        <arrow-right/>
+      </el-icon>
     </button>
 
     <!-- 下拉操作菜单 -->
     <el-dropdown class="tags-action-dropdown" trigger="click" placement="bottom-end" @command="handleDropdownCommand">
       <button type="button" class="tags-action-btn" aria-label="页签操作">
-        <el-icon><Menu /></el-icon>
+        <el-icon>
+          <Menu/>
+        </el-icon>
       </button>
       <template #dropdown>
         <el-dropdown-menu class="tags-dropdown-menu">
-          <el-dropdown-item v-if="!isAffix(selectedDropdownTag)" command="close"><close style="width: 1em; height: 1em;" />关闭当前</el-dropdown-item>
-          <el-dropdown-item command="closeOthers"><circle-close style="width: 1em; height: 1em;" />关闭其他</el-dropdown-item>
-          <el-dropdown-item command="closeLeft" :disabled="isFirstView()"><back style="width: 1em; height: 1em;" />关闭左侧</el-dropdown-item>
-          <el-dropdown-item command="closeRight" :disabled="isLastView()"><right style="width: 1em; height: 1em;" />关闭右侧</el-dropdown-item>
-          <el-dropdown-item command="closeAll"><circle-close style="width: 1em; height: 1em;" />全部关闭</el-dropdown-item>
+          <el-dropdown-item v-if="!isAffix(selectedDropdownTag)" command="close">
+            <close style="width: 1em; height: 1em;"/>
+            关闭当前
+          </el-dropdown-item>
+          <el-dropdown-item command="closeOthers">
+            <circle-close style="width: 1em; height: 1em;"/>
+            关闭其他
+          </el-dropdown-item>
+          <el-dropdown-item command="closeLeft" :disabled="isFirstView()">
+            <back style="width: 1em; height: 1em;"/>
+            关闭左侧
+          </el-dropdown-item>
+          <el-dropdown-item command="closeRight" :disabled="isLastView()">
+            <right style="width: 1em; height: 1em;"/>
+            关闭右侧
+          </el-dropdown-item>
+          <el-dropdown-item command="closeAll">
+            <circle-close style="width: 1em; height: 1em;"/>
+            全部关闭
+          </el-dropdown-item>
           <el-dropdown-item command="fullscreen" divided>
-            <template v-if="!isFullscreen"><full-screen style="width: 1em; height: 1em;" />全屏显示</template>
-            <template v-else><close style="width: 1em; height: 1em;" />退出全屏</template>
+            <template v-if="!isFullscreen">
+              <full-screen style="width: 1em; height: 1em;"/>
+              全屏显示
+            </template>
+            <template v-else>
+              <close style="width: 1em; height: 1em;"/>
+              退出全屏
+            </template>
           </el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
 
     <!-- 刷新按钮 -->
-    <button type="button" class="tags-action-btn" title="刷新页面" aria-label="刷新页面" @click="refreshSelectedTag(selectedDropdownTag)">
-      <el-icon><refresh-right /></el-icon>
+    <button type="button" class="tags-action-btn" title="刷新页面" aria-label="刷新页面"
+            @click="refreshSelectedTag(selectedDropdownTag)">
+      <el-icon>
+        <refresh-right/>
+      </el-icon>
     </button>
 
     <!-- 右键上下文菜单 -->
     <ul v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
-      <li @click="refreshSelectedTag(selectedTag)"><refresh-right style="width: 1em; height: 1em;" />刷新页面</li>
-      <li v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)"><close style="width: 1em; height: 1em;" />关闭当前</li>
-      <li @click="closeOthersTags"><circle-close style="width: 1em; height: 1em;" />关闭其他</li>
-      <li v-if="!isFirstView()" @click="closeLeftTags"><back style="width: 1em; height: 1em;" />关闭左侧</li>
-      <li v-if="!isLastView()" @click="closeRightTags"><right style="width: 1em; height: 1em;" />关闭右侧</li>
-      <li @click="closeAllTags(selectedTag)"><circle-close style="width: 1em; height: 1em;" />全部关闭</li>
+      <li @click="refreshSelectedTag(selectedTag)">
+        <refresh-right style="width: 1em; height: 1em;"/>
+        刷新页面
+      </li>
+      <li v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)">
+        <close style="width: 1em; height: 1em;"/>
+        关闭当前
+      </li>
+      <li @click="closeOthersTags">
+        <circle-close style="width: 1em; height: 1em;"/>
+        关闭其他
+      </li>
+      <li v-if="!isFirstView()" @click="closeLeftTags">
+        <back style="width: 1em; height: 1em;"/>
+        关闭左侧
+      </li>
+      <li v-if="!isLastView()" @click="closeRightTags">
+        <right style="width: 1em; height: 1em;"/>
+        关闭右侧
+      </li>
+      <li @click="closeAllTags(selectedTag)">
+        <circle-close style="width: 1em; height: 1em;"/>
+        全部关闭
+      </li>
     </ul>
   </div>
 </template>
 
 <script setup lang="ts">
 import ScrollPane from './ScrollPane.vue'
-import { getNormalPath } from '@/utils/ruoyi'
+import {getNormalPath} from '@/utils/ruoyi'
 import useTagsViewStore from '@/store/modules/tagsView'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
@@ -86,7 +138,7 @@ const canScrollRight = ref<boolean>(false)
 const isFullscreen = ref<boolean>(false)
 const hiddenElements = ref<any>([])
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
 const settingsStore = useSettingsStore()
@@ -171,7 +223,7 @@ function filterAffixTags(routes: any[], basePath = ''): any[] {
         fullPath: tagPath,
         path: tagPath,
         name: route.name,
-        meta: { ...route.meta }
+        meta: {...route.meta}
       })
     }
     if (route.children) {
@@ -192,13 +244,13 @@ function initTags(): void {
   affixTags.value = res
   for (const tag of res) {
     if (tag.name) {
-       useTagsViewStore().addAffixView(tag)
+      useTagsViewStore().addAffixView(tag)
     }
   }
 }
 
 function addTags(): void {
-  const { name } = route
+  const {name} = route
   if (name) {
     useTagsViewStore().addView(route)
   }
@@ -246,7 +298,10 @@ function toggleFullscreen() {
   if (!isFullscreen.value) {
     mainContainer.classList.add('fullscreen-mode')
     document.body.style.overflow = 'hidden'
-    const elementsToHide = [{ el: navbar, originalDisplay: navbar?.style.display || '' }, { el: sidebar, originalDisplay: sidebar?.style.display || '' }]
+    const elementsToHide = [{el: navbar, originalDisplay: navbar?.style.display || ''}, {
+      el: sidebar,
+      originalDisplay: sidebar?.style.display || ''
+    }]
     elementsToHide.forEach(item => {
       if (item.el && item.el.style.display !== 'none') {
         item.originalDisplay = item.el.style.display
@@ -274,13 +329,27 @@ function handleDropdownCommand(command: string): void {
   const tag = selectedDropdownTag.value
   selectedTag.value = tag
   switch (command) {
-    case 'refresh':     refreshSelectedTag(tag); break
-    case 'fullscreen':  toggleFullscreen(); break
-    case 'close':       closeSelectedTag(tag); break
-    case 'closeOthers': closeOthersTags(); break
-    case 'closeLeft':   closeLeftTags(); break
-    case 'closeRight':  closeRightTags(); break
-    case 'closeAll':    closeAllTags(tag); break
+    case 'refresh':
+      refreshSelectedTag(tag);
+      break
+    case 'fullscreen':
+      toggleFullscreen();
+      break
+    case 'close':
+      closeSelectedTag(tag);
+      break
+    case 'closeOthers':
+      closeOthersTags();
+      break
+    case 'closeLeft':
+      closeLeftTags();
+      break
+    case 'closeRight':
+      closeRightTags();
+      break
+    case 'closeAll':
+      closeAllTags(tag);
+      break
   }
 }
 
@@ -292,7 +361,7 @@ function refreshSelectedTag(view: any): void {
 }
 
 function closeSelectedTag(view: any): void {
-  proxy.$tab.closePage(view).then(({ visitedViews }: any) => {
+  proxy.$tab.closePage(view).then(({visitedViews}: any) => {
     if (isActive(view)) {
       toLastView(visitedViews, view)
     }
@@ -316,14 +385,15 @@ function closeLeftTags(): void {
 }
 
 function closeOthersTags(): void {
-  router.push(selectedTag.value).catch(() => { })
+  router.push(selectedTag.value).catch(() => {
+  })
   proxy.$tab.closeOtherPage(selectedTag.value).then(() => {
     moveToCurrentTag()
   })
 }
 
 function closeAllTags(view: any): void {
-  proxy.$tab.closeAllPage().then(({ visitedViews }: any) => {
+  proxy.$tab.closeAllPage().then(({visitedViews}: any) => {
     if (affixTags.value.some((tag: any) => tag.path === route.path)) {
       return
     }
@@ -337,7 +407,7 @@ function toLastView(visitedViews: any[], view?: any): void {
     router.push(latestView.fullPath)
   } else {
     if (view && view.name === 'Dashboard') {
-      router.replace({ path: '/redirect' + view.fullPath })
+      router.replace({path: '/redirect' + view.fullPath})
     } else {
       router.push('/')
     }
@@ -415,22 +485,20 @@ function handleScroll(): void {
   border-radius: 0;
   margin-top: 3px;
   padding-inline: calc(var(--admin-space-2) + var(--tab-corner));
-  background:
-    radial-gradient(circle at 0 0, transparent 6.5px, var(--tab-fill) 7px)
-      left bottom / var(--tab-corner) var(--tab-corner) no-repeat,
-    radial-gradient(circle at 100% 0, transparent 6.5px, var(--tab-fill) 7px)
-      right bottom / var(--tab-corner) var(--tab-corner) no-repeat,
-    radial-gradient(circle at 100% 100%, var(--tab-fill) 6.5px, transparent 7px)
-      var(--tab-corner) 0 / var(--tab-corner) var(--tab-corner) no-repeat,
-    radial-gradient(circle at 0 100%, var(--tab-fill) 6.5px, transparent 7px)
-      calc(100% - var(--tab-corner)) 0 / var(--tab-corner) var(--tab-corner) no-repeat,
-    linear-gradient(var(--tab-fill), var(--tab-fill))
-      center top / calc(100% - 4 * var(--tab-corner)) var(--tab-corner) no-repeat,
-    linear-gradient(var(--tab-fill), var(--tab-fill))
-      center bottom / calc(100% - 2 * var(--tab-corner)) calc(100% - var(--tab-corner)) no-repeat;
+  background: radial-gradient(circle at 0 0, transparent 6.5px, var(--tab-fill) 7px) left bottom / var(--tab-corner) var(--tab-corner) no-repeat,
+  radial-gradient(circle at 100% 0, transparent 6.5px, var(--tab-fill) 7px) right bottom / var(--tab-corner) var(--tab-corner) no-repeat,
+  radial-gradient(circle at 100% 100%, var(--tab-fill) 6.5px, transparent 7px) var(--tab-corner) 0 / var(--tab-corner) var(--tab-corner) no-repeat,
+  radial-gradient(circle at 0 100%, var(--tab-fill) 6.5px, transparent 7px) calc(100% - var(--tab-corner)) 0 / var(--tab-corner) var(--tab-corner) no-repeat,
+  linear-gradient(var(--tab-fill), var(--tab-fill)) center top / calc(100% - 4 * var(--tab-corner)) var(--tab-corner) no-repeat,
+  linear-gradient(var(--tab-fill), var(--tab-fill)) center bottom / calc(100% - 2 * var(--tab-corner)) calc(100% - var(--tab-corner)) no-repeat;
 
-  &:hover { --tab-fill: var(--admin-accent); }
-  &.active { --tab-fill: var(--admin-active-bg); }
+  &:hover {
+    --tab-fill: var(--admin-accent);
+  }
+
+  &.active {
+    --tab-fill: var(--admin-active-bg);
+  }
 }
 
 .tags-close-btn {
@@ -439,7 +507,10 @@ function handleScroll(): void {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  &:hover { background: var(--admin-accent-hover); }
+
+  &:hover {
+    background: var(--admin-accent-hover);
+  }
 }
 
 .tags-action-btn,
@@ -453,6 +524,7 @@ function handleScroll(): void {
   background: transparent;
   color: var(--admin-muted);
   cursor: pointer;
+
   &:hover:not(:disabled) {
     color: var(--admin-fg);
     background: var(--admin-accent);
@@ -487,7 +559,10 @@ function handleScroll(): void {
     padding: var(--admin-space-2);
     border-radius: var(--el-border-radius-small);
     cursor: pointer;
-    &:hover { background: var(--admin-accent); }
+
+    &:hover {
+      background: var(--admin-accent);
+    }
   }
 }
 </style>

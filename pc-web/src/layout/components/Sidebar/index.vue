@@ -1,20 +1,20 @@
 <template>
   <div :class="['sidebar-theme-wrapper', {'has-logo':showLogo}, sideTheme]" class="sidebar-container">
-    <logo v-if="showLogo" :collapse="isCollapse" />
+    <logo v-if="showLogo" :collapse="isCollapse"/>
     <el-scrollbar wrap-class="scrollbar-wrapper">
       <el-menu
-        :default-active="activeMenu"
-        :collapse="isCollapse"
-        :unique-opened="true"
-        :collapse-transition="false"
-        mode="vertical"
-        :class="sideTheme"
+          :default-active="activeMenu"
+          :collapse="isCollapse"
+          :unique-opened="true"
+          :collapse-transition="false"
+          mode="vertical"
+          :class="sideTheme"
       >
         <sidebar-item
-          v-for="(route, index) in sidebarRouters"
-          :key="route.path + index"
-          :item="route"
-          :base-path="route.path"
+            v-for="(route, index) in sidebarRouters"
+            :key="route.path + index"
+            :item="route"
+            :base-path="route.path"
         />
       </el-menu>
     </el-scrollbar>
@@ -39,7 +39,7 @@ const sideTheme = computed(() => settingsStore.sideTheme)
 const isCollapse = computed(() => !appStore.sidebar.opened)
 
 const activeMenu = computed(() => {
-  const { meta, path } = route
+  const {meta, path} = route
   if (meta.activeMenu) {
     return meta.activeMenu
   }

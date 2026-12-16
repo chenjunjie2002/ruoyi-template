@@ -1,48 +1,52 @@
 <template>
   <header class="navbar" :class="'nav' + settingsStore.navType">
-    <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-    <breadcrumb v-if="settingsStore.navType == 1" id="breadcrumb-container" class="breadcrumb-container" />
-    <top-nav v-if="settingsStore.navType == 2" id="topmenu-container" class="topmenu-container" />
+    <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container"
+               @toggleClick="toggleSideBar"/>
+    <breadcrumb v-if="settingsStore.navType == 1" id="breadcrumb-container" class="breadcrumb-container"/>
+    <top-nav v-if="settingsStore.navType == 2" id="topmenu-container" class="topmenu-container"/>
     <template v-if="settingsStore.navType == 3">
       <logo v-show="settingsStore.sidebarLogo" :collapse="false"></logo>
-      <top-bar id="topbar-container" class="topbar-container" />
+      <top-bar id="topbar-container" class="topbar-container"/>
     </template>
 
     <div class="right-menu">
       <template v-if="appStore.device !== 'mobile'">
-        <header-search id="header-search" class="right-menu-item" />
+        <header-search id="header-search" class="right-menu-item"/>
 
         <el-tooltip content="源码地址" effect="dark" placement="bottom">
-          <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
+          <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect"/>
         </el-tooltip>
 
         <el-tooltip content="文档地址" effect="dark" placement="bottom">
-          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />
+          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect"/>
         </el-tooltip>
 
-        <screenfull id="screenfull" class="right-menu-item hover-effect" />
+        <screenfull id="screenfull" class="right-menu-item hover-effect"/>
 
         <el-tooltip content="主题模式" effect="dark" placement="bottom">
-          <button type="button" class="right-menu-item hover-effect theme-switch-wrapper" aria-label="主题模式" @click="toggleTheme">
-            <svg-icon v-if="settingsStore.isDark" icon-class="sunny" />
-            <svg-icon v-if="!settingsStore.isDark" icon-class="moon" />
+          <button type="button" class="right-menu-item hover-effect theme-switch-wrapper" aria-label="主题模式"
+                  @click="toggleTheme">
+            <svg-icon v-if="settingsStore.isDark" icon-class="sunny"/>
+            <svg-icon v-if="!settingsStore.isDark" icon-class="moon"/>
           </button>
         </el-tooltip>
 
         <el-tooltip content="布局大小" effect="dark" placement="bottom">
-          <size-select id="size-select" class="right-menu-item hover-effect" />
+          <size-select id="size-select" class="right-menu-item hover-effect"/>
         </el-tooltip>
 
         <el-tooltip content="消息通知" effect="dark" placement="bottom">
-          <header-notice id="header-notice" class="right-menu-item hover-effect" />
+          <header-notice id="header-notice" class="right-menu-item hover-effect"/>
         </el-tooltip>
       </template>
 
       <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="click">
         <button type="button" class="avatar-wrapper" :aria-label="userStore.nickName" :title="userStore.nickName">
-          <img :src="userStore.avatar" class="user-avatar" alt="" />
+          <img :src="userStore.avatar" class="user-avatar" alt=""/>
           <span v-if="appStore.device !== 'mobile'" class="account-name">{{ userStore.nickName }}</span>
-          <el-icon><ArrowDown /></el-icon>
+          <el-icon>
+            <ArrowDown/>
+          </el-icon>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
@@ -50,10 +54,10 @@
               <el-dropdown-item>个人中心</el-dropdown-item>
             </router-link>
             <el-dropdown-item command="setLayout" v-if="settingsStore.showSettings">
-                <span>布局设置</span>
+              <span>布局设置</span>
             </el-dropdown-item>
             <el-dropdown-item command="lockScreen">
-                <span>锁定屏幕</span>
+              <span>锁定屏幕</span>
             </el-dropdown-item>
             <el-dropdown-item divided command="logout">
               <span>退出登录</span>
@@ -66,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { ElMessageBox } from 'element-plus'
+import {ElMessageBox} from 'element-plus'
 import Breadcrumb from '@/components/Breadcrumb/index.vue'
 import TopNav from './TopNav/index.vue'
 import TopBar from './TopBar/index.vue'
@@ -119,10 +123,12 @@ function logout(): void {
     userStore.logOut().then(() => {
       location.href = '/index'
     })
-  }).catch(() => { })
+  }).catch(() => {
+  })
 }
 
 const emits = defineEmits(['setLayout'])
+
 function setLayout(): void {
   emits('setLayout')
 }
@@ -157,14 +163,14 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
     const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
     const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
     document.documentElement.animate(
-      {
-        clipPath: !wasDark ? [...clipPath].reverse() : clipPath
-      }, {
-        duration: 650,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-        fill: "forwards",
-        pseudoElement: !wasDark ? "::view-transition-old(root)" : "::view-transition-new(root)"
-      }
+        {
+          clipPath: !wasDark ? [...clipPath].reverse() : clipPath
+        }, {
+          duration: 650,
+          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+          fill: "forwards",
+          pseudoElement: !wasDark ? "::view-transition-old(root)" : "::view-transition-new(root)"
+        }
     )
     await transition.finished
   } catch (error) {
@@ -197,7 +203,10 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   justify-content: center;
   border-radius: var(--admin-radius);
   cursor: pointer;
-  &:hover { background: var(--admin-accent); }
+
+  &:hover {
+    background: var(--admin-accent);
+  }
 }
 
 .breadcrumb-container {
@@ -267,8 +276,14 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 }
 
 @media (max-width: 560px) {
-  .navbar { gap: var(--admin-space-1); }
-  .breadcrumb-container { display: none; }
-  .right-menu-item { min-width: 44px; }
+  .navbar {
+    gap: var(--admin-space-1);
+  }
+  .breadcrumb-container {
+    display: none;
+  }
+  .right-menu-item {
+    min-width: 44px;
+  }
 }
 </style>

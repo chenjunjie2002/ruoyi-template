@@ -11,8 +11,7 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class OssUploadVo
-{
+public class OssUploadVo {
     private String host;
 
     private String url;

@@ -1,29 +1,29 @@
 <template>
   <div class="header-search">
     <button type="button" class="search-trigger" aria-label="菜单搜索" @click.stop="click">
-      <svg-icon icon-class="search" />
+      <svg-icon icon-class="search"/>
       <span>搜索</span>
       <kbd>{{ shortcutLabel }}</kbd>
     </button>
     <el-dialog
-      v-model="show"
-      aria-label="菜单搜索"
-      @close="close"
-      @opened="onDialogOpened"
-      :show-close="false"
-      append-to-body
+        v-model="show"
+        aria-label="菜单搜索"
+        @close="close"
+        @opened="onDialogOpened"
+        :show-close="false"
+        append-to-body
     >
       <el-input
-        v-model="search"
-        ref="headerSearchSelectRef"
-        size="large"
-        @input="querySearch"
-        prefix-icon="Search"
-        placeholder="菜单搜索，支持标题、URL模糊查询"
-        clearable
-        @keyup.enter="selectActiveResult"
-        @keydown.up.prevent="navigateResult('up')"
-        @keydown.down.prevent="navigateResult('down')"
+          v-model="search"
+          ref="headerSearchSelectRef"
+          size="large"
+          @input="querySearch"
+          prefix-icon="Search"
+          placeholder="菜单搜索，支持标题、URL模糊查询"
+          clearable
+          @keyup.enter="selectActiveResult"
+          @keydown.up.prevent="navigateResult('up')"
+          @keydown.down.prevent="navigateResult('down')"
       >
       </el-input>
 
@@ -36,28 +36,30 @@
 
           <template v-if="options.length > 0">
             <div
-              class="search-item"
-              tabindex="1"
-              v-for="(item, index) in options"
-              :key="item.path"
-              :class="{ 'is-active': index === activeIndex }"
-              :style="activeStyle(index)"
-              @mouseenter="activeIndex = index"
-              @mouseleave="activeIndex = -1"
+                class="search-item"
+                tabindex="1"
+                v-for="(item, index) in options"
+                :key="item.path"
+                :class="{ 'is-active': index === activeIndex }"
+                :style="activeStyle(index)"
+                @mouseenter="activeIndex = index"
+                @mouseleave="activeIndex = -1"
             >
               <div class="left">
-                <svg-icon class="menu-icon" :icon-class="item.icon" />
+                <svg-icon class="menu-icon" :icon-class="item.icon"/>
               </div>
               <div class="search-info" @click="change(item)">
                 <div class="menu-title" v-html="highlightText(item.title.join(' / '))"></div>
                 <div class="menu-path" v-html="highlightText(item.path)"></div>
               </div>
-              <svg-icon icon-class="enter" v-show="index === activeIndex" />
+              <svg-icon icon-class="enter" v-show="index === activeIndex"/>
             </div>
           </template>
 
           <div class="empty-state" v-else-if="search && options.length === 0">
-            <el-icon class="empty-icon"><Search /></el-icon>
+            <el-icon class="empty-icon">
+              <Search/>
+            </el-icon>
             <p class="empty-text">未找到 "<strong>{{ search }}</strong>" 相关菜单</p>
             <p class="empty-tip">试试其他关键词或路径</p>
           </div>
@@ -82,8 +84,8 @@
 
 <script setup lang="ts">
 import Fuse from 'fuse.js'
-import { getNormalPath } from '@/utils/ruoyi'
-import { isHttp } from '@/utils/validate'
+import {getNormalPath} from '@/utils/ruoyi'
+import {isHttp} from '@/utils/validate'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
@@ -135,7 +137,7 @@ function change(val: SearchItem): void {
     window.open(p.substr(pindex, p.length), "_blank")
   } else {
     if (query) {
-      router.push({ path: p, query: JSON.parse(query) })
+      router.push({path: p, query: JSON.parse(query)})
     } else {
       router.push(p)
     }
@@ -159,7 +161,9 @@ function initFuse(list: SearchItem[]): void {
 function generateRoutes(routes: any, basePath = '', prefixTitle: string[] = []): SearchItem[] {
   let res: SearchItem[] = []
   for (const r of routes) {
-    if (r.hidden) { continue }
+    if (r.hidden) {
+      continue
+    }
     const p = r.path.length > 0 && r.path[0] === '/' ? r.path : '/' + r.path
     const data: SearchItem = {
       path: !isHttp(r.path) ? getNormalPath(basePath + p) : r.path,
@@ -191,7 +195,7 @@ function querySearch(query: string): void {
   if (query !== '') {
     const q = query.toLowerCase()
     const pathMatches = searchPool.value.filter((item: SearchItem) =>
-      item.path.toLowerCase().includes(q)
+        item.path.toLowerCase().includes(q)
     )
     const fuseMatches = (fuse.value?.search(query) ?? []).map((item: any) => item.item as SearchItem)
     const merged: SearchItem[] = [...pathMatches]

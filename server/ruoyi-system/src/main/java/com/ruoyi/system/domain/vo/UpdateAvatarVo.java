@@ -11,7 +11,6 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class UpdateAvatarVo
-{
+public class UpdateAvatarVo {
     private String url;
 }

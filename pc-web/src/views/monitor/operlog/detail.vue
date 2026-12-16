@@ -4,15 +4,20 @@
       <el-tab-pane label="基本信息">
         <el-row class="detail-row">
           <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">操作模块</span><span class="detail-value">{{ form.title }}</span></div>
+            <div class="detail-item"><span class="detail-label">操作模块</span><span class="detail-value">{{
+                form.title
+              }}</span></div>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">业务类型</span><span class="detail-value">{{ typeLabel }}</span></div>
+            <div class="detail-item"><span class="detail-label">业务类型</span><span class="detail-value">{{
+                typeLabel
+              }}</span></div>
           </el-col>
         </el-row>
         <el-row class="detail-row">
           <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">操作时间</span><span class="detail-value">{{ form.operTime }}</span></div>
+            <div class="detail-item"><span class="detail-label">操作时间</span><span
+                class="detail-value">{{ form.operTime }}</span></div>
           </el-col>
           <el-col :xs="24" :sm="12">
             <div class="detail-item">
@@ -27,17 +32,21 @@
       <el-tab-pane label="操作人员">
         <el-row class="detail-row">
           <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">操作人员</span><span class="detail-value">{{ form.operName }}</span></div>
+            <div class="detail-item"><span class="detail-label">操作人员</span><span
+                class="detail-value">{{ form.operName }}</span></div>
           </el-col>
           <el-col :xs="24" :sm="12" v-if="form.deptName">
-            <div class="detail-item"><span class="detail-label">所属部门</span><span class="detail-value">{{ form.deptName }}</span></div>
+            <div class="detail-item"><span class="detail-label">所属部门</span><span
+                class="detail-value">{{ form.deptName }}</span></div>
           </el-col>
         </el-row>
         <el-row class="detail-row">
           <el-col :span="24">
             <div class="detail-item">
               <span class="detail-label">操作地址</span>
-              <span class="detail-value">{{ form.operIp }}&nbsp;&nbsp;<span class="detail-location">{{ form.operLocation }}</span></span>
+              <span class="detail-value">{{ form.operIp }}&nbsp;&nbsp;<span class="detail-location">{{
+                  form.operLocation
+                }}</span></span>
             </div>
           </el-col>
         </el-row>
@@ -57,12 +66,14 @@
         </el-row>
         <el-row class="detail-row">
           <el-col :span="24">
-            <div class="detail-item"><span class="detail-label">操作方法</span><span class="detail-value mono">{{ form.method }}</span></div>
+            <div class="detail-item"><span class="detail-label">操作方法</span><span
+                class="detail-value mono">{{ form.method }}</span></div>
           </el-col>
         </el-row>
         <el-row class="detail-row">
           <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">消耗时间</span><span class="detail-value">{{ form.costTime }} 毫秒</span></div>
+            <div class="detail-item"><span class="detail-label">消耗时间</span><span
+                class="detail-value">{{ form.costTime }} 毫秒</span></div>
           </el-col>
         </el-row>
       </el-tab-pane>
@@ -100,35 +111,43 @@
 </template>
 
 <script setup lang="ts">
-const { proxy } = getCurrentInstance()
-import type { SysOperLog } from '@/types/api/monitor/operlog'
+const {proxy} = getCurrentInstance()
+import type {SysOperLog} from '@/types/api/monitor/operlog'
 
 const props = defineProps<{
   visible: boolean
   row: SysOperLog
 }>()
 
-const emit = defineEmits<{(e: 'update:visible', val: boolean): void}>()
+const emit = defineEmits<{ (e: 'update:visible', val: boolean): void }>()
 
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val: boolean) => emit('update:visible', val)
 })
 
-const { sys_oper_type } = useDict('sys_oper_type')
+const {sys_oper_type} = useDict('sys_oper_type')
 
 const form = computed<SysOperLog>(() => props.row || {})
 const typeLabel = computed<string>(() => selectDictLabel(sys_oper_type.value, form.value.businessType) || '-')
 
 function formatJson(str?: string): string {
   if (!str) return '（无数据）'
-  try { return JSON.stringify(JSON.parse(str), null, 2) } catch { return str }
+  try {
+    return JSON.stringify(JSON.parse(str), null, 2)
+  } catch {
+    return str
+  }
 }
 
 function copyText(str?: string): void {
   const text = formatJson(str)
   if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => proxy.$modal.msgSuccess({ message: '已复制', type: 'success', duration: 1500 }))
+    navigator.clipboard.writeText(text).then(() => proxy.$modal.msgSuccess({
+      message: '已复制',
+      type: 'success',
+      duration: 1500
+    }))
   } else {
     const ta = document.createElement('textarea')
     ta.value = text
@@ -136,7 +155,7 @@ function copyText(str?: string): void {
     ta.select()
     document.execCommand('copy')
     document.body.removeChild(ta)
-    proxy.$modal.msgSuccess({ message: '已复制', type: 'success', duration: 1500 })
+    proxy.$modal.msgSuccess({message: '已复制', type: 'success', duration: 1500})
   }
 }
 </script>

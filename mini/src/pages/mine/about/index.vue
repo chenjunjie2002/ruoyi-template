@@ -2,7 +2,7 @@
   <view class="about-container">
     <view class="menu-list">
       <view class="list-cell">
-        <image class="logo" :src="appInfo.logo" mode="aspectFit" />
+        <image class="logo" :src="appInfo.logo" mode="aspectFit"/>
         <text>若依移动端</text>
       </view>
       <view class="list-cell">
@@ -11,20 +11,31 @@
       </view>
       <view class="list-cell">
         <text>公司网站</text>
-        <uni-link :href="appInfo.site_url" :text="appInfo.site_url" :showUnderLine="false" />
+        <uni-link :href="appInfo.site_url" :text="appInfo.site_url" :showUnderLine="false"/>
       </view>
     </view>
   </view>
 </template>
 
 <script setup>
-  import { useConfigStore } from '@/store'
+import {useConfigStore} from '@/store'
 
-  const { appInfo } = useConfigStore().config
+const {appInfo} = useConfigStore().config
 </script>
 
 <style scoped>
-  .about-container { max-width: 660px; margin: auto; padding: 16px; }
-  .logo { width: 40px; height: 40px; }
-  .list-cell + .list-cell { justify-content: space-between; }
+.about-container {
+  max-width: 660px;
+  margin: auto;
+  padding: 16px;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+}
+
+.list-cell + .list-cell {
+  justify-content: space-between;
+}
 </style>

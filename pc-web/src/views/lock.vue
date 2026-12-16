@@ -11,15 +11,18 @@
       <!-- 锁屏卡片 -->
       <div class="lock-card">
         <div class="avatar-wrap">
-          <img :src="userStore.avatar" class="lock-avatar" @error="onAvatarError" />
-          <el-icon class="lock-icon"><Lock /></el-icon>
+          <img :src="userStore.avatar" class="lock-avatar" @error="onAvatarError"/>
+          <el-icon class="lock-icon">
+            <Lock/>
+          </el-icon>
         </div>
         <div class="lock-username">{{ userStore.nickName }}</div>
         <div class="lock-hint">系统已锁定，请输入密码解锁</div>
 
         <div class="input-wrap" :class="{ shake: isShaking }">
           <span class="lock-required" aria-hidden="true">*</span>
-          <input required aria-label="登录密码" ref="passwordInput" v-model="password" type="password" placeholder="请输入登录密码" class="lock-input" @keydown.enter="handleUnlock" autocomplete="off" />
+          <input required aria-label="登录密码" ref="passwordInput" v-model="password" type="password"
+                 placeholder="请输入登录密码" class="lock-input" @keydown.enter="handleUnlock" autocomplete="off"/>
           <button aria-label="解锁" class="unlock-btn" @click="handleUnlock" :disabled="loading">
             <span v-if="!loading">→</span>
             <span v-else class="loading-dot">···</span>
@@ -37,10 +40,10 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import {useRouter} from 'vue-router'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
-import { unlockScreen } from '@/api/login'
+import {unlockScreen} from '@/api/login'
 import defAva from '@/assets/images/profile.jpg'
 
 const router = useRouter()
@@ -58,7 +61,7 @@ const particleCanvas = ref<HTMLCanvasElement | null>(null)
 
 let removeResizeListener: (() => void) | undefined
 let timer: any = null
-let animationId: any  = null
+let animationId: any = null
 let particles: Array<{ x: number, y: number, r: number, dx: number, dy: number, alpha: number }> = []
 
 const onAvatarError = (e: Event) => {
@@ -102,7 +105,9 @@ const handleUnlock = async () => {
 const showError = (msg: string) => {
   errorMsg.value = msg
   isShaking.value = true
-  setTimeout(() => { isShaking.value = false }, 600)
+  setTimeout(() => {
+    isShaking.value = false
+  }, 600)
 }
 
 const goLogin = () => {
@@ -124,7 +129,7 @@ const initParticles = () => {
   window.addEventListener('resize', resize)
   removeResizeListener = () => window.removeEventListener('resize', resize)
 
-  particles = Array.from({ length: 80 }, () => ({
+  particles = Array.from({length: 80}, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
     r: Math.random() * 2 + 1,
@@ -208,7 +213,7 @@ onBeforeUnmount(() => {
   font-weight: 200;
   color: #fff;
   letter-spacing: 4px;
-  text-shadow: 0 0 40px rgba(255,255,255,0.3);
+  text-shadow: 0 0 40px rgba(255, 255, 255, 0.3);
   margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -217,7 +222,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   font-size: 15px;
-  color: rgba(255,255,255,0.6);
+  color: rgba(255, 255, 255, 0.6);
   margin-bottom: 48px;
   letter-spacing: 2px;
 }
@@ -235,7 +240,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
 }
 
 .avatar-wrap {
@@ -247,7 +252,7 @@ onBeforeUnmount(() => {
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  border: 3px solid rgba(255,255,255,0.3);
+  border: 3px solid rgba(255, 255, 255, 0.3);
   object-fit: cover;
   display: block;
 }
@@ -255,7 +260,7 @@ onBeforeUnmount(() => {
 .lock-icon {
   grid-area: 1 / 1;
   place-self: end;
-  background: rgba(255,255,255,0.15);
+  background: rgba(255, 255, 255, 0.15);
   border-radius: 50%;
   width: 26px;
   height: 26px;
@@ -275,7 +280,7 @@ onBeforeUnmount(() => {
 }
 
 .lock-hint {
-  color: rgba(255,255,255,0.5);
+  color: rgba(255, 255, 255, 0.5);
   font-size: 13px;
   margin-bottom: 28px;
 }
@@ -284,16 +289,16 @@ onBeforeUnmount(() => {
   width: 100%;
   display: flex;
   align-items: center;
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 50px;
   padding: 4px 4px 4px 20px;
   transition: border-color 0.3s;
 }
 
 .input-wrap:focus-within {
-  border-color: rgba(255,255,255,0.6);
-  background: rgba(255,255,255,0.13);
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .input-wrap.shake {
@@ -301,11 +306,21 @@ onBeforeUnmount(() => {
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(8px); }
-  60% { transform: translateX(-6px); }
-  80% { transform: translateX(6px); }
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-6px);
+  }
+  80% {
+    transform: translateX(6px);
+  }
 }
 
 .lock-input {
@@ -319,7 +334,7 @@ onBeforeUnmount(() => {
 }
 
 .lock-input::placeholder {
-  color: rgba(255,255,255,0.35);
+  color: rgba(255, 255, 255, 0.35);
 }
 
 .unlock-btn {
@@ -361,8 +376,14 @@ onBeforeUnmount(() => {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .lock-footer {
@@ -370,14 +391,14 @@ onBeforeUnmount(() => {
 }
 
 .lock-footer a {
-  color: rgba(255,255,255,0.4);
+  color: rgba(255, 255, 255, 0.4);
   font-size: 13px;
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .lock-footer a:hover {
-  color: rgba(255,255,255,0.8);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .lock-container {
@@ -397,8 +418,19 @@ onBeforeUnmount(() => {
   padding: 1rem;
 }
 
-.lock-card { max-width: 100%; }
-.avatar-wrap { display: inline-grid; }
-.lock-avatar { grid-area: 1 / 1; }
-.lock-required { color: var(--el-color-danger); }
+.lock-card {
+  max-width: 100%;
+}
+
+.avatar-wrap {
+  display: inline-grid;
+}
+
+.lock-avatar {
+  grid-area: 1 / 1;
+}
+
+.lock-required {
+  color: var(--el-color-danger);
+}
 </style>

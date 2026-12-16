@@ -15,17 +15,17 @@ import ${import};
 import ${serviceFullName};
 #end
 #if($fileHeader)
-${fileHeader}
+    ${fileHeader}
 #end
 @Service
 public class ${serviceType} extends ServiceImpl<${daoType}, ${entityName}> #if($useServiceInterface)implements ${serviceInterfaceName}#end{
 
 #foreach($method in $methods)
-#if($useServiceInterface)
+    #if($useServiceInterface)
     @Override
-#end
-    public ${method.returnType.shortName} ${method.name}(#foreach($parameter in $method.parameters)${parameter.type.shortName} ${parameter.name}#if($foreach.hasNext), #end#end) {
-        return baseMapper.${method.name}(#foreach($parameter in $method.parameters)${parameter.name}#if($foreach.hasNext), #end#end);
-    }
+    #end
+public ${method.returnType.shortName} ${method.name}(#foreach($parameter in $method.parameters)${parameter.type.shortName} ${parameter.name}#if($foreach.hasNext), #end#end) {
+return baseMapper.${method.name}(#foreach($parameter in $method.parameters)${parameter.name}#if($foreach.hasNext), #end#end);
+}
 #end
 }

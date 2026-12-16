@@ -1,22 +1,23 @@
 <template>
   <div :class="classObj" class="app-wrapper">
-    <sidebar v-if="!sidebar.hide && device !== 'mobile'" class="sidebar-container" />
+    <sidebar v-if="!sidebar.hide && device !== 'mobile'" class="sidebar-container"/>
     <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide }" class="main-container">
       <div :class="{ 'fixed-header': fixedHeader }">
-        <navbar @setLayout="setLayout" />
-        <tags-view v-if="needTagsView" />
+        <navbar @setLayout="setLayout"/>
+        <tags-view v-if="needTagsView"/>
       </div>
-      <sidebar v-if="device === 'mobile' && sidebar.opened && !sidebar.hide" class="sidebar-container mobile-navigation" />
-      <app-main />
-      <settings ref="settingRef" />
+      <sidebar v-if="device === 'mobile' && sidebar.opened && !sidebar.hide"
+               class="sidebar-container mobile-navigation"/>
+      <app-main/>
+      <settings ref="settingRef"/>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useWindowSize } from '@vueuse/core'
+import {useWindowSize} from '@vueuse/core'
 import Sidebar from './components/Sidebar/index.vue'
-import { AppMain, Navbar, Settings, TagsView } from './components'
+import {AppMain, Navbar, Settings, TagsView} from './components'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 
@@ -33,25 +34,26 @@ const classObj = computed(() => ({
   mobile: device.value === 'mobile'
 }))
 
-const { width } = useWindowSize()
+const {width} = useWindowSize()
 const WIDTH = 992 // refer to Bootstrap's responsive design
 
 watch(() => device.value, () => {
   if (device.value === 'mobile' && sidebar.value.opened) {
-    useAppStore().closeSideBar({ withoutAnimation: false })
+    useAppStore().closeSideBar({withoutAnimation: false})
   }
 })
 
 watchEffect(() => {
   if (width.value - 1 < WIDTH) {
     useAppStore().toggleDevice('mobile')
-    useAppStore().closeSideBar({ withoutAnimation: true })
+    useAppStore().closeSideBar({withoutAnimation: true})
   } else {
     useAppStore().toggleDevice('desktop')
   }
 })
 
 const settingRef = ref(null)
+
 function setLayout() {
   settingRef.value.openSetting()
 }

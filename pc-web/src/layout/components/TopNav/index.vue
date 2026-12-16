@@ -1,15 +1,15 @@
 <template>
   <el-menu
-    :default-active="activeMenu"
-    mode="horizontal"
-    @select="handleSelect"
-    :ellipsis="false"
+      :default-active="activeMenu"
+      mode="horizontal"
+      @select="handleSelect"
+      :ellipsis="false"
   >
     <template v-for="(item, index) in topMenus">
       <el-menu-item :style="{'--theme': theme}" :index="item.path" :key="index" v-if="index < visibleNumber">
         <svg-icon
-        v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-        :icon-class="item.meta.icon"/>
+            v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
+            :icon-class="item.meta.icon"/>
         {{ item.meta.title }}
       </el-menu-item>
     </template>
@@ -19,13 +19,13 @@
       <template #title>更多菜单</template>
       <template v-for="(item, index) in topMenus">
         <el-menu-item
-          :index="item.path"
-          :key="index"
-          v-if="index >= visibleNumber">
-        <svg-icon
-          v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-          :icon-class="item.meta.icon"/>
-        {{ item.meta.title }}
+            :index="item.path"
+            :key="index"
+            v-if="index >= visibleNumber">
+          <svg-icon
+              v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
+              :icon-class="item.meta.icon"/>
+          {{ item.meta.title }}
         </el-menu-item>
       </template>
     </el-sub-menu>
@@ -33,8 +33,8 @@
 </template>
 
 <script setup lang="ts">
-import { constantRoutes } from "@/router"
-import { isHttp } from '@/utils/validate'
+import {constantRoutes} from "@/router"
+import {isHttp} from '@/utils/validate'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
@@ -64,9 +64,9 @@ const topMenus = computed(() => {
     if (menu.hidden !== true) {
       // 兼容顶部栏一级菜单内部跳转
       if (menu.path === '/' && menu.children) {
-          topMenus.push(menu.children[0])
+        topMenus.push(menu.children[0])
       } else {
-          topMenus.push(menu)
+        topMenus.push(menu)
       }
     }
   })
@@ -79,10 +79,10 @@ const childrenMenus = computed(() => {
   routers.value.map((router: any) => {
     for (const item in router.children) {
       if (router.children[item].parentPath === undefined) {
-        if(router.path === "/") {
+        if (router.path === "/") {
           router.children[item].path = "/" + router.children[item].path
         } else {
-          if(!isHttp(router.children[item].path)) {
+          if (!isHttp(router.children[item].path)) {
             router.children[item].path = router.path + "/" + router.children[item].path
           }
         }
@@ -104,7 +104,7 @@ const activeMenu = computed(() => {
       activePath = "/" + tmpPath.substring(0, tmpPath.indexOf("/"))
       appStore.toggleSideBarHide(false)
     }
-  } else if(!(route as any).children) {
+  } else if (!(route as any).children) {
     activePath = path
     appStore.toggleSideBarHide(true)
   }
@@ -128,9 +128,9 @@ function handleSelect(key: string, keyPath: string[]): void {
     const routeMenu = childrenMenus.value.find((item: any) => item.path === key)
     if (routeMenu && routeMenu.query) {
       const query = JSON.parse(routeMenu.query)
-      router.push({ path: key, query: query })
+      router.push({path: key, query: query})
     } else {
-      router.push({ path: key })
+      router.push({path: key})
     }
     appStore.toggleSideBarHide(true)
   } else {
@@ -140,7 +140,7 @@ function handleSelect(key: string, keyPath: string[]): void {
   }
 }
 
-function activeRoutes(key: string){
+function activeRoutes(key: string) {
   const routes: any[] = []
   if (childrenMenus.value && childrenMenus.value.length > 0) {
     childrenMenus.value.map((item: any) => {
@@ -149,7 +149,7 @@ function activeRoutes(key: string){
       }
     })
   }
-  if(routes.length > 0) {
+  if (routes.length > 0) {
     permissionStore.setSidebarRouters(routes)
   } else {
     appStore.toggleSideBarHide(true)

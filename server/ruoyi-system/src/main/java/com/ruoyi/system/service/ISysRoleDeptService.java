@@ -2,9 +2,10 @@ package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.system.domain.SysRoleDept;
+
 import java.util.List;
 
-public interface ISysRoleDeptService extends IService<SysRoleDept>{
+public interface ISysRoleDeptService extends IService<SysRoleDept> {
     int batchInsertOrUpdate(List<SysRoleDept> list);
 
     int batchInsertSelectiveUseDefaultForNull(List<SysRoleDept> list);

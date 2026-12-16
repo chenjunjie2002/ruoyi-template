@@ -3,13 +3,13 @@
     <el-form ref="queryRef" :model="queryParams" size="small" :inline="true" style="margin-bottom: 4px;">
       <el-form-item prop="searchValue">
         <el-input
-          v-model="queryParams.searchValue"
-          placeholder="登录名称 / 用户名称"
-          clearable
-          :prefix-icon="Search"
-          style="width: 220px;"
-          @keyup.enter="handleQuery"
-          @clear="handleQuery"
+            v-model="queryParams.searchValue"
+            placeholder="登录名称 / 用户名称"
+            clearable
+            :prefix-icon="Search"
+            style="width: 220px;"
+            @keyup.enter="handleQuery"
+            @clear="handleQuery"
         />
       </el-form-item>
       <el-form-item>
@@ -23,11 +23,11 @@
       </el-form-item>
     </el-form>
     <el-table :cell-style="responsiveCellStyle" v-loading="loading" :data="userList" size="small" stripe height="340px">
-      <el-table-column type="index" label="序号" align="center" />
-      <el-table-column label="登录名称" prop="userName" align="center" :show-overflow-tooltip="true" />
-      <el-table-column label="用户名称" prop="nickName" align="center" :show-overflow-tooltip="true" />
-      <el-table-column label="所属部门" prop="deptName" align="center" :show-overflow-tooltip="true" />
-      <el-table-column label="手机号码" prop="phonenumber" align="center" />
+      <el-table-column type="index" label="序号" align="center"/>
+      <el-table-column label="登录名称" prop="userName" align="center" :show-overflow-tooltip="true"/>
+      <el-table-column label="用户名称" prop="nickName" align="center" :show-overflow-tooltip="true"/>
+      <el-table-column label="所属部门" prop="deptName" align="center" :show-overflow-tooltip="true"/>
+      <el-table-column label="手机号码" prop="phonenumber" align="center"/>
       <el-table-column label="阅读时间" prop="readTime" align="center">
         <template #default="scope">
           <span>{{ parseTime(scope.row.readTime) }}</span>
@@ -35,22 +35,22 @@
       </el-table-column>
     </el-table>
     <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-      style="padding: 6px 0px;"
+        v-show="total > 0"
+        :total="total"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        @pagination="getList"
+        style="padding: 6px 0px;"
     />
   </el-dialog>
 </template>
 
 <script setup lang="ts" name="ReadUsers">
-import { Search } from "@element-plus/icons-vue"
-import { listNoticeReadUsers } from "@/api/system/notice"
-import type { NoticeReadUser, NoticeReadUserQueryParams, SysNotice } from "@/types/api/system/notice"
+import {Search} from "@element-plus/icons-vue"
+import {listNoticeReadUsers} from "@/api/system/notice"
+import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 
 const visible = ref(false)
 const loading = ref(false)
@@ -111,6 +111,7 @@ defineExpose({
   color: #606266;
   line-height: 28px;
 }
+
 .read-stat strong {
   color: #409eff;
   font-size: 15px;

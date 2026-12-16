@@ -1,14 +1,16 @@
 <template>
   <el-image
-    :src="`${realSrc}`"
-    fit="cover"
-    :style="`width:${realWidth};height:${realHeight};`"
-    :preview-src-list="realSrcList"
-    preview-teleported
+      :src="`${realSrc}`"
+      fit="cover"
+      :style="`width:${realWidth};height:${realHeight};`"
+      :preview-src-list="realSrcList"
+      preview-teleported
   >
     <template #error>
       <div class="image-slot">
-        <el-icon><picture-filled /></el-icon>
+        <el-icon>
+          <picture-filled/>
+        </el-icon>
       </div>
     </template>
   </el-image>
@@ -35,11 +37,11 @@ const realSrcList = computed(() => props.src.split(',').filter(Boolean))
 const realSrc = computed(() => realSrcList.value[0] || '')
 
 const realWidth = computed(() =>
-  typeof props.width == "string" ? props.width : `${props.width}px`
+    typeof props.width == "string" ? props.width : `${props.width}px`
 )
 
 const realHeight = computed(() =>
-  typeof props.height == "string" ? props.height : `${props.height}px`
+    typeof props.height == "string" ? props.height : `${props.height}px`
 )
 </script>
 
@@ -48,13 +50,16 @@ const realHeight = computed(() =>
   border-radius: 5px;
   background-color: var(--admin-border);
   box-shadow: 0 0 5px 1px var(--admin-border);
+
   :deep(.el-image__inner) {
     transition: all 0.3s;
     cursor: pointer;
+
     &:hover {
       transform: scale(1.2);
     }
   }
+
   :deep(.image-slot) {
     display: flex;
     justify-content: center;

@@ -1,54 +1,54 @@
 <template>
   <div class="app-container form-builder">
     <el-tabs v-model="workspaceTab">
-      <el-tab-pane label="Form Generator" name="canvas" />
-      <el-tab-pane label="组件属性" name="properties" />
+      <el-tab-pane label="Form Generator" name="canvas"/>
+      <el-tab-pane label="组件属性" name="properties"/>
     </el-tabs>
     <div v-show="workspaceTab === 'canvas'" class="builder-workspace">
       <div class="left-board">
         <el-scrollbar class="left-scrollbar">
           <el-tabs class="components-list">
             <el-tab-pane label="输入型组件">
-            <draggable class="components-draggable" :list="inputComponents"
-              :group="{ name: 'componentsGroup', pull: 'clone', put: false }" :clone="cloneComponent"
-              draggable=".components-item" :sort="false" @end="onEnd" item-key="label">
-              <template #item="{ element, index }">
-                <div :key="index" class="components-item" @click="addComponent(element)">
-                  <div class="components-body">
-                    <svg-icon :icon-class="element.tagIcon" />
-                    {{ element.label }}
+              <draggable class="components-draggable" :list="inputComponents"
+                         :group="{ name: 'componentsGroup', pull: 'clone', put: false }" :clone="cloneComponent"
+                         draggable=".components-item" :sort="false" @end="onEnd" item-key="label">
+                <template #item="{ element, index }">
+                  <div :key="index" class="components-item" @click="addComponent(element)">
+                    <div class="components-body">
+                      <svg-icon :icon-class="element.tagIcon"/>
+                      {{ element.label }}
+                    </div>
                   </div>
-                </div>
-              </template>
-            </draggable>
+                </template>
+              </draggable>
             </el-tab-pane>
             <el-tab-pane label="选择型组件">
-            <draggable class="components-draggable" :list="selectComponents"
-              :group="{ name: 'componentsGroup', pull: 'clone', put: false }" :clone="cloneComponent"
-              draggable=".components-item" :sort="false" @end="onEnd" item-key="label">
-              <template #item="{ element, index }">
-                <div :key="index" class="components-item" @click="addComponent(element)">
-                  <div class="components-body">
-                    <svg-icon :icon-class="element.tagIcon" />
-                    {{ element.label }}
+              <draggable class="components-draggable" :list="selectComponents"
+                         :group="{ name: 'componentsGroup', pull: 'clone', put: false }" :clone="cloneComponent"
+                         draggable=".components-item" :sort="false" @end="onEnd" item-key="label">
+                <template #item="{ element, index }">
+                  <div :key="index" class="components-item" @click="addComponent(element)">
+                    <div class="components-body">
+                      <svg-icon :icon-class="element.tagIcon"/>
+                      {{ element.label }}
+                    </div>
                   </div>
-                </div>
-              </template>
-            </draggable>
+                </template>
+              </draggable>
             </el-tab-pane>
             <el-tab-pane label="布局型组件">
-            <draggable class="components-draggable" :list="layoutComponents"
-              :group="{ name: 'componentsGroup', pull: 'clone', put: false }" :clone="cloneComponent"
-              draggable=".components-item" :sort="false" @end="onEnd" item-key="label">
-              <template #item="{ element, index }">
-                <div :key="index" class="components-item" @click="addComponent(element)">
-                  <div class="components-body">
-                    <svg-icon :icon-class="element.tagIcon" />
-                    {{ element.label }}
+              <draggable class="components-draggable" :list="layoutComponents"
+                         :group="{ name: 'componentsGroup', pull: 'clone', put: false }" :clone="cloneComponent"
+                         draggable=".components-item" :sort="false" @end="onEnd" item-key="label">
+                <template #item="{ element, index }">
+                  <div :key="index" class="components-item" @click="addComponent(element)">
+                    <div class="components-body">
+                      <svg-icon :icon-class="element.tagIcon"/>
+                      {{ element.label }}
+                    </div>
                   </div>
-                </div>
-              </template>
-            </draggable>
+                </template>
+              </draggable>
             </el-tab-pane>
           </el-tabs>
         </el-scrollbar>
@@ -68,13 +68,14 @@
         <el-scrollbar class="center-scrollbar">
           <el-row class="center-board-row" :gutter="formConf.gutter">
             <el-form :size="formConf.size" :label-position="formConf.labelPosition" :disabled="formConf.disabled"
-              :label-width="formConf.labelWidth + 'px'">
+                     :label-width="formConf.labelWidth + 'px'">
               <draggable class="drawing-board" :list="drawingList" :animation="340" group="componentsGroup"
-                item-key="label">
+                         item-key="label">
                 <template #item="{ element, index }">
                   <draggable-item :key="element.renderKey" :drawing-list="drawingList" :element="element" :index="index"
-                    :active-id="activeId" :form-conf="formConf" @activeItem="activeFormItem" @copyItem="drawingItemCopy"
-                    @deleteItem="drawingItemDelete" />
+                                  :active-id="activeId" :form-conf="formConf" @activeItem="activeFormItem"
+                                  @copyItem="drawingItemCopy"
+                                  @deleteItem="drawingItemDelete"/>
                 </template>
               </draggable>
               <div v-show="!drawingList.length" class="empty-info">
@@ -85,10 +86,11 @@
         </el-scrollbar>
       </div>
     </div>
-    <right-panel v-show="workspaceTab === 'properties'" :active-data="activeData" :form-conf="formConf" :show-field="!!drawingList.length"
-      @tag-change="tagChange" />
+    <right-panel v-show="workspaceTab === 'properties'" :active-data="activeData" :form-conf="formConf"
+                 :show-field="!!drawingList.length"
+                 @tag-change="tagChange"/>
 
-    <code-type-dialog v-model="dialogVisible" title="选择生成类型" :showFileName="showFileName" @confirm="generate" />
+    <code-type-dialog v-model="dialogVisible" title="选择生成类型" :showFileName="showFileName" @confirm="generate"/>
     <input id="copyNode" type="hidden">
   </div>
 </template>
@@ -98,14 +100,14 @@ import draggable from "vuedraggable/dist/vuedraggable.common"
 import ClipboardJS from 'clipboard'
 //@ts-ignore
 import beautifier from 'js-beautify'
-import { inputComponents, selectComponents, layoutComponents, formConf as formConfData } from '@/utils/generator/config'
-import { beautifierConf } from '@/utils/index'
-import { drawingDefaultValue, initDrawingDefaultValue, cleanDrawingDefaultValue } from '@/utils/generator/drawingDefault'
-import { makeUpHtml, vueTemplate, vueScript, cssStyle } from '@/utils/generator/html'
-import { makeUpJs } from '@/utils/generator/js'
-import { makeUpCss } from '@/utils/generator/css'
+import {formConf as formConfData, inputComponents, layoutComponents, selectComponents} from '@/utils/generator/config'
+import {beautifierConf} from '@/utils/index'
+import {cleanDrawingDefaultValue, drawingDefaultValue, initDrawingDefaultValue} from '@/utils/generator/drawingDefault'
+import {cssStyle, makeUpHtml, vueScript, vueTemplate} from '@/utils/generator/html'
+import {makeUpJs} from '@/utils/generator/js'
+import {makeUpCss} from '@/utils/generator/css'
 import Download from '@/plugins/download'
-import { ElNotification } from 'element-plus'
+import {ElNotification} from 'element-plus'
 import DraggableItem from './DraggableItem.vue'
 import RightPanel from './RightPanel.vue'
 import CodeTypeDialog from './CodeTypeDialog.vue'
@@ -114,7 +116,7 @@ initDrawingDefaultValue()
 
 const workspaceTab = ref("canvas")
 const drawingList = ref<any[]>(drawingDefaultValue)
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 const dialogVisible = ref<boolean>(false)
 const showFileName = ref<boolean>(false)
 const operationType = ref<string>('')
@@ -131,18 +133,21 @@ function activeFormItem(element: any): void {
   activeData.value = element
   activeId.value = element.formId
 }
+
 function copy(): void {
   dialogVisible.value = true
   showFileName.value = false
   operationType.value = 'copy'
 }
+
 function download(): void {
   dialogVisible.value = true
   showFileName.value = true
   operationType.value = 'download'
 }
+
 function empty(): void {
-  proxy.$modal.confirm('确定要清空所有组件吗？', '提示', { type: 'warning' }).then(() => {
+  proxy.$modal.confirm('确定要清空所有组件吗？', '提示', {type: 'warning'}).then(() => {
     idGlobal.value = 100
     drawingList.value = []
     cleanDrawingDefaultValue()
@@ -224,7 +229,7 @@ function tagChange(newTag: any): void {
   delete activeData.value.document
   Object.keys(clonedTag).forEach(key => {
     if (activeData.value[key] !== undefined
-      && typeof activeData.value[key] === typeof clonedTag[key]) {
+        && typeof activeData.value[key] === typeof clonedTag[key]) {
       clonedTag[key] = activeData.value[key]
     }
   })
@@ -242,6 +247,7 @@ function updateDrawingList(newTag: any, list: any[]): void {
     })
   }
 }
+
 function generate(data: any): void {
   generateConf.value = data
   nextTick(() => {
@@ -260,7 +266,7 @@ function generate(data: any): void {
 
 function execDownload(data: any): void {
   const codeStr = generateCode()
-  const blob = new Blob([codeStr], { type: 'text/plain;charset=utf-8' })
+  const blob = new Blob([codeStr], {type: 'text/plain;charset=utf-8'})
   Download.saveAs(blob, data.fileName!)
 }
 
@@ -270,23 +276,26 @@ function execCopy(): void {
     copyNode.click()
   }
 }
+
 function AssembleFormData(): void {
-  formData.value = { fields: JSON.parse(JSON.stringify(drawingList.value)), ...formConf.value }
+  formData.value = {fields: JSON.parse(JSON.stringify(drawingList.value)), ...formConf.value}
 }
+
 function generateCode(): string {
   if (!generateConf.value) return ''
-  const { type } = generateConf.value
+  const {type} = generateConf.value
   AssembleFormData()
   const script = vueScript(makeUpJs(formData.value, type))
   const html = vueTemplate(makeUpHtml(formData.value, type))
   const css = cssStyle(makeUpCss(formData.value))
   return beautifier.html(html + script + css, beautifierConf.html)
 }
+
 watch(() => activeData.value.label, (val: string, oldVal: string) => {
   if (
-    activeData.value.placeholder === undefined
-    || !activeData.value.tag
-    || oldActiveId !== activeId.value
+      activeData.value.placeholder === undefined
+      || !activeData.value.tag
+      || oldActiveId !== activeId.value
   ) {
     return
   }
@@ -294,14 +303,14 @@ watch(() => activeData.value.label, (val: string, oldVal: string) => {
 })
 watch(activeId, (val: number) => {
   oldActiveId = val
-}, { immediate: true })
+}, {immediate: true})
 
 let clipboard: ClipboardJS | null = null
 onMounted(() => {
   clipboard = new ClipboardJS('#copyNode', {
     text: (trigger: Element) => {
       const codeStr = generateCode()
-      ElNotification({ title: '成功', message: '代码已复制到剪切板，可粘贴。', type: 'success' })
+      ElNotification({title: '成功', message: '代码已复制到剪切板，可粘贴。', type: 'success'})
       return codeStr
     }
   })
@@ -390,8 +399,7 @@ $lighterBlue: #409EFF;
       position: relative;
       min-height: 42px;
       padding: 0 15px;
-      box-sizing: border-box;
-      ;
+      box-sizing: border-box;;
       border: 1px solid var(--el-border-color-extra-light);
       border-top: none;
       border-left: none;
@@ -421,7 +429,7 @@ $lighterBlue: #409EFF;
         padding: 12px 12px 15px 12px;
         box-sizing: border-box;
 
-        &>.el-form {
+        & > .el-form {
           // 69 = 12+15+42
           min-height: min(55dvh, 30rem);
           flex: 1;
@@ -450,13 +458,13 @@ $lighterBlue: #409EFF;
             }
 
             .active-from-item {
-              &>.el-form-item {
+              & > .el-form-item {
                 background: var(--el-border-color-extra-light);
                 border-radius: 6px;
               }
 
 
-              &>.component-name {
+              & > .component-name {
                 color: $lighterBlue;
               }
 
@@ -474,7 +482,7 @@ $lighterBlue: #409EFF;
             position: relative;
             cursor: move;
 
-            &.unfocus-bordered:not(.activeFromItem)>div:first-child {
+            &.unfocus-bordered:not(.activeFromItem) > div:first-child {
               border: 1px dashed #ccc;
             }
 
@@ -527,15 +535,15 @@ $lighterBlue: #409EFF;
           .drawing-item,
           .drawing-row-item {
             &:hover {
-              &>.el-form-item {
+              & > .el-form-item {
                 background: var(--el-border-color-extra-light);
                 border-radius: 6px;
               }
 
             }
 
-            &>.drawing-item-copy,
-            &>.drawing-item-delete {
+            & > .drawing-item-copy,
+            & > .drawing-item-delete {
               display: inline-grid;
               place-items: center;
               margin-inline-end: .375rem;
@@ -550,7 +558,7 @@ $lighterBlue: #409EFF;
               z-index: 1;
             }
 
-            &>.drawing-item-copy {
+            & > .drawing-item-copy {
               border-color: $lighterBlue;
               color: $lighterBlue;
               background: #fff;
@@ -561,7 +569,7 @@ $lighterBlue: #409EFF;
               }
             }
 
-            &>.drawing-item-delete {
+            & > .drawing-item-delete {
               border-color: #F56C6C;
               color: #F56C6C;
               background: #fff;

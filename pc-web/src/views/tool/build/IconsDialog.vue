@@ -1,17 +1,18 @@
 <template>
   <div class="icon-dialog">
     <el-dialog v-model="value" :close-on-click-modal="false" :modal-append-to-body="false" @open="onOpen"
-      @close="onClose">
+               @close="onClose">
       <template #header="{ close, titleId, titleClass }">
         选择图标
-        <el-input v-model="key" size="small" :style="{ width: '260px' }" placeholder="请输入图标名称" prefix-icon="Search"
-          clearable />
+        <el-input v-model="key" size="small" :style="{ width: '260px' }" placeholder="请输入图标名称"
+                  prefix-icon="Search"
+                  clearable/>
       </template>
       <ul class="icon-ul">
         <li v-for="icon in iconList" :key="icon" :class="active === icon ? 'active-item' : ''" @click="onSelect(icon)">
           <div>
             <el-icon :size="30">
-              <component :is="icon" />
+              <component :is="icon"/>
             </el-icon>
             <div>{{ icon }}</div>
           </div>
@@ -34,8 +35,12 @@ for (const [key] of Object.entries(ElementPlusIconsVue)) {
   originList.push(key)
 }
 
-function onOpen(): void { }
-function onClose(): void { }
+function onOpen(): void {
+}
+
+function onClose(): void {
+}
+
 function onSelect(icon: string): void {
   active.value = icon
   emit('select', icon)

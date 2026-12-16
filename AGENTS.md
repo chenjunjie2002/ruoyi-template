@@ -62,7 +62,8 @@
   实体之间转换逻辑必须放入 @server/ruoyi-system/src/main/java/com/ruoyi/system/domain/converter 中,一张表只能有一个转换器,命名为
   `表名Converter` ,转换方法为 `xxxDtoTo表名` , `xxxVoTo表名` , `xxxPojoTo表名` ,`表名ToxxxDto`,`表名ToxxxPojo`,
   `表名ToxxxVo` 如果一个dto需要转换成vo,必须通过方法转为实体,再通过方法转为vo , 不准使用bean拷贝,必须显式的使用getter和setter转换
-- feign的入参回显也同理,但是不一定需要R<T> , 但必须有Vo和Dto显式的指定封装的类型,必要时可为每一个feign客户端统一封装xxxBaseDto<T>或xxxBaseVo<T>
+- feign的入参回显也同理,但是不一定需要R<T> ,
+  但必须有Vo和Dto显式的指定封装的类型,必要时可为每一个feign客户端统一封装xxxBaseDto<T>或xxxBaseVo<T>
 
 ### 接口
 
@@ -84,10 +85,10 @@
   Mapper XML 中实现,严禁三表以上的关联查询;
 - 禁止使用mp的.apply(),.sql()等方法,这种需要硬编码的,应使用Mapper.xml而不是在service层实现,同时xml的硬编码,应通过常量传参
 
-
 ### http调用
 
-- 必须使用openfeign,严禁使用其他http客户端 , 一个远程客户端只能有一个feign,严禁按业务拆分feign ,feign放入 `server/ruoyi-system/src/main/java/com/ruoyi/system/feign`
+- 必须使用openfeign,严禁使用其他http客户端 , 一个远程客户端只能有一个feign,严禁按业务拆分feign ,feign放入
+  `server/ruoyi-system/src/main/java/com/ruoyi/system/feign`
 
 ### 常量
 
@@ -99,7 +100,8 @@
 ### 数据库设计
 
 - 后续新增业务的表必须使用字符型雪花 ID，由 MyBatis-Plus 填充。若依原有表和迁入的现有业务表沿用各自的主键类型和生成方式。
-- 每张表必须有创建时间,修改时间,创建人,修改人(由mybatis-plus自己填充),删除标记用Mp的@TableLogic,乐观锁字段用Mp的@Version ,
+- 每张表必须有创建时间,修改时间,创建人,修改人(由mybatis-plus自己填充),删除标记用Mp的@TableLogic
+  ,乐观锁字段用Mp的@Version ,
 - 严禁过度拆分表
 - 严禁使用物理外键 ,而是逻辑外键,例如有两张表 : clazz(id,name) , user(id,clazz_id) , 这样user.clazz_id->
   clazz.id可以被识别为虚拟外键
@@ -126,7 +128,8 @@
 - 严禁未经授权执行 Git 提交、推送、合并、回滚等操作
 - 乐观锁用bomidou的lock4j
 - 日志统一使用lombok的log4j2
-- 配置类统一放入 `server/ruoyi-framework/src/main/java/com/ruoyi/framework/config` ,如果依赖冲突或循环依赖,则可放入 `server/ruoyi-common/src/main/java/com/ruoyi/common/config`
+- 配置类统一放入 `server/ruoyi-framework/src/main/java/com/ruoyi/framework/config` ,如果依赖冲突或循环依赖,则可放入
+  `server/ruoyi-common/src/main/java/com/ruoyi/common/config`
 - 多if分支优先使用 `卫语句`
 
 ## 前端
@@ -151,7 +154,8 @@
 - 已存在的数据库表，新增字段、修改字段、删除字段、调整索引及约束时，必须使用 ALTER TABLE 进行增量变更。
 - 严禁通过 DROP TABLE 后重新 CREATE TABLE 的方式修改已有表结构。
 - 仅在新增数据库表时允许使用 CREATE TABLE
-- 代码设计和实施方案写入doc/design中,一个业务只准有一个md文件,名字叫 `某某某业务计划和实施.md` , 在md里标注注释实施日期,禁止以 `某天xxx计划实施.md`命名,ai在反向像用户拿方案时,需要把当时的问题,ai给的选项,用户最终的选项都要写入计划和实施文档中
+- 代码设计和实施方案写入doc/design中,一个业务只准有一个md文件,名字叫 `某某某业务计划和实施.md` , 在md里标注注释实施日期,禁止以
+  `某天xxx计划实施.md`命名,ai在反向像用户拿方案时,需要把当时的问题,ai给的选项,用户最终的选项都要写入计划和实施文档中
 
 # 四. 系统检查
 

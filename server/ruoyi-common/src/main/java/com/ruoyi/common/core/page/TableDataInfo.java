@@ -1,6 +1,5 @@
 package com.ruoyi.common.core.page;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 

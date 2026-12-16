@@ -164,10 +164,9 @@ a:hover {
   min-height: 100dvh;
   align-items: center;
   padding: clamp(1rem, 4vw, 5rem) clamp(1rem, 7vw, 9rem) clamp(1rem, 4vw, 5rem) 0;
-  background:
-    radial-gradient(ellipse at 24% 48%, #15438b66, transparent 49%),
-    radial-gradient(ellipse at 88% 96%, #41309666, transparent 47%),
-    linear-gradient(125deg, #071428, #0e2046 56%, #0b1230);
+  background: radial-gradient(ellipse at 24% 48%, #15438b66, transparent 49%),
+  radial-gradient(ellipse at 88% 96%, #41309666, transparent 47%),
+  linear-gradient(125deg, #071428, #0e2046 56%, #0b1230);
 }
 
 .auth-brand {
@@ -186,22 +185,42 @@ a:hover {
 }
 
 .auth-form {
-  .el-input, .el-button { --el-input-height: 46px; min-height: 46px; }
-  .el-input__wrapper { background: var(--admin-accent-light); }
-  .el-button { font-weight: 600; }
-  .el-radio { min-height: 44px; }
+  .el-input, .el-button {
+    --el-input-height: 46px;
+    min-height: 46px;
+  }
+
+  .el-input__wrapper {
+    background: var(--admin-accent-light);
+  }
+
+  .el-button {
+    font-weight: 600;
+  }
+
+  .el-radio {
+    min-height: 44px;
+  }
+
   .el-form-item:has(.el-radio) {
     display: flex;
     align-items: center;
     gap: 1rem;
-    .el-form-item__label { margin: 0; }
+
+    .el-form-item__label {
+      margin: 0;
+    }
   }
-  .input-icon { color: var(--admin-muted); }
+
+  .input-icon {
+    color: var(--admin-muted);
+  }
 
   .auth-captcha-field .el-form-item__content {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 36%);
     gap: .75rem;
+
     button {
       background: var(--admin-accent);
       min-height: 46px;
@@ -221,7 +240,10 @@ a:hover {
   font-size: clamp(1.2rem, 2vw, 1.6rem);
   font-weight: 700;
   line-height: 1.4;
-  img { width: 2.4rem; }
+
+  img {
+    width: 2.4rem;
+  }
 }
 
 .auth-captcha-image {
@@ -245,7 +267,9 @@ a:hover {
     background: url('../images/orbit.svg') center -6rem / 26rem auto no-repeat, #091a39;
     padding-block-start: clamp(2rem, 17dvh, 10rem);
   }
-  .auth-brand { display: none; }
+  .auth-brand {
+    display: none;
+  }
 }
 
 /* Full-screen Element Plus loading uses the current theme. */
@@ -268,7 +292,11 @@ a:hover {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .circular, .path { animation: none; }
-    .path { stroke-dasharray: 36, 120; }
+    .circular, .path {
+      animation: none;
+    }
+    .path {
+      stroke-dasharray: 36, 120;
+    }
   }
 }

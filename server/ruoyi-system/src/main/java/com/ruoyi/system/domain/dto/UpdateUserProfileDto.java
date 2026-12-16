@@ -17,8 +17,7 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class UpdateUserProfileDto
-{
+public class UpdateUserProfileDto {
     @NotBlank(message = "用户昵称不能为空")
     @Xss(message = "用户昵称不能包含脚本字符")
     @Size(max = UserConstants.NICK_NAME_MAX_LENGTH, message = "用户昵称长度不能超过30个字符")

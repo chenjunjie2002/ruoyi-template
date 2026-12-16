@@ -7,48 +7,63 @@
 .pt5 {
   padding-top: 5px;
 }
+
 .pr5 {
   padding-right: 5px;
 }
+
 .pb5 {
   padding-bottom: 5px;
 }
+
 .mt5 {
   margin-top: 5px;
 }
+
 .mr5 {
   margin-right: 5px;
 }
+
 .mb5 {
   margin-bottom: 5px;
 }
+
 .mb8 {
   margin-bottom: 8px;
 }
+
 .ml5 {
   margin-left: 5px;
 }
+
 .mt10 {
   margin-top: 10px;
 }
+
 .mr10 {
   margin-right: 10px;
 }
+
 .mb10 {
   margin-bottom: 10px;
 }
+
 .ml10 {
   margin-left: 10px;
 }
+
 .mt20 {
   margin-top: 20px;
 }
+
 .mr20 {
   margin-right: 20px;
 }
+
 .mb20 {
   margin-bottom: 20px;
 }
+
 .ml20 {
   margin-left: 20px;
 }
@@ -130,7 +145,9 @@
     padding: var(--admin-space-3) var(--admin-space-4);
     border-top: 1px solid var(--admin-border);
 
-    &:empty { display: none; }
+    &:empty {
+      display: none;
+    }
   }
 
   .el-dialog__headerbtn {
@@ -251,7 +268,9 @@
     --el-dialog-margin-top: 3dvh;
     max-block-size: 94dvh;
 
-    .el-dialog__body { padding-inline: var(--admin-space-3); }
+    .el-dialog__body {
+      padding-inline: var(--admin-space-3);
+    }
   }
 
   .el-date-range-picker {
@@ -292,7 +311,9 @@
         min-inline-size: 0;
       }
 
-      .el-radio { min-block-size: 44px; }
+      .el-radio {
+        min-block-size: 44px;
+      }
     }
 
     .el-form-item__label {
@@ -392,11 +413,11 @@
 
 /** 表单布局 **/
 .form-header {
-  font-size:15px;
-  color:#6379bb;
-  border-bottom:1px solid #ddd;
-  margin:8px 10px 25px 10px;
-  padding-bottom:5px
+  font-size: 15px;
+  color: #6379bb;
+  border-bottom: 1px solid #ddd;
+  margin: 8px 10px 25px 10px;
+  padding-bottom: 5px
 }
 
 /** 表格布局 **/
@@ -412,7 +433,7 @@
   position: static !important;
   margin: 10px 0 0 0;
   padding: 0 !important;
-  
+
   .el-pagination {
     position: static;
   }
@@ -424,9 +445,11 @@
     .el-pagination {
       flex-wrap: wrap;
       justify-content: flex-end;
+
       > .el-pagination__jump {
         display: none !important;
       }
+
       > .el-pagination__sizes {
         display: none !important;
       }
@@ -439,7 +462,7 @@
   margin-top: 5px;
   border: 1px solid var(--el-border-color-light, #e5e6e7);
   background: var(--el-bg-color, #FFFFFF) none;
-  border-radius:4px;
+  border-radius: 4px;
   width: 100%;
 }
 
@@ -532,6 +555,7 @@
 .user-detail-dialog {
   .user-detail-content {
     padding: 0 .5rem .75rem;
+
     .info-item {
       display: grid;
       grid-template-columns: minmax(5em, 38%) minmax(0, 1fr);
@@ -540,6 +564,7 @@
       padding: 8px 0;
       min-height: 40px;
     }
+
     .info-label {
       color: var(--el-text-color-secondary);
       font-size: 13px;
@@ -547,6 +572,7 @@
       padding-top: 4px;
       text-align: start;
     }
+
     .info-value {
       color: var(--el-text-color-primary);
       font-size: 13px;
@@ -555,6 +581,7 @@
       word-break: break-all;
       padding-top: 4px;
       min-height: 1.6em;
+
       &.plaintext {
         border-bottom: 1px dashed var(--admin-border);
       }
@@ -562,7 +589,9 @@
   }
 }
 
-.detail-wrap { padding: 0 4px; }
+.detail-wrap {
+  padding: 0 4px;
+}
 
 .detail-card {
   border: 1px solid var(--admin-border);
@@ -579,9 +608,15 @@
   color: var(--admin-fg);
   border-bottom: 1px solid var(--admin-border);
 }
-.detail-card-title i { margin-right: 5px; color: var(--el-color-primary); }
 
-.detail-row { padding: 0 8px; }
+.detail-card-title i {
+  margin-right: 5px;
+  color: var(--el-color-primary);
+}
+
+.detail-row {
+  padding: 0 8px;
+}
 
 .detail-item {
   display: flex;
@@ -590,7 +625,10 @@
   font-size: 13px;
   border-bottom: 1px solid var(--admin-accent);
 }
-.detail-item:last-child { border-bottom: none; }
+
+.detail-item:last-child {
+  border-bottom: none;
+}
 
 .detail-label {
   flex-shrink: 0;
@@ -598,8 +636,17 @@
   color: var(--admin-muted);
   margin-right: 12px;
 }
-.detail-value { color: var(--admin-fg); flex: 1; word-break: break-all; }
-.detail-location { color: #999; font-size: 12px; }
+
+.detail-value {
+  color: var(--admin-fg);
+  flex: 1;
+  word-break: break-all;
+}
+
+.detail-location {
+  color: #999;
+  font-size: 12px;
+}
 
 .method-tag {
   display: inline-block;
@@ -610,8 +657,16 @@
   margin-right: 6px;
   vertical-align: middle;
 }
-.mono { font-family: Consolas, 'SFMono-Regular', monospace; font-size: 12px; }
-.code-body { padding: 14px; }
+
+.mono {
+  font-family: Consolas, 'SFMono-Regular', monospace;
+  font-size: 12px;
+}
+
+.code-body {
+  padding: 14px;
+}
+
 .code-wrap {
   background: var(--admin-accent-light);
   border: 1px solid #e8ecf0;
@@ -620,23 +675,27 @@
   max-height: 260px;
   position: relative;
 }
+
 .code-action {
   display: flex;
   justify-content: flex-end;
   margin: 0;
   padding: 0;
 }
-.code-action .el-button { 
-  height: 24px; 
-  font-size: 12px; 
-  padding: 4px 8px; 
+
+.code-action .el-button {
+  height: 24px;
+  font-size: 12px;
+  padding: 4px 8px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid var(--admin-border);
 }
-.code-action .el-button:hover { 
+
+.code-action .el-button:hover {
   background: var(--admin-surface);
   border-color: var(--el-color-primary);
 }
+
 .code-pre {
   margin: 0;
   padding: 12px 14px;
@@ -666,9 +725,18 @@
 }
 
 /* error */
-.error-title { color: var(--el-color-danger) !important; }
-.error-title i { color: var(--el-color-danger) !important; }
-.error-body { padding: 12px 16px; }
+.error-title {
+  color: var(--el-color-danger) !important;
+}
+
+.error-title i {
+  color: var(--el-color-danger) !important;
+}
+
+.error-body {
+  padding: 12px 16px;
+}
+
 .error-msg {
   background: var(--el-color-danger-light-9);
   border-left: 3px solid var(--el-color-danger);
@@ -682,10 +750,25 @@
 }
 
 /* http method */
-.method-GET    { background: var(--el-color-success-light-9); color: var(--el-color-success-dark-2); }
-.method-POST   { background: var(--el-color-primary-light-9); color: var(--el-color-primary); }
-.method-PUT    { background: var(--el-color-warning-light-9); color: var(--el-color-warning-dark-2); }
-.method-DELETE { background: var(--el-color-danger-light-9); color: var(--el-color-danger-dark-2); }
+.method-GET {
+  background: var(--el-color-success-light-9);
+  color: var(--el-color-success-dark-2);
+}
+
+.method-POST {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+
+.method-PUT {
+  background: var(--el-color-warning-light-9);
+  color: var(--el-color-warning-dark-2);
+}
+
+.method-DELETE {
+  background: var(--el-color-danger-light-9);
+  color: var(--el-color-danger-dark-2);
+}
 
 /* text color */
 .text-navy {
@@ -736,13 +819,18 @@
 }
 
 /* 拖拽列样式 */
-.allowDrag { cursor: grab; }
-.allowDrag:active { cursor: grabbing; }
+.allowDrag {
+  cursor: grab;
+}
 
-.sortable-ghost{
+.allowDrag:active {
+  cursor: grabbing;
+}
+
+.sortable-ghost {
   opacity: .8;
-  color: var(--admin-surface)!important;
-  background: var(--admin-active-bg)!important;
+  color: var(--admin-surface) !important;
+  background: var(--admin-active-bg) !important;
 }
 
 /* 表格右侧工具栏样式 */
@@ -858,16 +946,31 @@
     box-shadow: var(--admin-shadow-lighter);
   }
 
-  .el-form--inline .el-form-item__label { color: var(--admin-muted); }
+  .el-form--inline .el-form-item__label {
+    color: var(--admin-muted);
+  }
+
   .el-row:has(+ .el-table) .el-button--primary.is-plain:not(.is-disabled) {
     color: white;
     background: var(--admin-primary);
     border-color: transparent;
-    &:hover { background: var(--el-color-primary-dark-2); }
+
+    &:hover {
+      background: var(--el-color-primary-dark-2);
+    }
   }
-  .el-button:not(.is-link, .is-text, .is-circle) { font-weight: 550; }
-  .el-tag { border-radius: 2rem; }
-  .el-dialog__header, .el-card__header { font-weight: 600; }
+
+  .el-button:not(.is-link, .is-text, .is-circle) {
+    font-weight: 550;
+  }
+
+  .el-tag {
+    border-radius: 2rem;
+  }
+
+  .el-dialog__header, .el-card__header {
+    font-weight: 600;
+  }
 }
 
 .el-button--primary:not(.is-plain, .is-link, .is-text, .is-disabled) {
@@ -877,7 +980,10 @@
   background-image: linear-gradient(120deg, transparent, #1827a22b);
   box-shadow: 0 3px 9px color-mix(in srgb, var(--admin-primary) 17%, transparent);
 }
-.el-form-item.is-required .el-form-item__label::before { color: var(--el-color-danger); }
+
+.el-form-item.is-required .el-form-item__label::before {
+  color: var(--el-color-danger);
+}
 
 @media (prefers-reduced-motion: reduce) {
   #app *, #app *::before, #app *::after {

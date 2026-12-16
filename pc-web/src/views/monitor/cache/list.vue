@@ -4,54 +4,55 @@
       <el-tab-pane label="缓存列表" name="names">
         <el-card>
           <template #header>
-            <Collection style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">缓存列表</span>
+            <Collection style="width: 1em; height: 1em; vertical-align: middle;"/>
+            <span style="vertical-align: middle;">缓存列表</span>
             <el-button
-              style="float: right; padding: 3px 0"
-              link
-              type="primary"
-              icon="Refresh"
-              aria-label="刷新" @click="refreshCacheNames()"
+                style="float: right; padding: 3px 0"
+                link
+                type="primary"
+                icon="Refresh"
+                aria-label="刷新" @click="refreshCacheNames()"
             ></el-button>
           </template>
           <el-table :cell-style="responsiveCellStyle"
-            v-loading="loading"
-            :data="cacheNames"
-            max-height="65dvh"
-            highlight-current-row
-            @row-click="selectCacheName"
-            style="width: 100%"
+                    v-loading="loading"
+                    :data="cacheNames"
+                    max-height="65dvh"
+                    highlight-current-row
+                    @row-click="selectCacheName"
+                    style="width: 100%"
           >
             <el-table-column
-              label="序号"
-              type="index"
+                label="序号"
+                type="index"
             ></el-table-column>
 
             <el-table-column
-              label="缓存名称"
-              align="center"
-              prop="cacheName"
-              :show-overflow-tooltip="true"
-              :formatter="nameFormatter"
+                label="缓存名称"
+                align="center"
+                prop="cacheName"
+                :show-overflow-tooltip="true"
+                :formatter="nameFormatter"
             ></el-table-column>
 
             <el-table-column
-              label="备注"
-              align="center"
-              prop="remark"
-              :show-overflow-tooltip="true"
+                label="备注"
+                align="center"
+                prop="remark"
+                :show-overflow-tooltip="true"
             />
             <el-table-column
-              label="操作"
-              align="center"
-              class-name="table-actions"
+                label="操作"
+                align="center"
+                class-name="table-actions"
             >
               <template #default="scope">
                 <el-button
-                  link
-                  type="primary"
-                  icon="Delete"
-                  aria-label="清理"
-                  @click.stop="handleClearCacheName(scope.row)"
+                    link
+                    type="primary"
+                    icon="Delete"
+                    aria-label="清理"
+                    @click.stop="handleClearCacheName(scope.row)"
                 ></el-button>
               </template>
             </el-table-column>
@@ -62,46 +63,47 @@
       <el-tab-pane label="键名列表" name="keys">
         <el-card>
           <template #header>
-            <Key style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">键名列表</span>
+            <Key style="width: 1em; height: 1em; vertical-align: middle;"/>
+            <span style="vertical-align: middle;">键名列表</span>
             <el-button
-              style="float: right; padding: 3px 0"
-              link
-              type="primary"
-              icon="Refresh"
-              aria-label="刷新" @click="refreshCacheKeys()"
+                style="float: right; padding: 3px 0"
+                link
+                type="primary"
+                icon="Refresh"
+                aria-label="刷新" @click="refreshCacheKeys()"
             ></el-button>
           </template>
           <el-table :cell-style="responsiveCellStyle"
-            v-loading="subLoading"
-            :data="cacheKeys"
-            max-height="65dvh"
-            highlight-current-row
-            @row-click="handleCacheValue"
-            style="width: 100%"
+                    v-loading="subLoading"
+                    :data="cacheKeys"
+                    max-height="65dvh"
+                    highlight-current-row
+                    @row-click="handleCacheValue"
+                    style="width: 100%"
           >
             <el-table-column
-              label="序号"
-              type="index"
+                label="序号"
+                type="index"
             ></el-table-column>
             <el-table-column
-              label="缓存键名"
-              align="center"
-              :show-overflow-tooltip="true"
-              :formatter="keyFormatter"
+                label="缓存键名"
+                align="center"
+                :show-overflow-tooltip="true"
+                :formatter="keyFormatter"
             >
             </el-table-column>
             <el-table-column
-              label="操作"
-              align="center"
-              class-name="table-actions"
+                label="操作"
+                align="center"
+                class-name="table-actions"
             >
               <template #default="scope">
                 <el-button
-                  link
-                  type="primary"
-                  icon="Delete"
-                  aria-label="清理"
-                  @click.stop="handleClearCacheKey(scope.row)"
+                    link
+                    type="primary"
+                    icon="Delete"
+                    aria-label="清理"
+                    @click.stop="handleClearCacheKey(scope.row)"
                 ></el-button>
               </template>
             </el-table-column>
@@ -112,35 +114,37 @@
       <el-tab-pane label="缓存内容" name="value">
         <el-card>
           <template #header>
-            <Document style="width: 1em; height: 1em; vertical-align: middle;" /> <span style="vertical-align: middle;">缓存内容</span>
+            <Document style="width: 1em; height: 1em; vertical-align: middle;"/>
+            <span style="vertical-align: middle;">缓存内容</span>
             <el-button
-              style="float: right; padding: 3px 0"
-              link
-              type="primary"
-              icon="Refresh"
-              @click="handleClearCacheAll()"
-              >清理全部</el-button
+                style="float: right; padding: 3px 0"
+                link
+                type="primary"
+                icon="Refresh"
+                @click="handleClearCacheAll()"
+            >清理全部
+            </el-button
             >
           </template>
           <el-form :model="cacheForm">
             <el-row :gutter="32">
               <el-col :offset="1" :span="22">
                 <el-form-item label="缓存名称:" prop="cacheName">
-                  <el-input v-model="cacheForm.cacheName" :readOnly="true" />
+                  <el-input v-model="cacheForm.cacheName" :readOnly="true"/>
                 </el-form-item>
               </el-col>
               <el-col :offset="1" :span="22">
                 <el-form-item label="缓存键名:" prop="cacheKey">
-                  <el-input v-model="cacheForm.cacheKey" :readOnly="true" />
+                  <el-input v-model="cacheForm.cacheKey" :readOnly="true"/>
                 </el-form-item>
               </el-col>
               <el-col :offset="1" :span="22">
                 <el-form-item label="缓存内容:" prop="cacheValue">
                   <el-input
-                    v-model="cacheForm.cacheValue"
-                    type="textarea"
-                    :rows="8"
-                    :readOnly="true"
+                      v-model="cacheForm.cacheValue"
+                      type="textarea"
+                      :rows="8"
+                      :readOnly="true"
                   />
                 </el-form-item>
               </el-col>
@@ -153,11 +157,19 @@
 </template>
 
 <script setup lang="ts" name="CacheList">
-import { listCacheName, listCacheKey, getCacheValue, clearCacheName, clearCacheKey, clearCacheAll } from "@/api/monitor/cache"
-import type { SysCache } from '@/types/api/monitor/cache'
+import {
+  clearCacheAll,
+  clearCacheKey,
+  clearCacheName,
+  getCacheValue,
+  listCacheKey,
+  listCacheName
+} from "@/api/monitor/cache"
+import type {SysCache} from '@/types/api/monitor/cache'
 
 interface CacheName {
   cacheName: string
+
   [key: string]: any
 }
 
@@ -167,7 +179,7 @@ interface CacheForm {
   cacheValue?: string
 }
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 
 const cacheNames = ref<CacheName[]>([])
 const cacheKeys = ref<string[]>([])

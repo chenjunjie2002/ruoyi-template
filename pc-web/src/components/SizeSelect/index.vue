@@ -2,11 +2,12 @@
   <div>
     <el-dropdown trigger="click" @command="handleSetSize">
       <div class="size-icon--style">
-        <svg-icon class-name="size-icon" icon-class="size" />
+        <svg-icon class-name="size-icon" icon-class="size"/>
       </div>
       <template #dropdown>
         <el-dropdown-menu>
-          <el-dropdown-item v-for="item of sizeOptions" :key="item.value" :disabled="size === item.value" :command="item.value">
+          <el-dropdown-item v-for="item of sizeOptions" :key="item.value" :disabled="size === item.value"
+                            :command="item.value">
             {{ item.label }}
           </el-dropdown-item>
         </el-dropdown-menu>
@@ -25,11 +26,11 @@ interface SizeOption {
 
 const appStore = useAppStore()
 const size = computed(() => appStore.size)
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 const sizeOptions = ref<SizeOption[]>([
-  { label: "较大", value: "large" },
-  { label: "默认", value: "default" },
-  { label: "稍小", value: "small" },
+  {label: "较大", value: "large"},
+  {label: "默认", value: "default"},
+  {label: "稍小", value: "small"},
 ])
 
 function handleSetSize(size: 'large' | 'default' | 'small'): void {

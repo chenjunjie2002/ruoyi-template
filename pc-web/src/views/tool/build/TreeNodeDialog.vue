@@ -1,11 +1,11 @@
 <template>
   <div>
     <el-dialog title="添加选项" v-model="open" :close-on-click-modal="false" :modal-append-to-body="false"
-      @open="onOpen" @close="onClose">
+               @open="onOpen" @close="onClose">
       <el-form ref="treeNodeForm" :model="formData" :rules="rules" label-width="100px">
         <el-col :span="24">
           <el-form-item label="选项名" prop="label">
-            <el-input v-model="formData.label" placeholder="请输入选项名" clearable />
+            <el-input v-model="formData.label" placeholder="请输入选项名" clearable/>
           </el-form-item>
         </el-col>
         <el-col :span="24">
@@ -13,7 +13,10 @@
             <el-input v-model="formData.value" placeholder="请输入选项值" clearable>
               <template #append>
                 <el-radio-group v-model="dataType">
-                  <el-radio v-for="item in dataTypeOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
+                  <el-radio v-for="item in dataTypeOptions" :key="item.value" :value="item.value">{{
+                      item.label
+                    }}
+                  </el-radio>
                 </el-radio-group>
               </template>
 

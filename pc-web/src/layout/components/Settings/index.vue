@@ -13,15 +13,15 @@
           <el-form-item label="主题风格设置">
             <el-radio-group :model-value="sideTheme" @change="handleTheme">
               <el-radio value="theme-dark">
-                <img class="theme-preview" src="@/assets/images/dark.svg" alt="深色" />
+                <img class="theme-preview" src="@/assets/images/dark.svg" alt="深色"/>
               </el-radio>
               <el-radio value="theme-light">
-                <img class="theme-preview" src="@/assets/images/light.svg" alt="浅色" />
+                <img class="theme-preview" src="@/assets/images/light.svg" alt="浅色"/>
               </el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="主题颜色">
-            <el-color-picker v-model="theme" :predefine="predefineColors" @change="themeChange" />
+            <el-color-picker v-model="theme" :predefine="predefineColors" @change="themeChange"/>
           </el-form-item>
         </el-form>
       </el-tab-pane>
@@ -34,7 +34,8 @@
             </el-radio-group>
           </el-form-item>
           <el-form-item label="持久化标签页">
-            <el-radio-group v-model="settingsStore.tagsViewPersist" :disabled="!settingsStore.tagsView" @change="tagsViewPersistChange">
+            <el-radio-group v-model="settingsStore.tagsViewPersist" :disabled="!settingsStore.tagsView"
+                            @change="tagsViewPersistChange">
               <el-radio :value="true">是</el-radio>
               <el-radio :value="false">否</el-radio>
             </el-radio-group>
@@ -89,9 +90,9 @@
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
-import { DEFAULT_THEME, handleThemeStyle } from '@/utils/theme'
+import {DEFAULT_THEME, handleThemeStyle} from '@/utils/theme'
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
@@ -142,21 +143,21 @@ function handleNavType(val: number): void {
 
 /** 菜单导航设置 */
 watch(() => navType, (val: any) => {
-  if (val.value == 1) {
-    appStore.sidebar.opened = true
-    appStore.toggleSideBarHide(false)
-  }
-  if (val.value == 2) {
-    appStore.sidebar.opened = true
-  }
-  if (val.value == 3) {
-    appStore.sidebar.opened = false
-    appStore.toggleSideBarHide(true)
-  }
-  if ([1, 3].includes(val.value)) {
-      permissionStore.setSidebarRouters(permissionStore.defaultRoutes)
-  }
-  }, { immediate: true, deep: true }
+      if (val.value == 1) {
+        appStore.sidebar.opened = true
+        appStore.toggleSideBarHide(false)
+      }
+      if (val.value == 2) {
+        appStore.sidebar.opened = true
+      }
+      if (val.value == 3) {
+        appStore.sidebar.opened = false
+        appStore.toggleSideBarHide(true)
+      }
+      if ([1, 3].includes(val.value)) {
+        permissionStore.setSidebarRouters(permissionStore.defaultRoutes)
+      }
+    }, {immediate: true, deep: true}
 )
 
 function saveSetting(): void {

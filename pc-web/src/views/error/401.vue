@@ -28,13 +28,13 @@
 <script setup lang="ts">
 import errImage from "@/assets/401_images/401.gif"
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 
 const errGif = ref<string>(errImage + "?" + +new Date())
 
 function back(): void {
   if (proxy.$route.query.noGoBack) {
-    proxy.$router.push({ path: "/" })
+    proxy.$router.push({path: "/"})
   } else {
     proxy.$router.go(-1)
   }
@@ -51,33 +51,41 @@ function back(): void {
     max-width: 100%;
     height: auto;
   }
+
   .pan-back-btn {
     background: #008489;
     color: #fff;
     border: none !important;
   }
+
   .pan-gif {
     margin: 0 auto;
     display: block;
   }
+
   .pan-img {
     display: block;
     margin: 0 auto;
     width: 100%;
   }
+
   .text-jumbo {
     font-size: clamp(2rem, 6vw, 3.75rem);
     font-weight: 700;
     color: #484848;
   }
+
   .list-unstyled {
     font-size: 14px;
+
     li {
       padding-bottom: 5px;
     }
+
     a {
       color: #008489;
       text-decoration: none;
+
       &:hover {
         text-decoration: underline;
       }

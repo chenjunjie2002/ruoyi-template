@@ -1,40 +1,45 @@
 <template>
   <div class="user-info-head">
-    <img :src="userStore.avatar" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper" @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg" />
+    <img :src="userStore.avatar" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper"
+         @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg"/>
     <el-dialog :title="title" v-model="open" append-to-body @opened="modalOpened" @close="closeDialog">
       <el-row>
         <el-col :xs="24" :md="12" :style="{ height: 'clamp(14rem, 40dvh, 24rem)' }">
           <vue-cropper
-            ref="cropper"
-            :img="options.img"
-            :info="true"
-            :autoCrop="options.autoCrop"
-            :autoCropWidth="options.autoCropWidth"
-            :autoCropHeight="options.autoCropHeight"
-            :fixedBox="options.fixedBox"
-            :outputType="options.outputType"
-            @realTime="realTime"
-            v-if="visible"
+              ref="cropper"
+              :img="options.img"
+              :info="true"
+              :autoCrop="options.autoCrop"
+              :autoCropWidth="options.autoCropWidth"
+              :autoCropHeight="options.autoCropHeight"
+              :fixedBox="options.fixedBox"
+              :outputType="options.outputType"
+              @realTime="realTime"
+              v-if="visible"
           />
         </el-col>
         <el-col :xs="24" :md="12" class="avatar-preview-column">
           <div class="avatar-upload-preview">
-            <img :src="options.previews.url" :style="options.previews.img" />
+            <img :src="options.previews.url" :style="options.previews.img"/>
           </div>
         </el-col>
       </el-row>
       <div class="avatar-controls">
         <el-upload
-          :show-file-list="false"
-          :before-upload="beforeUpload"
-          :disabled="uploading"
+            :show-file-list="false"
+            :before-upload="beforeUpload"
+            :disabled="uploading"
         >
-          <el-button :disabled="uploading">选择 <el-icon class="el-icon--right"><Upload /></el-icon></el-button>
+          <el-button :disabled="uploading">选择
+            <el-icon class="el-icon--right">
+              <Upload/>
+            </el-icon>
+          </el-button>
         </el-upload>
-        <el-button aria-label="放大" icon="Plus" @click="changeScale(1)" />
-        <el-button aria-label="缩小" icon="Minus" @click="changeScale(-1)" />
-        <el-button aria-label="向左旋转" icon="RefreshLeft" @click="rotateLeft" />
-        <el-button aria-label="向右旋转" icon="RefreshRight" @click="rotateRight" />
+        <el-button aria-label="放大" icon="Plus" @click="changeScale(1)"/>
+        <el-button aria-label="缩小" icon="Minus" @click="changeScale(-1)"/>
+        <el-button aria-label="向左旋转" icon="RefreshLeft" @click="rotateLeft"/>
+        <el-button aria-label="向右旋转" icon="RefreshRight" @click="rotateRight"/>
         <el-button type="primary" :loading="uploading" @click="uploadImg">提 交</el-button>
       </div>
     </el-dialog>
@@ -43,12 +48,12 @@
 
 <script setup lang="ts">
 import "vue-cropper/dist/index.css"
-import { VueCropper } from "vue-cropper"
-import { uploadAvatar } from "@/api/system/user"
+import {VueCropper} from "vue-cropper"
+import {uploadAvatar} from "@/api/system/user"
 import useUserStore from "@/store/modules/user"
 
 const userStore = useUserStore()
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 
 const open = ref<boolean>(false)
 const visible = ref<boolean>(false)
@@ -160,7 +165,11 @@ function closeDialog() {
   flex-wrap: wrap;
   gap: .5rem;
   margin-top: 1rem;
-  .el-button { margin: 0; min-height: 44px; }
+
+  .el-button {
+    margin: 0;
+    min-height: 44px;
+  }
 }
 
 .user-info-head {
@@ -168,7 +177,9 @@ function closeDialog() {
   display: inline-grid;
   height: 120px;
 
-  > img { grid-area: 1 / 1; }
+  > img {
+    grid-area: 1 / 1;
+  }
 }
 
 .user-info-head:hover:after {

@@ -3,7 +3,11 @@
     <header v-if="route.name === 'Index'" class="home-header">
       <span>{{ title }}</span>
       <h1>{{ user.nickName || user.name }}</h1>
-      <router-link to="/user/profile">个人中心 <el-icon><ArrowRight /></el-icon></router-link>
+      <router-link to="/user/profile">个人中心
+        <el-icon>
+          <ArrowRight/>
+        </el-icon>
+      </router-link>
     </header>
     <router-view v-slot="{ Component, route }">
       <transition name="fade-transform" mode="out-in">
@@ -12,8 +16,8 @@
         </keep-alive>
       </transition>
     </router-view>
-    <iframe-toggle />
-    <copyright />
+    <iframe-toggle/>
+    <copyright/>
   </main>
 </template>
 
@@ -55,13 +59,18 @@ function addIframe(): void {
   margin: 1rem 1rem 0;
   padding: clamp(1.25rem, 2.4vw, 2.4rem);
   color: white;
-  background:
-    url('@/assets/images/orbit.svg') right 7% center / auto 155% no-repeat,
-    radial-gradient(ellipse at 82% 80%, #264ea2, transparent 58%),
-    linear-gradient(110deg, #0b1f44, #142f64);
+  background: url('@/assets/images/orbit.svg') right 7% center / auto 155% no-repeat,
+  radial-gradient(ellipse at 82% 80%, #264ea2, transparent 58%),
+  linear-gradient(110deg, #0b1f44, #142f64);
   border: 0;
   border-radius: 1rem;
-  span { font-size: .9rem; color: #bcdcff; letter-spacing: .08em; }
+
+  span {
+    font-size: .9rem;
+    color: #bcdcff;
+    letter-spacing: .08em;
+  }
+
   h1 {
     margin: .5rem 0 1rem;
     font-weight: 600;
@@ -70,6 +79,7 @@ function addIframe(): void {
     overflow-wrap: anywhere;
     max-width: 54%;
   }
+
   a {
     display: inline-flex;
     align-items: center;
@@ -80,8 +90,12 @@ function addIframe(): void {
     border-radius: .6rem;
     font-size: var(--admin-font-sm);
     min-height: 44px;
-    &:hover { background: #ffffff30; }
+
+    &:hover {
+      background: #ffffff30;
+    }
   }
+
   @media (max-width: 640px) {
     margin: .75rem .75rem 0;
     background-size: 65% auto, cover, cover;

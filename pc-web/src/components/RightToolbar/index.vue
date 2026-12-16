@@ -1,26 +1,28 @@
 <template>
   <div class="top-right-btn" :style="style">
     <div class="table-tool-actions">
-      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top" v-if="search">
-        <el-button :aria-label="showSearch ? '隐藏搜索' : '显示搜索'" icon="Search" @click="toggleSearch()" />
+      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top"
+                  v-if="search">
+        <el-button :aria-label="showSearch ? '隐藏搜索' : '显示搜索'" icon="Search" @click="toggleSearch()"/>
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="刷新" placement="top">
-        <el-button aria-label="刷新" icon="Refresh" @click="refresh()" />
+        <el-button aria-label="刷新" icon="Refresh" @click="refresh()"/>
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="显隐列" placement="top" v-if="Object.keys(columns).length > 0">
         <el-button aria-label="显隐列" icon="Menu" @click="showColumn()" v-if="showColumnsType == 'transfer'"/>
         <el-dropdown trigger="click" :hide-on-click="false" v-if="showColumnsType == 'checkbox'">
-          <el-button aria-label="显隐列" icon="Menu" />
+          <el-button aria-label="显隐列" icon="Menu"/>
           <template #dropdown>
             <el-dropdown-menu>
               <!-- 全选/反选 按钮 -->
               <el-dropdown-item>
-                <el-checkbox :indeterminate="isIndeterminate" v-model="isChecked" @change="toggleCheckAll"> 列展示 </el-checkbox>
+                <el-checkbox :indeterminate="isIndeterminate" v-model="isChecked" @change="toggleCheckAll"> 列展示
+                </el-checkbox>
               </el-dropdown-item>
               <div class="check-line"></div>
               <template v-for="(item, key) in columns" :key="item.key">
                 <el-dropdown-item>
-                  <el-checkbox v-model="item.visible" @change="checkboxChange($event, key)" :label="item.label" />
+                  <el-checkbox v-model="item.visible" @change="checkboxChange($event, key)" :label="item.label"/>
                 </el-dropdown-item>
               </template>
             </el-dropdown-menu>
@@ -30,10 +32,10 @@
     </div>
     <el-dialog :title="title" v-model="open" append-to-body>
       <el-transfer
-        :titles="['显示', '隐藏']"
-        v-model="value"
-        :data="transferData"
-        @change="dataChange"
+          :titles="['显示', '隐藏']"
+          v-model="value"
+          :data="transferData"
+          @change="dataChange"
       ></el-transfer>
     </el-dialog>
   </div>
@@ -41,7 +43,7 @@
 
 <script setup lang="ts">
 import cache from '@/plugins/cache'
-import type { TableShowColumns } from '@/types/api/common'
+import type {TableShowColumns} from '@/types/api/common'
 
 const props = defineProps({
   /* 是否显示检索条件 */
@@ -96,13 +98,18 @@ const style = computed(() => {
 // 是否全选/半选 状态
 const isChecked = computed({
   get: () => Array.isArray(props.columns) ? props.columns.every((col: TableShowColumns) => col.visible) : Object.values(props.columns).every((col) => (col as TableShowColumns).visible),
-  set: () => {}
+  set: () => {
+  }
 })
 const isIndeterminate = computed(() => Array.isArray(props.columns) ? props.columns.some((col: TableShowColumns) => col.visible) && !isChecked.value : Object.values(props.columns).some((col) => (col as TableShowColumns).visible) && !isChecked.value)
-const transferData = computed(() => Array.isArray(props.columns) ? props.columns.map((item: TableShowColumns, index: number) => ({ key: index, label: item.label })) : Object.keys(props.columns).map((key, index) => ({ key: index, label: props.columns[key].label })))
+const transferData = computed(() => Array.isArray(props.columns) ? props.columns.map((item: TableShowColumns, index: number) => ({
+  key: index,
+  label: item.label
+})) : Object.keys(props.columns).map((key, index) => ({key: index, label: props.columns[key].label})))
 
 // 搜索
-const { proxy } = getCurrentInstance()!
+const {proxy} = getCurrentInstance()!
+
 function toggleSearch(): void {
   let el: HTMLElement | null = proxy!.$el
   let formEl: HTMLElement | null = null
@@ -112,21 +119,25 @@ function toggleSearch(): void {
   if (!formEl) return emits('update:showSearch', !props.showSearch)
   animateSearch(formEl, props.showSearch)
 }
+
 function animateSearch(el: HTMLElement, isHide: boolean): void {
   const DURATION = 260
   const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
-  const clear = () => Object.assign(el.style, { transition: '', maxHeight: '', opacity: '', overflow: '' })
-  Object.assign(el.style, { overflow: 'hidden', transition: '' })
+  const clear = () => Object.assign(el.style, {transition: '', maxHeight: '', opacity: '', overflow: ''})
+  Object.assign(el.style, {overflow: 'hidden', transition: ''})
   if (isHide) {
-    Object.assign(el.style, { maxHeight: el.scrollHeight + 'px', opacity: '1', transition: TRANSITION })
-    requestAnimationFrame(() => Object.assign(el.style, { maxHeight: '0', opacity: '0' }))
-    setTimeout(() => { emits('update:showSearch', false); clear() }, DURATION)
+    Object.assign(el.style, {maxHeight: el.scrollHeight + 'px', opacity: '1', transition: TRANSITION})
+    requestAnimationFrame(() => Object.assign(el.style, {maxHeight: '0', opacity: '0'}))
+    setTimeout(() => {
+      emits('update:showSearch', false);
+      clear()
+    }, DURATION)
   } else {
     emits('update:showSearch', true)
     nextTick(() => {
-      Object.assign(el.style, { maxHeight: '0', opacity: '0' })
+      Object.assign(el.style, {maxHeight: '0', opacity: '0'})
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        Object.assign(el.style, { transition: TRANSITION, maxHeight: el.scrollHeight + 'px', opacity: '1' })
+        Object.assign(el.style, {transition: TRANSITION, maxHeight: el.scrollHeight + 'px', opacity: '1'})
       }))
       setTimeout(clear, DURATION)
     })
@@ -173,7 +184,8 @@ if (props.storageKey) {
         })
       }
     }
-  } catch (e) {}
+  } catch (e) {
+  }
 }
 if (props.showColumnsType == "transfer") {
   // transfer穿梭显隐列初始默认隐藏列
@@ -222,12 +234,17 @@ function saveStorage(): void {
   try {
     let state: { [key: string]: boolean } = {}
     if (Array.isArray(props.columns)) {
-      props.columns.forEach((col: TableShowColumns, index: number) => { state[index] = col.visible })
+      props.columns.forEach((col: TableShowColumns, index: number) => {
+        state[index] = col.visible
+      })
     } else {
-      Object.keys(props.columns).forEach(key => { state[key] = props.columns[key].visible })
+      Object.keys(props.columns).forEach(key => {
+        state[key] = props.columns[key].visible
+      })
     }
     cache.local.setJSON(props.storageKey, state)
-  } catch (e) {}
+  } catch (e) {
+  }
 }
 </script>
 
@@ -237,13 +254,16 @@ function saveStorage(): void {
   display: block;
   margin-left: 0px;
 }
+
 :deep(.el-transfer__button:first-child) {
   margin-bottom: 10px;
 }
+
 :deep(.el-dropdown-menu__item) {
   line-height: 30px;
   padding: 0 17px;
 }
+
 .check-line {
   width: 90%;
   height: 1px;

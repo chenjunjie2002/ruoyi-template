@@ -3,66 +3,74 @@
     <div class="auth-brand" aria-hidden="true"></div>
     <div class="auth-content">
       <el-form ref="registerRef" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form">
-        <h1 class="auth-title"><img :src="logo" alt="" />{{ title }}</h1>
+        <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>
         <el-form-item label="账号" prop="username">
           <el-input
-            v-model="registerForm.username"
-            type="text"
-            size="large"
-            auto-complete="off"
-            placeholder="账号"
+              v-model="registerForm.username"
+              type="text"
+              size="large"
+              auto-complete="off"
+              placeholder="账号"
           >
-            <template #prefix><svg-icon icon-class="user" class="input-icon" /></template>
+            <template #prefix>
+              <svg-icon icon-class="user" class="input-icon"/>
+            </template>
           </el-input>
         </el-form-item>
         <el-form-item label="密码" prop="password" :rules="registerPwdValidator">
           <el-input
-            v-model="registerForm.password"
-            type="password"
-            size="large"
-            auto-complete="off"
-            placeholder="密码"
-            @keyup.enter="handleRegister"
+              v-model="registerForm.password"
+              type="password"
+              size="large"
+              auto-complete="off"
+              placeholder="密码"
+              @keyup.enter="handleRegister"
           >
-            <template #prefix><svg-icon icon-class="password" class="input-icon" /></template>
+            <template #prefix>
+              <svg-icon icon-class="password" class="input-icon"/>
+            </template>
           </el-input>
         </el-form-item>
         <el-form-item label="确认密码" prop="confirmPassword">
           <el-input
-            v-model="registerForm.confirmPassword"
-            type="password"
-            size="large"
-            auto-complete="off"
-            placeholder="确认密码"
-            @keyup.enter="handleRegister"
+              v-model="registerForm.confirmPassword"
+              type="password"
+              size="large"
+              auto-complete="off"
+              placeholder="确认密码"
+              @keyup.enter="handleRegister"
           >
-            <template #prefix><svg-icon icon-class="password" class="input-icon" /></template>
+            <template #prefix>
+              <svg-icon icon-class="password" class="input-icon"/>
+            </template>
           </el-input>
         </el-form-item>
         <el-form-item v-if="captchaEnabled" label="验证码" prop="code" class="auth-captcha-field">
           <el-input
-            size="large"
-            v-model="registerForm.code"
-            auto-complete="off"
-            placeholder="验证码"
-            class="auth-captcha-input"
-            @keyup.enter="handleRegister"
+              size="large"
+              v-model="registerForm.code"
+              auto-complete="off"
+              placeholder="验证码"
+              class="auth-captcha-input"
+              @keyup.enter="handleRegister"
           >
-            <template #prefix><svg-icon icon-class="validCode" class="input-icon" /></template>
+            <template #prefix>
+              <svg-icon icon-class="validCode" class="input-icon"/>
+            </template>
           </el-input>
           <div class="auth-captcha">
             <button type="button" aria-label="验证码" @click="getCode">
-              <img :src="codeUrl" alt="" class="auth-captcha-image" />
+              <img :src="codeUrl" alt="" class="auth-captcha-image"/>
             </button>
           </div>
         </el-form-item>
         <el-form-item style="width:100%;">
           <el-button
-            :loading="loading"
-            size="large"
-            type="primary"
-            style="width:100%;"
-            @click.prevent="handleRegister"
+              :loading="loading"
+              size="large"
+              type="primary"
+              style="width:100%;"
+              @click.prevent="handleRegister"
           >
             <span v-if="!loading">注 册</span>
             <span v-else>注 册 中...</span>
@@ -82,17 +90,17 @@
 
 <script setup lang="ts">
 import logo from '@/assets/logo/logo.png'
-import { ElMessageBox } from "element-plus"
-import { getCodeImg, register } from "@/api/login"
+import {ElMessageBox} from "element-plus"
+import {getCodeImg, register} from "@/api/login"
 import defaultSettings from '@/settings'
-import { usePasswordRule } from "@/utils/passwordRule"
-import type { RegisterForm } from '@/types/api/login'
+import {usePasswordRule} from "@/utils/passwordRule"
+import type {RegisterForm} from '@/types/api/login'
 
 const title = import.meta.env.VITE_APP_TITLE
 const footerContent = defaultSettings.footerContent
 const router = useRouter()
-const { proxy } = getCurrentInstance()
-const { registerPwdValidator } = usePasswordRule()
+const {proxy} = getCurrentInstance()
+const {registerPwdValidator} = usePasswordRule()
 
 const registerForm = ref<RegisterForm>({
   username: "",
@@ -112,14 +120,14 @@ const equalToPassword = (rule: any, value: string, callback: (error?: Error) => 
 
 const registerRules = {
   username: [
-    { required: true, trigger: "blur", message: "请输入您的账号" },
-    { min: 2, max: 20, message: "用户账号长度必须介于 2 和 20 之间", trigger: "blur" }
+    {required: true, trigger: "blur", message: "请输入您的账号"},
+    {min: 2, max: 20, message: "用户账号长度必须介于 2 和 20 之间", trigger: "blur"}
   ],
   confirmPassword: [
-    { required: true, trigger: "blur", message: "请再次输入您的密码" },
-    { required: true, validator: equalToPassword, trigger: "blur" }
+    {required: true, trigger: "blur", message: "请再次输入您的密码"},
+    {required: true, validator: equalToPassword, trigger: "blur"}
   ],
-  code: [{ required: true, trigger: "change", message: "请输入验证码" }]
+  code: [{required: true, trigger: "change", message: "请输入验证码"}]
 }
 
 const codeUrl = ref<string>("")
@@ -137,7 +145,8 @@ function handleRegister(): void {
           type: "success",
         }).then(() => {
           router.push("/login")
-        }).catch(() => {})
+        }).catch(() => {
+        })
       }).catch(() => {
         loading.value = false
         if (captchaEnabled) {

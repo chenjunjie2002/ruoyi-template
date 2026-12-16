@@ -1,18 +1,17 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.common.core.domain.entity.SysMenu;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import org.apache.ibatis.annotations.Param;
-import com.ruoyi.common.core.domain.entity.SysMenu;
 
 /**
  * 菜单表 数据层
  *
  * @author ruoyi
  */
-public interface SysMenuMapper extends BaseMapper<SysMenu>
-{
+public interface SysMenuMapper extends BaseMapper<SysMenu> {
     /**
      * 查询系统菜单列表
      *
@@ -38,7 +37,7 @@ public interface SysMenuMapper extends BaseMapper<SysMenu>
 
     /**
      * 根据角色ID查询权限
-     * 
+     *
      * @param roleId 角色ID
      * @return 权限列表
      */
@@ -69,8 +68,8 @@ public interface SysMenuMapper extends BaseMapper<SysMenu>
 
     /**
      * 根据角色ID查询菜单树信息
-     * 
-     * @param roleId 角色ID
+     *
+     * @param roleId            角色ID
      * @param menuCheckStrictly 菜单树选择项是否关联显示
      * @return 选中菜单列表
      */
@@ -110,7 +109,7 @@ public interface SysMenuMapper extends BaseMapper<SysMenu>
 
     /**
      * 保存菜单排序
-     * 
+     *
      * @param menu 菜单信息
      */
     public void updateMenuSort(SysMenu menu);
@@ -135,7 +134,7 @@ public interface SysMenuMapper extends BaseMapper<SysMenu>
     /**
      * 根据路由路径或名称查询菜单信息（用于唯一性校验）
      *
-     * @param path 路由地址
+     * @param path      路由地址
      * @param routeName 路由名称
      * @return 匹配的菜单列表
      */

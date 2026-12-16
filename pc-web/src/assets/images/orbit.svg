@@ -1,65 +1,96 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 840 700" fill="none">
-  <defs>
-    <linearGradient id="rim">
-      <stop stop-color="#87ffff"/><stop offset=".24" stop-color="#198fff"/><stop offset=".5" stop-color="#89cfff"/><stop offset=".74" stop-color="#535bff"/><stop offset="1" stop-color="#e5caff"/>
-    </linearGradient>
-    <linearGradient id="edge">
-      <stop stop-color="#448bff"/><stop offset=".07" stop-color="#2251c7"/><stop offset=".46" stop-color="#0d3689"/><stop offset=".5" stop-color="#55a6ff"/><stop offset=".55" stop-color="#343bc1"/><stop offset=".91" stop-color="#4130a2"/><stop offset="1" stop-color="#9990ff"/>
-    </linearGradient>
-    <linearGradient id="glass" x2="1" y2=".65">
-      <stop stop-color="#63eeff" stop-opacity=".85"/><stop offset=".42" stop-color="#297eff" stop-opacity=".48"/><stop offset="1" stop-color="#7552ff" stop-opacity=".74"/>
-    </linearGradient>
-    <radialGradient id="light"><stop stop-color="#63fbff"/><stop offset=".47" stop-color="#338fff" stop-opacity=".6"/><stop offset="1" stop-color="#4440ff" stop-opacity="0"/></radialGradient>
-    <filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
-    <pattern id="grid" width="64" height="36" patternUnits="userSpaceOnUse">
-      <path d="M0 0L64 36M64 0L0 36" stroke="#69adff" stroke-opacity=".2" stroke-width=".7"/>
-      <circle cx="32" cy="18" r="1.4" fill="#a1cfff" opacity=".65"/>
-    </pattern>
-    <radialGradient id="fade"><stop offset=".3" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-    <mask id="mask"><ellipse rx="416" ry="239" fill="url(#fade)"/></mask>
-    <path id="face" d="M-179 -11L-23 -98Q0 -111 23 -98L179 -11Q199 0 179 11L23 98Q0 111 -23 98L-179 11Q-199 0 -179 -11Z"/>
-    <g id="layer" stroke="url(#rim)">
-      <path fill="url(#edge)" d="M-189 0V22Q-189 29 -179 34L-23 121Q0 134 23 121L179 34Q189 29 189 22V0"/>
-      <use xlink:href="#face" fill="url(#glass)" stroke-width="2.5"/>
-      <use xlink:href="#face" transform="scale(.91)" opacity=".6"/>
-      <path d="M-165 31L-38 102M38 102L165 31" stroke-width="2" stroke-dasharray="2 5"/>
+    <defs>
+        <linearGradient id="rim">
+            <stop stop-color="#87ffff"/>
+            <stop offset=".24" stop-color="#198fff"/>
+            <stop offset=".5" stop-color="#89cfff"/>
+            <stop offset=".74" stop-color="#535bff"/>
+            <stop offset="1" stop-color="#e5caff"/>
+        </linearGradient>
+        <linearGradient id="edge">
+            <stop stop-color="#448bff"/>
+            <stop offset=".07" stop-color="#2251c7"/>
+            <stop offset=".46" stop-color="#0d3689"/>
+            <stop offset=".5" stop-color="#55a6ff"/>
+            <stop offset=".55" stop-color="#343bc1"/>
+            <stop offset=".91" stop-color="#4130a2"/>
+            <stop offset="1" stop-color="#9990ff"/>
+        </linearGradient>
+        <linearGradient id="glass" x2="1" y2=".65">
+            <stop stop-color="#63eeff" stop-opacity=".85"/>
+            <stop offset=".42" stop-color="#297eff" stop-opacity=".48"/>
+            <stop offset="1" stop-color="#7552ff" stop-opacity=".74"/>
+        </linearGradient>
+        <radialGradient id="light">
+            <stop stop-color="#63fbff"/>
+            <stop offset=".47" stop-color="#338fff" stop-opacity=".6"/>
+            <stop offset="1" stop-color="#4440ff" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="blur" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="7"/>
+        </filter>
+        <pattern id="grid" width="64" height="36" patternUnits="userSpaceOnUse">
+            <path d="M0 0L64 36M64 0L0 36" stroke="#69adff" stroke-opacity=".2" stroke-width=".7"/>
+            <circle cx="32" cy="18" r="1.4" fill="#a1cfff" opacity=".65"/>
+        </pattern>
+        <radialGradient id="fade">
+            <stop offset=".3" stop-color="white"/>
+            <stop offset="1" stop-color="white" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="mask">
+            <ellipse rx="416" ry="239" fill="url(#fade)"/>
+        </mask>
+        <path id="face"
+              d="M-179 -11L-23 -98Q0 -111 23 -98L179 -11Q199 0 179 11L23 98Q0 111 -23 98L-179 11Q-199 0 -179 -11Z"/>
+        <g id="layer" stroke="url(#rim)">
+            <path fill="url(#edge)" d="M-189 0V22Q-189 29 -179 34L-23 121Q0 134 23 121L179 34Q189 29 189 22V0"/>
+            <use xlink:href="#face" fill="url(#glass)" stroke-width="2.5"/>
+            <use xlink:href="#face" transform="scale(.91)" opacity=".6"/>
+            <path d="M-165 31L-38 102M38 102L165 31" stroke-width="2" stroke-dasharray="2 5"/>
+        </g>
+        <g id="spark">
+            <circle r="13" fill="#4efcff" filter="url(#blur)"/>
+            <circle r="4" fill="#e3ffff"/>
+        </g>
+        <g id="node">
+            <path d="M-19 0V-24L0 -35L19 -24V0L0 11Z" fill="url(#edge)" stroke="url(#rim)"/>
+            <path d="M-19 -24L0 -13L19 -24L0 -35Z" fill="#7deaff"/>
+            <path d="M0 -13V11" stroke="#aeedff"/>
+        </g>
+    </defs>
+    <g transform="translate(420 400)">
+        <ellipse rx="360" ry="258" fill="url(#light)" opacity=".65"/>
+        <g transform="translate(0 60)">
+            <rect x="-420" y="-240" width="840" height="480" fill="url(#grid)" mask="url(#mask)"/>
+            <g stroke="url(#rim)">
+                <ellipse rx="329" ry="184" opacity=".46"/>
+                <ellipse rx="310" ry="174" stroke-dasharray="1 9" stroke-width="3"/>
+                <ellipse rx="250" ry="140" opacity=".65"/>
+                <path d="M-329 0a329 184 0 0 0 100 132M220 137A329 184 0 0 0 327 20" stroke-width="3"/>
+            </g>
+            <use xlink:href="#spark" x="-229" y="132"/>
+            <use xlink:href="#spark" x="327" y="20"/>
+            <use xlink:href="#node" x="-283" y="-53"/>
+            <use xlink:href="#node" x="260" y="73"/>
+            <use xlink:href="#node" x="194" y="-131"/>
+        </g>
+        <g stroke="url(#rim)" stroke-dasharray="4 7" opacity=".62">
+            <path d="M-283 7V-205M260 133V-117M194 -71V-246M-122 62V-282M80 101V-333"/>
+        </g>
+        <use xlink:href="#spark" x="-283" y="-130"/>
+        <use xlink:href="#spark" x="260" y="-57"/>
+        <use xlink:href="#spark" x="-122" y="-273"/>
+        <use xlink:href="#spark" x="80" y="-311"/>
+        <use xlink:href="#layer" y="46"/>
+        <ellipse cy="35" rx="190" ry="87" fill="url(#light)"/>
+        <use xlink:href="#layer" y="-13"/>
+        <ellipse cy="-25" rx="202" ry="107" fill="url(#light)"/>
+        <use xlink:href="#layer" y="-78"/>
+        <ellipse cy="-102" rx="176" ry="83" fill="url(#light)"/>
+        <use xlink:href="#layer" y="-153"/>
+        <g transform="translate(0 -153) scale(1 .56) rotate(45)">
+            <rect x="-74" y="-74" width="148" height="148" rx="22" stroke="#afffff" stroke-dasharray="3 5"/>
+            <path d="M-46 -45H21L46 -20V8H18V-10L9 -19H-18V45H-46ZM-8 4H18L49 45H15Z" fill="white"/>
+        </g>
     </g>
-    <g id="spark"><circle r="13" fill="#4efcff" filter="url(#blur)"/><circle r="4" fill="#e3ffff"/></g>
-    <g id="node">
-      <path d="M-19 0V-24L0 -35L19 -24V0L0 11Z" fill="url(#edge)" stroke="url(#rim)"/>
-      <path d="M-19 -24L0 -13L19 -24L0 -35Z" fill="#7deaff"/>
-      <path d="M0 -13V11" stroke="#aeedff"/>
-    </g>
-  </defs>
-  <g transform="translate(420 400)">
-    <ellipse rx="360" ry="258" fill="url(#light)" opacity=".65"/>
-    <g transform="translate(0 60)">
-      <rect x="-420" y="-240" width="840" height="480" fill="url(#grid)" mask="url(#mask)"/>
-      <g stroke="url(#rim)">
-        <ellipse rx="329" ry="184" opacity=".46"/>
-        <ellipse rx="310" ry="174" stroke-dasharray="1 9" stroke-width="3"/>
-        <ellipse rx="250" ry="140" opacity=".65"/>
-        <path d="M-329 0a329 184 0 0 0 100 132M220 137A329 184 0 0 0 327 20" stroke-width="3"/>
-      </g>
-      <use xlink:href="#spark" x="-229" y="132"/><use xlink:href="#spark" x="327" y="20"/>
-      <use xlink:href="#node" x="-283" y="-53"/><use xlink:href="#node" x="260" y="73"/>
-      <use xlink:href="#node" x="194" y="-131"/>
-    </g>
-    <g stroke="url(#rim)" stroke-dasharray="4 7" opacity=".62">
-      <path d="M-283 7V-205M260 133V-117M194 -71V-246M-122 62V-282M80 101V-333"/>
-    </g>
-    <use xlink:href="#spark" x="-283" y="-130"/><use xlink:href="#spark" x="260" y="-57"/>
-    <use xlink:href="#spark" x="-122" y="-273"/><use xlink:href="#spark" x="80" y="-311"/>
-    <use xlink:href="#layer" y="46"/>
-    <ellipse cy="35" rx="190" ry="87" fill="url(#light)"/>
-    <use xlink:href="#layer" y="-13"/>
-    <ellipse cy="-25" rx="202" ry="107" fill="url(#light)"/>
-    <use xlink:href="#layer" y="-78"/>
-    <ellipse cy="-102" rx="176" ry="83" fill="url(#light)"/>
-    <use xlink:href="#layer" y="-153"/>
-    <g transform="translate(0 -153) scale(1 .56) rotate(45)">
-      <rect x="-74" y="-74" width="148" height="148" rx="22" stroke="#afffff" stroke-dasharray="3 5"/>
-      <path d="M-46 -45H21L46 -20V8H18V-10L9 -19H-18V45H-46ZM-8 4H18L49 45H15Z" fill="white"/>
-    </g>
-  </g>
 </svg>

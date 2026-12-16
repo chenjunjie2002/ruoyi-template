@@ -1,20 +1,19 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.system.domain.SysNotice;
+import com.ruoyi.system.domain.SysNoticeRead;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 import java.util.Map;
-import org.apache.ibatis.annotations.Param;
-import com.ruoyi.system.domain.SysNotice;
-import com.ruoyi.system.domain.SysNoticeRead;
 
 /**
  * 公告已读记录 数据层
  *
  * @author ruoyi
  */
-public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead>
-{
+public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead> {
     /**
      * 新增已读记录（忽略重复）
      *
@@ -61,7 +60,7 @@ public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead>
     /**
      * 查询已阅读某公告的用户列表
      *
-     * @param noticeId 公告ID
+     * @param noticeId    公告ID
      * @param searchValue 搜索值
      * @return 已读用户列表
      */

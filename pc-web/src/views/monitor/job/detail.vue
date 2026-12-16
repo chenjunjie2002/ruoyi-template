@@ -5,7 +5,8 @@
         <el-tab-pane label="基本信息">
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">日志编号</span><span class="detail-value">{{ logForm.jobLogId }}</span></div>
+              <div class="detail-item"><span class="detail-label">日志编号</span><span
+                  class="detail-value">{{ logForm.jobLogId }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
               <div class="detail-item">
@@ -17,63 +18,76 @@
           </el-row>
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">开始时间</span><span class="detail-value">{{ logForm.startTime }}</span></div>
+              <div class="detail-item"><span class="detail-label">开始时间</span><span
+                  class="detail-value">{{ logForm.startTime }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">结束时间</span><span class="detail-value">{{ logForm.endTime }}</span></div>
+              <div class="detail-item"><span class="detail-label">结束时间</span><span
+                  class="detail-value">{{ logForm.endTime }}</span></div>
             </el-col>
           </el-row>
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">记录时间</span><span class="detail-value">{{ logForm.createTime }}</span></div>
+              <div class="detail-item"><span class="detail-label">记录时间</span><span
+                  class="detail-value">{{ logForm.createTime }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12" v-if="logForm.status == 0 && logForm.startTime && logForm.endTime">
-              <div class="detail-item"><span class="detail-label">执行耗时</span><span class="detail-value">{{ costTime }} 毫秒</span></div>
+              <div class="detail-item"><span class="detail-label">执行耗时</span><span class="detail-value">{{
+                  costTime
+                }} 毫秒</span></div>
             </el-col>
           </el-row>
         </el-tab-pane>
         <el-tab-pane label="任务信息">
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">任务名称</span><span class="detail-value">{{ logForm.jobName }}</span></div>
+              <div class="detail-item"><span class="detail-label">任务名称</span><span
+                  class="detail-value">{{ logForm.jobName }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
               <div class="detail-item">
                 <span class="detail-label">任务分组</span>
-                <dict-tag :options="sys_job_group" :value="logForm.jobGroup" />
+                <dict-tag :options="sys_job_group" :value="logForm.jobGroup"/>
               </div>
             </el-col>
           </el-row>
           <el-row class="detail-row">
             <el-col :span="24">
-              <div class="detail-item"><span class="detail-label">日志信息</span><span class="detail-value">{{ logForm.jobMessage }}</span></div>
+              <div class="detail-item"><span class="detail-label">日志信息</span><span
+                  class="detail-value">{{ logForm.jobMessage }}</span></div>
             </el-col>
           </el-row>
         </el-tab-pane>
         <el-tab-pane label="调用目标">
           <div class="code-body">
-            <div class="code-wrap"><pre class="code-pre">{{ logForm.invokeTarget || '（无）' }}</pre></div>
+            <div class="code-wrap">
+              <pre class="code-pre">{{ logForm.invokeTarget || '（无）' }}</pre>
+            </div>
           </div>
         </el-tab-pane>
         <el-tab-pane label="异常信息" v-if="logForm.status == 1">
-          <div class="error-body"><div class="error-msg">{{ logForm.exceptionInfo }}</div></div>
+          <div class="error-body">
+            <div class="error-msg">{{ logForm.exceptionInfo }}</div>
+          </div>
         </el-tab-pane>
       </el-tabs>
       <el-tabs v-else key="job">
         <el-tab-pane label="任务配置">
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">任务编号</span><span class="detail-value">{{ jobForm.jobId }}</span></div>
+              <div class="detail-item"><span class="detail-label">任务编号</span><span
+                  class="detail-value">{{ jobForm.jobId }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">任务名称</span><span class="detail-value">{{ jobForm.jobName }}</span></div>
+              <div class="detail-item"><span class="detail-label">任务名称</span><span
+                  class="detail-value">{{ jobForm.jobName }}</span></div>
             </el-col>
           </el-row>
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
               <div class="detail-item">
                 <span class="detail-label">任务分组</span>
-                <dict-tag :options="sys_job_group" :value="jobForm.jobGroup" />
+                <dict-tag :options="sys_job_group" :value="jobForm.jobGroup"/>
               </div>
             </el-col>
             <el-col :xs="24" :sm="12">
@@ -88,10 +102,12 @@
         <el-tab-pane label="调度信息">
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">cron 表达式</span><span class="detail-value mono">{{ jobForm.cronExpression }}</span></div>
+              <div class="detail-item"><span class="detail-label">cron 表达式</span><span
+                  class="detail-value mono">{{ jobForm.cronExpression }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">下次执行时间</span><span class="detail-value">{{ parseTime(jobForm.nextValidTime) }}</span></div>
+              <div class="detail-item"><span class="detail-label">下次执行时间</span><span
+                  class="detail-value">{{ parseTime(jobForm.nextValidTime) }}</span></div>
             </el-col>
           </el-row>
           <el-row class="detail-row">
@@ -115,29 +131,36 @@
         </el-tab-pane>
         <el-tab-pane label="执行方法">
           <div class="code-body">
-            <div class="code-wrap"><pre class="code-pre">{{ jobForm.invokeTarget || '（无）' }}</pre></div>
+            <div class="code-wrap">
+              <pre class="code-pre">{{ jobForm.invokeTarget || '（无）' }}</pre>
+            </div>
           </div>
         </el-tab-pane>
         <el-tab-pane label="元信息">
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">创建人</span><span class="detail-value">{{ jobForm.createBy || '-' }}</span></div>
+              <div class="detail-item"><span class="detail-label">创建人</span><span
+                  class="detail-value">{{ jobForm.createBy || '-' }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">创建时间</span><span class="detail-value">{{ jobForm.createTime }}</span></div>
+              <div class="detail-item"><span class="detail-label">创建时间</span><span
+                  class="detail-value">{{ jobForm.createTime }}</span></div>
             </el-col>
           </el-row>
           <el-row class="detail-row">
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">更新人</span><span class="detail-value">{{ jobForm.updateBy || '-' }}</span></div>
+              <div class="detail-item"><span class="detail-label">更新人</span><span
+                  class="detail-value">{{ jobForm.updateBy || '-' }}</span></div>
             </el-col>
             <el-col :xs="24" :sm="12">
-              <div class="detail-item"><span class="detail-label">更新时间</span><span class="detail-value">{{ jobForm.updateTime || '-' }}</span></div>
+              <div class="detail-item"><span class="detail-label">更新时间</span><span
+                  class="detail-value">{{ jobForm.updateTime || '-' }}</span></div>
             </el-col>
           </el-row>
           <el-row class="detail-row" v-if="jobForm.remark">
             <el-col :span="24">
-              <div class="detail-item"><span class="detail-label">备注</span><span class="detail-value">{{ jobForm.remark }}</span></div>
+              <div class="detail-item"><span class="detail-label">备注</span><span
+                  class="detail-value">{{ jobForm.remark }}</span></div>
             </el-col>
           </el-row>
         </el-tab-pane>
@@ -152,8 +175,8 @@
 </template>
 
 <script setup lang="ts" name="JobDetail">
-import type { SysJob } from '@/types/api/monitor/job'
-import type { SysJobLog } from '@/types/api/monitor/jobLog'
+import type {SysJob} from '@/types/api/monitor/job'
+import type {SysJobLog} from '@/types/api/monitor/jobLog'
 
 type DetailType = 'job' | 'log'
 
@@ -172,14 +195,14 @@ const dialogVisible = computed({
   set: (val: boolean) => emit('update:visible', val)
 })
 
-const { proxy } = getCurrentInstance()!
-const { sys_job_group } = useDict('sys_job_group')
+const {proxy} = getCurrentInstance()!
+const {sys_job_group} = useDict('sys_job_group')
 
 const jobForm = computed<SysJob>(() => props.row as SysJob)
 const logForm = computed<SysJobLog>(() => props.row as SysJobLog)
 
 const costTime = computed<number>(() => {
-  const { startTime, endTime } = logForm.value
+  const {startTime, endTime} = logForm.value
   if (!startTime || !endTime) return 0
   return new Date(endTime).getTime() - new Date(startTime).getTime()
 })

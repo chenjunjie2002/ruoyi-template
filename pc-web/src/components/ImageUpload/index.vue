@@ -1,23 +1,25 @@
 <template>
   <div class="component-upload-image">
     <el-upload
-      multiple
-      :disabled="disabled"
-      :http-request="uploadFile"
-      list-type="picture-card"
-      :on-success="handleUploadSuccess"
-      :before-upload="handleBeforeUpload"
-      :limit="limit"
-      :on-error="handleUploadError"
-      :on-exceed="handleExceed"
-      ref="imageUpload"
-      :before-remove="handleDelete"
-      :show-file-list="true"
-      :file-list="fileList"
-      :on-preview="handlePictureCardPreview"
-      :class="{ hide: fileList.length >= limit }"
+        multiple
+        :disabled="disabled"
+        :http-request="uploadFile"
+        list-type="picture-card"
+        :on-success="handleUploadSuccess"
+        :before-upload="handleBeforeUpload"
+        :limit="limit"
+        :on-error="handleUploadError"
+        :on-exceed="handleExceed"
+        ref="imageUpload"
+        :before-remove="handleDelete"
+        :show-file-list="true"
+        :file-list="fileList"
+        :on-preview="handlePictureCardPreview"
+        :class="{ hide: fileList.length >= limit }"
     >
-      <el-icon class="avatar-uploader-icon"><plus /></el-icon>
+      <el-icon class="avatar-uploader-icon">
+        <plus/>
+      </el-icon>
     </el-upload>
     <!-- 上传提示 -->
     <div class="el-upload__tip" v-if="showTip && !disabled">
@@ -32,22 +34,22 @@
     </div>
 
     <el-dialog
-      v-model="dialogVisible"
-      title="预览"
-      append-to-body
+        v-model="dialogVisible"
+        title="预览"
+        append-to-body
     >
       <img
-        :src="dialogImageUrl"
-        style="display: block; max-width: 100%; margin: 0 auto"
+          :src="dialogImageUrl"
+          style="display: block; max-width: 100%; margin: 0 auto"
       />
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { uploadFile } from '@/api/common'
+import {uploadFile} from '@/api/common'
 import Sortable from 'sortablejs'
-import type { UploadFileResult } from '@/types/api/common'
+import type {UploadFileResult} from '@/types/api/common'
 
 interface UploadImageItem {
   uid?: number | string;
@@ -89,7 +91,7 @@ const props = defineProps({
   }
 })
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 const emit = defineEmits()
 const number = ref(0)
 const uploadList = ref<UploadImageItem[]>([])
@@ -97,7 +99,7 @@ const dialogImageUrl = ref("")
 const dialogVisible = ref(false)
 const fileList = ref<UploadImageItem[]>([])
 const showTip = computed(
-  () => props.isShowTip && (props.fileType || props.fileSize)
+    () => props.isShowTip && (props.fileType || props.fileSize)
 )
 
 watch(() => props.modelValue, (val: any) => {
@@ -107,7 +109,7 @@ watch(() => props.modelValue, (val: any) => {
     // 然后将数组转为对象数组
     fileList.value = list.map((item: any) => {
       if (typeof item === "string") {
-        item = { name: item, url: item }
+        item = {name: item, url: item}
       }
       return item
     })
@@ -115,7 +117,7 @@ watch(() => props.modelValue, (val: any) => {
     fileList.value = []
     return []
   }
-},{ deep: true, immediate: true })
+}, {deep: true, immediate: true})
 
 // 上传前loading加载
 function handleBeforeUpload(file: File): boolean {
@@ -147,8 +149,8 @@ function handleExceed(): void {
 }
 
 // 上传成功回调
-function handleUploadSuccess({ url }: UploadFileResult): void {
-  uploadList.value.push({ name: url, url })
+function handleUploadSuccess({url}: UploadFileResult): void {
+  uploadList.value.push({name: url, url})
   uploadedSuccessfully()
 }
 
@@ -222,10 +224,10 @@ onMounted(() => {
 <style scoped lang="scss">
 // .el-upload--picture-card 控制加号部分
 :deep(.hide .el-upload--picture-card) {
-    display: none;
+  display: none;
 }
 
 :deep(.el-upload.el-upload--picture-card.is-disabled) {
   display: none !important;
-} 
+}
 </style>

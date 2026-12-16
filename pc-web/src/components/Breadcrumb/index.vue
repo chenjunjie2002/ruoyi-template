@@ -2,15 +2,19 @@
   <el-breadcrumb class="app-breadcrumb" :separator-icon="ArrowRight">
     <transition-group name="breadcrumb">
       <el-breadcrumb-item v-for="(item, index) in levelList" :key="item.path">
-        <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect" :aria-current="index === levelList.length - 1 ? 'page' : undefined"><svg-icon v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon" />{{ item.meta.title }}</span>
-        <a v-else :href="router.resolve(item.redirect || item.path).href" @click.prevent="handleLink(item)"><svg-icon v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon" />{{ item.meta.title }}</a>
+        <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect"
+              :aria-current="index === levelList.length - 1 ? 'page' : undefined"><svg-icon
+            v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon"/>{{ item.meta.title }}</span>
+        <a v-else :href="router.resolve(item.redirect || item.path).href" @click.prevent="handleLink(item)">
+          <svg-icon v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon"/>
+          {{ item.meta.title }}</a>
       </el-breadcrumb-item>
     </transition-group>
   </el-breadcrumb>
 </template>
 
 <script setup lang="ts">
-import { ArrowRight } from '@element-plus/icons-vue'
+import {ArrowRight} from '@element-plus/icons-vue'
 import usePermissionStore from '@/store/modules/permission'
 
 const route = useRoute()
@@ -35,10 +39,11 @@ function getBreadcrumb(): void {
   }
   // 判断是否为首页
   if (!isDashboard(matched[0])) {
-    matched = [{ path: "/index", meta: { title: "首页" } }].concat(matched)
+    matched = [{path: "/index", meta: {title: "首页"}}].concat(matched)
   }
   levelList.value = matched.filter(item => item.meta && item.meta.title && (item.meta.breadcrumb as boolean) !== false)
 }
+
 function findPathNum(str: string, char = "/"): number {
   let index = str.indexOf(char)
   let num = 0
@@ -48,6 +53,7 @@ function findPathNum(str: string, char = "/"): number {
   }
   return num
 }
+
 function getMatched(pathList: string[], routeList: any[], matched: any[]): void {
   let data = routeList.find(item => item.path == pathList[0] || (item.name + '').toLowerCase() == pathList[0])
   if (data) {
@@ -58,6 +64,7 @@ function getMatched(pathList: string[], routeList: any[], matched: any[]): void 
     }
   }
 }
+
 function isDashboard(route?: any): boolean {
   const name = route && route.name
   if (!name) {
@@ -65,8 +72,9 @@ function isDashboard(route?: any): boolean {
   }
   return String(name).trim() === 'Index'
 }
+
 function handleLink(item: any): void {
-  const { redirect, path } = item
+  const {redirect, path} = item
   if (redirect) {
     router.push(redirect as string)
     return
@@ -103,7 +111,12 @@ getBreadcrumb()
     color: inherit;
   }
 
-  [aria-current="page"] { color: var(--admin-fg); }
-  a:hover { color: var(--admin-active-fg); }
+  [aria-current="page"] {
+    color: var(--admin-fg);
+  }
+
+  a:hover {
+    color: var(--admin-active-fg);
+  }
 }
 </style>

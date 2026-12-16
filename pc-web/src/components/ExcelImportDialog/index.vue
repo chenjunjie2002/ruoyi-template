@@ -1,7 +1,11 @@
 <template>
   <el-dialog :title="title" v-model="visible" append-to-body @close="handleClose">
-    <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="headers" :action="uploadUrl" :disabled="isUploading" :on-progress="handleProgress" :on-change="handleFileChange" :on-remove="handleFileRemove" :on-success="handleSuccess" :auto-upload="false" drag>
-      <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+    <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="headers" :action="uploadUrl"
+               :disabled="isUploading" :on-progress="handleProgress" :on-change="handleFileChange"
+               :on-remove="handleFileRemove" :on-success="handleSuccess" :auto-upload="false" drag>
+      <el-icon class="el-icon--upload">
+        <upload-filled/>
+      </el-icon>
       <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
       <template #tip>
         <div class="el-upload__tip text-center">
@@ -15,7 +19,9 @@
             </div>
           </div>
           <span>仅允许导入xls、xlsx格式文件。</span>
-          <el-link v-if="templateUrl" type="primary" underline="never" style="font-size: 12px; vertical-align: baseline" @click="handleDownloadTemplate">下载模板</el-link>
+          <el-link v-if="templateUrl" type="primary" underline="never" style="font-size: 12px; vertical-align: baseline"
+                   @click="handleDownloadTemplate">下载模板
+          </el-link>
         </div>
       </template>
     </el-upload>
@@ -29,10 +35,10 @@
 </template>
 
 <script setup lang="ts">
-import type {  AjaxResult } from '@/types/api/common'
-import { getToken } from '@/utils/auth'
+import type {AjaxResult} from '@/types/api/common'
+import {getToken} from '@/utils/auth'
 
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 
 const props = defineProps({
   // 对话框标题
@@ -70,7 +76,7 @@ const visible = ref<boolean>(false)
 const selectedFile = ref<any>(null)
 const isUploading = ref<boolean>(false)
 const updateSupport = ref<boolean>(false)
-const headers = { Authorization: 'Bearer ' + getToken() }
+const headers = {Authorization: 'Bearer ' + getToken()}
 
 const uploadUrl = computed(() => {
   return import.meta.env.VITE_APP_BASE_API + props.action + '?updateSupport=' + (updateSupport.value ? 1 : 0)
@@ -122,7 +128,7 @@ function handleSuccess(response: AjaxResult) {
   isUploading.value = false
   selectedFile.value = null
   uploadRef.value?.clearFiles()
-  proxy.$alert("<div style='overflow:auto;overflow-x:hidden;max-height:70vh;padding:10px 20px 0;'>" + response.msg + '</div>', '导入结果', { dangerouslyUseHTMLString: true })
+  proxy.$alert("<div style='overflow:auto;overflow-x:hidden;max-height:70vh;padding:10px 20px 0;'>" + response.msg + '</div>', '导入结果', {dangerouslyUseHTMLString: true})
   emit('success')
 }
 
@@ -136,5 +142,5 @@ function handleSubmit() {
   uploadRef.value.submit()
 }
 
-defineExpose({ open })
+defineExpose({open})
 </script>

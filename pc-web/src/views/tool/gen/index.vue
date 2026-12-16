@@ -3,30 +3,30 @@
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
       <el-form-item label="表名称" prop="tableName">
         <el-input
-          v-model="queryParams.tableName"
-          placeholder="请输入表名称"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
+            v-model="queryParams.tableName"
+            placeholder="请输入表名称"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="表描述" prop="tableComment">
         <el-input
-          v-model="queryParams.tableComment"
-          placeholder="请输入表描述"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
+            v-model="queryParams.tableComment"
+            placeholder="请输入表描述"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="创建时间" style="width: 308px">
         <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            range-separator="-"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
         ></el-date-picker>
       </el-form-item>
       <el-form-item>
@@ -38,110 +38,124 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
-          type="primary"
-          plain
-          icon="Download"
-          :disabled="multiple"
-          @click="handleGenTable"
-          v-hasPermi="['tool:gen:code']"
-        >生成</el-button>
+            type="primary"
+            plain
+            icon="Download"
+            :disabled="multiple"
+            @click="handleGenTable"
+            v-hasPermi="['tool:gen:code']"
+        >生成
+        </el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="info"
-          plain
-          icon="Upload"
-          @click="openImportTable"
-          v-hasPermi="['tool:gen:import']"
-        >导入</el-button>
+            type="info"
+            plain
+            icon="Upload"
+            @click="openImportTable"
+            v-hasPermi="['tool:gen:import']"
+        >导入
+        </el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleEditTable"
-          v-hasPermi="['tool:gen:edit']"
-        >修改</el-button>
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleEditTable"
+            v-hasPermi="['tool:gen:edit']"
+        >修改
+        </el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['tool:gen:remove']"
-        >删除</el-button>
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['tool:gen:remove']"
+        >删除
+        </el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table :cell-style="responsiveCellStyle" ref="genRef" v-loading="loading" :data="tableList" @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
+    <el-table :cell-style="responsiveCellStyle" ref="genRef" v-loading="loading" :data="tableList"
+              @selection-change="handleSelectionChange" :default-sort="defaultSort" @sort-change="handleSortChange">
       <el-table-column type="selection" align="center"></el-table-column>
       <el-table-column label="序号" type="index" align="center">
         <template #default="scope">
-          <span>{{(queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1}}</span>
+          <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1 }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="表名称" align="center" prop="tableName" :show-overflow-tooltip="true" />
-      <el-table-column label="表描述" align="center" prop="tableComment" :show-overflow-tooltip="true" />
-      <el-table-column label="实体" align="center" prop="className" :show-overflow-tooltip="true" />
-      <el-table-column label="创建时间" align="center" prop="createTime" sortable="custom" :sort-orders="['descending', 'ascending']" />
-      <el-table-column label="更新时间" align="center" prop="updateTime" sortable="custom" :sort-orders="['descending', 'ascending']" />
+      <el-table-column label="表名称" align="center" prop="tableName" :show-overflow-tooltip="true"/>
+      <el-table-column label="表描述" align="center" prop="tableComment" :show-overflow-tooltip="true"/>
+      <el-table-column label="实体" align="center" prop="className" :show-overflow-tooltip="true"/>
+      <el-table-column label="创建时间" align="center" prop="createTime" sortable="custom"
+                       :sort-orders="['descending', 'ascending']"/>
+      <el-table-column label="更新时间" align="center" prop="updateTime" sortable="custom"
+                       :sort-orders="['descending', 'ascending']"/>
       <el-table-column label="操作" align="center" class-name="table-actions">
         <template #default="scope">
           <el-tooltip content="预览" placement="top">
-            <el-button aria-label="预览" link type="primary" icon="View" @click="handlePreview(scope.row)" v-hasPermi="['tool:gen:preview']"></el-button>
+            <el-button aria-label="预览" link type="primary" icon="View" @click="handlePreview(scope.row)"
+                       v-hasPermi="['tool:gen:preview']"></el-button>
           </el-tooltip>
           <el-tooltip content="编辑" placement="top">
-            <el-button aria-label="编辑" link type="primary" icon="Edit" @click="handleEditTable(scope.row)" v-hasPermi="['tool:gen:edit']"></el-button>
+            <el-button aria-label="编辑" link type="primary" icon="Edit" @click="handleEditTable(scope.row)"
+                       v-hasPermi="['tool:gen:edit']"></el-button>
           </el-tooltip>
           <el-tooltip content="删除" placement="top">
-            <el-button aria-label="删除" link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['tool:gen:remove']"></el-button>
+            <el-button aria-label="删除" link type="primary" icon="Delete" @click="handleDelete(scope.row)"
+                       v-hasPermi="['tool:gen:remove']"></el-button>
           </el-tooltip>
           <el-tooltip content="同步" placement="top">
-            <el-button aria-label="同步" link type="primary" icon="Refresh" @click="handleSynchDb(scope.row)" v-hasPermi="['tool:gen:edit']"></el-button>
+            <el-button aria-label="同步" link type="primary" icon="Refresh" @click="handleSynchDb(scope.row)"
+                       v-hasPermi="['tool:gen:edit']"></el-button>
           </el-tooltip>
           <el-tooltip content="生成代码" placement="top">
-            <el-button aria-label="生成代码" link type="primary" icon="Download" @click="handleGenTable(scope.row)" v-hasPermi="['tool:gen:code']"></el-button>
+            <el-button aria-label="生成代码" link type="primary" icon="Download" @click="handleGenTable(scope.row)"
+                       v-hasPermi="['tool:gen:code']"></el-button>
           </el-tooltip>
         </template>
       </el-table-column>
     </el-table>
     <pagination
-      v-show="total>0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
+        v-show="total>0"
+        :total="total"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        @pagination="getList"
     />
     <!-- 预览界面 -->
     <el-dialog :title="preview.title" v-model="preview.open" append-to-body class="scrollbar">
       <el-tabs v-model="preview.activeName">
         <el-tab-pane
-          v-for="(value, key) in preview.data"
-          :label="String(key).substring(String(key).lastIndexOf('/')+1,String(key).indexOf('.vm'))"
-          :name="String(key).substring(String(key).lastIndexOf('/')+1,String(key).indexOf('.vm'))"
-          :key="value"
+            v-for="(value, key) in preview.data"
+            :label="String(key).substring(String(key).lastIndexOf('/')+1,String(key).indexOf('.vm'))"
+            :name="String(key).substring(String(key).lastIndexOf('/')+1,String(key).indexOf('.vm'))"
+            :key="value"
         >
-          <el-link underline="never" icon="DocumentCopy" v-copyText="value" v-copyText:callback="copyTextSuccess" style="float:right">&nbsp;复制</el-link>
+          <el-link underline="never" icon="DocumentCopy" v-copyText="value" v-copyText:callback="copyTextSuccess"
+                   style="float:right">&nbsp;复制
+          </el-link>
           <pre>{{ value }}</pre>
         </el-tab-pane>
       </el-tabs>
     </el-dialog>
-    <import-table ref="importRef" @ok="handleQuery" />
+    <import-table ref="importRef" @ok="handleQuery"/>
   </div>
 </template>
 
 <script setup lang="ts" name="Gen">
-import { listTable, previewTable, delTable, genCode, synchDb } from "@/api/tool/gen"
+import {delTable, genCode, listTable, previewTable, synchDb} from "@/api/tool/gen"
 import importTable from "./importTable.vue"
-import type { GenTable, GenQueryParams } from '@/types/api/tool/gen'
+import type {GenQueryParams, GenTable} from '@/types/api/tool/gen'
 
 const route = useRoute()
-const { proxy } = getCurrentInstance()
+const {proxy} = getCurrentInstance()
 
 const tableList = ref<GenTable[]>([])
 const loading = ref<boolean>(true)
@@ -153,7 +167,7 @@ const total = ref<number>(0)
 const tableNames = ref<string[]>([])
 const dateRange = ref<string[]>([])
 const uniqueId = ref<string>("")
-const defaultSort = ref({ prop: "createTime", order: "descending" })
+const defaultSort = ref({prop: "createTime", order: "descending"})
 
 const data = reactive({
   queryParams: {
@@ -172,7 +186,7 @@ const data = reactive({
   }
 })
 
-const { queryParams, preview } = toRefs(data)
+const {queryParams, preview} = toRefs(data)
 
 onActivated(() => {
   const time = route.query.t
@@ -225,7 +239,8 @@ function handleSynchDb(row: GenTable) {
     return synchDb(tableName!)
   }).then(() => {
     proxy.$modal.msgSuccess("同步成功")
-  }).catch(() => {})
+  }).catch(() => {
+  })
 }
 
 /** 打开导入表弹窗 */
@@ -274,7 +289,7 @@ function handleSortChange(column: any) {
 function handleEditTable(row?: GenTable) {
   const tableId = row?.tableId || ids.value[0]
   const tableName = row?.tableName || tableNames.value[0]
-  const params = { pageNum: queryParams.value.pageNum }
+  const params = {pageNum: queryParams.value.pageNum}
   proxy.$tab.openPage("修改[" + tableName + "]生成配置", '/tool/gen-edit/index/' + tableId, params)
 }
 
@@ -286,7 +301,8 @@ function handleDelete(row?: GenTable) {
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
-  }).catch(() => {})
+  }).catch(() => {
+  })
 }
 
 getList()
