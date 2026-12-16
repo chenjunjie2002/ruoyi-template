@@ -57,3 +57,8 @@ export function getCodeImg() {
     timeout: 20000
   })
 }
+
+// 当前用户的菜单
+export function getRouters() {
+  return request({ url: '/getRouters', method: 'get' })
+}

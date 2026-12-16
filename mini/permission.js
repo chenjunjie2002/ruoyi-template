@@ -1,39 +1,23 @@
 import { getToken } from '@/utils/auth'
 
-// 登录页面
-const loginPage = "/pages/login"
-  
-// 页面白名单
-const whiteList = [
-  '/pages/login', '/pages/register', '/pages/common/webview/index'
-]
+const loginPage = '/pages/login'
+const publicPages = [loginPage, '/pages/register', '/pages/common/webview/index']
 
-// 检查地址白名单
-function checkWhite(url) {
+export function checkLogin(url) {
   const path = url.split('?')[0]
-  return whiteList.indexOf(path) !== -1
+  if (!getToken() && !publicPages.includes(path)) {
+    uni.reLaunch({ url: loginPage })
+    return false
+  }
+  if (getToken() && path === loginPage) {
+    uni.reLaunch({ url: '/pages/index' })
+    return false
+  }
+  return true
 }
 
-// 页面跳转验证拦截器
-let list = ["navigateTo", "redirectTo", "reLaunch", "switchTab"]
-list.forEach(item => {
-  uni.addInterceptor(item, {
-    invoke(to) {
-      if (getToken()) {
-        if (to.url === loginPage) {
-          uni.reLaunch({ url: "/" })
-        }
-        return true
-      } else {
-        if (checkWhite(to.url)) {
-          return true
-        }
-        uni.reLaunch({ url: loginPage })
-        return false
-      }
-    },
-    fail(err) {
-      console.log(err)
-    }
+for (const method of ['navigateTo', 'redirectTo', 'reLaunch', 'switchTab']) {
+  uni.addInterceptor(method, {
+    invoke: ({ url }) => checkLogin(url)
   })
-})
+}

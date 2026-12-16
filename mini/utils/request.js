@@ -2,67 +2,41 @@ import config from '@/config'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
 import { useUserStore } from '@/store/modules/user'
-import { toast, showConfirm, tansParams } from '@/utils/common'
+import { toast, tansParams } from '@/utils/common'
 
-let timeout = 10000
-const baseUrl = config.baseUrl
+const timeout = 10000
 
-const request = config => {
-  // 是否需要设置 token
-  const isToken = (config.headers || {}).isToken === false
-  config.header = config.header || {}
-  if (getToken() && !isToken) {
-    config.header['Authorization'] = 'Bearer ' + getToken()
+export default async function request(options) {
+  const token = options.headers?.isToken === false ? '' : getToken()
+  const header = { ...options.header }
+  if (token) header.Authorization = 'Bearer ' + token
+  const params = options.params && tansParams(options.params).slice(0, -1)
+  const url = config.baseUrl + options.url + (params ? '?' + params : '')
+  let response
+  try {
+    response = await uni.request({
+      url,
+      method: (options.method || 'get').toUpperCase(),
+      timeout: options.timeout || timeout,
+      data: options.data,
+      header,
+      dataType: 'json'
+    })
+  } catch (error) {
+    const message = error.errMsg || error.message || ''
+    toast(message.includes('timeout') ? '系统接口请求超时' : '后端接口连接异常')
+    throw error
   }
-  // get请求映射params参数
-  if (config.params) {
-    let url = config.url + '?' + tansParams(config.params)
-    url = url.slice(0, -1)
-    config.url = url
+  const { data, statusCode } = response
+  const code = statusCode === 200 ? data?.code : statusCode
+  if (code === 200) return data
+
+  const message = errorCode[code] || data?.msg || errorCode.default
+  // 失效会话在本地清除，避免再次请求需要登录的接口。
+  if (code === 401 && token && token === getToken()) {
+    useUserStore().clearSession()
+    uni.reLaunch({ url: '/pages/login' })
   }
-  return new Promise((resolve, reject) => {
-    uni.request({
-        method: config.method || 'get',
-        timeout: config.timeout ||  timeout,
-        url: config.baseUrl || baseUrl + config.url,
-        data: config.data,
-        header: config.header,
-        dataType: 'json'
-      }).then(response => {
-        const res = response
-        const code = res.data.code || 200
-        const msg = errorCode[code] || res.data.msg || errorCode['default']
-        if (code === 401) {
-          showConfirm('登录状态已过期，您可以继续留在该页面，或者重新登录?').then(res => {
-            if (res.confirm) {
-              useUserStore().logOut().then(res => {
-                uni.reLaunch({ url: '/pages/login' })
-              })
-            }
-          })
-          reject('无效的会话，或者会话已过期，请重新登录。')
-        } else if (code === 500) {
-          toast(msg)
-          reject('500')
-        } else if (code !== 200) {
-          toast(msg)
-          reject(code)
-        }
-        resolve(res.data)
-      })
-      .catch(error => {
-        let { message } = error
-        if (message === 'Network Error') {
-          message = '后端接口连接异常'
-        } else if (message.includes('timeout')) {
-          message = '系统接口请求超时'
-        } else if (message.includes('Request failed with status code')) {
-          message = '系统接口' + message.slice(-3) + '异常'
-        }
-        toast(message)
-        reject(error)
-      })
-  })
+  toast(message)
+  throw new Error(message)
 }
-
-export default request

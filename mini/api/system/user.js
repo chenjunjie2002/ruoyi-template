@@ -1,4 +1,4 @@
-import upload from '@/utils/upload'
+import { uploadFile } from '@/api/common'
 import request from '@/utils/request'
 
 // 用户密码重置
@@ -33,15 +33,10 @@ export function updateUserProfile(data) {
 
 // 用户头像上传
 export async function uploadAvatar(filePath) {
-  const { data: token } = await request({
-    url: '/common/uploadToken',
-    method: 'post',
-    data: { fileName: 'avatar.png', avatar: true }
-  })
-  await upload(token, filePath)
+  const { key } = await uploadFile(filePath, 'avatar.png', true)
   return request({
     url: '/system/user/profile/avatar',
     method: 'post',
-    data: { key: token.key }
+    data: { key }
   })
 }

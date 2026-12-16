@@ -1,0 +1,7 @@
+{
+  "name": "ruoyi-app",
+  "private": true,
+  "dependencies": {
+    "quill": "2.0.2"
+  }
+}

@@ -7,22 +7,25 @@
     </view>
     <view class="login-form-content">
       <view class="input-item flex align-center">
+        <text class="required">*</text>
         <view class="iconfont icon-user icon"></view>
         <input v-model="loginForm.username" class="input" type="text" placeholder="请输入账号" maxlength="30" />
       </view>
       <view class="input-item flex align-center">
+        <text class="required">*</text>
         <view class="iconfont icon-password icon"></view>
-        <input v-model="loginForm.password" type="password" class="input" placeholder="请输入密码" maxlength="20" />
+        <input v-model="loginForm.password" :password="true" @confirm="handleLogin" class="input" placeholder="请输入密码" maxlength="20" />
       </view>
-      <view class="input-item flex align-center" style="width: 60%;margin: 0px;" v-if="captchaEnabled">
+      <view class="input-item flex align-center" v-if="captchaEnabled">
+        <text class="required">*</text>
         <view class="iconfont icon-code icon"></view>
-        <input v-model="loginForm.code" type="number" class="input" placeholder="请输入验证码" maxlength="4" />
+        <input v-model="loginForm.code" type="text" class="input" placeholder="请输入验证码" maxlength="4" />
         <view class="login-code"> 
           <image :src="codeUrl" @click="getCode" class="login-code-img"></image>
         </view>
       </view>
       <view class="action-btn">
-        <button @click="handleLogin" class="login-btn cu-btn block bg-blue lg round">登录</button>
+        <button @click="handleLogin" :loading="submitting" :disabled="submitting" class="login-btn cu-btn block bg-blue lg round">登录</button>
       </view>
       <view class="reg text-center" v-if="register">
         <text class="text-grey1">没有账号？</text>
@@ -53,83 +56,64 @@
   // 用户注册开关
   const register = ref(false)
   const loginForm = ref({
-    username: "admin",
-    password: "admin123",
+    username: "",
+    password: "",
     code: "",
     uuid: ""
   })
 
   // 用户注册
   function handleUserRegister() {
-    proxy.$tab.redirectTo(`/pages/register`)
+    proxy.$tab.redirectTo('/pages/register')
   }
 
   // 隐私协议
   function handlePrivacy() {
-    let site = globalConfig.appInfo.agreements[0]
+    const site = globalConfig.appInfo.agreements[0]
     proxy.$tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
   }
 
   // 用户协议
   function handleUserAgrement() {
-    let site = globalConfig.appInfo.agreements[1]
+    const site = globalConfig.appInfo.agreements[1]
     proxy.$tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
   }
 
-  // 获取图形验证码
-  function getCode() {
-    getCodeImg().then(res => {
-      captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
-        if (captchaEnabled.value) {
-          codeUrl.value = 'data:image/gif;base64,' + res.img
-          loginForm.value.uuid = res.uuid
-        }
-    })
-  }
-
-  // 登录方法
-  async function handleLogin() {
-    if (loginForm.value.username === "") {
-      proxy.$modal.msgError("请输入账号")
-    } else if (loginForm.value.password === "") {
-      proxy.$modal.msgError("请输入密码")
-    } else if (loginForm.value.code === "" && captchaEnabled.value) {
-      proxy.$modal.msgError("请输入验证码")
-    } else {
-      proxy.$modal.loading("登录中，请耐心等待...")
-      pwdLogin()
+  const submitting = ref(false)
+  async function getCode() {
+    try {
+      const result = await getCodeImg()
+      captchaEnabled.value = result.captchaEnabled !== false
+      if (!captchaEnabled.value) return
+      codeUrl.value = 'data:image/gif;base64,' + result.img
+      loginForm.value.code = ''
+      loginForm.value.uuid = result.uuid
+    } catch {
+      codeUrl.value = ''
     }
   }
 
-  // 密码登录
-  async function pwdLogin() {
-    useUserStore().login(loginForm.value).then(() => {
-      proxy.$modal.closeLoading()
-      loginSuccess()
-    }).catch(() => {
-      if (captchaEnabled.value) {
-        getCode()
-      }
-    })
-  }
-
-  // 登录成功后，处理函数
-  function loginSuccess(result) {
-    // 设置用户信息
-    useUserStore().getInfo().then(res => {
+  async function handleLogin() {
+    if (submitting.value) return
+    if (!loginForm.value.username.trim()) return proxy.$modal.msgError('请输入账号')
+    if (!loginForm.value.password) return proxy.$modal.msgError('请输入密码')
+    if (captchaEnabled.value && !loginForm.value.uuid) return getCode()
+    if (captchaEnabled.value && !loginForm.value.code) return proxy.$modal.msgError('请输入验证码')
+    submitting.value = true
+    try {
+      await useUserStore().login(loginForm.value)
       proxy.$tab.reLaunch('/pages/index')
-    })
+    } catch {
+      if (captchaEnabled.value) await getCode()
+    } finally {
+      submitting.value = false
+    }
   }
 
   onLoad(() => {
-    //#ifdef H5
-    if (getToken()) {
-      proxy.$tab.reLaunch('/pages/index')
-    }
-    //#endif
+    if (getToken()) return proxy.$tab.reLaunch('/pages/index')
+    getCode()
   })
-
-  getCode()
 </script>
 
 <style lang="scss" scoped>
@@ -144,7 +128,7 @@
       width: 100%;
       font-size: 21px;
       text-align: center;
-      padding-top: 15%;
+      padding-top: min(12vh, 110px);
 
       image {
         border-radius: 4px;
@@ -158,8 +142,14 @@
     .login-form-content {
       text-align: center;
       margin: 20px auto;
-      margin-top: 15%;
-      width: 80%;
+      margin-top: min(7vh, 68px);
+      width: min(90%, 420px);
+
+      .required {
+        color: #ce2542;
+        margin-left: 12px;
+        font-weight: 700;
+      }
 
       .input-item {
         margin: 20px auto;
@@ -174,7 +164,8 @@
         }
 
         .input {
-          width: 100%;
+          flex: 1;
+          min-width: 0;
           font-size: 14px;
           line-height: 20px;
           text-align: left;
@@ -199,13 +190,12 @@
       
       .login-code {
         height: 38px;
-        float: right;
+        display: flex;
       
         .login-code-img {
           height: 38px;
-          position: absolute;
           margin-left: 10px;
-          width: 200rpx;
+          width: min(27vw, 105px);
         }
       }
     }

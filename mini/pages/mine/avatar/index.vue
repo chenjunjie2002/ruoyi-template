@@ -1,16 +1,19 @@
 <template>
   <view class="avatar-page">
-    <view class="crop-area" :style="{ height: frameSize + 'px' }">
+    <view class="crop-area" :style="{ height: frameSize + 'px' }"
+      @mousemove="moveCrop" @mouseup="endDrag" @mouseleave="endDrag">
       <view v-if="imageSrc" class="crop-image" :style="imageStyle">
         <image :src="imageSrc" mode="scaleToFill" :style="imageStyle" />
         <view
           class="crop-box" :style="cropStyle"
           @touchstart.stop="startDrag($event, 'move')"
+          @mousedown.stop.prevent="startDrag($event, 'move')"
           @touchmove.stop.prevent="moveCrop" @touchend="drag = null" @touchcancel="drag = null"
         >
           <view class="grid-lines"></view>
           <view v-for="edge in edges" :key="edge" :class="['edge', edge]"
-            @touchstart.stop="startDrag($event, edge)"></view>
+            @touchstart.stop="startDrag($event, edge)"
+            @mousedown.stop.prevent="startDrag($event, edge)"></view>
         </view>
       </view>
     </view>
@@ -29,11 +32,16 @@ import { useUserStore } from '@/store'
 import { uploadAvatar } from '@/api/system/user'
 
 const MIN_CROP_SIZE = 44
+const ACTIONS_SPACE = 100
+
+function cropFrameSize({ windowWidth, windowHeight }) {
+  return Math.min(windowWidth, Math.max(MIN_CROP_SIZE, windowHeight - ACTIONS_SPACE))
+}
 
 export default {
   data() {
     return {
-      frameSize: uni.getSystemInfoSync().windowWidth,
+      frameSize: cropFrameSize(uni.getSystemInfoSync()),
       imageSrc: '',
       width: 0,
       height: 0,
@@ -60,7 +68,10 @@ export default {
   },
   onResize({ size }) {
     if (this.busy) return
-    this.frameSize = size.windowWidth
+    const nextSize = cropFrameSize(size)
+    if (nextSize === this.frameSize) return
+    this.frameSize = nextSize
+    this.endDrag()
     if (this.imageSrc) this.loadImage(this.imageSrc)
   },
   methods: {
@@ -94,14 +105,18 @@ export default {
     },
     startDrag(event, edge) {
       if (this.busy) return
-      const { pageX, pageY } = event.touches[0]
+      const { pageX, pageY } = event.touches?.[0] || event
       this.drag = { ...this.crop, edge, pageX, pageY }
+    },
+    endDrag() {
+      this.drag = null
     },
     moveCrop(event) {
       if (!this.drag || this.busy) return
       const { x, y, width, height, edge, pageX, pageY } = this.drag
-      const dx = Math.round(event.touches[0].pageX - pageX)
-      const dy = Math.round(event.touches[0].pageY - pageY)
+      const point = event.touches?.[0] || event
+      const dx = Math.round(point.pageX - pageX)
+      const dy = Math.round(point.pageY - pageY)
       if (edge === 'move') {
         this.crop.x = Math.max(0, Math.min(x + dx, this.width - width))
         this.crop.y = Math.max(0, Math.min(y + dy, this.height - height))
@@ -153,6 +168,8 @@ export default {
 </script>
 
 <style scoped>
+.crop-image image { pointer-events: none; }
+
 .crop-area {
   display: grid;
   place-items: center;
@@ -171,8 +188,12 @@ export default {
 }
 
 .crop-box {
+  z-index: 1;
   align-self: start;
   justify-self: start;
+  touch-action: none;
+  user-select: none;
+  cursor: move;
   outline: 1px solid white;
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5);
 }
@@ -193,14 +214,15 @@ export default {
 }
 
 .edge { z-index: 1; }
-.top, .bottom { height: 20px; }
-.left, .right { width: 20px; }
+.top, .bottom { height: 20px; cursor: ns-resize; }
+.left, .right { width: 20px; cursor: ew-resize; }
 .top { align-self: start; }
 .bottom { align-self: end; }
 .left { justify-self: start; }
 .right { justify-self: end; }
 .corner {
   place-self: end;
+  cursor: nwse-resize;
   width: 24px;
   height: 24px;
   border-right: 4px solid white;
@@ -209,8 +231,10 @@ export default {
 
 .crop-actions {
   display: flex;
-  gap: 24rpx;
-  padding: 30rpx 40rpx;
+  gap: 14px;
+  max-width: 640px;
+  margin: auto;
+  padding: 16px 20px;
 }
 .crop-actions button { flex: 1; margin: 0; }
 .canvas-container { height: 0; overflow: hidden; }

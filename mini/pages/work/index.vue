@@ -1,171 +1,121 @@
 <template>
-  <view class="work-container">
-    <!-- 轮播图 -->
-    <uni-swiper-dot class="uni-swiper-dot-box" :info="data" :current="current" field="content">
-      <swiper class="swiper-box" :current="swiperDotIndex" @change="changeSwiper">
-        <swiper-item v-for="(item, index) in data" :key="index">
-          <view class="swiper-item" @click="clickBannerItem(item)">
-            <image :src="item.image" mode="aspectFill" :draggable="false" />
-          </view>
-        </swiper-item>
-      </swiper>
-    </uni-swiper-dot>
-
-    <!-- 宫格组件 -->
-    <uni-section title="系统管理" type="line"></uni-section>
-    <view class="grid-body">
-      <uni-grid :column="4" :showBorder="false" @change="changeGrid">
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="person-filled" size="30"></uni-icons>
-            <text class="text">用户管理</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="staff-filled" size="30"></uni-icons>
-            <text class="text">角色管理</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="color" size="30"></uni-icons>
-            <text class="text">菜单管理</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="settings-filled" size="30"></uni-icons>
-            <text class="text">部门管理</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="heart-filled" size="30"></uni-icons>
-            <text class="text">岗位管理</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="bars" size="30"></uni-icons>
-            <text class="text">字典管理</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="gear-filled" size="30"></uni-icons>
-            <text class="text">参数设置</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="chat-filled" size="30"></uni-icons>
-            <text class="text">通知公告</text>
-          </view>
-        </uni-grid-item>
-        <uni-grid-item>
-          <view class="grid-item-box">
-            <uni-icons type="wallet-filled" size="30"></uni-icons>
-            <text class="text">日志管理</text>
-          </view>
-        </uni-grid-item>
-      </uni-grid>
+  <view class="work-page">
+    <view v-if="loading && !entries.length" class="page-state">加载中</view>
+    <button v-else-if="failed" class="page-retry" @click="loadMenus">重新加载</button>
+    <view v-else-if="!entries.length" class="page-state">暂无数据</view>
+    <view v-else class="work-grid">
+      <button v-for="item in entries" :key="item.type" class="work-entry"
+        hover-class="work-active" @click="openPage(item.type)">
+        <view class="module-icon">
+          <uni-icons :type="item.icon" size="28" color="inherit" />
+        </view>
+        <text>{{ item.title }}</text>
+      </button>
     </view>
   </view>
 </template>
 
 <script setup>
-  import { ref, getCurrentInstance } from "vue"
+  import { ref } from 'vue'
+  import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
+  import { getRouters } from '@/api/login'
+  import { workPages, logPages } from '@/utils/constant'
+  import { getToken } from '@/utils/auth'
+  import { useUserStore } from '@/store'
+  import auth from '@/plugins/auth'
+  import tab from '@/plugins/tab'
 
-  const { proxy } = getCurrentInstance()
-  const current = ref(0)
-  const swiperDotIndex = ref(0)
-  const data = ref([{ image: '/static/images/banner/banner01.jpg' }, { image: '/static/images/banner/banner02.jpg' }, { image: '/static/images/banner/banner03.jpg' }])
+  const entries = ref([])
+  const loading = ref(false)
+  const failed = ref(false)
 
-  function clickBannerItem(item) {
-    console.info(item)
+  async function loadMenus() {
+    if (loading.value || !getToken()) return
+    loading.value = true
+    failed.value = false
+    try {
+      const [{ data }] = await Promise.all([getRouters(), useUserStore().getInfo()])
+      const result = []
+      function visit(routes, parentTitle) {
+        for (const route of routes) {
+          if (route.hidden) continue
+          if (route.children?.length) {
+            visit(route.children, route.meta?.title)
+            continue
+          }
+          const type = Object.keys(workPages).find(key => workPages[key].component === route.component)
+          if (!type || !route.component || !auth.hasPermi(workPages[type].permission + ':list')) continue
+          const isLog = logPages.includes(type)
+          if (result.some(item => isLog ? logPages.includes(item.type) : item.type === type)) continue
+          result.push({
+            type,
+            title: isLog ? (parentTitle || '日志管理') : route.meta.title,
+            icon: isLog ? 'calendar' : workPages[type].icon
+          })
+        }
+      }
+      visit(data)
+      entries.value = result
+    } catch {
+      entries.value = []
+      failed.value = true
+    } finally {
+      loading.value = false
+    }
   }
 
-  function changeSwiper(e) {
-    current.value = e.detail.current
+  function openPage(type) {
+    tab.navigateTo('/pages/work/list?type=' + type)
   }
 
-  function changeGrid(e) {
-    proxy.$modal.showToast('模块建设中~')
-  }
+  onShow(loadMenus)
+  onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
 </script>
 
-<style lang="scss" scoped>
-  /* #ifndef APP-NVUE */
-  page {
-    display: flex;
-    flex-direction: column;
+<style scoped>
+  .work-page {
     box-sizing: border-box;
-    background-color: #fff;
-    min-height: 100%;
-    height: auto;
+    padding: clamp(12px, 4vw, 28px);
+    max-width: 960px;
+    margin: auto;
   }
-
-  view {
-    font-size: 14px;
-    line-height: inherit;
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(10px, 3vw, 18px);
   }
-  /* #endif */
-
-  .text {
-    text-align: center;
-    font-size: 26rpx;
-    margin-top: 10rpx;
-  }
-
-  .grid-item-box {
-    flex: 1;
-    /* #ifndef APP-NVUE */
-    display: flex;
-    /* #endif */
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 15px 0;
-  }
-
-  .uni-margin-wrap {
-    width: 690rpx;
+  .work-entry {
     width: 100%;
-    ;
-  }
-
-  .swiper {
-    height: 300rpx;
-  }
-
-  .swiper-box {
-    height: 150px;
-  }
-
-  .swiper-item {
-    /* #ifndef APP-NVUE */
+    min-height: clamp(104px, 16vh, 148px);
+    padding: 16px 4px;
+    line-height: 1.5;
     display: flex;
-    /* #endif */
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    color: #fff;
-    height: 300rpx;
-    line-height: 300rpx;
+    justify-content: center;
+    gap: 12px;
+    background: #fff;
+    color: #142a46;
+    border: 1px solid #e1e8f2;
+    border-radius: 16px;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: 0 3px 10px rgba(12, 46, 102, .035);
   }
-
-  @media screen and (min-width: 500px) {
-    .uni-swiper-dot-box {
-      width: 400px;
-      /* #ifndef APP-NVUE */
-      margin: 0 auto;
-      /* #endif */
-      margin-top: 8px;
-    }
-
-    .image {
-      width: 100%;
-    }
+  .work-entry::after { border: none; }
+  .work-active { background: #edf4ff; }
+  .module-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    background: #eaf2ff;
+    color: #155dda;
+  }
+  .work-entry:nth-child(3n+2) .module-icon { background: #e2f7f6; color: #007b80; }
+  .work-entry:nth-child(3n) .module-icon { background: #f0edff; color: #5a4dcb; }
+  @media (min-width: 700px) {
+    .work-grid { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
   }
 </style>

@@ -1,7 +1,8 @@
 <template>
   <view class="container">
-    <view class="example">
-      <uni-forms ref="form" :model="user" labelWidth="80px">
+    <button v-if="failed" class="page-retry" @click="getUser">重新加载</button>
+    <view v-else class="example">
+      <uni-forms ref="form" :model="user" :rules="rules" labelWidth="80px">
         <uni-forms-item label="用户昵称" name="nickName" required>
           <uni-easyinput v-model="user.nickName" placeholder="请输入昵称" />
         </uni-forms-item>
@@ -15,16 +16,15 @@
           <uni-data-checkbox v-model="user.sex" :localdata="sexs" />
         </uni-forms-item>
       </uni-forms>
-      <button type="primary" @click="submit">提交</button>
+      <button type="primary" :loading="submitting" :disabled="submitting || loading" @click="submit">提交</button>
     </view>
   </view>
 </template>
 
 <script setup>
-  import { getUserProfile } from "@/api/system/user"
-  import { updateUserProfile } from "@/api/system/user"
+  import { getUserProfile, updateUserProfile } from "@/api/system/user"
+  import { useDict } from '@/utils/dict'
   import { ref , getCurrentInstance } from "vue"
-  import { onReady } from  "@dcloudio/uni-app"
 
   const { proxy } = getCurrentInstance()
   const user = ref({
@@ -33,13 +33,10 @@
     email: "",
     sex: ""
   })
-  const sexs = [{
-    text: '男',
-    value: "0"
-  }, {
-    text: '女',
-    value: "1"
-  }]
+  const sexs = ref([])
+  const submitting = ref(false)
+  const loading = ref(false)
+  const failed = ref(false)
   const rules = ref({
     nickName: {
       rules: [{
@@ -67,59 +64,39 @@
     }
   })
 
-  function getUser() {
-    getUserProfile().then(response => {
-      const { nickName, phonenumber, email, sex } = response.data
+  async function getUser() {
+    loading.value = true
+    failed.value = false
+    try {
+      const [profile, dict] = await Promise.all([getUserProfile(), useDict('sys_user_sex')])
+      const { nickName, phonenumber, email, sex } = profile.data
       user.value = { nickName, phonenumber, email, sex }
-    })
+      sexs.value = dict.sys_user_sex
+    } catch {
+      failed.value = true
+    } finally {
+      loading.value = false
+    }
   }
 
-  function submit(ref) {
-    proxy.$refs.form.validate().then(res => {
-      updateUserProfile(user.value).then(response => {
-        proxy.$modal.msgSuccess("修改成功")
-      })
-    })
+  async function submit() {
+    if (loading.value || submitting.value) return
+    submitting.value = true
+    try {
+      await proxy.$refs.form.validate()
+      await updateUserProfile(user.value)
+      proxy.$modal.msgSuccess('修改成功')
+      proxy.$tab.navigateBack()
+    } catch (error) {
+      if (!Array.isArray(error)) proxy.$modal.msg(error.message || '修改失败')
+    } finally {
+      submitting.value = false
+    }
   }
-
-  onReady(() => {
-    proxy.$refs.form.setRules(rules.value)
-  })
 
   getUser()
 </script>
 
-<style lang="scss" scoped>
-  page {
-    background-color: #ffffff;
-  }
-
-  .example {
-    padding: 15px;
-    background-color: #fff;
-  }
-
-  .segmented-control {
-    margin-bottom: 15px;
-  }
-
-  .button-group {
-    margin-top: 15px;
-    display: flex;
-    justify-content: space-around;
-  }
-
-  .form-item {
-    display: flex;
-    align-items: center;
-    flex: 1;
-  }
-
-  .button {
-    display: flex;
-    align-items: center;
-    height: 35px;
-    line-height: 35px;
-    margin-left: 10px;
-  }
+<style scoped>
+  .example { max-width: 660px; margin: auto; padding: 16px; background: #fff; }
 </style>

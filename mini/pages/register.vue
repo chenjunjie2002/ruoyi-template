@@ -7,26 +7,30 @@
     </view>
     <view class="login-form-content">
       <view class="input-item flex align-center">
+        <text class="required">*</text>
         <view class="iconfont icon-user icon"></view>
         <input v-model="registerForm.username" class="input" type="text" placeholder="请输入账号" maxlength="30" />
       </view>
       <view class="input-item flex align-center">
+        <text class="required">*</text>
         <view class="iconfont icon-password icon"></view>
-        <input v-model="registerForm.password" type="password" class="input" placeholder="请输入密码" maxlength="20" />
+        <input v-model="registerForm.password" :password="true" class="input" placeholder="请输入密码" maxlength="20" />
       </view>
       <view class="input-item flex align-center">
+        <text class="required">*</text>
         <view class="iconfont icon-password icon"></view>
-        <input v-model="registerForm.confirmPassword" type="password" class="input" placeholder="请输入重复密码" maxlength="20" />
+        <input v-model="registerForm.confirmPassword" :password="true" class="input" placeholder="请输入重复密码" maxlength="20" />
       </view>
-      <view class="input-item flex align-center" style="width: 60%;margin: 0px;" v-if="captchaEnabled">
+      <view class="input-item flex align-center" v-if="captchaEnabled">
+        <text class="required">*</text>
         <view class="iconfont icon-code icon"></view>
-        <input v-model="registerForm.code" type="number" class="input" placeholder="请输入验证码" maxlength="4" />
+        <input v-model="registerForm.code" type="text" class="input" placeholder="请输入验证码" maxlength="4" />
         <view class="login-code"> 
           <image :src="codeUrl" @click="getCode" class="login-code-img"></image>
         </view>
       </view>
       <view class="action-btn">
-        <button @click="handleRegister()" class="register-btn cu-btn block bg-blue lg round">注册</button>
+        <button @click="handleRegister" :loading="submitting" :disabled="submitting" class="register-btn cu-btn block bg-blue lg round">注册</button>
       </view>
     </view>
     <view class="xieyi text-center">
@@ -55,56 +59,48 @@
 
   // 用户登录
   function handleUserLogin() {
-    proxy.$tab.navigateTo(`/pages/login`)
+    proxy.$tab.redirectTo('/pages/login')
   }
 
-  // 获取图形验证码
-  function getCode() {
-    getCodeImg().then(res => {
-      captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
-        if (captchaEnabled.value) {
-          codeUrl.value = 'data:image/gif;base64,' + res.img
-          registerForm.value.uuid = res.uuid
-      }
-    })
-  }
+  const submitting = ref(false)
 
-  // 注册方法
-  async function handleRegister() {
-    if (registerForm.value.username === "") {
-      proxy.$modal.msgError("请输入您的账号")
-    } else if (registerForm.value.password === "") {
-      proxy.$modal.msgError("请输入您的密码")
-    } else if (registerForm.value.confirmPassword === "") {
-      proxy.$modal.msgError("请再次输入您的密码")
-    } else if (registerForm.value.password !== registerForm.value.confirmPassword) {
-      proxy.$modal.msgError("两次输入的密码不一致")
-    } else if (registerForm.value.code === "" && captchaEnabled.value) {
-      proxy.$modal.msgError("请输入验证码")
-    } else {
-      proxy.$modal.loading("注册中，请耐心等待...")
-      userRegister()
+  async function getCode() {
+    try {
+      const result = await getCodeImg()
+      captchaEnabled.value = result.captchaEnabled !== false
+      if (!captchaEnabled.value) return
+      codeUrl.value = 'data:image/gif;base64,' + result.img
+      registerForm.value.code = ''
+      registerForm.value.uuid = result.uuid
+    } catch {
+      codeUrl.value = ''
     }
   }
 
-  // 用户注册
-  async function userRegister() {
-    register(registerForm.value).then(res => {
-      proxy.$modal.closeLoading()
+  async function handleRegister() {
+    if (submitting.value) return
+    const { username, password, confirmPassword, code, uuid } = registerForm.value
+    if (!username.trim()) return proxy.$modal.msgError('请输入您的账号')
+    if (!password) return proxy.$modal.msgError('请输入您的密码')
+    if (!confirmPassword) return proxy.$modal.msgError('请再次输入您的密码')
+    if (password !== confirmPassword) return proxy.$modal.msgError('两次输入的密码不一致')
+    if (captchaEnabled.value && !uuid) return getCode()
+    if (captchaEnabled.value && !code) return proxy.$modal.msgError('请输入验证码')
+    submitting.value = true
+    try {
+      await register({ username: username.trim(), password, code, uuid })
       uni.showModal({
-        title: "系统提示",
-        content: "恭喜你，您的账号 " + registerForm.value.username + " 注册成功！",
-        success: function (res) {
-          if (res.confirm) {
-            uni.redirectTo({ url: `/pages/login` })
-          }
+        title: '系统提示',
+        content: '恭喜你，您的账号 ' + username.trim() + ' 注册成功！',
+        success: res => {
+          if (res.confirm) handleUserLogin()
         }
       })
-    }).catch(() => {
-      if (captchaEnabled.value) {
-        getCode()
-      }
-    })
+    } catch {
+      if (captchaEnabled.value) await getCode()
+    } finally {
+      submitting.value = false
+    }
   }
 
   getCode()
@@ -122,7 +118,7 @@
       width: 100%;
       font-size: 21px;
       text-align: center;
-      padding-top: 15%;
+      padding-top: min(12vh, 110px);
 
       image {
         border-radius: 4px;
@@ -136,8 +132,14 @@
     .login-form-content {
       text-align: center;
       margin: 20px auto;
-      margin-top: 15%;
-      width: 80%;
+      margin-top: min(7vh, 68px);
+      width: min(90%, 420px);
+
+      .required {
+        color: #ce2542;
+        margin-left: 12px;
+        font-weight: 700;
+      }
 
       .input-item {
         margin: 20px auto;
@@ -152,7 +154,8 @@
         }
 
         .input {
-          width: 100%;
+          flex: 1;
+          min-width: 0;
           font-size: 14px;
           line-height: 20px;
           text-align: left;
@@ -173,13 +176,12 @@
       
       .login-code {
         height: 38px;
-        float: right;
+        display: flex;
       
         .login-code-img {
           height: 38px;
-          position: absolute;
           margin-left: 10px;
-          width: 200rpx;
+          width: min(27vw, 105px);
         }
       }
     }

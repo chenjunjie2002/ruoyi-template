@@ -4,7 +4,7 @@ function authPermission(permission) {
   const all_permission = "*:*:*"
   const permissions = useUserStore().permissions
   if (permission && permission.length > 0) {
-    return permissions.some(v => {
+    return Array.isArray(permissions) && permissions.some(v => {
       return all_permission === v || v === permission
     })
   } else {
@@ -16,7 +16,7 @@ function authRole(role) {
   const super_admin = "admin"
   const roles = useUserStore().roles
   if (role && role.length > 0) {
-    return roles.some(v => {
+    return Array.isArray(roles) && roles.some(v => {
       return super_admin === v || v === role
     })
   } else {
@@ -31,7 +31,7 @@ export default {
   },
   // 验证用户是否含有指定权限，只需包含其中一个
   hasPermiOr(permissions) {
-    return permissions.some(item => {
+    return Array.isArray(permissions) && permissions.some(item => {
       return authPermission(item)
     })
   },
@@ -47,7 +47,7 @@ export default {
   },
   // 验证用户是否含有指定角色，只需包含其中一个
   hasRoleOr(roles) {
-    return roles.some(item => {
+    return Array.isArray(roles) && roles.some(item => {
       return authRole(item)
     })
   },

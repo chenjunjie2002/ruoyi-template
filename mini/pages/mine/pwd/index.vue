@@ -1,16 +1,16 @@
 <template>
   <view class="pwd-retrieve-container">
-    <uni-forms ref="form" :value="user" labelWidth="80px">
-      <uni-forms-item name="oldPassword" label="旧密码">
+    <uni-forms ref="form" :model="user" labelWidth="80px">
+      <uni-forms-item required name="oldPassword" label="旧密码">
         <uni-easyinput type="password" v-model="user.oldPassword" placeholder="请输入旧密码" />
       </uni-forms-item>
-      <uni-forms-item name="newPassword" label="新密码">
+      <uni-forms-item required name="newPassword" label="新密码">
         <uni-easyinput type="password" v-model="user.newPassword" placeholder="请输入新密码" />
       </uni-forms-item>
-      <uni-forms-item name="confirmPassword" label="确认密码">
+      <uni-forms-item required name="confirmPassword" label="确认密码">
         <uni-easyinput type="password" v-model="user.confirmPassword" placeholder="请确认新密码" />
       </uni-forms-item>
-      <button type="primary" @click="submit">提交</button>
+      <button type="primary" :loading="submitting" :disabled="submitting" @click="submit">提交</button>
     </uni-forms>
   </view>
 </template>
@@ -18,9 +18,11 @@
 <script setup>
   import { updateUserPwd } from "@/api/system/user"
   import { ref, reactive , getCurrentInstance } from "vue"
-  import { onReady } from  "@dcloudio/uni-app"
+  import { onReady } from "@dcloudio/uni-app"
+  import { passwordLength } from '@/utils/constant'
 
   const { proxy } = getCurrentInstance()
+  const submitting = ref(false)
   const user = reactive({
     oldPassword: undefined,
     newPassword: undefined,
@@ -38,8 +40,8 @@
         required: true,
         errorMessage: '新密码不能为空',
       }, {
-        minLength: 6,
-        maxLength: 20,
+        minLength: passwordLength.min,
+        maxLength: passwordLength.max,
         errorMessage: '长度在 6 到 20 个字符'
       }]
     },
@@ -58,12 +60,19 @@
     proxy.$refs.form.setRules(rules.value)
   })
 
-  function submit() {
-    proxy.$refs.form.validate().then(res => {
-      updateUserPwd(user.oldPassword, user.newPassword).then(response => {
-        proxy.$modal.msgSuccess("修改成功")
-      })
-    })
+  async function submit() {
+    if (submitting.value) return
+    submitting.value = true
+    try {
+      await proxy.$refs.form.validate()
+      await updateUserPwd(user.oldPassword, user.newPassword)
+      proxy.$modal.msgSuccess('修改成功')
+      proxy.$tab.navigateBack()
+    } catch (error) {
+      if (!Array.isArray(error)) proxy.$modal.msg(error.message || '修改失败')
+    } finally {
+      submitting.value = false
+    }
   }
 </script>
 

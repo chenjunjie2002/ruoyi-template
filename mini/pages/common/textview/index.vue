@@ -1,6 +1,6 @@
 <template>
   <view>
-    <uni-card class="view-title" :title="title">
+    <uni-card>
       <text class="uni-body view-content">{{ content }}</text>
     </uni-card>
   </view>
@@ -15,7 +15,6 @@
       }
     },
     onLoad(options) {
-      this.title = options.title
       this.content = options.content
       uni.setNavigationBarTitle({
         title: options.title
@@ -27,10 +26,6 @@
 <style scoped>
   page {
     background-color: #ffffff;
-  }
-
-  .view-title {
-    font-weight: bold;
   }
 
   .view-content {

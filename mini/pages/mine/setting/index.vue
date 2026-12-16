@@ -1,78 +1,49 @@
 <template>
-  <view class="setting-container" :style="{height: `${windowHeight}px`}">
+  <view class="setting-container">
     <view class="menu-list">
-      <view class="list-cell list-cell-arrow" @click="handleToPwd">
-        <view class="menu-item-box">
-          <view class="iconfont icon-password menu-icon"></view>
-          <view>修改密码</view>
-        </view>
+      <view class="list-cell list-cell-arrow" @click="tab.navigateTo('/pages/mine/pwd/index')">
+        <uni-icons type="locked" size="22" color="#175cc6" />
+        <text>修改密码</text>
       </view>
-      <view class="list-cell list-cell-arrow" @click="handleToUpgrade">
-        <view class="menu-item-box">
-          <view class="iconfont icon-refresh menu-icon"></view>
-          <view>检查更新</view>
-        </view>
+      <view class="list-cell" @click="cleanCache">
+        <uni-icons type="refresh" size="22" color="#175cc6" />
+        <text>清理缓存</text>
       </view>
-      <view class="list-cell list-cell-arrow" @click="handleCleanTmp">
-        <view class="menu-item-box">
-          <view class="iconfont icon-clean menu-icon"></view>
-          <view>清理缓存</view>
-        </view>
-      </view>
-    </view>
-    <view class="cu-list menu">
-      <view class="cu-item item-box">
-        <view class="content text-center" @click="handleLogout">
-          <text class="text-black">退出登录</text>
-        </view>
-      </view>
+      <view class="list-cell logout" @click="handleLogout">退出登录</view>
     </view>
   </view>
 </template>
 
 <script setup>
+  import { ref } from 'vue'
   import { useUserStore } from '@/store'
-  import { ref, computed , getCurrentInstance } from "vue"
+  import useDictStore from '@/store/modules/dict'
+  import { showConfirm } from '@/utils/common'
+  import modal from '@/plugins/modal'
+  import tab from '@/plugins/tab'
 
-  const { proxy } = getCurrentInstance()
-  const windowHeight = computed(() => uni.getSystemInfoSync().windowHeight - 50)
+  const loggingOut = ref(false)
 
-  function handleToPwd() {
-    proxy.$tab.navigateTo('/pages/mine/pwd/index')
+  function cleanCache() {
+    useDictStore().cleanDict()
+    modal.msgSuccess('清理成功')
   }
 
-  function handleToUpgrade() {
-    proxy.$modal.showToast('模块建设中~')
-  }
-
-  function handleCleanTmp() {
-    proxy.$modal.showToast('模块建设中~')
-  }
-
-  function handleLogout() {
-    proxy.$modal.confirm('确定注销并退出系统吗？').then(() => {
-      useUserStore().logOut().then(() => {}).finally(()=>{
-        proxy.$tab.reLaunch('/pages/index')
-      })
-    })
+  async function handleLogout() {
+    if (loggingOut.value || !(await showConfirm('确定注销并退出系统吗？')).confirm) return
+    loggingOut.value = true
+    try {
+      await useUserStore().logOut()
+    } catch (error) {
+      modal.msg(error.message || '后端接口连接异常')
+    } finally {
+      loggingOut.value = false
+      tab.reLaunch('/pages/login')
+    }
   }
 </script>
 
-<style lang="scss" scoped>
-  .page {
-    background-color: #f8f8f8;
-  }
-
-  .item-box {
-    background-color: #FFFFFF;
-    margin: 30rpx;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    padding: 10rpx;
-    border-radius: 8rpx;
-    color: #303133;
-    font-size: 32rpx;
-  }
+<style scoped>
+  .setting-container { max-width: 660px; margin: auto; padding: 16px; }
+  .logout { color: #c83c46; justify-content: center; }
 </style>

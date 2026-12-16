@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import storage from '@/utils/storage'
 import constant from '@/utils/constant'
-import { isEmpty } from "@/utils/validate"
+import useDictStore from './dict'
 import { getInfo, login, logout } from '@/api/login'
 import { getToken, removeToken, setToken } from '@/utils/auth'
 import defAva from '@/static/images/profile.jpg'
@@ -39,61 +39,46 @@ export const useUserStore = defineStore('user', () => {
     storage.set(constant.permissions, val)
   }
 
-  // 登录
-  const loginAction = (userInfo) => {
-    const username = userInfo.username.trim()
-    const password = userInfo.password
-    const code = userInfo.code
-    const uuid = userInfo.uuid
-    return new Promise((resolve, reject) => {
-      login(username, password, code, uuid).then(res => {
-        setToken(res.token)
-        SET_TOKEN(res.token)
-        resolve()
-      }).catch(error => {
-        reject(error)
-      })
-    })
+  async function loginAction({ username, password, code, uuid }) {
+    const result = await login(username.trim(), password, code, uuid)
+    setToken(result.token)
+    SET_TOKEN(result.token)
+    try {
+      await getInfoAction()
+    } catch (error) {
+      clearSession()
+      throw error
+    }
   }
 
-  // 获取用户信息
-  const getInfoAction = () => {
-    return new Promise((resolve, reject) => {
-      getInfo().then(res => {
-        const user = res.user
-        const avatar = user.avatar || defAva
-        const userid = (isEmpty(user) || isEmpty(user.userId)) ? "" : user.userId
-        const username = (isEmpty(user) || isEmpty(user.userName)) ? "" : user.userName
-        if (res.roles && res.roles.length > 0) {
-          SET_ROLES(res.roles)
-          SET_PERMISSIONS(res.permissions)
-        } else {
-          SET_ROLES(['ROLE_DEFAULT'])
-        }
-		SET_ID(userid)
-        SET_NAME(username)
-        SET_AVATAR(avatar)
-        resolve(res)
-      }).catch(error => {
-        reject(error)
-      })
-    })
+  async function getInfoAction() {
+    const result = await getInfo()
+    SET_ROLES(result.roles || [])
+    SET_PERMISSIONS(result.permissions || [])
+    SET_ID(result.user.userId)
+    SET_NAME(result.user.userName)
+    SET_AVATAR(result.user.avatar || defAva)
+    return result
   }
 
-  // 退出系统
-  const logOutAction = () => {
-    return new Promise((resolve, reject) => {
-      logout(token.value).then(() => {
-        SET_TOKEN('')
-        SET_ROLES([])
-        SET_PERMISSIONS([])
-        removeToken()
-        storage.clean()
-        resolve()
-      }).catch(error => {
-        reject(error)
-      })
-    })
+  function clearSession() {
+    SET_TOKEN('')
+    roles.value = []
+    permissions.value = []
+    id.value = ''
+    name.value = ''
+    avatar.value = ''
+    removeToken()
+    storage.clean()
+    useDictStore().cleanDict()
+  }
+
+  async function logOutAction() {
+    try {
+      await logout()
+    } finally {
+      clearSession()
+    }
   }
 
   return {
@@ -104,6 +89,7 @@ export const useUserStore = defineStore('user', () => {
     roles,
     permissions,
     SET_AVATAR,
+    clearSession,
     login: loginAction,
     getInfo: getInfoAction,
     logOut: logOutAction

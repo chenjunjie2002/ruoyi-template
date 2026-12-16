@@ -1,0 +1,13 @@
+import request from '@/utils/request'
+import upload from '@/utils/upload'
+
+// 每个文件单独申请签名，文件内容只发送给 OSS。
+export async function uploadFile(filePath, fileName, avatar) {
+  const { data: token } = await request({
+    url: '/common/uploadToken',
+    method: 'post',
+    data: { fileName, avatar }
+  })
+  await upload(token, filePath)
+  return { key: token.key, url: token.url }
+}
