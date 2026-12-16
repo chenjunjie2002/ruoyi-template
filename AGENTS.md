@@ -58,10 +58,11 @@
   `xxxVo` ,放入 server/ruoyi-system/src/main/java/com/ruoyi/system/domain/vo,其余方法的实体叫`xxxPojo`,放入
   server/ruoyi-system/src/main/java/com/ruoyi/system/domain/pojo,严禁多余分包 ,
   一个控制层的一个vo或者dto只准被一个controller的接口使用不能被其他接口使用
-- ,vo,dto,pojo不准继承其他实体 ,
+  ,vo,dto,pojo不准继承其他实体 ,
   实体之间转换逻辑必须放入 @server/ruoyi-system/src/main/java/com/ruoyi/system/domain/converter 中,一张表只能有一个转换器,命名为
   `表名Converter` ,转换方法为 `xxxDtoTo表名` , `xxxVoTo表名` , `xxxPojoTo表名` ,`表名ToxxxDto`,`表名ToxxxPojo`,
   `表名ToxxxVo` 如果一个dto需要转换成vo,必须通过方法转为实体,再通过方法转为vo , 不准使用bean拷贝,必须显式的使用getter和setter转换
+- feign的入参回显也同理,但是不一定需要R<T> , 但必须有Vo和Dto显式的指定封装的类型,必要时可为每一个feign客户端统一封装xxxBaseDto<T>或xxxBaseVo<T>
 
 ### 接口
 
@@ -80,23 +81,25 @@
   ,一张表只准有一个
 - 单表查询、更新必须优先使用 MyBatis-Plus 的 LambdaQueryChainWrapper、LambdaUpdateChainWrapper，字段引用必须使用 SFunction
   方法引用，禁止使用字符串硬编码数据库列名。可复用的单表查询逻辑可下沉至 Mapper 层，通过 default 方法实现。多表关联查询必须在
-  Mapper XML 中实现,严禁三表以上的关联查询
+  Mapper XML 中实现,严禁三表以上的关联查询;
+- 禁止使用mp的.apply(),.sql()等方法,这种需要硬编码的,应使用Mapper.xml而不是在service层实现,同时xml的硬编码,应通过常量传参
+
 
 ### http调用
 
-- 必须使用openfeign,严禁使用其他http客户端 , 一个远程客户端只能有一个feign,严禁按业务拆分feign
+- 必须使用openfeign,严禁使用其他http客户端 , 一个远程客户端只能有一个feign,严禁按业务拆分feign ,feign放入 `server/ruoyi-system/src/main/java/com/ruoyi/system/feign`
 
 ### 常量
 
-- 普通常量必须放入 `server/ruoyi-system/src/main/java/com/ruoyi/system/constants`下,按用途建即可,严禁多余分包且过度拆分
-- 枚举必须放入 `server/ruoyi-system/src/main/java/com/ruoyi/system/enums`
+- 普通常量必须放入 `server/ruoyi-common/src/main/java/com/ruoyi/common/constant`下,按用途建即可,严禁多余分包且过度拆分
+- 枚举必须放入 `server/ruoyi-common/src/main/java/com/ruoyi/common/enums`
   下,按用途建即可,严禁多余分包且过度拆分,且必须实现 @server/ruoyi-common/src/main/java/com/ruoyi/common/interf/IEnums.java
 - 禁止出现具有业务含义的魔法值，业务状态、业务类型、业务阈值等必须使用常量或枚举。普通计数、索引、数学运算及语义明确的字面量无需提取常量，严禁无意义的常量封装
 
 ### 数据库设计
 
-- 每张表必须有字符型雪花id(由mybatis-plus自己填充)
-- 每张表必须有创建时间,修改时间,创建人,修改人,删除标记,乐观锁字段(由mybatis-plus自己填充)
+- 后续新增业务的表必须使用字符型雪花 ID，由 MyBatis-Plus 填充。若依原有表和迁入的现有业务表沿用各自的主键类型和生成方式。
+- 每张表必须有创建时间,修改时间,创建人,修改人(由mybatis-plus自己填充),删除标记用Mp的@TableLogic,乐观锁字段用Mp的@Version ,
 - 严禁过度拆分表
 - 严禁使用物理外键 ,而是逻辑外键,例如有两张表 : clazz(id,name) , user(id,clazz_id) , 这样user.clazz_id->
   clazz.id可以被识别为虚拟外键
@@ -121,6 +124,10 @@
 - 严禁直接使用用户传入的 DTO 覆盖数据库实体的全部字段。
 - 业务异常统一抛出 ServiceException，系统异常由全局异常处理器处理，严禁吞掉异常。
 - 严禁未经授权执行 Git 提交、推送、合并、回滚等操作
+- 乐观锁用bomidou的lock4j
+- 日志统一使用lombok的log4j2
+- 配置类统一放入 `server/ruoyi-framework/src/main/java/com/ruoyi/framework/config` ,如果依赖冲突或循环依赖,则可放入 `server/ruoyi-common/src/main/java/com/ruoyi/common/config`
+- 多if分支优先使用 `卫语句`
 
 ## 前端
 
