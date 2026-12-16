@@ -1,0 +1,12 @@
+package ${serviceInterfacePackageName};
+
+#foreach($import in $serviceInterfaceImport)
+import ${import};
+#end
+import com.mybatisflex.core.service.IService;
+#if($serviceInterfaceFileHeader)
+    ${serviceInterfaceFileHeader}
+#end
+public interface ${serviceInterfaceName} extends IService<${entityName}>{
+
+}

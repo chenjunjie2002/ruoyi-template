@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysLogininfor;
 
@@ -8,7 +10,7 @@ import com.ruoyi.system.domain.SysLogininfor;
  * 
  * @author ruoyi
  */
-public interface ISysLogininforService
+public interface ISysLogininforService extends IService<SysLogininfor>
 {
     /**
      * 新增系统登录日志
@@ -37,4 +39,16 @@ public interface ISysLogininforService
      * 清空系统登录日志
      */
     public void cleanLogininfor();
+
+    int batchInsertOrUpdate(List<SysLogininfor> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysLogininfor> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysLogininfor> list);
+
+    int insertOnDuplicateUpdate(SysLogininfor record);
+
+    int insertOnDuplicateUpdateSelective(SysLogininfor record);
 }

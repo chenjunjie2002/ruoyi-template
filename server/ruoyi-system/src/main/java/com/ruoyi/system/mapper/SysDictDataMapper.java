@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
+
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import com.ruoyi.common.core.domain.entity.SysDictData;
@@ -9,7 +12,7 @@ import com.ruoyi.common.core.domain.entity.SysDictData;
  * 
  * @author ruoyi
  */
-public interface SysDictDataMapper
+public interface SysDictDataMapper extends BaseMapper<SysDictData>
 {
     /**
      * 根据条件分页查询字典数据
@@ -96,8 +99,20 @@ public interface SysDictDataMapper
      * 同步修改字典类型
      * 
      * @param oldDictType 旧字典类型
-     * @param newDictType 新旧字典类型
+     * @param data 新字典类型
      * @return 结果
      */
-    public int updateDictDataType(@Param("oldDictType") String oldDictType, @Param("newDictType") String newDictType);
+    public int updateDictDataType(@Param("oldDictType") String oldDictType, @Param(Constants.ENTITY) SysDictData data);
+
+    int batchInsertOrUpdate(@Param("list") List<SysDictData> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysDictData> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysDictData> list);
+
+    int insertOnDuplicateUpdate(SysDictData record);
+
+    int insertOnDuplicateUpdateSelective(SysDictData record);
 }

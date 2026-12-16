@@ -1,5 +1,9 @@
 package ${packageName}.domain;
 
+#set($hasDelFlag = $table.hasDelFlag())
+#if(!$hasDelFlag)
+import com.baomidou.mybatisplus.annotation.TableName;
+#end
 #foreach ($import in $importList)
 import ${import};
 #end
@@ -22,6 +26,9 @@ import com.ruoyi.common.core.domain.TreeEntity;
 #set($Entity="BaseEntity")
 #elseif($table.tree)
 #set($Entity="TreeEntity")
+#end
+#if(!$hasDelFlag)
+@TableName(excludeProperty = "delFlag")
 #end
 public class ${ClassName} extends ${Entity}
 {

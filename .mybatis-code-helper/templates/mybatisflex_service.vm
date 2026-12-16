@@ -1,0 +1,17 @@
+package ${servicePackage};
+
+import org.springframework.stereotype.Service;
+import com.mybatisflex.spring.service.impl.ServiceImpl;
+#foreach($import in $imports)
+import ${import};
+#end
+#if($useServiceInterface)
+import ${serviceFullName};
+#end
+#if($fileHeader)
+${fileHeader}
+#end
+@Service
+public class ${serviceType} extends ServiceImpl<${daoType}, ${entityName}> #if($useServiceInterface)implements ${serviceInterfaceName}#end{
+
+}

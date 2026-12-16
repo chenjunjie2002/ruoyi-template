@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.common.core.domain.entity.SysDictType;
 
@@ -8,7 +11,7 @@ import com.ruoyi.common.core.domain.entity.SysDictType;
  * 
  * @author ruoyi
  */
-public interface SysDictTypeMapper
+public interface SysDictTypeMapper extends BaseMapper<SysDictType>
 {
     /**
      * 根据条件分页查询字典类型
@@ -80,4 +83,16 @@ public interface SysDictTypeMapper
      * @return 结果
      */
     public SysDictType checkDictTypeUnique(String dictType);
+
+    int batchInsertOrUpdate(@Param("list") List<SysDictType> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysDictType> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysDictType> list);
+
+    int insertOnDuplicateUpdate(SysDictType record);
+
+    int insertOnDuplicateUpdateSelective(SysDictType record);
 }

@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysRoleMenu;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysRoleMenu;
  * 
  * @author ruoyi
  */
-public interface SysRoleMenuMapper
+public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu>
 {
     /**
      * 查询菜单使用数量
@@ -41,4 +44,12 @@ public interface SysRoleMenuMapper
      * @return 结果
      */
     public int batchRoleMenu(List<SysRoleMenu> roleMenuList);
+
+    int batchInsertOrUpdate(@Param("list") List<SysRoleMenu> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysRoleMenu> list);
+
+    int insertOnDuplicateUpdate(SysRoleMenu record);
+
+    int insertOnDuplicateUpdateSelective(SysRoleMenu record);
 }

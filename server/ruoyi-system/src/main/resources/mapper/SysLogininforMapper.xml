@@ -53,5 +53,310 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="cleanLogininfor">
         truncate table sys_logininfor
     </update>
-    
-</mapper> 
+
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysLogininfor">
+    <!--@mbg.generated-->
+    <!--@Table `sys_logininfor`-->
+    <id column="info_id" jdbcType="BIGINT" property="infoId" />
+    <result column="user_name" jdbcType="VARCHAR" property="userName" />
+    <result column="ipaddr" jdbcType="VARCHAR" property="ipaddr" />
+    <result column="login_location" jdbcType="VARCHAR" property="loginLocation" />
+    <result column="browser" jdbcType="VARCHAR" property="browser" />
+    <result column="os" jdbcType="VARCHAR" property="os" />
+    <result column="status" jdbcType="CHAR" property="status" />
+    <result column="msg" jdbcType="VARCHAR" property="msg" />
+    <result column="login_time" jdbcType="TIMESTAMP" property="loginTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `info_id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`, 
+    `login_time`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="info_id" keyProperty="infoId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_logininfor`
+    (`user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`, `login_time`
+      )
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.userName,jdbcType=VARCHAR}, #{item.ipaddr,jdbcType=VARCHAR}, #{item.loginLocation,jdbcType=VARCHAR}, 
+        #{item.browser,jdbcType=VARCHAR}, #{item.os,jdbcType=VARCHAR}, #{item.status,jdbcType=CHAR}, 
+        #{item.msg,jdbcType=VARCHAR}, #{item.loginTime,jdbcType=TIMESTAMP})
+    </foreach>
+    on duplicate key update 
+    `user_name`=values(`user_name`),
+    `ipaddr`=values(`ipaddr`),
+    `login_location`=values(`login_location`),
+    `browser`=values(`browser`),
+    `os`=values(`os`),
+    `status`=values(`status`),
+    `msg`=values(`msg`),
+    `login_time`=values(`login_time`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_logininfor` where `info_id` in 
+    <foreach close=")" collection="list" item="infoId" open="(" separator=", ">
+      #{infoId,jdbcType=BIGINT}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.userName != null and item.userName != '') or (item.ipaddr != null and item.ipaddr != '') or (item.loginLocation != null and item.loginLocation != '') or (item.browser != null and item.browser != '') or (item.os != null and item.os != '') or (item.status != null and item.status != '') or (item.msg != null and item.msg != '') or (item.loginTime != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_logininfor`
+      <set>
+        <if test="item.userName != null and item.userName != ''">
+          `user_name` = #{item.userName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.ipaddr != null and item.ipaddr != ''">
+          `ipaddr` = #{item.ipaddr,jdbcType=VARCHAR},
+        </if>
+        <if test="item.loginLocation != null and item.loginLocation != ''">
+          `login_location` = #{item.loginLocation,jdbcType=VARCHAR},
+        </if>
+        <if test="item.browser != null and item.browser != ''">
+          `browser` = #{item.browser,jdbcType=VARCHAR},
+        </if>
+        <if test="item.os != null and item.os != ''">
+          `os` = #{item.os,jdbcType=VARCHAR},
+        </if>
+        <if test="item.status != null and item.status != ''">
+          `status` = #{item.status,jdbcType=CHAR},
+        </if>
+        <if test="item.msg != null and item.msg != ''">
+          `msg` = #{item.msg,jdbcType=VARCHAR},
+        </if>
+        <if test="item.loginTime != null">
+          `login_time` = #{item.loginTime,jdbcType=TIMESTAMP},
+        </if>
+      </set>
+      where `info_id` = #{item.infoId,jdbcType=BIGINT}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="info_id" keyProperty="infoId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_logininfor`
+    (`user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`, `login_time`
+      )
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.userName != null">
+          #{item.userName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.ipaddr != null">
+          #{item.ipaddr,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.loginLocation != null">
+          #{item.loginLocation,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.browser != null">
+          #{item.browser,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.os != null">
+          #{item.os,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.status != null">
+          #{item.status,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.msg != null">
+          #{item.msg,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.loginTime != null">
+          #{item.loginTime,jdbcType=TIMESTAMP}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="info_id" keyProperty="infoId" parameterType="com.ruoyi.system.domain.SysLogininfor" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_logininfor`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="infoId != null">
+        `info_id`,
+      </if>
+      `user_name`,
+      `ipaddr`,
+      `login_location`,
+      `browser`,
+      `os`,
+      `status`,
+      `msg`,
+      `login_time`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="infoId != null">
+        #{infoId,jdbcType=BIGINT},
+      </if>
+      #{userName,jdbcType=VARCHAR},
+      #{ipaddr,jdbcType=VARCHAR},
+      #{loginLocation,jdbcType=VARCHAR},
+      #{browser,jdbcType=VARCHAR},
+      #{os,jdbcType=VARCHAR},
+      #{status,jdbcType=CHAR},
+      #{msg,jdbcType=VARCHAR},
+      #{loginTime,jdbcType=TIMESTAMP},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="infoId != null">
+        `info_id` = #{infoId,jdbcType=BIGINT},
+      </if>
+      `user_name` = #{userName,jdbcType=VARCHAR},
+      `ipaddr` = #{ipaddr,jdbcType=VARCHAR},
+      `login_location` = #{loginLocation,jdbcType=VARCHAR},
+      `browser` = #{browser,jdbcType=VARCHAR},
+      `os` = #{os,jdbcType=VARCHAR},
+      `status` = #{status,jdbcType=CHAR},
+      `msg` = #{msg,jdbcType=VARCHAR},
+      `login_time` = #{loginTime,jdbcType=TIMESTAMP},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="info_id" keyProperty="infoId" parameterType="com.ruoyi.system.domain.SysLogininfor" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_logininfor`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="infoId != null">
+        `info_id`,
+      </if>
+      <if test="userName != null and userName != ''">
+        `user_name`,
+      </if>
+      <if test="ipaddr != null and ipaddr != ''">
+        `ipaddr`,
+      </if>
+      <if test="loginLocation != null and loginLocation != ''">
+        `login_location`,
+      </if>
+      <if test="browser != null and browser != ''">
+        `browser`,
+      </if>
+      <if test="os != null and os != ''">
+        `os`,
+      </if>
+      <if test="status != null and status != ''">
+        `status`,
+      </if>
+      <if test="msg != null and msg != ''">
+        `msg`,
+      </if>
+      <if test="loginTime != null">
+        `login_time`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="infoId != null">
+        #{infoId,jdbcType=BIGINT},
+      </if>
+      <if test="userName != null and userName != ''">
+        #{userName,jdbcType=VARCHAR},
+      </if>
+      <if test="ipaddr != null and ipaddr != ''">
+        #{ipaddr,jdbcType=VARCHAR},
+      </if>
+      <if test="loginLocation != null and loginLocation != ''">
+        #{loginLocation,jdbcType=VARCHAR},
+      </if>
+      <if test="browser != null and browser != ''">
+        #{browser,jdbcType=VARCHAR},
+      </if>
+      <if test="os != null and os != ''">
+        #{os,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null and status != ''">
+        #{status,jdbcType=CHAR},
+      </if>
+      <if test="msg != null and msg != ''">
+        #{msg,jdbcType=VARCHAR},
+      </if>
+      <if test="loginTime != null">
+        #{loginTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="infoId != null">
+        `info_id` = #{infoId,jdbcType=BIGINT},
+      </if>
+      <if test="userName != null and userName != ''">
+        `user_name` = #{userName,jdbcType=VARCHAR},
+      </if>
+      <if test="ipaddr != null and ipaddr != ''">
+        `ipaddr` = #{ipaddr,jdbcType=VARCHAR},
+      </if>
+      <if test="loginLocation != null and loginLocation != ''">
+        `login_location` = #{loginLocation,jdbcType=VARCHAR},
+      </if>
+      <if test="browser != null and browser != ''">
+        `browser` = #{browser,jdbcType=VARCHAR},
+      </if>
+      <if test="os != null and os != ''">
+        `os` = #{os,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null and status != ''">
+        `status` = #{status,jdbcType=CHAR},
+      </if>
+      <if test="msg != null and msg != ''">
+        `msg` = #{msg,jdbcType=VARCHAR},
+      </if>
+      <if test="loginTime != null">
+        `login_time` = #{loginTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+  </insert>
+</mapper>

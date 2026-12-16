@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysConfig;
 
@@ -8,7 +10,7 @@ import com.ruoyi.system.domain.SysConfig;
  * 
  * @author ruoyi
  */
-public interface ISysConfigService
+public interface ISysConfigService extends IService<SysConfig>
 {
     /**
      * 查询参数配置信息
@@ -86,4 +88,16 @@ public interface ISysConfigService
      * @return 结果
      */
     public boolean checkConfigKeyUnique(SysConfig config);
+
+    int batchInsertOrUpdate(List<SysConfig> list);
+
+    int deleteByPrimaryKeyIn(List<Integer> list);
+
+    int updateBatch(List<SysConfig> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysConfig> list);
+
+    int insertOnDuplicateUpdate(SysConfig record);
+
+    int insertOnDuplicateUpdateSelective(SysConfig record);
 }

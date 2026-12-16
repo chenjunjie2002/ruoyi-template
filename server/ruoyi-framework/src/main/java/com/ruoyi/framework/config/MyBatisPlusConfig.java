@@ -1,6 +1,14 @@
 package com.ruoyi.framework.config;
 
+import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.DbType;
+import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
+import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.utils.SecurityUtils;
+import org.apache.ibatis.reflection.MetaObject;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.BlockAttackInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
@@ -16,8 +24,42 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
  */
 @EnableTransactionManagement(proxyTargetClass = true)
 @Configuration
-public class MyBatisPlusConfig
+public class MyBatisPlusConfig implements MetaObjectHandler
 {
+    @Override
+    public void insertFill(MetaObject metaObject)
+    {
+        if (metaObject.getOriginalObject() instanceof BaseEntity entity)
+        {
+            LocalDateTime now = LocalDateTime.now();
+            String operator = currentOperator();
+            entity.setCreateBy(operator);
+            entity.setCreateTime(now);
+            entity.setUpdateBy(operator);
+            entity.setUpdateTime(now);
+        }
+    }
+
+    @Override
+    public void updateFill(MetaObject metaObject)
+    {
+        if (metaObject.getOriginalObject() instanceof BaseEntity entity)
+        {
+            entity.setUpdateBy(currentOperator());
+            entity.setUpdateTime(LocalDateTime.now());
+        }
+    }
+
+    private String currentOperator()
+    {
+        Authentication authentication = SecurityUtils.getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken)
+        {
+            return UserConstants.SYSTEM_OPERATOR;
+        }
+        return authentication.getName();
+    }
+
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor()
     {

@@ -1,5 +1,7 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import com.ruoyi.system.domain.SysUserRole;
@@ -9,7 +11,7 @@ import com.ruoyi.system.domain.SysUserRole;
  * 
  * @author ruoyi
  */
-public interface SysUserRoleMapper
+public interface SysUserRoleMapper extends BaseMapper<SysUserRole>
 {
     /**
      * 通过用户ID删除用户和角色关联
@@ -59,4 +61,12 @@ public interface SysUserRoleMapper
      * @return 结果
      */
     public int deleteUserRoleInfos(@Param("roleId") Long roleId, @Param("userIds") Long[] userIds);
+
+    int batchInsertOrUpdate(@Param("list") List<SysUserRole> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysUserRole> list);
+
+    int insertOnDuplicateUpdate(SysUserRole record);
+
+    int insertOnDuplicateUpdateSelective(SysUserRole record);
 }

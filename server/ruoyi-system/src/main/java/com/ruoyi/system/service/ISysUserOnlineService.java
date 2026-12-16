@@ -1,5 +1,8 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+import java.util.List;
+
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.system.domain.SysUserOnline;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysUserOnline;
  * 
  * @author ruoyi
  */
-public interface ISysUserOnlineService
+public interface ISysUserOnlineService extends IService<SysUserOnline>
 {
     /**
      * 通过登录地址查询信息
@@ -45,4 +48,18 @@ public interface ISysUserOnlineService
      * @return 在线用户
      */
     public SysUserOnline loginUserToUserOnline(LoginUser user);
+
+    int batchInsertOrUpdate(List<SysUserOnline> list);
+
+    int deleteByPrimaryKeyIn(List<String> list);
+
+    int updateBatch(List<SysUserOnline> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysUserOnline> list);
+
+    int insertOnDuplicateUpdate(SysUserOnline record);
+
+    int insertOnDuplicateUpdateSelective(SysUserOnline record);
+
+    int insertOrUpdateWithBLOBs(SysUserOnline record);
 }

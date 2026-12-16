@@ -1,5 +1,15 @@
 package com.ruoyi.common.core.domain.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
+
 import java.util.ArrayList;
 import java.util.List;
 import jakarta.validation.constraints.Email;
@@ -15,11 +25,18 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * 
  * @author ruoyi
  */
+@Data
+@Accessors(chain = true)
+@FieldNameConstants
+@AllArgsConstructor
+@NoArgsConstructor
+@TableName(value = "`sys_dept`", excludeProperty = {"remark"})
 public class SysDept extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 部门ID */
+    @TableId(value = "dept_id", type = IdType.AUTO)
     private Long deptId;
 
     /** 父部门ID */
@@ -46,13 +63,12 @@ public class SysDept extends BaseEntity
     /** 部门状态:0正常,1停用 */
     private String status;
 
-    /** 删除标志（0代表存在 2代表删除） */
-    private String delFlag;
-
     /** 父部门名称 */
+    @TableField(exist = false)
     private String parentName;
     
     /** 子部门 */
+    @TableField(exist = false)
     private List<SysDept> children = new ArrayList<SysDept>();
 
     public Long getDeptId()
@@ -150,16 +166,6 @@ public class SysDept extends BaseEntity
     public void setStatus(String status)
     {
         this.status = status;
-    }
-
-    public String getDelFlag()
-    {
-        return delFlag;
-    }
-
-    public void setDelFlag(String delFlag)
-    {
-        this.delFlag = delFlag;
     }
 
     public String getParentName()

@@ -50,16 +50,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="noticeContent != null and noticeContent != '' ">notice_content, </if>
 			<if test="status != null and status != '' ">status, </if>
 			<if test="remark != null and remark != ''">remark,</if>
- 			<if test="createBy != null and createBy != ''">create_by,</if>
- 			create_time
+            create_by,
+            create_time, update_by, update_time
  		)values(
 			<if test="noticeTitle != null and noticeTitle != ''">#{noticeTitle}, </if>
 			<if test="noticeType != null and noticeType != ''">#{noticeType}, </if>
 			<if test="noticeContent != null and noticeContent != ''">#{noticeContent}, </if>
 			<if test="status != null and status != ''">#{status}, </if>
 			<if test="remark != null and remark != ''">#{remark},</if>
- 			<if test="createBy != null and createBy != ''">#{createBy},</if>
- 			sysdate()
+            #{createBy},
+            #{createTime}, #{updateBy}, #{updateTime}
 		)
     </insert>
 	 
@@ -70,8 +70,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="noticeType != null and noticeType != ''">notice_type = #{noticeType}, </if>
             <if test="noticeContent != null">notice_content = #{noticeContent}, </if>
             <if test="status != null and status != ''">status = #{status}, </if>
-            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
- 			update_time = sysdate()
+            update_by = #{updateBy},
+            update_time = #{updateTime}
         </set>
         where notice_id = #{noticeId}
     </update>
@@ -86,5 +86,390 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{noticeId}
         </foreach>
     </delete>
-    
+
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysNotice">
+    <!--@mbg.generated-->
+    <!--@Table `sys_notice`-->
+    <id column="notice_id" jdbcType="INTEGER" property="noticeId" />
+    <result column="notice_title" jdbcType="VARCHAR" property="noticeTitle" />
+    <result column="notice_type" jdbcType="CHAR" property="noticeType" />
+    <result column="status" jdbcType="CHAR" property="status" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+  </resultMap>
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.system.domain.SysNotice">
+    <!--@mbg.generated-->
+    <!--@Table `sys_notice`-->
+    <result column="notice_content" jdbcType="BLOB" property="noticeContent" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `notice_id`, `notice_title`, `notice_type`, `status`, `create_by`, `create_time`, 
+    `update_by`, `update_time`, `remark`
+  </sql>
+  <sql id="Blob_Column_List">
+    <!--@mbg.generated-->
+    `notice_content`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="notice_id" keyProperty="noticeId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_notice`
+    (`notice_title`, `notice_type`, `status`, `create_by`, `create_time`, `update_by`, 
+      `update_time`, `remark`, `notice_content`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.noticeTitle,jdbcType=VARCHAR}, #{item.noticeType,jdbcType=CHAR}, #{item.status,jdbcType=CHAR}, 
+        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, 
+        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}, #{item.noticeContent,jdbcType=BLOB}
+        )
+    </foreach>
+    on duplicate key update 
+    `notice_title`=values(`notice_title`),
+    `notice_type`=values(`notice_type`),
+    `status`=values(`status`),
+    `create_by`=values(`create_by`),
+    `create_time`=values(`create_time`),
+    `update_by`=values(`update_by`),
+    `update_time`=values(`update_time`),
+    `remark`=values(`remark`),
+    `notice_content`=values(`notice_content`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_notice` where `notice_id` in 
+    <foreach close=")" collection="list" item="noticeId" open="(" separator=", ">
+      #{noticeId,jdbcType=INTEGER}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.noticeTitle != null and item.noticeTitle != '') or (item.noticeType != null and item.noticeType != '') or (item.status != null and item.status != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '') or (item.noticeContent != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_notice`
+      <set>
+        <if test="item.noticeTitle != null and item.noticeTitle != ''">
+          `notice_title` = #{item.noticeTitle,jdbcType=VARCHAR},
+        </if>
+        <if test="item.noticeType != null and item.noticeType != ''">
+          `notice_type` = #{item.noticeType,jdbcType=CHAR},
+        </if>
+        <if test="item.status != null and item.status != ''">
+          `status` = #{item.status,jdbcType=CHAR},
+        </if>
+        <if test="item.createBy != null and item.createBy != ''">
+          `create_by` = #{item.createBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createTime != null">
+          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.updateBy != null and item.updateBy != ''">
+          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.updateTime != null">
+          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.remark != null and item.remark != ''">
+          `remark` = #{item.remark,jdbcType=VARCHAR},
+        </if>
+        <if test="item.noticeContent != null">
+          `notice_content` = #{item.noticeContent,jdbcType=BLOB},
+        </if>
+      </set>
+      where `notice_id` = #{item.noticeId,jdbcType=INTEGER}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="notice_id" keyProperty="noticeId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_notice`
+    (`notice_title`, `notice_type`, `status`, `create_by`, `create_time`, `update_by`, 
+      `update_time`, `remark`, `notice_content`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.noticeTitle != null">
+          #{item.noticeTitle,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.noticeType != null">
+          #{item.noticeType,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.status != null">
+          #{item.status,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.noticeContent != null">
+          #{item.noticeContent,jdbcType=BLOB}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.system.domain.SysNotice" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_notice`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="noticeId != null">
+        `notice_id`,
+      </if>
+      `notice_title`,
+      `notice_type`,
+      `status`,
+      `create_by`,
+      `create_time`,
+      `update_by`,
+      `update_time`,
+      `remark`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="noticeId != null">
+        #{noticeId,jdbcType=INTEGER},
+      </if>
+      #{noticeTitle,jdbcType=VARCHAR},
+      #{noticeType,jdbcType=CHAR},
+      #{status,jdbcType=CHAR},
+      #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="noticeId != null">
+        `notice_id` = #{noticeId,jdbcType=INTEGER},
+      </if>
+      `notice_title` = #{noticeTitle,jdbcType=VARCHAR},
+      `notice_type` = #{noticeType,jdbcType=CHAR},
+      `status` = #{status,jdbcType=CHAR},
+      `create_by` = #{createBy,jdbcType=VARCHAR},
+      `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      `update_by` = #{updateBy,jdbcType=VARCHAR},
+      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      `remark` = #{remark,jdbcType=VARCHAR},
+    </trim>
+  </insert>
+  <insert id="insertOrUpdateWithBLOBs" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.system.domain.SysNotice" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_notice`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="noticeId != null">
+        `notice_id`,
+      </if>
+      `notice_title`,
+      `notice_type`,
+      `status`,
+      `create_by`,
+      `create_time`,
+      `update_by`,
+      `update_time`,
+      `remark`,
+      `notice_content`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="noticeId != null">
+        #{noticeId,jdbcType=INTEGER},
+      </if>
+      #{noticeTitle,jdbcType=VARCHAR},
+      #{noticeType,jdbcType=CHAR},
+      #{status,jdbcType=CHAR},
+      #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR},
+      #{noticeContent,jdbcType=BLOB},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="noticeId != null">
+        `notice_id` = #{noticeId,jdbcType=INTEGER},
+      </if>
+      `notice_title` = #{noticeTitle,jdbcType=VARCHAR},
+      `notice_type` = #{noticeType,jdbcType=CHAR},
+      `status` = #{status,jdbcType=CHAR},
+      `create_by` = #{createBy,jdbcType=VARCHAR},
+      `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      `update_by` = #{updateBy,jdbcType=VARCHAR},
+      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      `remark` = #{remark,jdbcType=VARCHAR},
+      `notice_content` = #{noticeContent,jdbcType=BLOB},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.system.domain.SysNotice" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_notice`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="noticeId != null">
+        `notice_id`,
+      </if>
+      <if test="noticeTitle != null and noticeTitle != ''">
+        `notice_title`,
+      </if>
+      <if test="noticeType != null and noticeType != ''">
+        `notice_type`,
+      </if>
+      <if test="status != null and status != ''">
+        `status`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
+      <if test="noticeContent != null">
+        `notice_content`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="noticeId != null">
+        #{noticeId,jdbcType=INTEGER},
+      </if>
+      <if test="noticeTitle != null and noticeTitle != ''">
+        #{noticeTitle,jdbcType=VARCHAR},
+      </if>
+      <if test="noticeType != null and noticeType != ''">
+        #{noticeType,jdbcType=CHAR},
+      </if>
+      <if test="status != null and status != ''">
+        #{status,jdbcType=CHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="noticeContent != null">
+        #{noticeContent,jdbcType=BLOB},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="noticeId != null">
+        `notice_id` = #{noticeId,jdbcType=INTEGER},
+      </if>
+      <if test="noticeTitle != null and noticeTitle != ''">
+        `notice_title` = #{noticeTitle,jdbcType=VARCHAR},
+      </if>
+      <if test="noticeType != null and noticeType != ''">
+        `notice_type` = #{noticeType,jdbcType=CHAR},
+      </if>
+      <if test="status != null and status != ''">
+        `status` = #{status,jdbcType=CHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="noticeContent != null">
+        `notice_content` = #{noticeContent,jdbcType=BLOB},
+      </if>
+    </trim>
+  </insert>
 </mapper>

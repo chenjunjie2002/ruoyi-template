@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysOperLog;
 
@@ -8,7 +10,7 @@ import com.ruoyi.system.domain.SysOperLog;
  * 
  * @author ruoyi
  */
-public interface ISysOperLogService
+public interface ISysOperLogService extends IService<SysOperLog>
 {
     /**
      * 新增操作日志
@@ -45,4 +47,16 @@ public interface ISysOperLogService
      * 清空操作日志
      */
     public void cleanOperLog();
+
+    int batchInsertOrUpdate(List<SysOperLog> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysOperLog> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysOperLog> list);
+
+    int insertOnDuplicateUpdate(SysOperLog record);
+
+    int insertOnDuplicateUpdateSelective(SysOperLog record);
 }

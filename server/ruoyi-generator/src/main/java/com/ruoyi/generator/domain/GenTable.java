@@ -1,5 +1,8 @@
 package com.ruoyi.generator.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,11 +16,13 @@ import com.ruoyi.common.utils.StringUtils;
  * 
  * @author ruoyi
  */
+@TableName(excludeProperty = {"delFlag", "pkColumn", "subTable", "columns", "treeCode", "treeParentCode", "treeName", "parentMenuId", "parentMenuName", "isView"})
 public class GenTable extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 编号 */
+    @TableId(type = IdType.AUTO)
     private Long tableId;
 
     /** 表名称 */
@@ -282,6 +287,11 @@ public class GenTable extends BaseEntity
     public void setSubTable(GenTable subTable)
     {
         this.subTable = subTable;
+    }
+
+    public boolean hasDelFlag()
+    {
+        return columns != null && columns.stream().anyMatch(column -> "del_flag".equalsIgnoreCase(column.getColumnName()));
     }
 
     public List<GenTableColumn> getColumns()

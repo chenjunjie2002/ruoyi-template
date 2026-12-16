@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysRoleDept;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysRoleDept;
  * 
  * @author ruoyi
  */
-public interface SysRoleDeptMapper
+public interface SysRoleDeptMapper extends BaseMapper<SysRoleDept>
 {
     /**
      * 通过角色ID删除角色和部门关联
@@ -41,4 +44,12 @@ public interface SysRoleDeptMapper
      * @return 结果
      */
     public int batchRoleDept(List<SysRoleDept> roleDeptList);
+
+    int batchInsertOrUpdate(@Param("list") List<SysRoleDept> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysRoleDept> list);
+
+    int insertOnDuplicateUpdate(SysRoleDept record);
+
+    int insertOnDuplicateUpdateSelective(SysRoleDept record);
 }

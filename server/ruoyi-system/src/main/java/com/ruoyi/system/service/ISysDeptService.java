@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.entity.SysDept;
@@ -9,7 +11,7 @@ import com.ruoyi.common.core.domain.entity.SysDept;
  * 
  * @author ruoyi
  */
-public interface ISysDeptService
+public interface ISysDeptService extends IService<SysDept>
 {
     /**
      * 查询部门管理数据
@@ -129,4 +131,16 @@ public interface ISysDeptService
      * @return 结果
      */
     public int deleteDeptById(Long deptId);
+
+    int batchInsertOrUpdate(List<SysDept> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysDept> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysDept> list);
+
+    int insertOnDuplicateUpdate(SysDept record);
+
+    int insertOnDuplicateUpdateSelective(SysDept record);
 }

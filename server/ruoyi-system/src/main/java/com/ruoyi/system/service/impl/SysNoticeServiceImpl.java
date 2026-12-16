@@ -1,5 +1,7 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,7 +15,7 @@ import com.ruoyi.system.service.ISysNoticeService;
  * @author ruoyi
  */
 @Service
-public class SysNoticeServiceImpl implements ISysNoticeService
+public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice> implements ISysNoticeService
 {
     @Autowired
     private SysNoticeMapper noticeMapper;
@@ -88,5 +90,34 @@ public class SysNoticeServiceImpl implements ISysNoticeService
     public int deleteNoticeByIds(Long[] noticeIds)
     {
         return noticeMapper.deleteNoticeByIds(noticeIds);
+    }
+
+    @Override
+    public int batchInsertOrUpdate(List<SysNotice> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+    @Override
+    public int deleteByPrimaryKeyIn(List<Integer> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+    @Override
+    public int updateBatch(List<SysNotice> list) {
+        return baseMapper.updateBatch(list);
+    }
+    @Override
+    public int batchInsertSelectiveUseDefaultForNull(List<SysNotice> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+    @Override
+    public int insertOnDuplicateUpdate(SysNotice record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+    @Override
+    public int insertOnDuplicateUpdateSelective(SysNotice record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
+    }
+    @Override
+    public int insertOrUpdateWithBLOBs(SysNotice record) {
+        return baseMapper.insertOrUpdateWithBLOBs(record);
     }
 }

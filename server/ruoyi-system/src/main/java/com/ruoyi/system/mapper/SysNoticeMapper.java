@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysNotice;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysNotice;
  * 
  * @author ruoyi
  */
-public interface SysNoticeMapper
+public interface SysNoticeMapper extends BaseMapper<SysNotice>
 {
     /**
      * 查询公告信息
@@ -57,4 +60,18 @@ public interface SysNoticeMapper
      * @return 结果
      */
     public int deleteNoticeByIds(Long[] noticeIds);
+
+    int batchInsertOrUpdate(@Param("list") List<SysNotice> list);
+
+    int deleteByPrimaryKeyIn(List<Integer> list);
+
+    int updateBatch(@Param("list") List<SysNotice> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysNotice> list);
+
+    int insertOnDuplicateUpdate(SysNotice record);
+
+    int insertOnDuplicateUpdateSelective(SysNotice record);
+
+    int insertOrUpdateWithBLOBs(SysNotice record);
 }

@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysOperLog;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysOperLog;
  * 
  * @author ruoyi
  */
-public interface SysOperLogMapper
+public interface SysOperLogMapper extends BaseMapper<SysOperLog>
 {
     /**
      * 新增操作日志
@@ -45,4 +48,16 @@ public interface SysOperLogMapper
      * 清空操作日志
      */
     public void cleanOperLog();
+
+    int batchInsertOrUpdate(@Param("list") List<SysOperLog> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysOperLog> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysOperLog> list);
+
+    int insertOnDuplicateUpdate(SysOperLog record);
+
+    int insertOnDuplicateUpdateSelective(SysOperLog record);
 }

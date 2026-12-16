@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import java.util.Set;
 import com.ruoyi.common.core.domain.entity.SysRole;
@@ -10,7 +12,7 @@ import com.ruoyi.system.domain.SysUserRole;
  * 
  * @author ruoyi
  */
-public interface ISysRoleService
+public interface ISysRoleService extends IService<SysRole>
 {
     /**
      * 根据条件分页查询角色数据
@@ -170,4 +172,16 @@ public interface ISysRoleService
      * @return 结果
      */
     public int insertAuthUsers(Long roleId, Long[] userIds);
+
+    int batchInsertOrUpdate(List<SysRole> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysRole> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysRole> list);
+
+    int insertOnDuplicateUpdate(SysRole record);
+
+    int insertOnDuplicateUpdateSelective(SysRole record);
 }

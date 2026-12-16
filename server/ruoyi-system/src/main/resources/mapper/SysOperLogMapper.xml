@@ -84,4 +84,523 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         truncate table sys_oper_log
     </update>
 
-</mapper> 
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysOperLog">
+    <!--@mbg.generated-->
+    <!--@Table `sys_oper_log`-->
+    <id column="oper_id" jdbcType="BIGINT" property="operId" />
+    <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="business_type" jdbcType="INTEGER" property="businessType" />
+    <result column="method" jdbcType="VARCHAR" property="method" />
+    <result column="request_method" jdbcType="VARCHAR" property="requestMethod" />
+    <result column="operator_type" jdbcType="INTEGER" property="operatorType" />
+    <result column="oper_name" jdbcType="VARCHAR" property="operName" />
+    <result column="dept_name" jdbcType="VARCHAR" property="deptName" />
+    <result column="oper_url" jdbcType="VARCHAR" property="operUrl" />
+    <result column="oper_ip" jdbcType="VARCHAR" property="operIp" />
+    <result column="oper_location" jdbcType="VARCHAR" property="operLocation" />
+    <result column="oper_param" jdbcType="VARCHAR" property="operParam" />
+    <result column="json_result" jdbcType="VARCHAR" property="jsonResult" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="error_msg" jdbcType="VARCHAR" property="errorMsg" />
+    <result column="oper_time" jdbcType="TIMESTAMP" property="operTime" />
+    <result column="cost_time" jdbcType="BIGINT" property="costTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, 
+    `oper_name`, `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, 
+    `status`, `error_msg`, `oper_time`, `cost_time`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="oper_id" keyProperty="operId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_oper_log`
+    (`title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, 
+      `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, 
+      `status`, `error_msg`, `oper_time`, `cost_time`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.title,jdbcType=VARCHAR}, #{item.businessType,jdbcType=INTEGER}, #{item.method,jdbcType=VARCHAR}, 
+        #{item.requestMethod,jdbcType=VARCHAR}, #{item.operatorType,jdbcType=INTEGER}, 
+        #{item.operName,jdbcType=VARCHAR}, #{item.deptName,jdbcType=VARCHAR}, #{item.operUrl,jdbcType=VARCHAR}, 
+        #{item.operIp,jdbcType=VARCHAR}, #{item.operLocation,jdbcType=VARCHAR}, #{item.operParam,jdbcType=VARCHAR}, 
+        #{item.jsonResult,jdbcType=VARCHAR}, #{item.status,jdbcType=INTEGER}, #{item.errorMsg,jdbcType=VARCHAR}, 
+        #{item.operTime,jdbcType=TIMESTAMP}, #{item.costTime,jdbcType=BIGINT})
+    </foreach>
+    on duplicate key update 
+    `title`=values(`title`),
+    `business_type`=values(`business_type`),
+    `method`=values(`method`),
+    `request_method`=values(`request_method`),
+    `operator_type`=values(`operator_type`),
+    `oper_name`=values(`oper_name`),
+    `dept_name`=values(`dept_name`),
+    `oper_url`=values(`oper_url`),
+    `oper_ip`=values(`oper_ip`),
+    `oper_location`=values(`oper_location`),
+    `oper_param`=values(`oper_param`),
+    `json_result`=values(`json_result`),
+    `status`=values(`status`),
+    `error_msg`=values(`error_msg`),
+    `oper_time`=values(`oper_time`),
+    `cost_time`=values(`cost_time`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_oper_log` where `oper_id` in 
+    <foreach close=")" collection="list" item="operId" open="(" separator=", ">
+      #{operId,jdbcType=BIGINT}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.title != null and item.title != '') or (item.businessType != null) or (item.method != null and item.method != '') or (item.requestMethod != null and item.requestMethod != '') or (item.operatorType != null) or (item.operName != null and item.operName != '') or (item.deptName != null and item.deptName != '') or (item.operUrl != null and item.operUrl != '') or (item.operIp != null and item.operIp != '') or (item.operLocation != null and item.operLocation != '') or (item.operParam != null and item.operParam != '') or (item.jsonResult != null and item.jsonResult != '') or (item.status != null) or (item.errorMsg != null and item.errorMsg != '') or (item.operTime != null) or (item.costTime != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_oper_log`
+      <set>
+        <if test="item.title != null and item.title != ''">
+          `title` = #{item.title,jdbcType=VARCHAR},
+        </if>
+        <if test="item.businessType != null">
+          `business_type` = #{item.businessType,jdbcType=INTEGER},
+        </if>
+        <if test="item.method != null and item.method != ''">
+          `method` = #{item.method,jdbcType=VARCHAR},
+        </if>
+        <if test="item.requestMethod != null and item.requestMethod != ''">
+          `request_method` = #{item.requestMethod,jdbcType=VARCHAR},
+        </if>
+        <if test="item.operatorType != null">
+          `operator_type` = #{item.operatorType,jdbcType=INTEGER},
+        </if>
+        <if test="item.operName != null and item.operName != ''">
+          `oper_name` = #{item.operName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.deptName != null and item.deptName != ''">
+          `dept_name` = #{item.deptName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.operUrl != null and item.operUrl != ''">
+          `oper_url` = #{item.operUrl,jdbcType=VARCHAR},
+        </if>
+        <if test="item.operIp != null and item.operIp != ''">
+          `oper_ip` = #{item.operIp,jdbcType=VARCHAR},
+        </if>
+        <if test="item.operLocation != null and item.operLocation != ''">
+          `oper_location` = #{item.operLocation,jdbcType=VARCHAR},
+        </if>
+        <if test="item.operParam != null and item.operParam != ''">
+          `oper_param` = #{item.operParam,jdbcType=VARCHAR},
+        </if>
+        <if test="item.jsonResult != null and item.jsonResult != ''">
+          `json_result` = #{item.jsonResult,jdbcType=VARCHAR},
+        </if>
+        <if test="item.status != null">
+          `status` = #{item.status,jdbcType=INTEGER},
+        </if>
+        <if test="item.errorMsg != null and item.errorMsg != ''">
+          `error_msg` = #{item.errorMsg,jdbcType=VARCHAR},
+        </if>
+        <if test="item.operTime != null">
+          `oper_time` = #{item.operTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.costTime != null">
+          `cost_time` = #{item.costTime,jdbcType=BIGINT},
+        </if>
+      </set>
+      where `oper_id` = #{item.operId,jdbcType=BIGINT}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="oper_id" keyProperty="operId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_oper_log`
+    (`title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, 
+      `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, 
+      `status`, `error_msg`, `oper_time`, `cost_time`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.title != null">
+          #{item.title,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.businessType != null">
+          #{item.businessType,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.method != null">
+          #{item.method,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.requestMethod != null">
+          #{item.requestMethod,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operatorType != null">
+          #{item.operatorType,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operName != null">
+          #{item.operName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.deptName != null">
+          #{item.deptName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operUrl != null">
+          #{item.operUrl,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operIp != null">
+          #{item.operIp,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operLocation != null">
+          #{item.operLocation,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operParam != null">
+          #{item.operParam,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.jsonResult != null">
+          #{item.jsonResult,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.status != null">
+          #{item.status,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.errorMsg != null">
+          #{item.errorMsg,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.operTime != null">
+          #{item.operTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.costTime != null">
+          #{item.costTime,jdbcType=BIGINT}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="oper_id" keyProperty="operId" parameterType="com.ruoyi.system.domain.SysOperLog" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_oper_log`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="operId != null">
+        `oper_id`,
+      </if>
+      `title`,
+      `business_type`,
+      `method`,
+      `request_method`,
+      `operator_type`,
+      `oper_name`,
+      `dept_name`,
+      `oper_url`,
+      `oper_ip`,
+      `oper_location`,
+      `oper_param`,
+      `json_result`,
+      `status`,
+      `error_msg`,
+      `oper_time`,
+      `cost_time`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="operId != null">
+        #{operId,jdbcType=BIGINT},
+      </if>
+      #{title,jdbcType=VARCHAR},
+      #{businessType,jdbcType=INTEGER},
+      #{method,jdbcType=VARCHAR},
+      #{requestMethod,jdbcType=VARCHAR},
+      #{operatorType,jdbcType=INTEGER},
+      #{operName,jdbcType=VARCHAR},
+      #{deptName,jdbcType=VARCHAR},
+      #{operUrl,jdbcType=VARCHAR},
+      #{operIp,jdbcType=VARCHAR},
+      #{operLocation,jdbcType=VARCHAR},
+      #{operParam,jdbcType=VARCHAR},
+      #{jsonResult,jdbcType=VARCHAR},
+      #{status,jdbcType=INTEGER},
+      #{errorMsg,jdbcType=VARCHAR},
+      #{operTime,jdbcType=TIMESTAMP},
+      #{costTime,jdbcType=BIGINT},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="operId != null">
+        `oper_id` = #{operId,jdbcType=BIGINT},
+      </if>
+      `title` = #{title,jdbcType=VARCHAR},
+      `business_type` = #{businessType,jdbcType=INTEGER},
+      `method` = #{method,jdbcType=VARCHAR},
+      `request_method` = #{requestMethod,jdbcType=VARCHAR},
+      `operator_type` = #{operatorType,jdbcType=INTEGER},
+      `oper_name` = #{operName,jdbcType=VARCHAR},
+      `dept_name` = #{deptName,jdbcType=VARCHAR},
+      `oper_url` = #{operUrl,jdbcType=VARCHAR},
+      `oper_ip` = #{operIp,jdbcType=VARCHAR},
+      `oper_location` = #{operLocation,jdbcType=VARCHAR},
+      `oper_param` = #{operParam,jdbcType=VARCHAR},
+      `json_result` = #{jsonResult,jdbcType=VARCHAR},
+      `status` = #{status,jdbcType=INTEGER},
+      `error_msg` = #{errorMsg,jdbcType=VARCHAR},
+      `oper_time` = #{operTime,jdbcType=TIMESTAMP},
+      `cost_time` = #{costTime,jdbcType=BIGINT},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="oper_id" keyProperty="operId" parameterType="com.ruoyi.system.domain.SysOperLog" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_oper_log`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="operId != null">
+        `oper_id`,
+      </if>
+      <if test="title != null and title != ''">
+        `title`,
+      </if>
+      <if test="businessType != null">
+        `business_type`,
+      </if>
+      <if test="method != null and method != ''">
+        `method`,
+      </if>
+      <if test="requestMethod != null and requestMethod != ''">
+        `request_method`,
+      </if>
+      <if test="operatorType != null">
+        `operator_type`,
+      </if>
+      <if test="operName != null and operName != ''">
+        `oper_name`,
+      </if>
+      <if test="deptName != null and deptName != ''">
+        `dept_name`,
+      </if>
+      <if test="operUrl != null and operUrl != ''">
+        `oper_url`,
+      </if>
+      <if test="operIp != null and operIp != ''">
+        `oper_ip`,
+      </if>
+      <if test="operLocation != null and operLocation != ''">
+        `oper_location`,
+      </if>
+      <if test="operParam != null and operParam != ''">
+        `oper_param`,
+      </if>
+      <if test="jsonResult != null and jsonResult != ''">
+        `json_result`,
+      </if>
+      <if test="status != null">
+        `status`,
+      </if>
+      <if test="errorMsg != null and errorMsg != ''">
+        `error_msg`,
+      </if>
+      <if test="operTime != null">
+        `oper_time`,
+      </if>
+      <if test="costTime != null">
+        `cost_time`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="operId != null">
+        #{operId,jdbcType=BIGINT},
+      </if>
+      <if test="title != null and title != ''">
+        #{title,jdbcType=VARCHAR},
+      </if>
+      <if test="businessType != null">
+        #{businessType,jdbcType=INTEGER},
+      </if>
+      <if test="method != null and method != ''">
+        #{method,jdbcType=VARCHAR},
+      </if>
+      <if test="requestMethod != null and requestMethod != ''">
+        #{requestMethod,jdbcType=VARCHAR},
+      </if>
+      <if test="operatorType != null">
+        #{operatorType,jdbcType=INTEGER},
+      </if>
+      <if test="operName != null and operName != ''">
+        #{operName,jdbcType=VARCHAR},
+      </if>
+      <if test="deptName != null and deptName != ''">
+        #{deptName,jdbcType=VARCHAR},
+      </if>
+      <if test="operUrl != null and operUrl != ''">
+        #{operUrl,jdbcType=VARCHAR},
+      </if>
+      <if test="operIp != null and operIp != ''">
+        #{operIp,jdbcType=VARCHAR},
+      </if>
+      <if test="operLocation != null and operLocation != ''">
+        #{operLocation,jdbcType=VARCHAR},
+      </if>
+      <if test="operParam != null and operParam != ''">
+        #{operParam,jdbcType=VARCHAR},
+      </if>
+      <if test="jsonResult != null and jsonResult != ''">
+        #{jsonResult,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null">
+        #{status,jdbcType=INTEGER},
+      </if>
+      <if test="errorMsg != null and errorMsg != ''">
+        #{errorMsg,jdbcType=VARCHAR},
+      </if>
+      <if test="operTime != null">
+        #{operTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="costTime != null">
+        #{costTime,jdbcType=BIGINT},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="operId != null">
+        `oper_id` = #{operId,jdbcType=BIGINT},
+      </if>
+      <if test="title != null and title != ''">
+        `title` = #{title,jdbcType=VARCHAR},
+      </if>
+      <if test="businessType != null">
+        `business_type` = #{businessType,jdbcType=INTEGER},
+      </if>
+      <if test="method != null and method != ''">
+        `method` = #{method,jdbcType=VARCHAR},
+      </if>
+      <if test="requestMethod != null and requestMethod != ''">
+        `request_method` = #{requestMethod,jdbcType=VARCHAR},
+      </if>
+      <if test="operatorType != null">
+        `operator_type` = #{operatorType,jdbcType=INTEGER},
+      </if>
+      <if test="operName != null and operName != ''">
+        `oper_name` = #{operName,jdbcType=VARCHAR},
+      </if>
+      <if test="deptName != null and deptName != ''">
+        `dept_name` = #{deptName,jdbcType=VARCHAR},
+      </if>
+      <if test="operUrl != null and operUrl != ''">
+        `oper_url` = #{operUrl,jdbcType=VARCHAR},
+      </if>
+      <if test="operIp != null and operIp != ''">
+        `oper_ip` = #{operIp,jdbcType=VARCHAR},
+      </if>
+      <if test="operLocation != null and operLocation != ''">
+        `oper_location` = #{operLocation,jdbcType=VARCHAR},
+      </if>
+      <if test="operParam != null and operParam != ''">
+        `oper_param` = #{operParam,jdbcType=VARCHAR},
+      </if>
+      <if test="jsonResult != null and jsonResult != ''">
+        `json_result` = #{jsonResult,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null">
+        `status` = #{status,jdbcType=INTEGER},
+      </if>
+      <if test="errorMsg != null and errorMsg != ''">
+        `error_msg` = #{errorMsg,jdbcType=VARCHAR},
+      </if>
+      <if test="operTime != null">
+        `oper_time` = #{operTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="costTime != null">
+        `cost_time` = #{costTime,jdbcType=BIGINT},
+      </if>
+    </trim>
+  </insert>
+</mapper>

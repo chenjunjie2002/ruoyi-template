@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysLogininfor;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysLogininfor;
  * 
  * @author ruoyi
  */
-public interface SysLogininforMapper
+public interface SysLogininforMapper extends BaseMapper<SysLogininfor>
 {
     /**
      * 新增系统登录日志
@@ -39,4 +42,16 @@ public interface SysLogininforMapper
      * @return 结果
      */
     public int cleanLogininfor();
+
+    int batchInsertOrUpdate(@Param("list") List<SysLogininfor> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysLogininfor> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysLogininfor> list);
+
+    int insertOnDuplicateUpdate(SysLogininfor record);
+
+    int insertOnDuplicateUpdateSelective(SysLogininfor record);
 }

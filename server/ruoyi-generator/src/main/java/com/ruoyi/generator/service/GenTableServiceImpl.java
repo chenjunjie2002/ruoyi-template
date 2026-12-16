@@ -158,7 +158,7 @@ public class GenTableServiceImpl implements IGenTableService
      */
     @Override
     @Transactional
-    public void importGenTable(List<GenTable> tableList, String tplWebType, String operName)
+    public void importGenTable(List<GenTable> tableList, String tplWebType)
     {
         try
         {
@@ -166,7 +166,7 @@ public class GenTableServiceImpl implements IGenTableService
             {
                 String tableName = table.getTableName();
                 table.setTplWebType(tplWebType);
-                GenUtils.initTable(table, operName);
+                GenUtils.initTable(table);
                 int row = genTableMapper.insertGenTable(table);
                 if (row > 0)
                 {

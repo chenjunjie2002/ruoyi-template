@@ -1,0 +1,31 @@
+package ${servicePackage};
+
+import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.List;
+#if($mybatisplus3)
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+#else
+import com.baomidou.mybatisplus.service.impl.ServiceImpl;
+#end
+#foreach($import in $imports)
+import ${import};
+#end
+#if($useServiceInterface)
+import ${serviceFullName};
+#end
+#if($fileHeader)
+${fileHeader}
+#end
+@Service
+public class ${serviceType} extends ServiceImpl<${daoType}, ${entityName}> #if($useServiceInterface)implements ${serviceInterfaceName}#end{
+
+#foreach($method in $methods)
+#if($useServiceInterface)
+    @Override
+#end
+    public ${method.returnType.shortName} ${method.name}(#foreach($parameter in $method.parameters)${parameter.type.shortName} ${parameter.name}#if($foreach.hasNext), #end#end) {
+        return baseMapper.${method.name}(#foreach($parameter in $method.parameters)${parameter.name}#if($foreach.hasNext), #end#end);
+    }
+#end
+}

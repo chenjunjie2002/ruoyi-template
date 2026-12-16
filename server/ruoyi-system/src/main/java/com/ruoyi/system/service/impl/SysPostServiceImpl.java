@@ -1,5 +1,7 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,7 @@ import com.ruoyi.system.service.ISysPostService;
  * @author ruoyi
  */
 @Service
-public class SysPostServiceImpl implements ISysPostService
+public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> implements ISysPostService
 {
     @Autowired
     private SysPostMapper postMapper;
@@ -174,5 +176,30 @@ public class SysPostServiceImpl implements ISysPostService
     public int updatePost(SysPost post)
     {
         return postMapper.updatePost(post);
+    }
+
+    @Override
+    public int batchInsertOrUpdate(List<SysPost> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+    @Override
+    public int deleteByPrimaryKeyIn(List<Long> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+    @Override
+    public int updateBatch(List<SysPost> list) {
+        return baseMapper.updateBatch(list);
+    }
+    @Override
+    public int batchInsertSelectiveUseDefaultForNull(List<SysPost> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+    @Override
+    public int insertOnDuplicateUpdate(SysPost record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+    @Override
+    public int insertOnDuplicateUpdateSelective(SysPost record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 }

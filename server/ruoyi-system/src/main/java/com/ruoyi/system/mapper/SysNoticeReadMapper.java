@@ -1,5 +1,7 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Param;
@@ -11,7 +13,7 @@ import com.ruoyi.system.domain.SysNoticeRead;
  *
  * @author ruoyi
  */
-public interface SysNoticeReadMapper
+public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead>
 {
     /**
      * 新增已读记录（忽略重复）
@@ -72,4 +74,16 @@ public interface SysNoticeReadMapper
      * @return 结果
      */
     public int deleteByNoticeIds(@Param("noticeIds") Long[] noticeIds);
+
+    int batchInsertOrUpdate(@Param("list") List<SysNoticeRead> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysNoticeRead> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysNoticeRead> list);
+
+    int insertOnDuplicateUpdate(SysNoticeRead record);
+
+    int insertOnDuplicateUpdateSelective(SysNoticeRead record);
 }

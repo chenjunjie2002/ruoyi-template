@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysPost;
 
@@ -8,7 +10,7 @@ import com.ruoyi.system.domain.SysPost;
  * 
  * @author ruoyi
  */
-public interface ISysPostService
+public interface ISysPostService extends IService<SysPost>
 {
     /**
      * 查询岗位信息集合
@@ -96,4 +98,16 @@ public interface ISysPostService
      * @return 结果
      */
     public int updatePost(SysPost post);
+
+    int batchInsertOrUpdate(List<SysPost> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysPost> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysPost> list);
+
+    int insertOnDuplicateUpdate(SysPost record);
+
+    int insertOnDuplicateUpdateSelective(SysPost record);
 }

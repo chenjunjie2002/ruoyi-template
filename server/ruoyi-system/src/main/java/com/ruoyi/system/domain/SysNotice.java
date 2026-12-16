@@ -1,5 +1,15 @@
 package com.ruoyi.system.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -13,11 +23,18 @@ import com.ruoyi.common.xss.Xss;
  * 
  * @author ruoyi
  */
+@Data
+@Accessors(chain = true)
+@FieldNameConstants
+@AllArgsConstructor
+@NoArgsConstructor
+@TableName(value = "`sys_notice`", excludeProperty = "delFlag")
 public class SysNotice extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 公告ID */
+    @TableId(value = "notice_id", type = IdType.AUTO)
     private Long noticeId;
 
     /** 公告标题 */
@@ -34,6 +51,7 @@ public class SysNotice extends BaseEntity
 
     /** 是否已读 */
     @JsonProperty("isRead")
+    @TableField(exist = false)
     private boolean isRead;
 
     public Long getNoticeId()

@@ -1,5 +1,8 @@
 package com.ruoyi.quartz.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import java.util.Date;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -18,12 +21,14 @@ import com.ruoyi.quartz.util.CronUtils;
  * 
  * @author ruoyi
  */
+@TableName(excludeProperty = "delFlag")
 public class SysJob extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 任务ID */
     @Excel(name = "任务序号", cellType = ColumnType.NUMERIC)
+    @TableId(type = IdType.AUTO)
     private Long jobId;
 
     /** 任务名称 */

@@ -1,5 +1,7 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -36,7 +38,7 @@ import com.ruoyi.system.service.ISysMenuService;
  * @author ruoyi
  */
 @Service
-public class SysMenuServiceImpl implements ISysMenuService
+public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> implements ISysMenuService
 {
     private static final Logger log = LoggerFactory.getLogger(SysMenuServiceImpl.class);
 
@@ -640,5 +642,30 @@ public class SysMenuServiceImpl implements ISysMenuService
     {
         return StringUtils.replaceEach(path, new String[] { Constants.HTTP, Constants.HTTPS, Constants.WWW, ".", ":" },
                 new String[] { "", "", "", "/", "/" });
+    }
+
+    @Override
+    public int batchInsertOrUpdate(List<SysMenu> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+    @Override
+    public int deleteByPrimaryKeyIn(List<Long> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+    @Override
+    public int updateBatch(List<SysMenu> list) {
+        return baseMapper.updateBatch(list);
+    }
+    @Override
+    public int batchInsertSelectiveUseDefaultForNull(List<SysMenu> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+    @Override
+    public int insertOnDuplicateUpdate(SysMenu record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+    @Override
+    public int insertOnDuplicateUpdateSelective(SysMenu record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 }

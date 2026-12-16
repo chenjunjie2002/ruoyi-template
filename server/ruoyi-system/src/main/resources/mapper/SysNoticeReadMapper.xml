@@ -85,4 +85,175 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by r.read_time desc
     </select>
 
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysNoticeRead">
+    <!--@mbg.generated-->
+    <!--@Table `sys_notice_read`-->
+    <id column="read_id" jdbcType="BIGINT" property="readId" />
+    <result column="notice_id" jdbcType="INTEGER" property="noticeId" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="read_time" jdbcType="TIMESTAMP" property="readTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `read_id`, `notice_id`, `user_id`, `read_time`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="read_id" keyProperty="readId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_notice_read`
+    (`notice_id`, `user_id`, `read_time`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.noticeId,jdbcType=INTEGER}, #{item.userId,jdbcType=BIGINT}, #{item.readTime,jdbcType=TIMESTAMP}
+        )
+    </foreach>
+    on duplicate key update 
+    `notice_id`=values(`notice_id`),
+    `user_id`=values(`user_id`),
+    `read_time`=values(`read_time`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_notice_read` where `read_id` in 
+    <foreach close=")" collection="list" item="readId" open="(" separator=", ">
+      #{readId,jdbcType=BIGINT}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.noticeId != null) or (item.userId != null) or (item.readTime != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_notice_read`
+      <set>
+        <if test="item.noticeId != null">
+          `notice_id` = #{item.noticeId,jdbcType=INTEGER},
+        </if>
+        <if test="item.userId != null">
+          `user_id` = #{item.userId,jdbcType=BIGINT},
+        </if>
+        <if test="item.readTime != null">
+          `read_time` = #{item.readTime,jdbcType=TIMESTAMP},
+        </if>
+      </set>
+      where `read_id` = #{item.readId,jdbcType=BIGINT}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="read_id" keyProperty="readId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_notice_read`
+    (`notice_id`, `user_id`, `read_time`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.noticeId != null">
+          #{item.noticeId,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.userId != null">
+          #{item.userId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.readTime != null">
+          #{item.readTime,jdbcType=TIMESTAMP}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.system.domain.SysNoticeRead" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_notice_read`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="readId != null">
+        `read_id`,
+      </if>
+      `notice_id`,
+      `user_id`,
+      `read_time`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="readId != null">
+        #{readId,jdbcType=BIGINT},
+      </if>
+      #{noticeId,jdbcType=INTEGER},
+      #{userId,jdbcType=BIGINT},
+      #{readTime,jdbcType=TIMESTAMP},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="readId != null">
+        `read_id` = #{readId,jdbcType=BIGINT},
+      </if>
+      `notice_id` = #{noticeId,jdbcType=INTEGER},
+      `user_id` = #{userId,jdbcType=BIGINT},
+      `read_time` = #{readTime,jdbcType=TIMESTAMP},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.system.domain.SysNoticeRead" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_notice_read`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="readId != null">
+        `read_id`,
+      </if>
+      <if test="noticeId != null">
+        `notice_id`,
+      </if>
+      <if test="userId != null">
+        `user_id`,
+      </if>
+      <if test="readTime != null">
+        `read_time`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="readId != null">
+        #{readId,jdbcType=BIGINT},
+      </if>
+      <if test="noticeId != null">
+        #{noticeId,jdbcType=INTEGER},
+      </if>
+      <if test="userId != null">
+        #{userId,jdbcType=BIGINT},
+      </if>
+      <if test="readTime != null">
+        #{readTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="readId != null">
+        `read_id` = #{readId,jdbcType=BIGINT},
+      </if>
+      <if test="noticeId != null">
+        `notice_id` = #{noticeId,jdbcType=INTEGER},
+      </if>
+      <if test="userId != null">
+        `user_id` = #{userId,jdbcType=BIGINT},
+      </if>
+      <if test="readTime != null">
+        `read_time` = #{readTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+  </insert>
 </mapper>

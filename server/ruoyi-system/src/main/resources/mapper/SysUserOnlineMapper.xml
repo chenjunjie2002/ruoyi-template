@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysUserOnlineMapper">
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysUserOnline">
+    <!--@mbg.generated-->
+    <!--@Table `sys_user_online`-->
+    <id column="sessionId" jdbcType="VARCHAR" property="sessionid" />
+    <result column="login_name" jdbcType="VARCHAR" property="loginName" />
+    <result column="dept_name" jdbcType="VARCHAR" property="deptName" />
+    <result column="ipaddr" jdbcType="VARCHAR" property="ipaddr" />
+    <result column="login_location" jdbcType="VARCHAR" property="loginLocation" />
+    <result column="browser" jdbcType="VARCHAR" property="browser" />
+    <result column="os" jdbcType="VARCHAR" property="os" />
+    <result column="status" jdbcType="VARCHAR" property="status" />
+    <result column="start_timestamp" jdbcType="TIMESTAMP" property="startTimestamp" />
+    <result column="last_access_time" jdbcType="TIMESTAMP" property="lastAccessTime" />
+    <result column="expire_time" jdbcType="INTEGER" property="expireTime" />
+  </resultMap>
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.system.domain.SysUserOnline">
+    <!--@mbg.generated-->
+    <!--@Table `sys_user_online`-->
+    <result column="session_data" jdbcType="BLOB" property="sessionData" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
+    `status`, `start_timestamp`, `last_access_time`, `expire_time`
+  </sql>
+  <sql id="Blob_Column_List">
+    <!--@mbg.generated-->
+    `session_data`
+  </sql>
+  <insert id="batchInsertOrUpdate" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_user_online`
+    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
+      `status`, `start_timestamp`, `last_access_time`, `expire_time`, `session_data`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.sessionid,jdbcType=VARCHAR}, #{item.loginName,jdbcType=VARCHAR}, #{item.deptName,jdbcType=VARCHAR}, 
+        #{item.ipaddr,jdbcType=VARCHAR}, #{item.loginLocation,jdbcType=VARCHAR}, #{item.browser,jdbcType=VARCHAR}, 
+        #{item.os,jdbcType=VARCHAR}, #{item.status,jdbcType=VARCHAR}, #{item.startTimestamp,jdbcType=TIMESTAMP}, 
+        #{item.lastAccessTime,jdbcType=TIMESTAMP}, #{item.expireTime,jdbcType=INTEGER}, 
+        #{item.sessionData,jdbcType=BLOB})
+    </foreach>
+    on duplicate key update 
+    `sessionId`=values(`sessionId`),
+    `login_name`=values(`login_name`),
+    `dept_name`=values(`dept_name`),
+    `ipaddr`=values(`ipaddr`),
+    `login_location`=values(`login_location`),
+    `browser`=values(`browser`),
+    `os`=values(`os`),
+    `status`=values(`status`),
+    `start_timestamp`=values(`start_timestamp`),
+    `last_access_time`=values(`last_access_time`),
+    `expire_time`=values(`expire_time`),
+    `session_data`=values(`session_data`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_user_online` where `sessionId` in 
+    <foreach close=")" collection="list" item="sessionid" open="(" separator=", ">
+      #{sessionid,jdbcType=VARCHAR}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.loginName != null and item.loginName != '') or (item.deptName != null and item.deptName != '') or (item.ipaddr != null and item.ipaddr != '') or (item.loginLocation != null and item.loginLocation != '') or (item.browser != null and item.browser != '') or (item.os != null and item.os != '') or (item.status != null and item.status != '') or (item.startTimestamp != null) or (item.lastAccessTime != null) or (item.expireTime != null) or (item.sessionData != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_user_online`
+      <set>
+        <if test="item.loginName != null and item.loginName != ''">
+          `login_name` = #{item.loginName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.deptName != null and item.deptName != ''">
+          `dept_name` = #{item.deptName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.ipaddr != null and item.ipaddr != ''">
+          `ipaddr` = #{item.ipaddr,jdbcType=VARCHAR},
+        </if>
+        <if test="item.loginLocation != null and item.loginLocation != ''">
+          `login_location` = #{item.loginLocation,jdbcType=VARCHAR},
+        </if>
+        <if test="item.browser != null and item.browser != ''">
+          `browser` = #{item.browser,jdbcType=VARCHAR},
+        </if>
+        <if test="item.os != null and item.os != ''">
+          `os` = #{item.os,jdbcType=VARCHAR},
+        </if>
+        <if test="item.status != null and item.status != ''">
+          `status` = #{item.status,jdbcType=VARCHAR},
+        </if>
+        <if test="item.startTimestamp != null">
+          `start_timestamp` = #{item.startTimestamp,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.lastAccessTime != null">
+          `last_access_time` = #{item.lastAccessTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.expireTime != null">
+          `expire_time` = #{item.expireTime,jdbcType=INTEGER},
+        </if>
+        <if test="item.sessionData != null">
+          `session_data` = #{item.sessionData,jdbcType=BLOB},
+        </if>
+      </set>
+      where `sessionId` = #{item.sessionid,jdbcType=VARCHAR}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_user_online`
+    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
+      `status`, `start_timestamp`, `last_access_time`, `expire_time`, `session_data`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.sessionid != null">
+          #{item.sessionid,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.loginName != null">
+          #{item.loginName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.deptName != null">
+          #{item.deptName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.ipaddr != null">
+          #{item.ipaddr,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.loginLocation != null">
+          #{item.loginLocation,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.browser != null">
+          #{item.browser,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.os != null">
+          #{item.os,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.status != null">
+          #{item.status,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.startTimestamp != null">
+          #{item.startTimestamp,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.lastAccessTime != null">
+          #{item.lastAccessTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.expireTime != null">
+          #{item.expireTime,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.sessionData != null">
+          #{item.sessionData,jdbcType=BLOB}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysUserOnline">
+    <!--@mbg.generated-->
+    insert into `sys_user_online`
+    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
+      `status`, `start_timestamp`, `last_access_time`, `expire_time`)
+    values
+    (#{sessionid,jdbcType=VARCHAR}, #{loginName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, 
+      #{ipaddr,jdbcType=VARCHAR}, #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR}, 
+      #{os,jdbcType=VARCHAR}, #{status,jdbcType=VARCHAR}, #{startTimestamp,jdbcType=TIMESTAMP}, 
+      #{lastAccessTime,jdbcType=TIMESTAMP}, #{expireTime,jdbcType=INTEGER})
+    on duplicate key update 
+    `sessionId` = #{sessionid,jdbcType=VARCHAR}, 
+    `login_name` = #{loginName,jdbcType=VARCHAR}, 
+    `dept_name` = #{deptName,jdbcType=VARCHAR}, 
+    `ipaddr` = #{ipaddr,jdbcType=VARCHAR}, 
+    `login_location` = #{loginLocation,jdbcType=VARCHAR}, 
+    `browser` = #{browser,jdbcType=VARCHAR}, 
+    `os` = #{os,jdbcType=VARCHAR}, 
+    `status` = #{status,jdbcType=VARCHAR}, 
+    `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP}, 
+    `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP}, 
+    `expire_time` = #{expireTime,jdbcType=INTEGER}
+  </insert>
+  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.system.domain.SysUserOnline">
+    <!--@mbg.generated-->
+    insert into `sys_user_online`
+    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
+      `status`, `start_timestamp`, `last_access_time`, `expire_time`, `session_data`)
+    values
+    (#{sessionid,jdbcType=VARCHAR}, #{loginName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, 
+      #{ipaddr,jdbcType=VARCHAR}, #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR}, 
+      #{os,jdbcType=VARCHAR}, #{status,jdbcType=VARCHAR}, #{startTimestamp,jdbcType=TIMESTAMP}, 
+      #{lastAccessTime,jdbcType=TIMESTAMP}, #{expireTime,jdbcType=INTEGER}, #{sessionData,jdbcType=BLOB}
+      )
+    on duplicate key update 
+    `sessionId` = #{sessionid,jdbcType=VARCHAR}, 
+    `login_name` = #{loginName,jdbcType=VARCHAR}, 
+    `dept_name` = #{deptName,jdbcType=VARCHAR}, 
+    `ipaddr` = #{ipaddr,jdbcType=VARCHAR}, 
+    `login_location` = #{loginLocation,jdbcType=VARCHAR}, 
+    `browser` = #{browser,jdbcType=VARCHAR}, 
+    `os` = #{os,jdbcType=VARCHAR}, 
+    `status` = #{status,jdbcType=VARCHAR}, 
+    `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP}, 
+    `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP}, 
+    `expire_time` = #{expireTime,jdbcType=INTEGER}, 
+    `session_data` = #{sessionData,jdbcType=BLOB}
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysUserOnline">
+    <!--@mbg.generated-->
+    insert into `sys_user_online`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="sessionid != null and sessionid != ''">
+        `sessionId`,
+      </if>
+      <if test="loginName != null and loginName != ''">
+        `login_name`,
+      </if>
+      <if test="deptName != null and deptName != ''">
+        `dept_name`,
+      </if>
+      <if test="ipaddr != null and ipaddr != ''">
+        `ipaddr`,
+      </if>
+      <if test="loginLocation != null and loginLocation != ''">
+        `login_location`,
+      </if>
+      <if test="browser != null and browser != ''">
+        `browser`,
+      </if>
+      <if test="os != null and os != ''">
+        `os`,
+      </if>
+      <if test="status != null and status != ''">
+        `status`,
+      </if>
+      <if test="startTimestamp != null">
+        `start_timestamp`,
+      </if>
+      <if test="lastAccessTime != null">
+        `last_access_time`,
+      </if>
+      <if test="expireTime != null">
+        `expire_time`,
+      </if>
+      <if test="sessionData != null">
+        `session_data`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="sessionid != null and sessionid != ''">
+        #{sessionid,jdbcType=VARCHAR},
+      </if>
+      <if test="loginName != null and loginName != ''">
+        #{loginName,jdbcType=VARCHAR},
+      </if>
+      <if test="deptName != null and deptName != ''">
+        #{deptName,jdbcType=VARCHAR},
+      </if>
+      <if test="ipaddr != null and ipaddr != ''">
+        #{ipaddr,jdbcType=VARCHAR},
+      </if>
+      <if test="loginLocation != null and loginLocation != ''">
+        #{loginLocation,jdbcType=VARCHAR},
+      </if>
+      <if test="browser != null and browser != ''">
+        #{browser,jdbcType=VARCHAR},
+      </if>
+      <if test="os != null and os != ''">
+        #{os,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null and status != ''">
+        #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="startTimestamp != null">
+        #{startTimestamp,jdbcType=TIMESTAMP},
+      </if>
+      <if test="lastAccessTime != null">
+        #{lastAccessTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="expireTime != null">
+        #{expireTime,jdbcType=INTEGER},
+      </if>
+      <if test="sessionData != null">
+        #{sessionData,jdbcType=BLOB},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="sessionid != null and sessionid != ''">
+        `sessionId` = #{sessionid,jdbcType=VARCHAR},
+      </if>
+      <if test="loginName != null and loginName != ''">
+        `login_name` = #{loginName,jdbcType=VARCHAR},
+      </if>
+      <if test="deptName != null and deptName != ''">
+        `dept_name` = #{deptName,jdbcType=VARCHAR},
+      </if>
+      <if test="ipaddr != null and ipaddr != ''">
+        `ipaddr` = #{ipaddr,jdbcType=VARCHAR},
+      </if>
+      <if test="loginLocation != null and loginLocation != ''">
+        `login_location` = #{loginLocation,jdbcType=VARCHAR},
+      </if>
+      <if test="browser != null and browser != ''">
+        `browser` = #{browser,jdbcType=VARCHAR},
+      </if>
+      <if test="os != null and os != ''">
+        `os` = #{os,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null and status != ''">
+        `status` = #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="startTimestamp != null">
+        `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP},
+      </if>
+      <if test="lastAccessTime != null">
+        `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="expireTime != null">
+        `expire_time` = #{expireTime,jdbcType=INTEGER},
+      </if>
+      <if test="sessionData != null">
+        `session_data` = #{sessionData,jdbcType=BLOB},
+      </if>
+    </trim>
+  </insert>
+</mapper>

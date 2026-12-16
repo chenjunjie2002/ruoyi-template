@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 
@@ -8,7 +10,7 @@ import com.ruoyi.common.core.domain.entity.SysDictData;
  * 
  * @author ruoyi
  */
-public interface ISysDictDataService
+public interface ISysDictDataService extends IService<SysDictData>
 {
     /**
      * 根据条件分页查询字典数据
@@ -65,4 +67,16 @@ public interface ISysDictDataService
      * @return 结果
      */
     public int updateDictData(SysDictData dictData);
+
+    int batchInsertOrUpdate(List<SysDictData> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysDictData> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysDictData> list);
+
+    int insertOnDuplicateUpdate(SysDictData record);
+
+    int insertOnDuplicateUpdateSelective(SysDictData record);
 }

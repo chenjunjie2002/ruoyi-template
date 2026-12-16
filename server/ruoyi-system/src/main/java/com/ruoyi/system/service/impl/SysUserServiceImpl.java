@@ -1,5 +1,7 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -38,7 +40,7 @@ import com.ruoyi.system.service.ISysUserService;
  * @author ruoyi
  */
 @Service
-public class SysUserServiceImpl implements ISysUserService
+public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements ISysUserService
 {
     private static final Logger log = LoggerFactory.getLogger(SysUserServiceImpl.class);
 
@@ -327,7 +329,7 @@ public class SysUserServiceImpl implements ISysUserService
     @Override
     public int updateUserStatus(SysUser user)
     {
-        return userMapper.updateUserStatus(user.getUserId(), user.getStatus());
+        return userMapper.updateUserStatus(user);
     }
 
     /**
@@ -352,7 +354,9 @@ public class SysUserServiceImpl implements ISysUserService
     @Override
     public boolean updateUserAvatar(Long userId, String avatar)
     {
-        return userMapper.updateUserAvatar(userId, avatar) > 0;
+        SysUser user = new SysUser(userId);
+        user.setAvatar(avatar);
+        return userMapper.updateUserAvatar(user) > 0;
     }
 
     /**
@@ -365,7 +369,10 @@ public class SysUserServiceImpl implements ISysUserService
      */
     public void updateLoginInfo(Long userId, String loginIp, Date loginDate)
     {
-        userMapper.updateLoginInfo(userId, loginIp, loginDate);
+        SysUser user = new SysUser(userId);
+        user.setLoginIp(loginIp);
+        user.setLoginDate(loginDate);
+        userMapper.updateLoginInfo(user);
     }
 
     /**
@@ -377,7 +384,7 @@ public class SysUserServiceImpl implements ISysUserService
     @Override
     public int resetPwd(SysUser user)
     {
-        return userMapper.resetUserPwd(user.getUserId(), user.getPassword());
+        return userMapper.resetUserPwd(user);
     }
 
     /**
@@ -390,7 +397,9 @@ public class SysUserServiceImpl implements ISysUserService
     @Override
     public int resetUserPwd(Long userId, String password)
     {
-        return userMapper.resetUserPwd(userId, password);
+        SysUser user = new SysUser(userId);
+        user.setPassword(password);
+        return userMapper.resetUserPwd(user);
     }
 
     /**
@@ -493,11 +502,10 @@ public class SysUserServiceImpl implements ISysUserService
      * 
      * @param userList 用户数据列表
      * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
-     * @param operName 操作用户
      * @return 结果
      */
     @Override
-    public String importUser(List<SysUser> userList, Boolean isUpdateSupport, String operName)
+    public String importUser(List<SysUser> userList, Boolean isUpdateSupport)
     {
         if (StringUtils.isNull(userList) || userList.size() == 0)
         {
@@ -519,7 +527,6 @@ public class SysUserServiceImpl implements ISysUserService
                     deptService.checkDeptDataScope(user.getDeptId());
                     String password = configService.selectConfigByKey("sys.user.initPassword");
                     user.setPassword(SecurityUtils.encryptPassword(password));
-                    user.setCreateBy(operName);
                     userMapper.insertUser(user);
                     successNum++;
                     successMsg.append("<br/>" + successNum + "、账号 " + user.getUserName() + " 导入成功");
@@ -532,7 +539,6 @@ public class SysUserServiceImpl implements ISysUserService
                     deptService.checkDeptDataScope(user.getDeptId());
                     user.setUserId(u.getUserId());
                     user.setDeptId(u.getDeptId());
-                    user.setUpdateBy(operName);
                     userMapper.updateUser(user);
                     successNum++;
                     successMsg.append("<br/>" + successNum + "、账号 " + user.getUserName() + " 更新成功");
@@ -561,5 +567,30 @@ public class SysUserServiceImpl implements ISysUserService
             successMsg.insert(0, "恭喜您，数据已全部导入成功！共 " + successNum + " 条，数据如下：");
         }
         return successMsg.toString();
+    }
+
+    @Override
+    public int batchInsertOrUpdate(List<SysUser> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+    @Override
+    public int deleteByPrimaryKeyIn(List<Long> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+    @Override
+    public int updateBatch(List<SysUser> list) {
+        return baseMapper.updateBatch(list);
+    }
+    @Override
+    public int batchInsertSelectiveUseDefaultForNull(List<SysUser> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+    @Override
+    public int insertOnDuplicateUpdate(SysUser record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+    @Override
+    public int insertOnDuplicateUpdateSelective(SysUser record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 }

@@ -1,5 +1,7 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,7 +15,7 @@ import com.ruoyi.system.service.ISysLogininforService;
  * @author ruoyi
  */
 @Service
-public class SysLogininforServiceImpl implements ISysLogininforService
+public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, SysLogininfor> implements ISysLogininforService
 {
 
     @Autowired
@@ -61,5 +63,30 @@ public class SysLogininforServiceImpl implements ISysLogininforService
     public void cleanLogininfor()
     {
         logininforMapper.cleanLogininfor();
+    }
+
+    @Override
+    public int batchInsertOrUpdate(List<SysLogininfor> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+    @Override
+    public int deleteByPrimaryKeyIn(List<Long> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+    @Override
+    public int updateBatch(List<SysLogininfor> list) {
+        return baseMapper.updateBatch(list);
+    }
+    @Override
+    public int batchInsertSelectiveUseDefaultForNull(List<SysLogininfor> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+    @Override
+    public int insertOnDuplicateUpdate(SysLogininfor record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+    @Override
+    public int insertOnDuplicateUpdateSelective(SysLogininfor record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 }

@@ -30,5 +30,97 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			(#{item.roleId},#{item.deptId})
 		</foreach>
 	</insert>
-	
-</mapper> 
+
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysRoleDept">
+    <!--@mbg.generated-->
+    <!--@Table `sys_role_dept`-->
+    <id column="role_id" jdbcType="BIGINT" property="roleId" />
+    <id column="dept_id" jdbcType="BIGINT" property="deptId" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `role_id`, `dept_id`
+  </sql>
+  <insert id="batchInsertOrUpdate" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_role_dept`
+    (`role_id`, `dept_id`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.roleId,jdbcType=BIGINT}, #{item.deptId,jdbcType=BIGINT})
+    </foreach>
+    on duplicate key update 
+    `role_id`=values(`role_id`),
+    `dept_id`=values(`dept_id`)
+  </insert>
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_role_dept`
+    (`role_id`, `dept_id`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.roleId != null">
+          #{item.roleId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.deptId != null">
+          #{item.deptId,jdbcType=BIGINT}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysRoleDept">
+    <!--@mbg.generated-->
+    insert into `sys_role_dept`
+    (`role_id`, `dept_id`)
+    values
+    (#{roleId,jdbcType=BIGINT}, #{deptId,jdbcType=BIGINT})
+    on duplicate key update 
+    `role_id` = #{roleId,jdbcType=BIGINT}, 
+    `dept_id` = #{deptId,jdbcType=BIGINT}
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysRoleDept">
+    <!--@mbg.generated-->
+    insert into `sys_role_dept`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="roleId != null">
+        `role_id`,
+      </if>
+      <if test="deptId != null">
+        `dept_id`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="roleId != null">
+        #{roleId,jdbcType=BIGINT},
+      </if>
+      <if test="deptId != null">
+        #{deptId,jdbcType=BIGINT},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="roleId != null">
+        `role_id` = #{roleId,jdbcType=BIGINT},
+      </if>
+      <if test="deptId != null">
+        `dept_id` = #{deptId,jdbcType=BIGINT},
+      </if>
+    </trim>
+  </insert>
+</mapper>

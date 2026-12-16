@@ -1,5 +1,8 @@
 package com.ruoyi.generator.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import jakarta.validation.constraints.NotBlank;
 import com.ruoyi.common.core.domain.BaseEntity;
 import com.ruoyi.common.utils.StringUtils;
@@ -9,11 +12,13 @@ import com.ruoyi.common.utils.StringUtils;
  * 
  * @author ruoyi
  */
+@TableName(excludeProperty = {"delFlag", "remark"})
 public class GenTableColumn extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 编号 */
+    @TableId(type = IdType.AUTO)
     private Long columnId;
 
     /** 归属表编号 */
@@ -332,7 +337,7 @@ public class GenTableColumn extends BaseEntity
     {
         return StringUtils.equalsAnyIgnoreCase(javaField,
                 // BaseEntity
-                "createBy", "createTime", "updateBy", "updateTime", "remark",
+                "createBy", "createTime", "updateBy", "updateTime", "remark", "delFlag",
                 // TreeEntity
                 "parentName", "parentId", "orderNum", "ancestors");
     }

@@ -156,8 +156,8 @@
 			<if test="perms !=null">perms = #{perms},</if>
 			<if test="icon !=null and icon != ''">icon = #{icon},</if>
 			<if test="remark != null and remark != ''">remark = #{remark},</if>
-			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
-			update_time = sysdate()
+			update_by = #{updateBy},
+			update_time = #{updateTime}
 		</set>
 		where menu_id = #{menuId}
 	</update>
@@ -180,8 +180,8 @@
 		<if test="perms !=null and perms != ''">perms,</if>
 		<if test="icon != null and icon != ''">icon,</if>
 		<if test="remark != null and remark != ''">remark,</if>
-		<if test="createBy != null and createBy != ''">create_by,</if>
-		create_time
+		create_by,
+		create_time, update_by, update_time
 		)values(
 		<if test="menuId != null and menuId != 0">#{menuId},</if>
 		<if test="parentId != null and parentId != 0">#{parentId},</if>
@@ -199,17 +199,615 @@
 		<if test="perms !=null and perms != ''">#{perms},</if>
 		<if test="icon != null and icon != ''">#{icon},</if>
 		<if test="remark != null and remark != ''">#{remark},</if>
-		<if test="createBy != null and createBy != ''">#{createBy},</if>
-		sysdate()
+		#{createBy},
+		#{createTime}, #{updateBy}, #{updateTime}
 		)
 	</insert>
 
 	<update id="updateMenuSort" parameterType="SysMenu">
-	    update sys_menu set order_num = #{orderNum} where menu_id = #{menuId}
+	    update sys_menu set order_num = #{orderNum}, update_by = #{updateBy}, update_time = #{updateTime} where menu_id = #{menuId}
 	</update>
 
 	<delete id="deleteMenuById" parameterType="Long">
 	    delete from sys_menu where menu_id = #{menuId}
 	</delete>
 
-</mapper> 
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysMenu">
+    <!--@mbg.generated-->
+    <!--@Table `sys_menu`-->
+    <id column="menu_id" jdbcType="BIGINT" property="menuId" />
+    <result column="menu_name" jdbcType="VARCHAR" property="menuName" />
+    <result column="parent_id" jdbcType="BIGINT" property="parentId" />
+    <result column="order_num" jdbcType="INTEGER" property="orderNum" />
+    <result column="path" jdbcType="VARCHAR" property="path" />
+    <result column="component" jdbcType="VARCHAR" property="component" />
+    <result column="query" jdbcType="VARCHAR" property="query" />
+    <result column="route_name" jdbcType="VARCHAR" property="routeName" />
+    <result column="is_frame" jdbcType="INTEGER" property="isFrame" />
+    <result column="is_cache" jdbcType="INTEGER" property="isCache" />
+    <result column="menu_type" jdbcType="CHAR" property="menuType" />
+    <result column="visible" jdbcType="CHAR" property="visible" />
+    <result column="status" jdbcType="CHAR" property="status" />
+    <result column="perms" jdbcType="VARCHAR" property="perms" />
+    <result column="icon" jdbcType="VARCHAR" property="icon" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, 
+    `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, 
+    `create_time`, `update_by`, `update_time`, `remark`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="menu_id" keyProperty="menuId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_menu`
+    (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, 
+      `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, 
+      `create_time`, `update_by`, `update_time`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.menuName,jdbcType=VARCHAR}, #{item.parentId,jdbcType=BIGINT}, #{item.orderNum,jdbcType=INTEGER}, 
+        #{item.path,jdbcType=VARCHAR}, #{item.component,jdbcType=VARCHAR}, #{item.query,jdbcType=VARCHAR}, 
+        #{item.routeName,jdbcType=VARCHAR}, #{item.isFrame,jdbcType=INTEGER}, #{item.isCache,jdbcType=INTEGER}, 
+        #{item.menuType,jdbcType=CHAR}, #{item.visible,jdbcType=CHAR}, #{item.status,jdbcType=CHAR}, 
+        #{item.perms,jdbcType=VARCHAR}, #{item.icon,jdbcType=VARCHAR}, #{item.createBy,jdbcType=VARCHAR}, 
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, 
+        #{item.remark,jdbcType=VARCHAR})
+    </foreach>
+    on duplicate key update 
+    `menu_name`=values(`menu_name`),
+    `parent_id`=values(`parent_id`),
+    `order_num`=values(`order_num`),
+    `path`=values(`path`),
+    `component`=values(`component`),
+    `query`=values(`query`),
+    `route_name`=values(`route_name`),
+    `is_frame`=values(`is_frame`),
+    `is_cache`=values(`is_cache`),
+    `menu_type`=values(`menu_type`),
+    `visible`=values(`visible`),
+    `status`=values(`status`),
+    `perms`=values(`perms`),
+    `icon`=values(`icon`),
+    `create_by`=values(`create_by`),
+    `create_time`=values(`create_time`),
+    `update_by`=values(`update_by`),
+    `update_time`=values(`update_time`),
+    `remark`=values(`remark`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_menu` where `menu_id` in 
+    <foreach close=")" collection="list" item="menuId" open="(" separator=", ">
+      #{menuId,jdbcType=BIGINT}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.menuName != null and item.menuName != '') or (item.parentId != null) or (item.orderNum != null) or (item.path != null and item.path != '') or (item.component != null and item.component != '') or (item.query != null and item.query != '') or (item.routeName != null and item.routeName != '') or (item.isFrame != null) or (item.isCache != null) or (item.menuType != null and item.menuType != '') or (item.visible != null and item.visible != '') or (item.status != null and item.status != '') or (item.perms != null and item.perms != '') or (item.icon != null and item.icon != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_menu`
+      <set>
+        <if test="item.menuName != null and item.menuName != ''">
+          `menu_name` = #{item.menuName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.parentId != null">
+          `parent_id` = #{item.parentId,jdbcType=BIGINT},
+        </if>
+        <if test="item.orderNum != null">
+          `order_num` = #{item.orderNum,jdbcType=INTEGER},
+        </if>
+        <if test="item.path != null and item.path != ''">
+          `path` = #{item.path,jdbcType=VARCHAR},
+        </if>
+        <if test="item.component != null and item.component != ''">
+          `component` = #{item.component,jdbcType=VARCHAR},
+        </if>
+        <if test="item.query != null and item.query != ''">
+          `query` = #{item.query,jdbcType=VARCHAR},
+        </if>
+        <if test="item.routeName != null and item.routeName != ''">
+          `route_name` = #{item.routeName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.isFrame != null">
+          `is_frame` = #{item.isFrame,jdbcType=INTEGER},
+        </if>
+        <if test="item.isCache != null">
+          `is_cache` = #{item.isCache,jdbcType=INTEGER},
+        </if>
+        <if test="item.menuType != null and item.menuType != ''">
+          `menu_type` = #{item.menuType,jdbcType=CHAR},
+        </if>
+        <if test="item.visible != null and item.visible != ''">
+          `visible` = #{item.visible,jdbcType=CHAR},
+        </if>
+        <if test="item.status != null and item.status != ''">
+          `status` = #{item.status,jdbcType=CHAR},
+        </if>
+        <if test="item.perms != null and item.perms != ''">
+          `perms` = #{item.perms,jdbcType=VARCHAR},
+        </if>
+        <if test="item.icon != null and item.icon != ''">
+          `icon` = #{item.icon,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createBy != null and item.createBy != ''">
+          `create_by` = #{item.createBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createTime != null">
+          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.updateBy != null and item.updateBy != ''">
+          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.updateTime != null">
+          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.remark != null and item.remark != ''">
+          `remark` = #{item.remark,jdbcType=VARCHAR},
+        </if>
+      </set>
+      where `menu_id` = #{item.menuId,jdbcType=BIGINT}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="menu_id" keyProperty="menuId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_menu`
+    (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, 
+      `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, 
+      `create_time`, `update_by`, `update_time`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.menuName != null">
+          #{item.menuName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.parentId != null">
+          #{item.parentId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.orderNum != null">
+          #{item.orderNum,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.path != null">
+          #{item.path,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.component != null">
+          #{item.component,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.query != null">
+          #{item.query,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.routeName != null">
+          #{item.routeName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.isFrame != null">
+          #{item.isFrame,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.isCache != null">
+          #{item.isCache,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.menuType != null">
+          #{item.menuType,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.visible != null">
+          #{item.visible,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.status != null">
+          #{item.status,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.perms != null">
+          #{item.perms,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.icon != null">
+          #{item.icon,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="menu_id" keyProperty="menuId" parameterType="com.ruoyi.common.core.domain.entity.SysMenu" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_menu`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="menuId != null">
+        `menu_id`,
+      </if>
+      `menu_name`,
+      `parent_id`,
+      `order_num`,
+      `path`,
+      `component`,
+      `query`,
+      `route_name`,
+      `is_frame`,
+      `is_cache`,
+      `menu_type`,
+      `visible`,
+      `status`,
+      `perms`,
+      `icon`,
+      `create_by`,
+      `create_time`,
+      `update_by`,
+      `update_time`,
+      `remark`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="menuId != null">
+        #{menuId,jdbcType=BIGINT},
+      </if>
+      #{menuName,jdbcType=VARCHAR},
+      #{parentId,jdbcType=BIGINT},
+      #{orderNum,jdbcType=INTEGER},
+      #{path,jdbcType=VARCHAR},
+      #{component,jdbcType=VARCHAR},
+      #{query,jdbcType=VARCHAR},
+      #{routeName,jdbcType=VARCHAR},
+      #{isFrame,jdbcType=INTEGER},
+      #{isCache,jdbcType=INTEGER},
+      #{menuType,jdbcType=CHAR},
+      #{visible,jdbcType=CHAR},
+      #{status,jdbcType=CHAR},
+      #{perms,jdbcType=VARCHAR},
+      #{icon,jdbcType=VARCHAR},
+      #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="menuId != null">
+        `menu_id` = #{menuId,jdbcType=BIGINT},
+      </if>
+      `menu_name` = #{menuName,jdbcType=VARCHAR},
+      `parent_id` = #{parentId,jdbcType=BIGINT},
+      `order_num` = #{orderNum,jdbcType=INTEGER},
+      `path` = #{path,jdbcType=VARCHAR},
+      `component` = #{component,jdbcType=VARCHAR},
+      `query` = #{query,jdbcType=VARCHAR},
+      `route_name` = #{routeName,jdbcType=VARCHAR},
+      `is_frame` = #{isFrame,jdbcType=INTEGER},
+      `is_cache` = #{isCache,jdbcType=INTEGER},
+      `menu_type` = #{menuType,jdbcType=CHAR},
+      `visible` = #{visible,jdbcType=CHAR},
+      `status` = #{status,jdbcType=CHAR},
+      `perms` = #{perms,jdbcType=VARCHAR},
+      `icon` = #{icon,jdbcType=VARCHAR},
+      `create_by` = #{createBy,jdbcType=VARCHAR},
+      `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      `update_by` = #{updateBy,jdbcType=VARCHAR},
+      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      `remark` = #{remark,jdbcType=VARCHAR},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="menu_id" keyProperty="menuId" parameterType="com.ruoyi.common.core.domain.entity.SysMenu" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_menu`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="menuId != null">
+        `menu_id`,
+      </if>
+      <if test="menuName != null and menuName != ''">
+        `menu_name`,
+      </if>
+      <if test="parentId != null">
+        `parent_id`,
+      </if>
+      <if test="orderNum != null">
+        `order_num`,
+      </if>
+      <if test="path != null and path != ''">
+        `path`,
+      </if>
+      <if test="component != null and component != ''">
+        `component`,
+      </if>
+      <if test="query != null and query != ''">
+        `query`,
+      </if>
+      <if test="routeName != null and routeName != ''">
+        `route_name`,
+      </if>
+      <if test="isFrame != null">
+        `is_frame`,
+      </if>
+      <if test="isCache != null">
+        `is_cache`,
+      </if>
+      <if test="menuType != null and menuType != ''">
+        `menu_type`,
+      </if>
+      <if test="visible != null and visible != ''">
+        `visible`,
+      </if>
+      <if test="status != null and status != ''">
+        `status`,
+      </if>
+      <if test="perms != null and perms != ''">
+        `perms`,
+      </if>
+      <if test="icon != null and icon != ''">
+        `icon`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="menuId != null">
+        #{menuId,jdbcType=BIGINT},
+      </if>
+      <if test="menuName != null and menuName != ''">
+        #{menuName,jdbcType=VARCHAR},
+      </if>
+      <if test="parentId != null">
+        #{parentId,jdbcType=BIGINT},
+      </if>
+      <if test="orderNum != null">
+        #{orderNum,jdbcType=INTEGER},
+      </if>
+      <if test="path != null and path != ''">
+        #{path,jdbcType=VARCHAR},
+      </if>
+      <if test="component != null and component != ''">
+        #{component,jdbcType=VARCHAR},
+      </if>
+      <if test="query != null and query != ''">
+        #{query,jdbcType=VARCHAR},
+      </if>
+      <if test="routeName != null and routeName != ''">
+        #{routeName,jdbcType=VARCHAR},
+      </if>
+      <if test="isFrame != null">
+        #{isFrame,jdbcType=INTEGER},
+      </if>
+      <if test="isCache != null">
+        #{isCache,jdbcType=INTEGER},
+      </if>
+      <if test="menuType != null and menuType != ''">
+        #{menuType,jdbcType=CHAR},
+      </if>
+      <if test="visible != null and visible != ''">
+        #{visible,jdbcType=CHAR},
+      </if>
+      <if test="status != null and status != ''">
+        #{status,jdbcType=CHAR},
+      </if>
+      <if test="perms != null and perms != ''">
+        #{perms,jdbcType=VARCHAR},
+      </if>
+      <if test="icon != null and icon != ''">
+        #{icon,jdbcType=VARCHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="menuId != null">
+        `menu_id` = #{menuId,jdbcType=BIGINT},
+      </if>
+      <if test="menuName != null and menuName != ''">
+        `menu_name` = #{menuName,jdbcType=VARCHAR},
+      </if>
+      <if test="parentId != null">
+        `parent_id` = #{parentId,jdbcType=BIGINT},
+      </if>
+      <if test="orderNum != null">
+        `order_num` = #{orderNum,jdbcType=INTEGER},
+      </if>
+      <if test="path != null and path != ''">
+        `path` = #{path,jdbcType=VARCHAR},
+      </if>
+      <if test="component != null and component != ''">
+        `component` = #{component,jdbcType=VARCHAR},
+      </if>
+      <if test="query != null and query != ''">
+        `query` = #{query,jdbcType=VARCHAR},
+      </if>
+      <if test="routeName != null and routeName != ''">
+        `route_name` = #{routeName,jdbcType=VARCHAR},
+      </if>
+      <if test="isFrame != null">
+        `is_frame` = #{isFrame,jdbcType=INTEGER},
+      </if>
+      <if test="isCache != null">
+        `is_cache` = #{isCache,jdbcType=INTEGER},
+      </if>
+      <if test="menuType != null and menuType != ''">
+        `menu_type` = #{menuType,jdbcType=CHAR},
+      </if>
+      <if test="visible != null and visible != ''">
+        `visible` = #{visible,jdbcType=CHAR},
+      </if>
+      <if test="status != null and status != ''">
+        `status` = #{status,jdbcType=CHAR},
+      </if>
+      <if test="perms != null and perms != ''">
+        `perms` = #{perms,jdbcType=VARCHAR},
+      </if>
+      <if test="icon != null and icon != ''">
+        `icon` = #{icon,jdbcType=VARCHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+</mapper>

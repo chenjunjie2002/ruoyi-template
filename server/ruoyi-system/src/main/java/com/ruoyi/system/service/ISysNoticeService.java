@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysNotice;
 
@@ -8,7 +10,7 @@ import com.ruoyi.system.domain.SysNotice;
  * 
  * @author ruoyi
  */
-public interface ISysNoticeService
+public interface ISysNoticeService extends IService<SysNotice>
 {
     /**
      * 查询公告信息
@@ -57,4 +59,18 @@ public interface ISysNoticeService
      * @return 结果
      */
     public int deleteNoticeByIds(Long[] noticeIds);
+
+    int batchInsertOrUpdate(List<SysNotice> list);
+
+    int deleteByPrimaryKeyIn(List<Integer> list);
+
+    int updateBatch(List<SysNotice> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysNotice> list);
+
+    int insertOnDuplicateUpdate(SysNotice record);
+
+    int insertOnDuplicateUpdateSelective(SysNotice record);
+
+    int insertOrUpdateWithBLOBs(SysNotice record);
 }

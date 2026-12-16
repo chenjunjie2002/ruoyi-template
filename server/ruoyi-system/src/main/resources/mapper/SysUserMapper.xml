@@ -128,7 +128,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	
 	<select id="selectUserById" parameterType="Long" resultMap="SysUserResult">
 		<include refid="selectUserVo"/>
-		where u.user_id = #{userId}
+		where u.user_id = #{userId} and u.del_flag = '0'
 	</select>
 	
 	<select id="checkUserNameUnique" parameterType="String" resultMap="SysUserResult">
@@ -156,9 +156,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="password != null and password != ''">password,</if>
  			<if test="status != null and status != ''">status,</if>
  			<if test="pwdUpdateDate != null">pwd_update_date,</if>
- 			<if test="createBy != null and createBy != ''">create_by,</if>
+            create_by,
  			<if test="remark != null and remark != ''">remark,</if>
- 			create_time
+            create_time, update_by, update_time
  		)values(
  			<if test="userId != null and userId != ''">#{userId},</if>
  			<if test="deptId != null and deptId != ''">#{deptId},</if>
@@ -171,9 +171,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="password != null and password != ''">#{password},</if>
  			<if test="status != null and status != ''">#{status},</if>
  			<if test="pwdUpdateDate != null">#{pwdUpdateDate},</if>
- 			<if test="createBy != null and createBy != ''">#{createBy},</if>
+            #{createBy},
  			<if test="remark != null and remark != ''">#{remark},</if>
- 			sysdate()
+            #{createTime}, #{updateBy}, #{updateTime}
  		)
 	</insert>
 	
@@ -190,38 +190,627 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="status != null and status != ''">status = #{status},</if>
  			<if test="loginIp != null and loginIp != ''">login_ip = #{loginIp},</if>
  			<if test="loginDate != null">login_date = #{loginDate},</if>
- 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_by = #{updateBy},
  			<if test="remark != null">remark = #{remark},</if>
- 			update_time = sysdate()
+            update_time = #{updateTime}
  		</set>
- 		where user_id = #{userId}
+        where user_id = #{userId} and del_flag = '0'
 	</update>
 	
 	<update id="updateUserStatus" parameterType="SysUser">
- 		update sys_user set status = #{status}, update_time = sysdate() where user_id = #{userId}
+        update sys_user set status = #{status}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
 	</update>
 	
 	<update id="updateUserAvatar" parameterType="SysUser">
- 		update sys_user set avatar = #{avatar}, update_time = sysdate() where user_id = #{userId}
+        update sys_user set avatar = #{avatar}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
 	</update>
 	
   	<update id="updateLoginInfo" parameterType="SysUser">
- 		update sys_user set login_ip = #{loginIp}, login_date = #{loginDate} where user_id = #{userId}
+        update sys_user set login_ip = #{loginIp}, login_date = #{loginDate}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
 	</update>
 	
 	<update id="resetUserPwd" parameterType="SysUser">
- 		update sys_user set pwd_update_date = sysdate(), password = #{password}, update_time = sysdate() where user_id = #{userId}
+        update sys_user set pwd_update_date = sysdate(), password = #{password}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
 	</update>
 	
-	<delete id="deleteUserById" parameterType="Long">
- 		update sys_user set del_flag = '2' where user_id = #{userId}
- 	</delete>
  	
- 	<delete id="deleteUserByIds" parameterType="Long">
- 		update sys_user set del_flag = '2' where user_id in
- 		<foreach collection="array" item="userId" open="(" separator="," close=")">
- 			#{userId}
-        </foreach> 
- 	</delete>
-	
-</mapper> 
+
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUser">
+    <!--@mbg.generated-->
+    <!--@Table `sys_user`-->
+    <id column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="dept_id" jdbcType="BIGINT" property="deptId" />
+    <result column="user_name" jdbcType="VARCHAR" property="userName" />
+    <result column="nick_name" jdbcType="VARCHAR" property="nickName" />
+    <result column="user_type" jdbcType="VARCHAR" property="userType" />
+    <result column="email" jdbcType="VARCHAR" property="email" />
+    <result column="phonenumber" jdbcType="VARCHAR" property="phonenumber" />
+    <result column="sex" jdbcType="CHAR" property="sex" />
+    <result column="avatar" jdbcType="VARCHAR" property="avatar" />
+    <result column="password" jdbcType="VARCHAR" property="password" />
+    <result column="status" jdbcType="CHAR" property="status" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
+    <result column="login_ip" jdbcType="VARCHAR" property="loginIp" />
+    <result column="login_date" jdbcType="TIMESTAMP" property="loginDate" />
+    <result column="pwd_update_date" jdbcType="TIMESTAMP" property="pwdUpdateDate" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, 
+    `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
+    `create_by`, `create_time`, `update_by`, `update_time`, `remark`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="user_id" keyProperty="userId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_user`
+    (`dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, `sex`, 
+      `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
+      `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.deptId,jdbcType=BIGINT}, #{item.userName,jdbcType=VARCHAR}, #{item.nickName,jdbcType=VARCHAR}, 
+        #{item.userType,jdbcType=VARCHAR}, #{item.email,jdbcType=VARCHAR}, #{item.phonenumber,jdbcType=VARCHAR}, 
+        #{item.sex,jdbcType=CHAR}, #{item.avatar,jdbcType=VARCHAR}, #{item.password,jdbcType=VARCHAR}, 
+        #{item.status,jdbcType=CHAR}, #{item.delFlag,jdbcType=CHAR}, #{item.loginIp,jdbcType=VARCHAR}, 
+        #{item.loginDate,jdbcType=TIMESTAMP}, #{item.pwdUpdateDate,jdbcType=TIMESTAMP}, 
+        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, 
+        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
+    </foreach>
+    on duplicate key update 
+    `dept_id`=values(`dept_id`),
+    `user_name`=values(`user_name`),
+    `nick_name`=values(`nick_name`),
+    `user_type`=values(`user_type`),
+    `email`=values(`email`),
+    `phonenumber`=values(`phonenumber`),
+    `sex`=values(`sex`),
+    `avatar`=values(`avatar`),
+    `password`=values(`password`),
+    `status`=values(`status`),
+    `del_flag`=values(`del_flag`),
+    `login_ip`=values(`login_ip`),
+    `login_date`=values(`login_date`),
+    `pwd_update_date`=values(`pwd_update_date`),
+    `create_by`=values(`create_by`),
+    `create_time`=values(`create_time`),
+    `update_by`=values(`update_by`),
+    `update_time`=values(`update_time`),
+    `remark`=values(`remark`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_user` where `user_id` in 
+    <foreach close=")" collection="list" item="userId" open="(" separator=", ">
+      #{userId,jdbcType=BIGINT}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.deptId != null) or (item.userName != null and item.userName != '') or (item.nickName != null and item.nickName != '') or (item.userType != null and item.userType != '') or (item.email != null and item.email != '') or (item.phonenumber != null and item.phonenumber != '') or (item.sex != null and item.sex != '') or (item.avatar != null and item.avatar != '') or (item.password != null and item.password != '') or (item.status != null and item.status != '') or (item.delFlag != null and item.delFlag != '') or (item.loginIp != null and item.loginIp != '') or (item.loginDate != null) or (item.pwdUpdateDate != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_user`
+      <set>
+        <if test="item.deptId != null">
+          `dept_id` = #{item.deptId,jdbcType=BIGINT},
+        </if>
+        <if test="item.userName != null and item.userName != ''">
+          `user_name` = #{item.userName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.nickName != null and item.nickName != ''">
+          `nick_name` = #{item.nickName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.userType != null and item.userType != ''">
+          `user_type` = #{item.userType,jdbcType=VARCHAR},
+        </if>
+        <if test="item.email != null and item.email != ''">
+          `email` = #{item.email,jdbcType=VARCHAR},
+        </if>
+        <if test="item.phonenumber != null and item.phonenumber != ''">
+          `phonenumber` = #{item.phonenumber,jdbcType=VARCHAR},
+        </if>
+        <if test="item.sex != null and item.sex != ''">
+          `sex` = #{item.sex,jdbcType=CHAR},
+        </if>
+        <if test="item.avatar != null and item.avatar != ''">
+          `avatar` = #{item.avatar,jdbcType=VARCHAR},
+        </if>
+        <if test="item.password != null and item.password != ''">
+          `password` = #{item.password,jdbcType=VARCHAR},
+        </if>
+        <if test="item.status != null and item.status != ''">
+          `status` = #{item.status,jdbcType=CHAR},
+        </if>
+        <if test="item.delFlag != null and item.delFlag != ''">
+          `del_flag` = #{item.delFlag,jdbcType=CHAR},
+        </if>
+        <if test="item.loginIp != null and item.loginIp != ''">
+          `login_ip` = #{item.loginIp,jdbcType=VARCHAR},
+        </if>
+        <if test="item.loginDate != null">
+          `login_date` = #{item.loginDate,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.pwdUpdateDate != null">
+          `pwd_update_date` = #{item.pwdUpdateDate,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.createBy != null and item.createBy != ''">
+          `create_by` = #{item.createBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createTime != null">
+          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.updateBy != null and item.updateBy != ''">
+          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.updateTime != null">
+          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.remark != null and item.remark != ''">
+          `remark` = #{item.remark,jdbcType=VARCHAR},
+        </if>
+      </set>
+      where `user_id` = #{item.userId,jdbcType=BIGINT}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="user_id" keyProperty="userId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_user`
+    (`dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, `sex`, 
+      `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
+      `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.deptId != null">
+          #{item.deptId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.userName != null">
+          #{item.userName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.nickName != null">
+          #{item.nickName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.userType != null">
+          #{item.userType,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.email != null">
+          #{item.email,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.phonenumber != null">
+          #{item.phonenumber,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.sex != null">
+          #{item.sex,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.avatar != null">
+          #{item.avatar,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.password != null">
+          #{item.password,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.status != null">
+          #{item.status,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.loginIp != null">
+          #{item.loginIp,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.loginDate != null">
+          #{item.loginDate,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.pwdUpdateDate != null">
+          #{item.pwdUpdateDate,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="user_id" keyProperty="userId" parameterType="com.ruoyi.common.core.domain.entity.SysUser" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_user`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="userId != null">
+        `user_id`,
+      </if>
+      `dept_id`,
+      `user_name`,
+      `nick_name`,
+      `user_type`,
+      `email`,
+      `phonenumber`,
+      `sex`,
+      `avatar`,
+      `password`,
+      `status`,
+      `del_flag`,
+      `login_ip`,
+      `login_date`,
+      `pwd_update_date`,
+      `create_by`,
+      `create_time`,
+      `update_by`,
+      `update_time`,
+      `remark`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="userId != null">
+        #{userId,jdbcType=BIGINT},
+      </if>
+      #{deptId,jdbcType=BIGINT},
+      #{userName,jdbcType=VARCHAR},
+      #{nickName,jdbcType=VARCHAR},
+      #{userType,jdbcType=VARCHAR},
+      #{email,jdbcType=VARCHAR},
+      #{phonenumber,jdbcType=VARCHAR},
+      #{sex,jdbcType=CHAR},
+      #{avatar,jdbcType=VARCHAR},
+      #{password,jdbcType=VARCHAR},
+      #{status,jdbcType=CHAR},
+      #{delFlag,jdbcType=CHAR},
+      #{loginIp,jdbcType=VARCHAR},
+      #{loginDate,jdbcType=TIMESTAMP},
+      #{pwdUpdateDate,jdbcType=TIMESTAMP},
+      #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="userId != null">
+        `user_id` = #{userId,jdbcType=BIGINT},
+      </if>
+      `dept_id` = #{deptId,jdbcType=BIGINT},
+      `user_name` = #{userName,jdbcType=VARCHAR},
+      `nick_name` = #{nickName,jdbcType=VARCHAR},
+      `user_type` = #{userType,jdbcType=VARCHAR},
+      `email` = #{email,jdbcType=VARCHAR},
+      `phonenumber` = #{phonenumber,jdbcType=VARCHAR},
+      `sex` = #{sex,jdbcType=CHAR},
+      `avatar` = #{avatar,jdbcType=VARCHAR},
+      `password` = #{password,jdbcType=VARCHAR},
+      `status` = #{status,jdbcType=CHAR},
+      `del_flag` = #{delFlag,jdbcType=CHAR},
+      `login_ip` = #{loginIp,jdbcType=VARCHAR},
+      `login_date` = #{loginDate,jdbcType=TIMESTAMP},
+      `pwd_update_date` = #{pwdUpdateDate,jdbcType=TIMESTAMP},
+      `create_by` = #{createBy,jdbcType=VARCHAR},
+      `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      `update_by` = #{updateBy,jdbcType=VARCHAR},
+      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      `remark` = #{remark,jdbcType=VARCHAR},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="user_id" keyProperty="userId" parameterType="com.ruoyi.common.core.domain.entity.SysUser" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_user`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="userId != null">
+        `user_id`,
+      </if>
+      <if test="deptId != null">
+        `dept_id`,
+      </if>
+      <if test="userName != null and userName != ''">
+        `user_name`,
+      </if>
+      <if test="nickName != null and nickName != ''">
+        `nick_name`,
+      </if>
+      <if test="userType != null and userType != ''">
+        `user_type`,
+      </if>
+      <if test="email != null and email != ''">
+        `email`,
+      </if>
+      <if test="phonenumber != null and phonenumber != ''">
+        `phonenumber`,
+      </if>
+      <if test="sex != null and sex != ''">
+        `sex`,
+      </if>
+      <if test="avatar != null and avatar != ''">
+        `avatar`,
+      </if>
+      <if test="password != null and password != ''">
+        `password`,
+      </if>
+      <if test="status != null and status != ''">
+        `status`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
+      <if test="loginIp != null and loginIp != ''">
+        `login_ip`,
+      </if>
+      <if test="loginDate != null">
+        `login_date`,
+      </if>
+      <if test="pwdUpdateDate != null">
+        `pwd_update_date`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="userId != null">
+        #{userId,jdbcType=BIGINT},
+      </if>
+      <if test="deptId != null">
+        #{deptId,jdbcType=BIGINT},
+      </if>
+      <if test="userName != null and userName != ''">
+        #{userName,jdbcType=VARCHAR},
+      </if>
+      <if test="nickName != null and nickName != ''">
+        #{nickName,jdbcType=VARCHAR},
+      </if>
+      <if test="userType != null and userType != ''">
+        #{userType,jdbcType=VARCHAR},
+      </if>
+      <if test="email != null and email != ''">
+        #{email,jdbcType=VARCHAR},
+      </if>
+      <if test="phonenumber != null and phonenumber != ''">
+        #{phonenumber,jdbcType=VARCHAR},
+      </if>
+      <if test="sex != null and sex != ''">
+        #{sex,jdbcType=CHAR},
+      </if>
+      <if test="avatar != null and avatar != ''">
+        #{avatar,jdbcType=VARCHAR},
+      </if>
+      <if test="password != null and password != ''">
+        #{password,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null and status != ''">
+        #{status,jdbcType=CHAR},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="loginIp != null and loginIp != ''">
+        #{loginIp,jdbcType=VARCHAR},
+      </if>
+      <if test="loginDate != null">
+        #{loginDate,jdbcType=TIMESTAMP},
+      </if>
+      <if test="pwdUpdateDate != null">
+        #{pwdUpdateDate,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="userId != null">
+        `user_id` = #{userId,jdbcType=BIGINT},
+      </if>
+      <if test="deptId != null">
+        `dept_id` = #{deptId,jdbcType=BIGINT},
+      </if>
+      <if test="userName != null and userName != ''">
+        `user_name` = #{userName,jdbcType=VARCHAR},
+      </if>
+      <if test="nickName != null and nickName != ''">
+        `nick_name` = #{nickName,jdbcType=VARCHAR},
+      </if>
+      <if test="userType != null and userType != ''">
+        `user_type` = #{userType,jdbcType=VARCHAR},
+      </if>
+      <if test="email != null and email != ''">
+        `email` = #{email,jdbcType=VARCHAR},
+      </if>
+      <if test="phonenumber != null and phonenumber != ''">
+        `phonenumber` = #{phonenumber,jdbcType=VARCHAR},
+      </if>
+      <if test="sex != null and sex != ''">
+        `sex` = #{sex,jdbcType=CHAR},
+      </if>
+      <if test="avatar != null and avatar != ''">
+        `avatar` = #{avatar,jdbcType=VARCHAR},
+      </if>
+      <if test="password != null and password != ''">
+        `password` = #{password,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null and status != ''">
+        `status` = #{status,jdbcType=CHAR},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="loginIp != null and loginIp != ''">
+        `login_ip` = #{loginIp,jdbcType=VARCHAR},
+      </if>
+      <if test="loginDate != null">
+        `login_date` = #{loginDate,jdbcType=TIMESTAMP},
+      </if>
+      <if test="pwdUpdateDate != null">
+        `pwd_update_date` = #{pwdUpdateDate,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+</mapper>

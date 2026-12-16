@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysConfig;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysConfig;
  * 
  * @author ruoyi
  */
-public interface SysConfigMapper
+public interface SysConfigMapper extends BaseMapper<SysConfig>
 {
     /**
      * 查询参数配置信息
@@ -73,4 +76,16 @@ public interface SysConfigMapper
      * @return 结果
      */
     public int deleteConfigByIds(Long[] configIds);
+
+    int batchInsertOrUpdate(@Param("list") List<SysConfig> list);
+
+    int deleteByPrimaryKeyIn(List<Integer> list);
+
+    int updateBatch(@Param("list") List<SysConfig> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysConfig> list);
+
+    int insertOnDuplicateUpdate(SysConfig record);
+
+    int insertOnDuplicateUpdateSelective(SysConfig record);
 }

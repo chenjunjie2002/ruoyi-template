@@ -95,7 +95,6 @@ public class SysDictDataController extends BaseController
         {
             return error("新增字典数据'" + dict.getDictValue() + "'失败，字典值在该字典类型内已存在");
         }
-        dict.setCreateBy(getUsername());
         return toAjax(dictDataService.insertDictData(dict));
     }
 
@@ -111,7 +110,6 @@ public class SysDictDataController extends BaseController
         {
             return error("修改字典数据'" + dict.getDictValue() + "'失败，字典值在该字典类型内已存在");
         }
-        dict.setUpdateBy(getUsername());
         return toAjax(dictDataService.updateDictData(dict));
     }
 

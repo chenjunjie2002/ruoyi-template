@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysUserPost;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysUserPost;
  * 
  * @author ruoyi
  */
-public interface SysUserPostMapper
+public interface SysUserPostMapper extends BaseMapper<SysUserPost>
 {
     /**
      * 通过用户ID删除用户和岗位关联
@@ -41,4 +44,12 @@ public interface SysUserPostMapper
      * @return 结果
      */
     public int batchUserPost(List<SysUserPost> userPostList);
+
+    int batchInsertOrUpdate(@Param("list") List<SysUserPost> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysUserPost> list);
+
+    int insertOnDuplicateUpdate(SysUserPost record);
+
+    int insertOnDuplicateUpdateSelective(SysUserPost record);
 }

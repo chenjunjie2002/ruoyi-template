@@ -1,5 +1,8 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.ruoyi.system.domain.SysNoticeRead;
+
 import java.util.List;
 import java.util.Map;
 import com.ruoyi.system.domain.SysNotice;
@@ -9,7 +12,7 @@ import com.ruoyi.system.domain.SysNotice;
  *
  * @author ruoyi
  */
-public interface ISysNoticeReadService
+public interface ISysNoticeReadService extends IService<SysNoticeRead>
 {
     /**
      * 标记已读（幂等，重复调用不报错）
@@ -59,4 +62,16 @@ public interface ISysNoticeReadService
      * @param noticeIds 公告ID数组
      */
     public void deleteByNoticeIds(Long[] noticeIds);
+
+    int batchInsertOrUpdate(List<SysNoticeRead> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysNoticeRead> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysNoticeRead> list);
+
+    int insertOnDuplicateUpdate(SysNoticeRead record);
+
+    int insertOnDuplicateUpdateSelective(SysNoticeRead record);
 }

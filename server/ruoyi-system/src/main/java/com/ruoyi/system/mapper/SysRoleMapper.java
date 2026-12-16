@@ -1,5 +1,9 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.Arrays;
 import java.util.List;
 import com.ruoyi.common.core.domain.entity.SysRole;
 
@@ -8,7 +12,7 @@ import com.ruoyi.common.core.domain.entity.SysRole;
  * 
  * @author ruoyi
  */
-public interface SysRoleMapper
+public interface SysRoleMapper extends BaseMapper<SysRole>
 {
     /**
      * 根据条件分页查询角色数据
@@ -95,7 +99,10 @@ public interface SysRoleMapper
      * @param roleId 角色ID
      * @return 结果
      */
-    public int deleteRoleById(Long roleId);
+    default int deleteRoleById(Long roleId)
+    {
+        return deleteById(roleId);
+    }
 
     /**
      * 批量删除角色信息
@@ -103,5 +110,20 @@ public interface SysRoleMapper
      * @param roleIds 需要删除的角色ID
      * @return 结果
      */
-    public int deleteRoleByIds(Long[] roleIds);
+    default int deleteRoleByIds(Long[] roleIds)
+    {
+        return deleteByIds(Arrays.asList(roleIds));
+    }
+
+    int batchInsertOrUpdate(@Param("list") List<SysRole> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysRole> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysRole> list);
+
+    int insertOnDuplicateUpdate(SysRole record);
+
+    int insertOnDuplicateUpdateSelective(SysRole record);
 }

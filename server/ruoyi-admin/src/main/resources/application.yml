@@ -76,6 +76,11 @@ token:
 
 # MyBatis配置
 mybatis-plus:
+  global-config:
+    db-config:
+      logic-delete-field: delFlag
+      logic-not-delete-value: "0"
+      logic-delete-value: "1"
   # 搜索指定包别名
   typeAliasesPackage: com.ruoyi.**.domain
   # 配置mapper的扫描，找到所有的mapper.xml映射文件

@@ -1,5 +1,9 @@
 package ${packageName}.domain;
 
+#set($hasDelFlag = $subTable.hasDelFlag())
+#if(!$hasDelFlag)
+import com.baomidou.mybatisplus.annotation.TableName;
+#end
 #foreach ($import in $subImportList)
 import ${import};
 #end
@@ -14,6 +18,9 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * @author ${author}
  * @date ${datetime}
  */
+#if(!$hasDelFlag)
+@TableName(excludeProperty = "delFlag")
+#end
 public class ${subClassName} extends BaseEntity
 {
     private static final long serialVersionUID = 1L;

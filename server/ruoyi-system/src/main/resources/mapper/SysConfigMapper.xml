@@ -75,17 +75,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="configKey != null and configKey != '' ">config_key,</if>
 			<if test="configValue != null and configValue != '' ">config_value,</if>
 			<if test="configType != null and configType != '' ">config_type,</if>
-			<if test="createBy != null and createBy != ''">create_by,</if>
+			create_by,
 			<if test="remark != null and remark != ''">remark,</if>
- 			create_time
+            create_time, update_by, update_time
         )values(
 			<if test="configName != null and configName != ''">#{configName},</if>
 			<if test="configKey != null and configKey != ''">#{configKey},</if>
 			<if test="configValue != null and configValue != ''">#{configValue},</if>
 			<if test="configType != null and configType != ''">#{configType},</if>
-			<if test="createBy != null and createBy != ''">#{createBy},</if>
+			#{createBy},
 			<if test="remark != null and remark != ''">#{remark},</if>
- 			sysdate()
+            #{createTime}, #{updateBy}, #{updateTime}
 		)
     </insert>
 	 
@@ -96,9 +96,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="configKey != null and configKey != ''">config_key = #{configKey},</if>
             <if test="configValue != null and configValue != ''">config_value = #{configValue},</if>
             <if test="configType != null and configType != ''">config_type = #{configType},</if>
-            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_by = #{updateBy},
             <if test="remark != null">remark = #{remark},</if>
- 			update_time = sysdate()
+            update_time = #{updateTime}
         </set>
         where config_id = #{configId}
     </update>
@@ -113,5 +113,337 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         	#{configId}
         </foreach>
     </delete>
-    
+
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysConfig">
+    <!--@mbg.generated-->
+    <!--@Table `sys_config`-->
+    <id column="config_id" jdbcType="INTEGER" property="configId" />
+    <result column="config_name" jdbcType="VARCHAR" property="configName" />
+    <result column="config_key" jdbcType="VARCHAR" property="configKey" />
+    <result column="config_value" jdbcType="VARCHAR" property="configValue" />
+    <result column="config_type" jdbcType="CHAR" property="configType" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `config_id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, 
+    `create_time`, `update_by`, `update_time`, `remark`
+  </sql>
+  <insert id="batchInsertOrUpdate" keyColumn="config_id" keyProperty="configId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_config`
+    (`config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`, 
+      `update_by`, `update_time`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.configName,jdbcType=VARCHAR}, #{item.configKey,jdbcType=VARCHAR}, #{item.configValue,jdbcType=VARCHAR}, 
+        #{item.configType,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, 
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}
+        )
+    </foreach>
+    on duplicate key update 
+    `config_name`=values(`config_name`),
+    `config_key`=values(`config_key`),
+    `config_value`=values(`config_value`),
+    `config_type`=values(`config_type`),
+    `create_by`=values(`create_by`),
+    `create_time`=values(`create_time`),
+    `update_by`=values(`update_by`),
+    `update_time`=values(`update_time`),
+    `remark`=values(`remark`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_config` where `config_id` in 
+    <foreach close=")" collection="list" item="configId" open="(" separator=", ">
+      #{configId,jdbcType=INTEGER}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.configName != null and item.configName != '') or (item.configKey != null and item.configKey != '') or (item.configValue != null and item.configValue != '') or (item.configType != null and item.configType != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_config`
+      <set>
+        <if test="item.configName != null and item.configName != ''">
+          `config_name` = #{item.configName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.configKey != null and item.configKey != ''">
+          `config_key` = #{item.configKey,jdbcType=VARCHAR},
+        </if>
+        <if test="item.configValue != null and item.configValue != ''">
+          `config_value` = #{item.configValue,jdbcType=VARCHAR},
+        </if>
+        <if test="item.configType != null and item.configType != ''">
+          `config_type` = #{item.configType,jdbcType=CHAR},
+        </if>
+        <if test="item.createBy != null and item.createBy != ''">
+          `create_by` = #{item.createBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createTime != null">
+          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.updateBy != null and item.updateBy != ''">
+          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.updateTime != null">
+          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.remark != null and item.remark != ''">
+          `remark` = #{item.remark,jdbcType=VARCHAR},
+        </if>
+      </set>
+      where `config_id` = #{item.configId,jdbcType=INTEGER}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="config_id" keyProperty="configId" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_config`
+    (`config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`, 
+      `update_by`, `update_time`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.configName != null">
+          #{item.configName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.configKey != null">
+          #{item.configKey,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.configValue != null">
+          #{item.configValue,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.configType != null">
+          #{item.configType,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" keyColumn="config_id" keyProperty="configId" parameterType="com.ruoyi.system.domain.SysConfig" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_config`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="configId != null">
+        `config_id`,
+      </if>
+      `config_name`,
+      `config_key`,
+      `config_value`,
+      `config_type`,
+      `create_by`,
+      `create_time`,
+      `update_by`,
+      `update_time`,
+      `remark`,
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="configId != null">
+        #{configId,jdbcType=INTEGER},
+      </if>
+      #{configName,jdbcType=VARCHAR},
+      #{configKey,jdbcType=VARCHAR},
+      #{configValue,jdbcType=VARCHAR},
+      #{configType,jdbcType=CHAR},
+      #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR},
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="configId != null">
+        `config_id` = #{configId,jdbcType=INTEGER},
+      </if>
+      `config_name` = #{configName,jdbcType=VARCHAR},
+      `config_key` = #{configKey,jdbcType=VARCHAR},
+      `config_value` = #{configValue,jdbcType=VARCHAR},
+      `config_type` = #{configType,jdbcType=CHAR},
+      `create_by` = #{createBy,jdbcType=VARCHAR},
+      `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      `update_by` = #{updateBy,jdbcType=VARCHAR},
+      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      `remark` = #{remark,jdbcType=VARCHAR},
+    </trim>
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="config_id" keyProperty="configId" parameterType="com.ruoyi.system.domain.SysConfig" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `sys_config`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="configId != null">
+        `config_id`,
+      </if>
+      <if test="configName != null and configName != ''">
+        `config_name`,
+      </if>
+      <if test="configKey != null and configKey != ''">
+        `config_key`,
+      </if>
+      <if test="configValue != null and configValue != ''">
+        `config_value`,
+      </if>
+      <if test="configType != null and configType != ''">
+        `config_type`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="configId != null">
+        #{configId,jdbcType=INTEGER},
+      </if>
+      <if test="configName != null and configName != ''">
+        #{configName,jdbcType=VARCHAR},
+      </if>
+      <if test="configKey != null and configKey != ''">
+        #{configKey,jdbcType=VARCHAR},
+      </if>
+      <if test="configValue != null and configValue != ''">
+        #{configValue,jdbcType=VARCHAR},
+      </if>
+      <if test="configType != null and configType != ''">
+        #{configType,jdbcType=CHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="configId != null">
+        `config_id` = #{configId,jdbcType=INTEGER},
+      </if>
+      <if test="configName != null and configName != ''">
+        `config_name` = #{configName,jdbcType=VARCHAR},
+      </if>
+      <if test="configKey != null and configKey != ''">
+        `config_key` = #{configKey,jdbcType=VARCHAR},
+      </if>
+      <if test="configValue != null and configValue != ''">
+        `config_value` = #{configValue,jdbcType=VARCHAR},
+      </if>
+      <if test="configType != null and configType != ''">
+        `config_type` = #{configType,jdbcType=CHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
 </mapper>

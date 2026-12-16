@@ -98,7 +98,6 @@ public class SysMenuController extends BaseController
         {
             return error("新增菜单'" + menu.getMenuName() + "'失败，路由名称或地址已存在");
         }
-        menu.setCreateBy(getUsername());
         return toAjax(menuService.insertMenu(menu));
     }
 
@@ -126,7 +125,6 @@ public class SysMenuController extends BaseController
         {
             return error("修改菜单'" + menu.getMenuName() + "'失败，路由名称或地址已存在");
         }
-        menu.setUpdateBy(getUsername());
         return toAjax(menuService.updateMenu(menu));
     }
 

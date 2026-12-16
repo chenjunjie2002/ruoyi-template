@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
+
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import com.ruoyi.common.core.domain.entity.SysDept;
@@ -9,7 +12,7 @@ import com.ruoyi.common.core.domain.entity.SysDept;
  * 
  * @author ruoyi
  */
-public interface SysDeptMapper
+public interface SysDeptMapper extends BaseMapper<SysDept>
 {
     /**
      * 查询部门管理数据
@@ -97,8 +100,9 @@ public interface SysDeptMapper
      * 修改所在部门正常状态
      * 
      * @param deptIds 部门ID组
+     * @param dept 当前部门
      */
-    public void updateDeptStatusNormal(Long[] deptIds);
+    public void updateDeptStatusNormal(@Param("deptIds") Long[] deptIds, @Param(Constants.ENTITY) SysDept dept);
 
     /**
      * 修改子元素关系
@@ -121,5 +125,20 @@ public interface SysDeptMapper
      * @param deptId 部门ID
      * @return 结果
      */
-    public int deleteDeptById(Long deptId);
+    default int deleteDeptById(Long deptId)
+    {
+        return deleteById(deptId);
+    }
+
+    int batchInsertOrUpdate(@Param("list") List<SysDept> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysDept> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysDept> list);
+
+    int insertOnDuplicateUpdate(SysDept record);
+
+    int insertOnDuplicateUpdateSelective(SysDept record);
 }

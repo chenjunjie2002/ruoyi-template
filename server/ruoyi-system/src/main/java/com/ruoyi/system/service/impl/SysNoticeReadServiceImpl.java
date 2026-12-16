@@ -1,5 +1,7 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +17,7 @@ import com.ruoyi.system.service.ISysNoticeReadService;
  * @author ruoyi
  */
 @Service
-public class SysNoticeReadServiceImpl implements ISysNoticeReadService
+public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, SysNoticeRead> implements ISysNoticeReadService
 {
     @Autowired
     private SysNoticeReadMapper noticeReadMapper;
@@ -79,5 +81,30 @@ public class SysNoticeReadServiceImpl implements ISysNoticeReadService
     public void deleteByNoticeIds(Long[] noticeIds)
     {
         noticeReadMapper.deleteByNoticeIds(noticeIds);
+    }
+
+    @Override
+    public int batchInsertOrUpdate(List<SysNoticeRead> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+    @Override
+    public int deleteByPrimaryKeyIn(List<Long> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+    @Override
+    public int updateBatch(List<SysNoticeRead> list) {
+        return baseMapper.updateBatch(list);
+    }
+    @Override
+    public int batchInsertSelectiveUseDefaultForNull(List<SysNoticeRead> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+    @Override
+    public int insertOnDuplicateUpdate(SysNoticeRead record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+    @Override
+    public int insertOnDuplicateUpdateSelective(SysNoticeRead record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 }

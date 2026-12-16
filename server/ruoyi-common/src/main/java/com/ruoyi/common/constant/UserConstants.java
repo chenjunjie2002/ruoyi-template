@@ -7,6 +7,9 @@ package com.ruoyi.common.constant;
  */
 public class UserConstants
 {
+    /** 无登录用户时的审计账号 */
+    public static final String SYSTEM_OPERATOR = "system";
+
     /**
      * 平台内系统用户的唯一标志
      */

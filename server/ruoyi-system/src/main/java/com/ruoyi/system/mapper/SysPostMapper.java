@@ -1,5 +1,8 @@
 package com.ruoyi.system.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import com.ruoyi.system.domain.SysPost;
 
@@ -8,7 +11,7 @@ import com.ruoyi.system.domain.SysPost;
  * 
  * @author ruoyi
  */
-public interface SysPostMapper
+public interface SysPostMapper extends BaseMapper<SysPost>
 {
     /**
      * 查询岗位数据集合
@@ -96,4 +99,16 @@ public interface SysPostMapper
      * @return 结果
      */
     public SysPost checkPostCodeUnique(String postCode);
+
+    int batchInsertOrUpdate(@Param("list") List<SysPost> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(@Param("list") List<SysPost> list);
+
+    int batchInsertSelectiveUseDefaultForNull(@Param("list") List<SysPost> list);
+
+    int insertOnDuplicateUpdate(SysPost record);
+
+    int insertOnDuplicateUpdateSelective(SysPost record);
 }

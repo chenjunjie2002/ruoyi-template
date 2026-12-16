@@ -30,5 +30,97 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			(#{item.userId},#{item.postId})
 		</foreach>
 	</insert>
-	
-</mapper> 
+
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysUserPost">
+    <!--@mbg.generated-->
+    <!--@Table `sys_user_post`-->
+    <id column="user_id" jdbcType="BIGINT" property="userId" />
+    <id column="post_id" jdbcType="BIGINT" property="postId" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `user_id`, `post_id`
+  </sql>
+  <insert id="batchInsertOrUpdate" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_user_post`
+    (`user_id`, `post_id`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.userId,jdbcType=BIGINT}, #{item.postId,jdbcType=BIGINT})
+    </foreach>
+    on duplicate key update 
+    `user_id`=values(`user_id`),
+    `post_id`=values(`post_id`)
+  </insert>
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_user_post`
+    (`user_id`, `post_id`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.userId != null">
+          #{item.userId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.postId != null">
+          #{item.postId,jdbcType=BIGINT}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysUserPost">
+    <!--@mbg.generated-->
+    insert into `sys_user_post`
+    (`user_id`, `post_id`)
+    values
+    (#{userId,jdbcType=BIGINT}, #{postId,jdbcType=BIGINT})
+    on duplicate key update 
+    `user_id` = #{userId,jdbcType=BIGINT}, 
+    `post_id` = #{postId,jdbcType=BIGINT}
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysUserPost">
+    <!--@mbg.generated-->
+    insert into `sys_user_post`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="userId != null">
+        `user_id`,
+      </if>
+      <if test="postId != null">
+        `post_id`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="userId != null">
+        #{userId,jdbcType=BIGINT},
+      </if>
+      <if test="postId != null">
+        #{postId,jdbcType=BIGINT},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="userId != null">
+        `user_id` = #{userId,jdbcType=BIGINT},
+      </if>
+      <if test="postId != null">
+        `post_id` = #{postId,jdbcType=BIGINT},
+      </if>
+    </trim>
+  </insert>
+</mapper>

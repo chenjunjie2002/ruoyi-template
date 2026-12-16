@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
+
 import java.util.List;
 import java.util.Set;
 import com.ruoyi.common.core.domain.TreeSelect;
@@ -11,7 +13,7 @@ import com.ruoyi.system.domain.vo.RouterVo;
  * 
  * @author ruoyi
  */
-public interface ISysMenuService
+public interface ISysMenuService extends IService<SysMenu>
 {
     /**
      * 根据用户查询系统菜单列表
@@ -165,4 +167,16 @@ public interface ISysMenuService
      * @return 结果
      */
     public boolean checkParentCycle(SysMenu menu);
+
+    int batchInsertOrUpdate(List<SysMenu> list);
+
+    int deleteByPrimaryKeyIn(List<Long> list);
+
+    int updateBatch(List<SysMenu> list);
+
+    int batchInsertSelectiveUseDefaultForNull(List<SysMenu> list);
+
+    int insertOnDuplicateUpdate(SysMenu record);
+
+    int insertOnDuplicateUpdateSelective(SysMenu record);
 }
