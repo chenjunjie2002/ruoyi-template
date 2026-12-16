@@ -1,4 +1,4 @@
-export const DEFAULT_THEME = '#006be6'
+export const DEFAULT_THEME = '#2456db'
 
 export function handleThemeStyle(theme: string): void {
   const root = document.documentElement

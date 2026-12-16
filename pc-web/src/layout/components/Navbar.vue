@@ -40,7 +40,9 @@
 
       <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="click">
         <button type="button" class="avatar-wrapper" :aria-label="userStore.nickName" :title="userStore.nickName">
-          <img :src="userStore.avatar" class="user-avatar" />
+          <img :src="userStore.avatar" class="user-avatar" alt="" />
+          <span v-if="appStore.device !== 'mobile'" class="account-name">{{ userStore.nickName }}</span>
+          <el-icon><ArrowDown /></el-icon>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
@@ -221,8 +223,8 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--admin-control-height);
-  min-height: var(--admin-control-height);
+  min-width: 44px;
+  min-height: 44px;
   border: 0;
   border-radius: 6px;
   color: var(--admin-fg);
@@ -246,6 +248,15 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+
+.account-name {
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--admin-font-sm);
+  font-weight: 600;
 }
 
 .user-avatar {

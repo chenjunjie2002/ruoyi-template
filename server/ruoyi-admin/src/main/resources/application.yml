@@ -118,3 +118,12 @@ xss:
   excludes: /system/notice
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*
+
+# OSS 直传，域名不含协议与路径
+oss:
+  region: ${OSS_REGION:}
+  bucket: ${OSS_BUCKET:}
+  domain: ${OSS_DOMAIN:}
+  upload-domain: ${OSS_UPLOAD_DOMAIN:}
+  access-key-id: ${OSS_ACCESS_KEY_ID:}
+  access-key-secret: ${OSS_ACCESS_KEY_SECRET:}

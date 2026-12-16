@@ -15,7 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import { isExternal } from "@/utils/validate"
 
 const props = defineProps({
   src: {
@@ -32,32 +31,8 @@ const props = defineProps({
   }
 })
 
-const realSrc = computed(() => {
-  if (!props.src) {
-    return undefined
-  }
-  const real_src = props.src.split(",")[0]
-  if (isExternal(real_src)) {
-    return real_src
-  }
-  return import.meta.env.VITE_APP_BASE_API + real_src
-})
-
-const realSrcList = computed(() => {
-  if (!props.src) {
-    return undefined
-  }
-  const real_src_list = props.src.split(",")
-  const srcList: string[] = []
-  real_src_list.forEach((item: string) => {
-    if (isExternal(item)) {
-      srcList.push(item)
-    } else {
-      srcList.push(import.meta.env.VITE_APP_BASE_API + item)
-    }
-  })
-  return srcList
-})
+const realSrcList = computed(() => props.src.split(',').filter(Boolean))
+const realSrc = computed(() => realSrcList.value[0] || '')
 
 const realWidth = computed(() =>
   typeof props.width == "string" ? props.width : `${props.width}px`

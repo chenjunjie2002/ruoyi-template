@@ -173,8 +173,8 @@
     overflow-wrap: anywhere;
   }
 
-  --el-table-header-bg-color: var(--admin-surface);
-  --el-table-header-text-color: var(--el-text-color-secondary);
+  --el-table-header-bg-color: var(--admin-accent-light);
+  --el-table-header-text-color: var(--admin-muted);
   --el-table-row-hover-bg-color: var(--admin-accent);
   --el-table-current-row-bg-color: var(--admin-active-bg);
   --el-table-border-color: var(--admin-border);
@@ -276,8 +276,23 @@
     gap: .5rem .75rem;
 
     .el-form-item {
-      flex: 1 1 min(100%, 12rem);
-      margin-inline-end: 0;
+      flex: 1 1 min(100%, 17rem);
+      flex-wrap: wrap;
+      min-inline-size: 0;
+      margin: 0;
+      row-gap: .25rem;
+
+      .el-form-item__content {
+        flex: 1 1 100%;
+        max-inline-size: 100%;
+      }
+
+      .el-input, .el-select, .el-date-editor, .el-cascader, .el-autocomplete {
+        inline-size: 100% !important;
+        min-inline-size: 0;
+      }
+
+      .el-radio { min-block-size: 44px; }
     }
 
     .el-form-item__label {
@@ -286,9 +301,6 @@
       block-size: auto;
     }
 
-    .el-input, .el-cascader, .el-select, .el-autocomplete {
-      inline-size: 100% !important;
-    }
   }
 
   .el-table:not(.dense-table) {
@@ -308,6 +320,12 @@
 }
 
 @container admin-table (max-width: 39rem) {
+  .el-table__body-wrapper .el-scrollbar__view,
+  .el-table__body tbody, .el-table__body .el-table__row {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
   .el-table__header, .el-table__header thead, .el-table__body, .el-table__body tbody {
     display: block;
   }
@@ -341,6 +359,8 @@
   .el-table__body .el-table__row > td {
     display: grid;
     grid-template-columns: minmax(5.5rem, 32%) minmax(0, 1fr);
+    height: auto;
+    min-height: 2.25rem;
     align-items: start;
     column-gap: .5rem;
     padding: .375rem .625rem;
@@ -792,7 +812,7 @@
     background: var(--admin-surface) !important;
   }
 
-  .home > .el-tabs {
+  .app-container > .el-tabs {
     padding: var(--admin-space-4);
     border: 1px solid var(--admin-border);
     border-radius: var(--admin-radius);
@@ -826,5 +846,43 @@
   .app-main :is(.app-container, .content-inner) > .el-table + .pagination-container {
     justify-content: center;
     padding-inline: var(--admin-space-2);
+  }
+}
+
+.app-main {
+  font-variant-numeric: tabular-nums;
+  background-image: linear-gradient(160deg, var(--admin-active-bg), transparent 22rem);
+
+  :is(.app-container, .content-inner) > :is(.el-form--inline, .el-table, .el-tabs, .pagination-container),
+  .el-card {
+    box-shadow: var(--admin-shadow-lighter);
+  }
+
+  .el-form--inline .el-form-item__label { color: var(--admin-muted); }
+  .el-row:has(+ .el-table) .el-button--primary.is-plain:not(.is-disabled) {
+    color: white;
+    background: var(--admin-primary);
+    border-color: transparent;
+    &:hover { background: var(--el-color-primary-dark-2); }
+  }
+  .el-button:not(.is-link, .is-text, .is-circle) { font-weight: 550; }
+  .el-tag { border-radius: 2rem; }
+  .el-dialog__header, .el-card__header { font-weight: 600; }
+}
+
+.el-button--primary:not(.is-plain, .is-link, .is-text, .is-disabled) {
+  --el-button-bg-color: var(--admin-primary);
+  --el-button-border-color: var(--admin-primary);
+  --el-button-hover-bg-color: color-mix(in srgb, var(--admin-primary) 90%, black);
+  background-image: linear-gradient(120deg, transparent, #1827a22b);
+  box-shadow: 0 3px 9px color-mix(in srgb, var(--admin-primary) 17%, transparent);
+}
+.el-form-item.is-required .el-form-item__label::before { color: var(--el-color-danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  #app *, #app *::before, #app *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
   }
 }

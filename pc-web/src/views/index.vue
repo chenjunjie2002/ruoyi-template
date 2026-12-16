@@ -1,6 +1,15 @@
 <template>
   <div class="app-container home">
     <el-tabs>
+      <el-tab-pane v-for="group in menuGroups" :key="group.path" :label="group.title">
+        <div class="menu-grid">
+          <app-link v-for="item in group.items" :key="item.path" :to="item.to" class="menu-entry">
+            <span class="menu-symbol"><svg-icon :icon-class="item.icon" /></span>
+            <strong>{{ item.title }}</strong>
+            <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+          </app-link>
+        </div>
+      </el-tab-pane>
       <el-tab-pane label="若依后台管理框架">
         <p>
           一直想做一款后台管理系统，看了很多优秀的开源项目但是发现没有合适自己的。于是利用空闲休息时间开始自己写一套后台系统。如此有了若依管理系统，她可以用于所有的Web应用程序，如网站管理后台，网站会员中心，CMS，CRM，OA等等，当然，您也可以对她进行深度定制，以做出更强系统。所有前端后台代码封装过后十分精简易上手，出错概率低。同时支持移动客户端访问。系统会陆续更新一些实用功能。
@@ -1100,7 +1109,55 @@
 </template>
 
 <script setup lang="ts" name="Index">
+import AppLink from '@/layout/components/Sidebar/Link.vue'
+import usePermissionStore from '@/store/modules/permission'
+import { getNormalPath } from '@/utils/ruoyi'
+import { isExternal } from '@/utils/validate'
+
 const version = ref<string>('3.9.2')
+const permissions = usePermissionStore()
+
+interface MenuRoute {
+  path: string
+  hidden?: boolean
+  redirect?: string
+  meta?: { title: string, icon?: string }
+  query?: string
+  children?: MenuRoute[]
+}
+
+interface MenuEntry {
+  path: string
+  title: string
+  icon: string
+  to: string | { path: string, query: Record<string, string> }
+}
+
+function menuEntries(route: MenuRoute, base = ''): MenuEntry[] {
+  if (route.hidden) return []
+  const path = isExternal(route.path) ? route.path : getNormalPath(base + '/' + route.path)
+  if (route.children?.length) {
+    return route.children.flatMap(child => menuEntries(child, path))
+  }
+  if (!route.meta?.title || route.redirect === 'noRedirect') return []
+  let to: MenuEntry['to'] = path
+  if (route.query && !isExternal(path)) {
+    try {
+      to = { path, query: JSON.parse(route.query) }
+    } catch {
+      return []
+    }
+  }
+  return [{ path, to, title: route.meta.title, icon: route.meta.icon || 'dashboard' }]
+}
+
+const menuGroups = computed(() => (permissions.defaultRoutes as MenuRoute[])
+  .filter(route => route.path && !route.hidden)
+  .map(route => {
+    const items = menuEntries(route)
+    return { path: route.path, title: route.meta?.title || items[0]?.title, items }
+  })
+  .filter(group => group.items.length))
 
 function goTarget(url: string): void {
   window.open(url, '__blank')
@@ -1108,6 +1165,56 @@ function goTarget(url: string): void {
 </script>
 
 <style scoped lang="scss">
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+    .menu-entry {
+      flex-direction: column;
+      gap: .5rem;
+      .el-icon { display: none; }
+    }
+  }
+  gap: 1rem;
+  padding: .25rem;
+}
+
+.menu-entry {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+  padding: clamp(.85rem, 1.5vw, 1.5rem);
+  background: linear-gradient(125deg, var(--admin-accent-light), var(--admin-surface));
+  border: 1px solid var(--admin-border);
+  border-radius: .9rem;
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+  strong { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+  .el-icon { margin-inline-start: auto; color: var(--admin-muted); }
+  &:hover, &:focus-visible {
+    border-color: var(--admin-primary);
+    box-shadow: var(--admin-shadow);
+    color: var(--admin-primary);
+    transform: translateY(-2px);
+  }
+}
+
+.menu-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.8rem;
+  aspect-ratio: 1;
+  background: var(--admin-active-bg);
+  color: var(--admin-active-fg);
+  border-radius: .85rem;
+  font-size: 1.35rem;
+  .menu-entry:nth-child(4n + 2) & { background: #10b89f20; color: #078a81; }
+  .menu-entry:nth-child(4n + 3) & { background: #885ae51a; color: #8961d9; }
+  .menu-entry:nth-child(4n) & { background: #0d9cdb18; color: #0785bd; }
+}
+
 .home {
   color: var(--admin-fg);
 

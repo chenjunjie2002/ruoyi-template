@@ -3,18 +3,16 @@
     <el-upload
       multiple
       :disabled="disabled"
-      :action="uploadImgUrl"
+      :http-request="uploadFile"
       list-type="picture-card"
       :on-success="handleUploadSuccess"
       :before-upload="handleBeforeUpload"
-      :data="data"
       :limit="limit"
       :on-error="handleUploadError"
       :on-exceed="handleExceed"
       ref="imageUpload"
       :before-remove="handleDelete"
       :show-file-list="true"
-      :headers="headers"
       :file-list="fileList"
       :on-preview="handlePictureCardPreview"
       :class="{ hide: fileList.length >= limit }"
@@ -47,8 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { getToken } from "@/utils/auth"
-import { isExternal } from "@/utils/validate"
+import { uploadFile } from '@/api/common'
 import Sortable from 'sortablejs'
 import type { UploadFileResult } from '@/types/api/common'
 
@@ -60,15 +57,6 @@ interface UploadImageItem {
 
 const props = defineProps({
   modelValue: [String, Object, Array],
-  // 上传接口地址
-  action: {
-    type: String,
-    default: "/common/upload"
-  },
-  // 上传携带的参数
-  data: {
-    type: Object
-  },
   // 图片数量限制
   limit: {
     type: Number,
@@ -107,9 +95,6 @@ const number = ref(0)
 const uploadList = ref<UploadImageItem[]>([])
 const dialogImageUrl = ref("")
 const dialogVisible = ref(false)
-const baseUrl = import.meta.env.VITE_APP_BASE_API
-const uploadImgUrl = ref(import.meta.env.VITE_APP_BASE_API + props.action)
-const headers = ref({ Authorization: "Bearer " + getToken() })
 const fileList = ref<UploadImageItem[]>([])
 const showTip = computed(
   () => props.isShowTip && (props.fileType || props.fileSize)
@@ -122,11 +107,7 @@ watch(() => props.modelValue, (val: any) => {
     // 然后将数组转为对象数组
     fileList.value = list.map((item: any) => {
       if (typeof item === "string") {
-        if (item.indexOf(baseUrl) === -1 && !isExternal(item)) {
-          item = { name: baseUrl + item, url: baseUrl + item }
-        } else {
-          item = { name: item, url: item }
-        }
+        item = { name: item, url: item }
       }
       return item
     })
@@ -178,17 +159,9 @@ function handleExceed(): void {
 }
 
 // 上传成功回调
-function handleUploadSuccess(res: UploadFileResult, file: any): void {
-  if (res.code === 200) {
-    uploadList.value.push({ name: res.fileName, url: res.fileName })
-    uploadedSuccessfully()
-  } else {
-    number.value--
-    proxy.$modal.closeLoading()
-    proxy.$modal.msgError(res.msg)
-    proxy.$refs.imageUpload.handleRemove(file)
-    uploadedSuccessfully()
-  }
+function handleUploadSuccess({ url }: UploadFileResult): void {
+  uploadList.value.push({ name: url, url })
+  uploadedSuccessfully()
 }
 
 // 删除图片
@@ -216,7 +189,9 @@ function uploadedSuccessfully(): void {
 // 上传失败
 function handleUploadError(): void {
   proxy.$modal.msgError("上传图片失败")
-  proxy.$modal.closeLoading()
+  number.value--
+  if (number.value === 0) proxy.$modal.closeLoading()
+  else uploadedSuccessfully()
 }
 
 // 预览
@@ -231,7 +206,7 @@ function listToString(list: UploadImageItem[], separator?: string): string {
   separator = separator || ","
   for (let i in list) {
     if (undefined !== list[i].url && list[i].url.indexOf("blob:") !== 0) {
-      strs += list[i].url.replace(baseUrl, "") + separator
+      strs += list[i].url + separator
     }
   }
   return strs != "" ? strs.substr(0, strs.length - 1) : ""

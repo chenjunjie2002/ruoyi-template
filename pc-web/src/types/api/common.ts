@@ -73,13 +73,7 @@ export interface TableShowColumns {
 }
 
 /** 文件上传响应数据 */
-export interface UploadFileResult extends AjaxResult {
-  /** 文件名称（包含路径） */
-  fileName: string
-  /** 文件名称（不含路径） */
-  newFileName: string
-  /** 完整URL地址 */
+export interface UploadFileResult {
+  key: string
   url: string
-  /** 原始文件名称 */
-  originalFilename: string
 }

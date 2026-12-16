@@ -1,3 +1,4 @@
+import { uploadFile } from '@/api/common'
 import request from '@/utils/request'
 import { parseStrEmpty } from "@/utils/ruoyi"
 import type { UserQueryParams, UserFormDataResult, UserProfileResult, UserAuthRoleResult, UserProfileAvatarResult, SysUser, SysUserRole, SysUserRoles, AjaxResult, TableDataInfo, TreeSelect } from '@/types'
@@ -102,12 +103,13 @@ export function updateUserPwd(oldPassword: string, newPassword: string): Promise
 }
 
 // 用户头像上传
-export function uploadAvatar(file: FormData | File): Promise<UserProfileAvatarResult> {
+export async function uploadAvatar(blob: Blob): Promise<UserProfileAvatarResult> {
+  const file = new File([blob], 'avatar.png', { type: 'image/png' })
+  const { key } = await uploadFile({ file }, true)
   return request({
     url: '/system/user/profile/avatar',
     method: 'post',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    data: file
+    data: { key }
   })
 }
 

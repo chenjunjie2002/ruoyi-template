@@ -43,7 +43,12 @@
       --sidebar-foreground: var(--admin-nav-dark-text);
       --sidebar-border: var(--admin-nav-dark-border);
       --sidebar-hover: var(--admin-nav-dark-hover);
-      --sidebar-active: var(--admin-nav-dark-hover);
+      --sidebar-active: linear-gradient(112deg, var(--admin-primary), #3458d8);
+      background: radial-gradient(ellipse 140% 36% at 5% 0, #22457988, transparent), var(--sidebar-surface);
+      .el-menu { --el-menu-bg-color: transparent; }
+      .sidebar-logo-container { border-bottom: 1px solid var(--sidebar-border); }
+      .el-menu-item.is-active { color: white; box-shadow: 0 5px 14px #07133355; }
+      .el-sub-menu.is-opened > .el-sub-menu__title { color: #8fcaff; }
       --sidebar-active-text: var(--admin-nav-dark-text);
     }
 
@@ -70,12 +75,12 @@
 
     .el-scrollbar__view > .el-menu {
       width: 100%;
-      padding: var(--admin-space-1) var(--admin-space-2);
+      padding: var(--admin-space-3) var(--admin-space-2);
     }
 
     .el-menu-item,
     .el-sub-menu__title {
-      margin-block: 2px;
+      margin-block: .32rem;
       border-radius: var(--admin-radius);
       font-size: inherit;
     }

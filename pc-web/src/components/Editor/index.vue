@@ -1,13 +1,12 @@
 <template>
   <div v-if="type == 'url'">
     <el-upload
-      :action="uploadUrl"
+      :http-request="uploadFile"
       :before-upload="handleBeforeUpload"
       :on-success="handleUploadSuccess"
       :on-error="handleUploadError"
       name="file"
       :show-file-list="false"
-      :headers="headers"
       class="editor-img-uploader"
       v-if="type == 'url'"
     >
@@ -29,19 +28,14 @@
 </template>
 
 <script setup lang="ts">
-import axios from 'axios'
 import { QuillEditor } from "@vueup/vue-quill"
 import "@vueup/vue-quill/dist/vue-quill.snow.css"
-import { getToken } from "@/utils/auth"
+import { uploadFile } from '@/api/common'
 import type { UploadFileResult } from '@/types/api/common'
 
 const { proxy } = getCurrentInstance()
 
 const quillEditorRef = ref()
-const uploadUrl = ref(import.meta.env.VITE_APP_BASE_API + "/common/upload") // 上传的图片服务器地址
-const headers = ref({
-  Authorization: "Bearer " + getToken()
-})
 
 const props = defineProps({
   /* 编辑器的内容 */
@@ -140,19 +134,21 @@ function onQuillReady(quill: any) {
     }
     quillRoot = quill.root
     quillRoot.addEventListener('paste', handlePasteCapture, true)
+    quillRoot.addEventListener('drop', handlePasteCapture, true)
   }
 }
 
 onBeforeUnmount(() => {
   if (quillRoot) {
     quillRoot.removeEventListener('paste', handlePasteCapture, true)
+    quillRoot.removeEventListener('drop', handlePasteCapture, true)
     quillRoot = null
   }
 })
 
 // 上传前校检格式和大小
 function handleBeforeUpload(file: File) {
-  const type = ["image/jpeg", "image/jpg", "image/png", "image/svg"]
+  const type = ["image/jpeg", "image/jpg", "image/png"]
   const isJPG = type.includes(file.type)
   //检验文件格式
   if (!isJPG) {
@@ -171,21 +167,12 @@ function handleBeforeUpload(file: File) {
 }
 
 // 上传成功处理
-function handleUploadSuccess(res: UploadFileResult, file: File) {
-  // 如果上传成功
-  if (res.code == 200) {
-    // 获取富文本实例
-    const quill = quillInstance || toRaw(quillEditorRef.value)?.getQuill()
-    if (!quill) return
-    // 获取光标位置
-    let length = quill.selection.savedRange.index
-    // 插入图片，res.url为服务器返回的图片链接地址
-    quill.insertEmbed(length, "image", import.meta.env.VITE_APP_BASE_API + res.fileName)
-    // 调整光标到最后
-    quill.setSelection(length + 1)
-  } else {
-    proxy.$modal.msgError("图片插入失败")
-  }
+function handleUploadSuccess({ url }: UploadFileResult) {
+  const quill = quillInstance || toRaw(quillEditorRef.value)?.getQuill()
+  if (!quill) return
+  const index = quill.selection.savedRange.index
+  quill.insertEmbed(index, "image", url)
+  quill.setSelection(index + 1)
 }
 
 // 上传失败处理
@@ -194,26 +181,24 @@ function handleUploadError() {
 }
 
 // 复制粘贴图片处理
-function handlePasteCapture(e: ClipboardEvent) {
-  const clipboard = e.clipboardData || (window as any).clipboardData
+function handlePasteCapture(e: ClipboardEvent | DragEvent) {
+  const clipboard = 'dataTransfer' in e ? e.dataTransfer : e.clipboardData
   if (clipboard && clipboard.items) {
     for (let i = 0; i < clipboard.items.length; i++) {
       const item = clipboard.items[i]
       if (item.type.indexOf('image') !== -1) {
         e.preventDefault()
+        e.stopImmediatePropagation()
         const file = item.getAsFile()
-        insertImage(file)
+        if (file) insertImage(file)
       }
     }
   }
 }
 
 function insertImage(file: File) {
-  const formData = new FormData()
-  formData.append("file", file)
-  axios.post(uploadUrl.value, formData, { headers: { "Content-Type": "multipart/form-data", Authorization: headers.value.Authorization } }).then((res: { data: UploadFileResult }) => {
-    handleUploadSuccess(res.data as UploadFileResult, file)
-  })
+  if (!handleBeforeUpload(file)) return
+  uploadFile({ file }).then(handleUploadSuccess).catch(handleUploadError)
 }
 </script>
 

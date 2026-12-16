@@ -37,11 +37,9 @@
 </template>
 
 <script>
-  import config from '@/config'
   import { useUserStore } from '@/store'
   import { uploadAvatar } from "@/api/system/user"
   
-  const baseUrl = config.baseUrl
 	let sysInfo = uni.getSystemInfoSync()
 	let SCREEN_WIDTH = sysInfo.screenWidth
 	let PAGE_X, // 手按下的x位置
@@ -251,16 +249,15 @@
 						height: canvasH,
 						destWidth: canvasW,
 						destHeight: canvasH,
-						quality: 0.5,
+						fileType: 'png',
 						canvasId: 'myCanvas',
 						success: function (res) {
 							uni.hideLoading()
-							let data = {name: 'avatarfile', filePath: res.tempFilePath}
-							uploadAvatar(data).then(response => {
-								useUserStore().SET_AVATAR(baseUrl + response.imgUrl)
+							uploadAvatar(res.tempFilePath).then(response => {
+								useUserStore().SET_AVATAR(response.data)
 								uni.showToast({ title: "修改成功", icon: 'success' })
 								uni.navigateBack()
-							})
+							}).catch(() => uni.showToast({ title: '上传图片失败', icon: 'none' }))
 						}
 					})
 				})

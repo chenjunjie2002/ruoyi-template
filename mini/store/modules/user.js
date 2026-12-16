@@ -1,14 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import config from '@/config'
 import storage from '@/utils/storage'
 import constant from '@/utils/constant'
-import { isHttp, isEmpty } from "@/utils/validate"
+import { isEmpty } from "@/utils/validate"
 import { getInfo, login, logout } from '@/api/login'
 import { getToken, removeToken, setToken } from '@/utils/auth'
 import defAva from '@/static/images/profile.jpg'
-
-const baseUrl = config.baseUrl
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(getToken())
@@ -64,10 +61,7 @@ export const useUserStore = defineStore('user', () => {
     return new Promise((resolve, reject) => {
       getInfo().then(res => {
         const user = res.user
-        let avatar = user.avatar || ""
-        if (!isHttp(avatar)) {
-          avatar = (isEmpty(avatar)) ? defAva : baseUrl + avatar
-        }
+        const avatar = user.avatar || defAva
         const userid = (isEmpty(user) || isEmpty(user.userId)) ? "" : user.userId
         const username = (isEmpty(user) || isEmpty(user.userName)) ? "" : user.userName
         if (res.roles && res.roles.length > 0) {

@@ -1,9 +1,9 @@
 <template>
-  <div class="user-info-head" @click="editCropper()">
-    <img :src="options.img" title="点击上传头像" class="img-circle img-lg" />
+  <div class="user-info-head">
+    <img :src="options.img" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper" @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg" />
     <el-dialog :title="title" v-model="open" append-to-body @opened="modalOpened" @close="closeDialog">
       <el-row>
-        <el-col :xs="24" :md="12" :style="{ height: '350px' }">
+        <el-col :xs="24" :md="12" :style="{ height: 'clamp(14rem, 40dvh, 24rem)' }">
           <vue-cropper
             ref="cropper"
             :img="options.img"
@@ -17,43 +17,26 @@
             v-if="visible"
           />
         </el-col>
-        <el-col :xs="24" :md="12" :style="{ height: '350px' }">
+        <el-col :xs="24" :md="12" class="avatar-preview-column">
           <div class="avatar-upload-preview">
             <img :src="options.previews.url" :style="options.previews.img" />
           </div>
         </el-col>
       </el-row>
-      <br />
-      <el-row>
-        <el-col :lg="2" :md="2">
-          <el-upload
-            action="#"
-            :http-request="requestUpload"
-            :show-file-list="false"
-            :before-upload="beforeUpload"
-          >
-            <el-button>
-              选择
-              <el-icon class="el-icon--right"><Upload /></el-icon>
-            </el-button>
-          </el-upload>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 2 }" :md="2">
-          <el-button icon="Plus" @click="changeScale(1)"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 1 }" :md="2">
-          <el-button icon="Minus" @click="changeScale(-1)"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 1 }" :md="2">
-          <el-button icon="RefreshLeft" @click="rotateLeft()"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 1 }" :md="2">
-          <el-button icon="RefreshRight" @click="rotateRight()"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 2, offset: 6 }" :md="2">
-          <el-button type="primary" @click="uploadImg()">提 交</el-button>
-        </el-col>
-      </el-row>
+      <div class="avatar-controls">
+        <el-upload
+          :show-file-list="false"
+          :before-upload="beforeUpload"
+          :disabled="uploading"
+        >
+          <el-button :disabled="uploading">选择 <el-icon class="el-icon--right"><Upload /></el-icon></el-button>
+        </el-upload>
+        <el-button aria-label="放大" icon="Plus" @click="changeScale(1)" />
+        <el-button aria-label="缩小" icon="Minus" @click="changeScale(-1)" />
+        <el-button aria-label="向左旋转" icon="RefreshLeft" @click="rotateLeft" />
+        <el-button aria-label="向右旋转" icon="RefreshRight" @click="rotateRight" />
+        <el-button type="primary" :loading="uploading" @click="uploadImg">提 交</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>
@@ -69,6 +52,7 @@ const { proxy } = getCurrentInstance()
 
 const open = ref<boolean>(false)
 const visible = ref<boolean>(false)
+const uploading = ref(false)
 const title = ref<string>("修改头像")
 
 //图片裁剪数据
@@ -79,7 +63,6 @@ const options = reactive<any>({
   autoCropHeight: 200,       // 默认生成截图框高度
   fixedBox: true,            // 固定截图框大小 不允许改变
   outputType: "png",         // 默认生成截图为PNG格式
-  filename: 'avatar',        // 文件名称
   previews: {}               //预览数据
 })
 
@@ -92,9 +75,6 @@ function editCropper() {
 function modalOpened() {
   visible.value = true
 }
-
-/** 覆盖默认上传行为 */
-function requestUpload() {}
 
 /** 向左旋转 */
 function rotateLeft() {
@@ -121,22 +101,26 @@ function beforeUpload(file: File) {
     reader.readAsDataURL(file)
     reader.onload = () => {
       options.img = reader.result
-      options.filename = file.name
     }
   }
+  return false
 }
 
 /** 上传图片 */
 function uploadImg() {
+  if (uploading.value || !proxy.$refs.cropper) return
+  uploading.value = true
   proxy.$refs.cropper.getCropBlob((data: Blob) => {
-    const formData = new FormData()
-    formData.append("avatarfile", data, options.filename)
-    uploadAvatar(formData).then(response => {
+    uploadAvatar(data).then(response => {
       open.value = false
-      options.img = import.meta.env.VITE_APP_BASE_API + response.imgUrl
+      options.img = response.data
       userStore.avatar = options.img
       proxy.$modal.msgSuccess("修改成功")
       visible.value = false
+    }).catch(() => {
+      proxy.$modal.msgError("上传图片失败")
+    }).finally(() => {
+      uploading.value = false
     })
   })
 }
@@ -149,11 +133,29 @@ function realTime(data: any) {
 /** 关闭窗口 */
 function closeDialog() {
   options.img = userStore.avatar
-  options.visible = false
+  visible.value = false
 }
 </script>
 
 <style lang='scss' scoped>
+.avatar-preview-column {
+  display: grid;
+  place-items: center;
+  @media (max-width: 991px) {
+    display: none;
+  }
+}
+
+.avatar-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+  .el-button { margin: 0; min-height: 44px; }
+}
+
 .user-info-head {
   position: relative;
   display: inline-grid;
@@ -163,6 +165,7 @@ function closeDialog() {
 }
 
 .user-info-head:hover:after {
+  pointer-events: none;
   content: "+";
   grid-area: 1 / 1;
   color: #eee;

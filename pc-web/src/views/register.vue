@@ -1,11 +1,9 @@
 <template>
   <div class="auth-page">
-    <div class="auth-brand" aria-hidden="true">
-      <img :src="logo" alt="" />
-    </div>
+    <div class="auth-brand" aria-hidden="true"></div>
     <div class="auth-content">
       <el-form ref="registerRef" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form">
-        <h1 class="auth-title">{{ title }}</h1>
+        <h1 class="auth-title"><img :src="logo" alt="" />{{ title }}</h1>
         <el-form-item label="账号" prop="username">
           <el-input
             v-model="registerForm.username"
@@ -53,7 +51,9 @@
             <template #prefix><svg-icon icon-class="validCode" class="input-icon" /></template>
           </el-input>
           <div class="auth-captcha">
-            <img :src="codeUrl" @click="getCode" class="auth-captcha-image"/>
+            <button type="button" aria-label="验证码" @click="getCode">
+              <img :src="codeUrl" alt="" class="auth-captcha-image" />
+            </button>
           </div>
         </el-form-item>
         <el-form-item style="width:100%;">

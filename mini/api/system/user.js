@@ -32,10 +32,16 @@ export function updateUserProfile(data) {
 }
 
 // 用户头像上传
-export function uploadAvatar(data) {
-  return upload({
+export async function uploadAvatar(filePath) {
+  const { data: token } = await request({
+    url: '/common/uploadToken',
+    method: 'post',
+    data: { fileName: 'avatar.png', avatar: true }
+  })
+  await upload(token, filePath)
+  return request({
     url: '/system/user/profile/avatar',
-    name: data.name,
-    filePath: data.filePath
+    method: 'post',
+    data: { key: token.key }
   })
 }

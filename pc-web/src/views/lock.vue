@@ -56,9 +56,10 @@ const currentDate = ref<string>('')
 const passwordInput = ref<HTMLInputElement | null>(null)
 const particleCanvas = ref<HTMLCanvasElement | null>(null)
 
+let removeResizeListener: (() => void) | undefined
 let timer: any = null
 let animationId: any  = null
-let particles: any = []
+let particles: Array<{ x: number, y: number, r: number, dx: number, dy: number, alpha: number }> = []
 
 const onAvatarError = (e: Event) => {
   (e.target as HTMLImageElement).src = defAva
@@ -121,6 +122,7 @@ const initParticles = () => {
   }
   resize()
   window.addEventListener('resize', resize)
+  removeResizeListener = () => window.removeEventListener('resize', resize)
 
   particles = Array.from({ length: 80 }, () => ({
     x: Math.random() * canvas.width,
@@ -164,22 +166,22 @@ const initParticles = () => {
 
 onMounted(() => {
   startClock()
-  initParticles()
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) initParticles()
   nextTick(() => passwordInput.value?.focus())
 })
 
 onBeforeUnmount(() => {
+  removeResizeListener?.()
   clearInterval(timer)
   cancelAnimationFrame(animationId)
 })
 </script>
 
 <style scoped>
-/* 样式与原文件完全一致，无需改动 */
 .lock-container {
   position: fixed;
   inset: 0;
-  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  background: radial-gradient(ellipse at 30% 40%, #15438b, transparent 62%), linear-gradient(125deg, #071428, #0e2046 56%, #0b1230);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -228,8 +230,8 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 24px;
-  padding: 40px 48px;
-  width: 360px;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  width: min(100%, 26rem);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -324,7 +326,7 @@ onBeforeUnmount(() => {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: linear-gradient(135deg, var(--admin-primary), #3458d8);
   border: none;
   color: #fff;
   font-size: 18px;

@@ -10,6 +10,11 @@ import io.jsonwebtoken.Claims;
  */
 public class Constants
 {
+    public static final String OSS_AVATAR_PREFIX = "avatar/";
+    public static final String OSS_UPLOAD_PREFIX = "upload/";
+    public static final int OSS_POLICY_SECONDS = 300;
+    public static final int OSS_MAX_BYTES = 10 * 1024 * 1024;
+
     /**
      * UTF-8 字符集
      */

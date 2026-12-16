@@ -1,70 +1,27 @@
-import { useUserStore } from '@/store'
-import config from '@/config'
-import { getToken } from '@/utils/auth'
-import errorCode from '@/utils/errorCode'
-import { toast, showConfirm, tansParams } from '@/utils/common'
-
-let timeout = 10000
-const baseUrl = config.baseUrl
-
-export default function upload(config) {
-  // 是否需要设置 token
-  const isToken = (config.headers || {}).isToken === false
-  config.header = config.header || {}
-  if (getToken() && !isToken) {
-    config.header['Authorization'] = 'Bearer ' + getToken()
-  }
-  // get请求映射params参数
-  if (config.params) {
-    let url = config.url + '?' + tansParams(config.params)
-    url = url.slice(0, -1)
-    config.url = url
-  }
+// OSS 直传只发送签名表单，不携带应用登录令牌。
+export default function upload(token, filePath) {
   return new Promise((resolve, reject) => {
     uni.uploadFile({
-      timeout: config.timeout || timeout,
-      url: baseUrl + config.url,
-      filePath: config.filePath,
-      name: config.name || 'file',
-      header: config.header,
-      formData: config.formData,
-      success: (res) => {
-        let result = JSON.parse(res.data)
-        const code = result.code || 200
-        const msg = errorCode[code] || result.msg || errorCode['default']
-        if (code === 200) {
-          resolve(result)
-        } else if (code == 401) {
-          showConfirm("登录状态已过期，您可以继续留在该页面，或者重新登录?").then(res => {
-            if (res.confirm) {
-              useUserStore().logOut().then(res => {
-                uni.reLaunch({ url: '/pages/login/login' })
-              })
-            }
-          })
-          reject('无效的会话，或者会话已过期，请重新登录。')
-        } else if (code === 500) {
-          toast(msg)
-          reject('500')
-        } else if (code !== 200) {
-          toast(msg)
-          reject(code)
-        }
+      url: token.host,
+      filePath,
+      name: 'file',
+      formData: {
+        'key': token.key,
+        'x-oss-signature-version': token.signatureVersion,
+        'x-oss-credential': token.credential,
+        'x-oss-date': token.ossDate,
+        'success_action_status': token.successActionStatus,
+        'x-oss-content-type': token.contentType,
+        'x-oss-forbid-overwrite': token.forbidOverwrite,
+        'policy': token.policy,
+        'x-oss-signature': token.signature
       },
-      fail: (error) => {
-        let { message } = error
-        if (message == 'Network Error') {
-          message = '后端接口连接异常'
-        } else if (message.includes('timeout')) {
-          message = '系统接口请求超时'
-        } else if (message.includes('Request failed with status code')) {
-          message = '系统接口' + message.substr(message.length - 3) + '异常'
-        }
-        toast(message)
-        reject(error)
-      }
+      timeout: 120000,
+      success: res => {
+        if (res.statusCode === 200) return resolve()
+        reject(res.statusCode)
+      },
+      fail: reject
     })
   })
 }
-
-

@@ -95,7 +95,7 @@ export interface UserProfileResult extends AjaxResult {
 /** 用户头像上传响应 */
 export interface UserProfileAvatarResult extends AjaxResult {
   /** 头像地址 */
-  imgUrl: string
+  data: string
 }
 
 /** 用户授权角色响应 */

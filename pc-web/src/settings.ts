@@ -7,7 +7,7 @@ export default {
   /**
    * 侧边栏主题 深色主题theme-dark，浅色主题theme-light
    */
-  sideTheme: 'theme-light',
+  sideTheme: 'theme-dark',
 
   /**
    * 是否系统布局配置
@@ -37,7 +37,7 @@ export default {
   /**
    * 标签页样式：card 卡片、chrome 浏览器风格（默认）
    */
-  tagsViewStyle: 'chrome',
+  tagsViewStyle: 'card',
 
   /**
    * 是否固定头部
