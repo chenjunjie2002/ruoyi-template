@@ -30,6 +30,7 @@ import {addDateRange, handleTree, parseTime, resetForm, selectDictLabel, selectD
 // 分页组件
 import Pagination from '@/components/Pagination/index.vue'
 import VirtualTable from '@/components/VirtualTable.vue'
+import TableFilters from '@/components/TableFilters.vue'
 // 自定义表格工具组件
 import RightToolbar from '@/components/RightToolbar/index.vue'
 // 富文本组件
@@ -60,6 +61,7 @@ app.config.globalProperties.selectDictLabels = selectDictLabels
 app.component('DictTag', DictTag)
 app.component('Pagination', Pagination)
 app.component('VirtualTable', VirtualTable)
+app.component('TableFilters', TableFilters)
 app.component('FileUpload', FileUpload)
 app.component('ImageUpload', ImageUpload)
 app.component('ImagePreview', ImagePreview)

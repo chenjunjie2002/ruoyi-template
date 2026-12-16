@@ -1,0 +1,384 @@
+const schema = {
+  "options": {
+    "userType": {"00":"系统用户"},
+    "passwordSet": {"0":"未设置","1":"已设置"},
+    "delFlag": {"0":"存在","2":"删除"},
+    "dataScope": {"1":"全部数据权限","2":"自定数据权限","3":"本部门数据权限","4":"本部门及以下数据权限","5":"仅本人数据权限"},
+    "strict": {"0":"否","1":"是"},
+    "menuType": {"M":"目录","C":"菜单","F":"按钮"},
+    "isFrame": {"0":"是","1":"否"},
+    "isCache": {"0":"缓存","1":"不缓存"},
+    "listClass": {"default":"默认","primary":"主要","success":"成功","info":"信息","warning":"警告","danger":"危险"},
+    "operatorType": {"0":"其它","1":"后台用户","2":"手机端用户"},
+    "requestMethod": {"GET":"GET","POST":"POST","PUT":"PUT","DELETE":"DELETE","PATCH":"PATCH","HEAD":"HEAD","OPTIONS":"OPTIONS"},
+    "misfirePolicy": {"0":"默认","1":"立即执行","2":"执行一次","3":"放弃执行"},
+    "concurrent": {"0":"允许","1":"禁止"},
+    "tplCategory": {"crud":"单表","tree":"树表","sub":"主子表"},
+    "tplWebType": {"element-ui":"Vue2 Element UI","element-plus":"Vue3 Element Plus","element-plus-typescript":"Vue3 Element Plus TypeScript"},
+    "formColNum": {"1":"单列","2":"双列","3":"三列"},
+    "genType": {"0":"zip压缩包","1":"自定义路径"}
+  },
+  "tables": {
+    "user": {
+      "quick": ["userName","phonenumber","status"],
+      "direct": ["userName","phonenumber","status"],
+      "fields": [
+        ["userId","用户编号","integer"],
+        ["userName","用户名称","text"],
+        ["nickName","用户昵称","text"],
+        ["deptId","部门ID","integer"],
+        ["phonenumber","手机号码","text"],
+        ["status","状态","sys_normal_disable"],
+        ["createTime","创建时间","time"],
+        ["userType","用户类型","userType"],
+        ["email","用户邮箱","text"],
+        ["sex","用户性别","sys_user_sex"],
+        ["avatar","头像地址","text"],
+        ["passwordSet","密码","passwordSet"],
+        ["delFlag","删除标志","delFlag"],
+        ["loginIp","最后登录IP","text"],
+        ["loginDate","最后登录时间","time"],
+        ["pwdUpdateDate","密码更新时间","time"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"],
+        ["remark","备注","text"]
+      ]
+    },
+    "role": {
+      "quick": ["roleName","roleKey","status"],
+      "direct": ["roleName","roleKey","status"],
+      "fields": [
+        ["roleId","角色编号","integer"],
+        ["roleName","角色名称","text"],
+        ["roleKey","权限字符","text"],
+        ["roleSort","显示顺序","integer"],
+        ["status","状态","sys_normal_disable"],
+        ["createTime","创建时间","time"],
+        ["dataScope","数据范围","dataScope"],
+        ["menuCheckStrictly","菜单关联","strict"],
+        ["deptCheckStrictly","部门关联","strict"],
+        ["delFlag","删除标志","delFlag"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"],
+        ["remark","备注","text"]
+      ]
+    },
+    "menu": {
+      "quick": ["menuName","menuType","status"],
+      "direct": ["menuName","status","visible"],
+      "fields": [
+        ["menuId","菜单编号","integer"],
+        ["menuName","菜单名称","text"],
+        ["menuType","菜单类型","menuType"],
+        ["orderNum","显示排序","integer"],
+        ["perms","权限标识","text"],
+        ["component","组件路径","text"],
+        ["status","状态","sys_normal_disable"],
+        ["parentId","上级菜单ID","integer"],
+        ["path","路由地址","text"],
+        ["query","路由参数","text"],
+        ["routeName","路由名称","text"],
+        ["isFrame","是否外链","isFrame"],
+        ["isCache","是否缓存","isCache"],
+        ["visible","显示状态","sys_show_hide"],
+        ["icon","菜单图标","text"],
+        ["createBy","创建者","text"],
+        ["createTime","创建时间","time"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"],
+        ["remark","备注","text"]
+      ]
+    },
+    "dept": {
+      "quick": ["deptName","status","leader"],
+      "direct": ["deptName","status"],
+      "fields": [
+        ["deptId","部门编号","integer"],
+        ["deptName","部门名称","text"],
+        ["orderNum","显示排序","integer"],
+        ["status","状态","sys_normal_disable"],
+        ["createTime","创建时间","time"],
+        ["parentId","上级部门ID","integer"],
+        ["ancestors","祖级列表","text"],
+        ["leader","负责人","text"],
+        ["phone","联系电话","text"],
+        ["email","邮箱","text"],
+        ["delFlag","删除标志","delFlag"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"]
+      ]
+    },
+    "post": {
+      "quick": ["postCode","postName","status"],
+      "direct": ["postCode","postName","status"],
+      "fields": [
+        ["postId","岗位编号","integer"],
+        ["postCode","岗位编码","text"],
+        ["postName","岗位名称","text"],
+        ["postSort","显示顺序","integer"],
+        ["status","状态","sys_normal_disable"],
+        ["createTime","创建时间","time"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"],
+        ["remark","备注","text"]
+      ]
+    },
+    "dict": {
+      "quick": ["dictName","dictType","status"],
+      "direct": ["dictName","dictType","status"],
+      "fields": [
+        ["dictId","字典编号","integer"],
+        ["dictName","字典名称","text"],
+        ["dictType","字典类型","text"],
+        ["status","状态","sys_normal_disable"],
+        ["remark","备注","text"],
+        ["createTime","创建时间","time"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"]
+      ]
+    },
+    "data": {
+      "quick": ["dictType","dictLabel","status"],
+      "direct": ["dictType","dictLabel","status"],
+      "fields": [
+        ["dictType","字典名称","dictTypes"],
+        ["dictCode","字典编码","integer"],
+        ["dictLabel","字典标签","text"],
+        ["dictValue","字典键值","text"],
+        ["dictSort","字典排序","integer"],
+        ["status","状态","sys_normal_disable"],
+        ["remark","备注","text"],
+        ["createTime","创建时间","time"],
+        ["cssClass","样式属性","text"],
+        ["listClass","回显样式","listClass"],
+        ["isDefault","是否默认","sys_yes_no"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"]
+      ]
+    },
+    "config": {
+      "quick": ["configName","configKey","configType"],
+      "direct": ["configName","configKey","configType"],
+      "fields": [
+        ["configId","参数编号","integer"],
+        ["configName","参数名称","text"],
+        ["configKey","参数键名","text"],
+        ["configValue","参数键值","text"],
+        ["configType","系统内置","sys_yes_no"],
+        ["remark","备注","text"],
+        ["createTime","创建时间","time"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"]
+      ]
+    },
+    "notice": {
+      "quick": ["noticeTitle","noticeType","createBy"],
+      "direct": ["noticeTitle","noticeType","createBy"],
+      "fields": [
+        ["noticeId","公告编号","integer"],
+        ["noticeTitle","公告标题","text"],
+        ["noticeType","公告类型","sys_notice_type"],
+        ["status","状态","sys_notice_status"],
+        ["createBy","操作人员","text"],
+        ["createTime","创建时间","time"],
+        ["noticeContent","公告内容","text"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"],
+        ["remark","备注","text"]
+      ]
+    },
+    "read": {
+      "quick": ["searchValue","deptName","phonenumber"],
+      "direct": ["searchValue","noticeId"],
+      "fields": [
+        ["searchValue","登录名称/用户名称","text"],
+        ["userName","登录名称","text"],
+        ["nickName","用户名称","text"],
+        ["deptName","所属部门","text"],
+        ["phonenumber","手机号码","text"],
+        ["readTime","阅读时间","time"],
+        ["readId","已读编号","integer"],
+        ["noticeId","公告编号","context"],
+        ["userId","用户编号","integer"]
+      ]
+    },
+    "operlog": {
+      "quick": ["title","businessType","operName"],
+      "direct": ["title","businessType","operName","operIp","status"],
+      "fields": [
+        ["operId","日志编号","integer"],
+        ["title","系统模块","text"],
+        ["businessType","操作类型","sys_oper_type"],
+        ["operName","操作人员","text"],
+        ["operIp","操作地址","text"],
+        ["status","操作状态","sys_common_status"],
+        ["operTime","操作时间","time"],
+        ["costTime","消耗时间","integer"],
+        ["method","操作方法","text"],
+        ["requestMethod","请求方式","requestMethod"],
+        ["operatorType","操作类别","operatorType"],
+        ["deptName","部门名称","text"],
+        ["operUrl","请求地址","text"],
+        ["operLocation","操作地点","text"],
+        ["operParam","请求参数","text"],
+        ["jsonResult","返回参数","text"],
+        ["errorMsg","错误消息","text"]
+      ]
+    },
+    "logininfor": {
+      "quick": ["userName","ipaddr","status"],
+      "direct": ["userName","ipaddr","status"],
+      "fields": [
+        ["infoId","访问编号","integer"],
+        ["userName","用户名称","text"],
+        ["ipaddr","登录地址","text"],
+        ["loginLocation","登录地点","text"],
+        ["os","操作系统","text"],
+        ["browser","浏览器","text"],
+        ["status","登录状态","sys_common_status"],
+        ["msg","操作信息","text"],
+        ["loginTime","登录时间","time"]
+      ]
+    },
+    "job": {
+      "quick": ["jobName","jobGroup","status"],
+      "direct": ["jobName","jobGroup","status","invokeTarget"],
+      "fields": [
+        ["jobId","任务编号","integer"],
+        ["jobName","任务名称","text"],
+        ["jobGroup","任务组名","sys_job_group"],
+        ["invokeTarget","调用目标","text"],
+        ["cronExpression","执行表达式","text"],
+        ["status","任务状态","sys_job_status"],
+        ["misfirePolicy","执行策略","misfirePolicy"],
+        ["concurrent","并发执行","concurrent"],
+        ["createBy","创建者","text"],
+        ["createTime","创建时间","time"],
+        ["updateBy","更新者","text"],
+        ["updateTime","更新时间","time"],
+        ["remark","备注","text"]
+      ]
+    },
+    "jobLog": {
+      "quick": ["jobName","jobGroup","status"],
+      "direct": ["jobName","jobGroup","status","invokeTarget"],
+      "fields": [
+        ["jobLogId","日志编号","integer"],
+        ["jobName","任务名称","text"],
+        ["jobGroup","任务组名","sys_job_group"],
+        ["invokeTarget","调用目标","text"],
+        ["jobMessage","日志信息","text"],
+        ["status","执行状态","sys_common_status"],
+        ["createTime","执行时间","time"],
+        ["startTime","开始时间","time"],
+        ["endTime","结束时间","time"],
+        ["exceptionInfo","异常信息","text"]
+      ]
+    },
+    "online": {
+      "quick": ["userName","ipaddr","deptName"],
+      "direct": ["tokenId","userName","ipaddr","deptName","loginLocation","os","browser"],
+      "fields": [
+        ["tokenId","会话编号","text"],
+        ["userName","登录名称","text"],
+        ["deptName","所属部门","text"],
+        ["ipaddr","登录地址","text"],
+        ["loginLocation","登录地点","text"],
+        ["os","操作系统","text"],
+        ["browser","浏览器","text"],
+        ["loginTime","登录时间","time"]
+      ]
+    },
+    "gen": {
+      "quick": ["tableName","tableComment","className"],
+      "direct": ["tableName","tableComment"],
+      "fields": [
+        ["tableId","表编号","integer"],
+        ["tableName","表名称","text"],
+        ["tableComment","表描述","text"],
+        ["className","实体类名称","text"],
+        ["createTime","创建时间","time"],
+        ["updateTime","更新时间","time"],
+        ["subTableName","子表名称","text"],
+        ["subTableFkName","子表外键","text"],
+        ["tplCategory","生成模板","tplCategory"],
+        ["tplWebType","前端模板","tplWebType"],
+        ["packageName","生成包路径","text"],
+        ["moduleName","生成模块名","text"],
+        ["businessName","生成业务名","text"],
+        ["functionName","生成功能名","text"],
+        ["functionAuthor","作者","text"],
+        ["formColNum","表单布局","formColNum"],
+        ["genType","生成方式","genType"],
+        ["genPath","生成路径","text"],
+        ["options","其他选项","text"],
+        ["createBy","创建者","text"],
+        ["updateBy","更新者","text"],
+        ["remark","备注","text"]
+      ]
+    },
+    "dbTable": {
+      "quick": ["tableName","tableComment","createTime"],
+      "direct": ["tableName","tableComment"],
+      "fields": [
+        ["tableName","表名称","text"],
+        ["tableComment","表描述","text"],
+        ["createTime","创建时间","time"],
+        ["updateTime","更新时间","time"]
+      ]
+    }
+  }
+}
+
+// 三端使用相同的字段顺序和参数名。表名、列名和操作符只由服务端的固定查询决定。
+/** @param {keyof typeof schema.tables} resource */
+export function filterFields(resource) {
+  const {quick, direct, fields} = schema.tables[resource]
+  return fields.map(([key, label, kind]) => {
+    const suffix = key[0].toUpperCase() + key.slice(1)
+    const extra = !direct.includes(key)
+    const options = schema.options[kind]
+    return {
+      key, label, kind, extra, quick: quick.indexOf(key),
+      param: kind === 'time' ? 'begin' + suffix : extra ? 'filter' + suffix : key,
+      end: kind === 'time' ? 'end' + suffix : '',
+      options: options ? Object.entries(options).map(([value, text]) => ({value, text})) : []
+    }
+  })
+}
+
+export function filterValue(model, field, end = false) {
+  const target = field.extra ? model.params : model
+  return target?.[end ? field.end : field.param] ?? ''
+}
+
+export function updateFilter(model, field, value, end = false) {
+  const param = end ? field.end : field.param
+  if (field.extra && !model.params) model.params = {}
+  const target = field.extra ? model.params : model
+  // 编号可能超过 JS 的安全整数范围，始终以十进制字符串提交。
+  if (field.kind === 'integer') value = String(value ?? '').trim()
+  if (value == null || value === '') delete target[param]
+  else target[param] = value
+}
+
+export function invalidInteger(model, field) {
+  if (field.kind !== 'integer') return false
+  const value = filterValue(model, field)
+  return value !== '' && !/^-?[0-9]{1,20}$/.test(value)
+}
+
+export function clearFilters(model, fields) {
+  for (const field of fields) {
+    if (field.kind === 'context' || field.kind === 'dictTypes') continue
+    updateFilter(model, field, '')
+    if (field.end) updateFilter(model, field, '', true)
+  }
+}

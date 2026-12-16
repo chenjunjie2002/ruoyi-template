@@ -1,46 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="岗位编码" prop="postCode">
-        <el-input
-            v-model="queryParams.postCode"
-            placeholder="请输入岗位编码"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="岗位名称" prop="postName">
-        <el-input
-            v-model="queryParams.postName"
-            placeholder="请输入岗位名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-radio-group v-if="sys_normal_disable.length <= 2" :model-value="queryParams.status ?? ''"
-                        @change="queryParams.status = $event">
-          <el-radio
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="岗位状态" clearable>
-          <el-option
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="post" :model="queryParams" :dicts="{sys_normal_disable}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -85,10 +46,10 @@
         >导出
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="postList" row-key="postId" :columns="tableColumns"
+    <virtual-table table-id="system-post" ref="grid" external-tools v-loading="loading" :data="postList" row-key="postId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -151,9 +112,11 @@
 </template>
 
 <script setup lang="ts" name="Post">
+import type {TableColumnMenu} from '@/types/api/common'
 import {addPost, delPost, getPost, listPost, updatePost} from "@/api/system/post"
 import type {PostQueryParams, SysPost} from '@/types/api/system/post'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'postId', title: '岗位编号'},

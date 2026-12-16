@@ -1,30 +1,10 @@
 <template>
   <!-- 导入表 -->
   <el-dialog title="导入表" v-model="visible" append-to-body>
-    <el-form :model="queryParams" ref="queryRef" :inline="true">
-      <el-form-item label="表名称" prop="tableName">
-        <el-input
-            v-model="queryParams.tableName"
-            placeholder="请输入表名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="表描述" prop="tableComment">
-        <el-input
-            v-model="queryParams.tableComment"
-            placeholder="请输入表描述"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" resource="dbTable" :model="queryParams"
+                   @search="handleQuery" @reset="resetQuery"/>
     <el-row>
-      <virtual-table :data="dbTableList" row-key="tableName" :columns="tableColumns"
+      <virtual-table table-id="tool-gen-importTable" :data="dbTableList" row-key="tableName" :columns="tableColumns"
                      @update:selection="handleSelectionChange" select-on-click/>
       <pagination
           v-show="total>0"

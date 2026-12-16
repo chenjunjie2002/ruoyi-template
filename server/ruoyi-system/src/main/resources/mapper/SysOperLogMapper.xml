@@ -38,10 +38,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectOperLogVo"/>
 		<where>
 			<if test="operIp != null and operIp != ''">
-				AND oper_ip like concat('%', #{operIp}, '%')
+				AND LOCATE(#{operIp}, oper_ip) > 0
 			</if>
 			<if test="title != null and title != ''">
-				AND title like concat('%', #{title}, '%')
+				AND LOCATE(#{title}, title) > 0
 			</if>
 			<if test="businessType != null">
 				AND business_type = #{businessType}
@@ -56,13 +56,52 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND status = #{status}
 			</if>
 			<if test="operName != null and operName != ''">
-				AND oper_name like concat('%', #{operName}, '%')
+				AND LOCATE(#{operName}, oper_name) > 0
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 				AND oper_time &gt;= #{params.beginTime}
 			</if>
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 				AND oper_time &lt;= #{params.endTime}
+			</if>
+			<if test="params.filterOperId != null and params.filterOperId.toString() != ''">
+			    AND oper_id = CAST(#{params.filterOperId} AS DECIMAL(20,0))
+			</if>
+			<if test="params.beginOperTime != null and params.beginOperTime != ''">
+			    AND oper_time &gt;= #{params.beginOperTime}
+			</if>
+			<if test="params.endOperTime != null and params.endOperTime != ''">
+			    AND oper_time &lt;= #{params.endOperTime}
+			</if>
+			<if test="params.filterCostTime != null and params.filterCostTime.toString() != ''">
+			    AND cost_time = CAST(#{params.filterCostTime} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterMethod != null and params.filterMethod.toString() != ''">
+			    AND LOCATE(#{params.filterMethod}, method) > 0
+			</if>
+			<if test="params.filterRequestMethod != null and params.filterRequestMethod.toString() != ''">
+			    AND request_method = #{params.filterRequestMethod}
+			</if>
+			<if test="params.filterOperatorType != null and params.filterOperatorType.toString() != ''">
+			    AND operator_type = #{params.filterOperatorType}
+			</if>
+			<if test="params.filterDeptName != null and params.filterDeptName.toString() != ''">
+			    AND LOCATE(#{params.filterDeptName}, dept_name) > 0
+			</if>
+			<if test="params.filterOperUrl != null and params.filterOperUrl.toString() != ''">
+			    AND LOCATE(#{params.filterOperUrl}, oper_url) > 0
+			</if>
+			<if test="params.filterOperLocation != null and params.filterOperLocation.toString() != ''">
+			    AND LOCATE(#{params.filterOperLocation}, oper_location) > 0
+			</if>
+			<if test="params.filterOperParam != null and params.filterOperParam.toString() != ''">
+			    AND LOCATE(#{params.filterOperParam}, oper_param) > 0
+			</if>
+			<if test="params.filterJsonResult != null and params.filterJsonResult.toString() != ''">
+			    AND LOCATE(#{params.filterJsonResult}, json_result) > 0
+			</if>
+			<if test="params.filterErrorMsg != null and params.filterErrorMsg.toString() != ''">
+			    AND LOCATE(#{params.filterErrorMsg}, error_msg) > 0
 			</if>
 		</where>
 		order by oper_id desc

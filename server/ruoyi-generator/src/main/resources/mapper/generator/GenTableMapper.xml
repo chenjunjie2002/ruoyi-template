@@ -63,10 +63,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectGenTableVo"/>
 		<where>
 			<if test="tableName != null and tableName != ''">
-				AND lower(table_name) like lower(concat('%', #{tableName}, '%'))
+				AND LOCATE(lower(#{tableName}), lower(table_name)) > 0
 			</if>
 			<if test="tableComment != null and tableComment != ''">
-				AND lower(table_comment) like lower(concat('%', #{tableComment}, '%'))
+				AND LOCATE(lower(#{tableComment}), lower(table_comment)) > 0
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 				AND date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
@@ -74,6 +74,72 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 				AND date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
 			</if>
+            <if test="params.filterTableId != null and params.filterTableId.toString() != ''">
+                AND table_id = CAST(#{params.filterTableId} AS DECIMAL(20,0))
+            </if>
+            <if test="params.filterClassName != null and params.filterClassName.toString() != ''">
+                AND LOCATE(#{params.filterClassName}, class_name) > 0
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND create_time &lt;= #{params.endCreateTime}
+            </if>
+            <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+                AND update_time &gt;= #{params.beginUpdateTime}
+            </if>
+            <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+                AND update_time &lt;= #{params.endUpdateTime}
+            </if>
+            <if test="params.filterSubTableName != null and params.filterSubTableName.toString() != ''">
+                AND LOCATE(#{params.filterSubTableName}, sub_table_name) > 0
+            </if>
+            <if test="params.filterSubTableFkName != null and params.filterSubTableFkName.toString() != ''">
+                AND LOCATE(#{params.filterSubTableFkName}, sub_table_fk_name) > 0
+            </if>
+            <if test="params.filterTplCategory != null and params.filterTplCategory.toString() != ''">
+                AND tpl_category = #{params.filterTplCategory}
+            </if>
+            <if test="params.filterTplWebType != null and params.filterTplWebType.toString() != ''">
+                AND tpl_web_type = #{params.filterTplWebType}
+            </if>
+            <if test="params.filterPackageName != null and params.filterPackageName.toString() != ''">
+                AND LOCATE(#{params.filterPackageName}, package_name) > 0
+            </if>
+            <if test="params.filterModuleName != null and params.filterModuleName.toString() != ''">
+                AND LOCATE(#{params.filterModuleName}, module_name) > 0
+            </if>
+            <if test="params.filterBusinessName != null and params.filterBusinessName.toString() != ''">
+                AND LOCATE(#{params.filterBusinessName}, business_name) > 0
+            </if>
+            <if test="params.filterFunctionName != null and params.filterFunctionName.toString() != ''">
+                AND LOCATE(#{params.filterFunctionName}, function_name) > 0
+            </if>
+            <if test="params.filterFunctionAuthor != null and params.filterFunctionAuthor.toString() != ''">
+                AND LOCATE(#{params.filterFunctionAuthor}, function_author) > 0
+            </if>
+            <if test="params.filterFormColNum != null and params.filterFormColNum.toString() != ''">
+                AND form_col_num = #{params.filterFormColNum}
+            </if>
+            <if test="params.filterGenType != null and params.filterGenType.toString() != ''">
+                AND gen_type = #{params.filterGenType}
+            </if>
+            <if test="params.filterGenPath != null and params.filterGenPath.toString() != ''">
+                AND LOCATE(#{params.filterGenPath}, gen_path) > 0
+            </if>
+            <if test="params.filterOptions != null and params.filterOptions.toString() != ''">
+                AND LOCATE(#{params.filterOptions}, options) > 0
+            </if>
+            <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+                AND LOCATE(#{params.filterCreateBy}, create_by) > 0
+            </if>
+            <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+                AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+            </if>
+            <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+                AND LOCATE(#{params.filterRemark}, remark) > 0
+            </if>
 		</where>
 	</select>
 
@@ -83,16 +149,28 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		AND table_name NOT LIKE 'qrtz\_%' AND table_name NOT LIKE 'gen\_%'
 		AND table_name NOT IN (select table_name from gen_table)
 		<if test="tableName != null and tableName != ''">
-			AND lower(table_name) like lower(concat('%', #{tableName}, '%'))
+			AND LOCATE(lower(#{tableName}), lower(table_name)) > 0
 		</if>
 		<if test="tableComment != null and tableComment != ''">
-			AND lower(table_comment) like lower(concat('%', #{tableComment}, '%'))
+			AND LOCATE(lower(#{tableComment}), lower(table_comment)) > 0
 		</if>
 		<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 			AND date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
 		</if>
 		<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 			AND date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+		</if>
+		<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+		    AND create_time &gt;= #{params.beginCreateTime}
+		</if>
+		<if test="params.endCreateTime != null and params.endCreateTime != ''">
+		    AND create_time &lt;= #{params.endCreateTime}
+		</if>
+		<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+		    AND update_time &gt;= #{params.beginUpdateTime}
+		</if>
+		<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+		    AND update_time &lt;= #{params.endUpdateTime}
 		</if>
         order by create_time desc
 	</select>

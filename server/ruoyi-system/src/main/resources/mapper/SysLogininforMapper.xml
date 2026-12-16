@@ -25,19 +25,40 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select info_id, user_name, ipaddr, login_location, browser, os, status, msg, login_time from sys_logininfor
 		<where>
 			<if test="ipaddr != null and ipaddr != ''">
-				AND ipaddr like concat('%', #{ipaddr}, '%')
+				AND LOCATE(#{ipaddr}, ipaddr) > 0
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
 			</if>
 			<if test="userName != null and userName != ''">
-				AND user_name like concat('%', #{userName}, '%')
+				AND LOCATE(#{userName}, user_name) > 0
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 				AND login_time &gt;= #{params.beginTime}
 			</if>
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 				AND login_time &lt;= #{params.endTime}
+			</if>
+			<if test="params.filterInfoId != null and params.filterInfoId.toString() != ''">
+			    AND info_id = CAST(#{params.filterInfoId} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterLoginLocation != null and params.filterLoginLocation.toString() != ''">
+			    AND LOCATE(#{params.filterLoginLocation}, login_location) > 0
+			</if>
+			<if test="params.filterOs != null and params.filterOs.toString() != ''">
+			    AND LOCATE(#{params.filterOs}, os) > 0
+			</if>
+			<if test="params.filterBrowser != null and params.filterBrowser.toString() != ''">
+			    AND LOCATE(#{params.filterBrowser}, browser) > 0
+			</if>
+			<if test="params.filterMsg != null and params.filterMsg.toString() != ''">
+			    AND LOCATE(#{params.filterMsg}, msg) > 0
+			</if>
+			<if test="params.beginLoginTime != null and params.beginLoginTime != ''">
+			    AND login_time &gt;= #{params.beginLoginTime}
+			</if>
+			<if test="params.endLoginTime != null and params.endLoginTime != ''">
+			    AND login_time &lt;= #{params.endLoginTime}
 			</if>
 		</where>
 		order by info_id desc

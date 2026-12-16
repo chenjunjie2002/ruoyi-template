@@ -21,7 +21,7 @@ declare module 'element-plus'
 
 // vue
 declare module 'vue' {
-    export {createApp, type App, type DefineComponent} from '@vue/runtime-dom'
+    export {createApp, useId, type App, type DefineComponent} from '@vue/runtime-dom'
 
     interface ComponentInternalInstance {
         proxy: any

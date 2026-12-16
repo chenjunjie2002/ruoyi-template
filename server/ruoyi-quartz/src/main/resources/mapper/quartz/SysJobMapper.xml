@@ -29,7 +29,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectJobVo"/>
 		<where>
 			<if test="jobName != null and jobName != ''">
-				AND job_name like concat('%', #{jobName}, '%')
+				AND LOCATE(#{jobName}, job_name) > 0
 			</if>
 			<if test="jobGroup != null and jobGroup != ''">
 				AND job_group = #{jobGroup}
@@ -38,7 +38,40 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND status = #{status}
 			</if>
 			<if test="invokeTarget != null and invokeTarget != ''">
-				AND invoke_target like concat('%', #{invokeTarget}, '%')
+				AND LOCATE(#{invokeTarget}, invoke_target) > 0
+			</if>
+			<if test="params.filterJobId != null and params.filterJobId.toString() != ''">
+			    AND job_id = CAST(#{params.filterJobId} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterCronExpression != null and params.filterCronExpression.toString() != ''">
+			    AND LOCATE(#{params.filterCronExpression}, cron_expression) > 0
+			</if>
+			<if test="params.filterMisfirePolicy != null and params.filterMisfirePolicy.toString() != ''">
+			    AND misfire_policy = #{params.filterMisfirePolicy}
+			</if>
+			<if test="params.filterConcurrent != null and params.filterConcurrent.toString() != ''">
+			    AND concurrent = #{params.filterConcurrent}
+			</if>
+			<if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+			    AND LOCATE(#{params.filterCreateBy}, create_by) > 0
+			</if>
+			<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+			    AND create_time &gt;= #{params.beginCreateTime}
+			</if>
+			<if test="params.endCreateTime != null and params.endCreateTime != ''">
+			    AND create_time &lt;= #{params.endCreateTime}
+			</if>
+			<if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+			    AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+			</if>
+			<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+			    AND update_time &gt;= #{params.beginUpdateTime}
+			</if>
+			<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+			    AND update_time &lt;= #{params.endUpdateTime}
+			</if>
+			<if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+			    AND LOCATE(#{params.filterRemark}, remark) > 0
 			</if>
 		</where>
 	</select>

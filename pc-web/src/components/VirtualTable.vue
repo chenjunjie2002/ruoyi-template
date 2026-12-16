@@ -3,6 +3,9 @@
        :class="{ 'is-card-list': cards, 'two-fields': twoFields, 'is-wide': wide, 'has-row-click': selectOnClick || highlight }"
        :tabindex="maxScroll > 0 ? 0 : undefined"
        @keydown.self="scrollByKey">
+    <div v-if="!externalTools" ref="toolbar" class="table-inline-tools">
+      <right-toolbar :columns="columnMenu" :search="false" :refresh="false"/>
+    </div>
     <el-table-v2
         v-if="width > 0"
         ref="table"
@@ -60,6 +63,7 @@
         <template v-else>
           <svg-icon v-if="column.icon && (cards || column.width >= 108)" :icon-class="column.icon" class="value-symbol"/>
           <div class="virtual-value" :class="{ 'table-actions': column.key === 'actions' }"
+               @contextmenu="openContext($event, column)"
                @mouseenter="showFullText" @mouseleave="hideFullText"
                @focusin="showFullText" @focusout="hideFullText" @keydown.esc="hideFullText">
             <slot :name="column.key" :row="rowData" :index="rowIndex">
@@ -70,6 +74,17 @@
         </template>
       </template>
     </el-table-v2>
+    <el-dropdown v-if="context" ref="contextMenu" virtual-triggering :virtual-ref="context.anchor"
+                 trigger="contextmenu" placement="bottom-start" popper-class="table-cell-menu"
+                 :show-arrow="false" @command="onCommand">
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item v-if="isSupported" icon="DocumentCopy" command="copy">复制</el-dropdown-item>
+          <el-dropdown-item icon="Hide" command="hide" :disabled="!canHide">隐藏此列</el-dropdown-item>
+          <el-dropdown-item icon="RefreshLeft" command="reset" :disabled="!hiddenKeys.size">恢复默认</el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
     <el-tooltip virtual-triggering :virtual-ref="preview?.target" :visible="!!preview"
                 :content="preview?.text" placement="top" effect="light" :show-arrow="false"
                 :enterable="false" :persistent="false" popper-class="table-value-preview"/>
@@ -77,7 +92,10 @@
 </template>
 
 <script setup lang="ts">
-import {useElementSize, useResizeObserver, useWindowSize} from '@vueuse/core'
+import {useClipboard, useElementSize, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
+import {ElMessage} from 'element-plus'
+import useUserStore from '@/store/modules/user'
+import type {TableColumnMenu} from '@/types/api/common'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 type Key = string | number
@@ -87,7 +105,6 @@ interface Field {
   title?: string
   icon?: string
   weight?: number
-  hidden?: boolean
   sortable?: boolean
   align?: string
   class?: string
@@ -95,6 +112,8 @@ interface Field {
 
 const props = defineProps<{
   data: Row[]
+  tableId: string
+  externalTools?: boolean
   rowKey: string
   columns: Field[]
   treeColumn?: string
@@ -118,7 +137,41 @@ const table = ref<{ scrollToTop: (top: number) => void }>()
 const {width: hostWidth} = useElementSize(host)
 const {height: screenHeight, width: screenWidth} = useWindowSize()
 const width = computed(() => Math.floor(hostWidth.value))
-const fields = computed(() => props.columns.filter((field: Field) => !field.hidden))
+// 仅存当前账号在这张表隐藏的字段名，新增列默认显示。选择、操作、树节点和最后一列始终可用。
+const storageKey = computed(() => `ruoyi:columns:${useUserStore().id}:${props.tableId}`)
+const hidden = useStorage<string[]>(storageKey, [], undefined, {writeDefaults: false})
+const choices = computed(() => props.columns.filter((field: Field) => field.title && field.key !== 'actions' && field.key !== 'selection'))
+const hiddenKeys = computed(() => {
+  const keys = new Set(Array.isArray(hidden.value) ? hidden.value : [])
+  if (props.treeColumn) keys.delete(props.treeColumn)
+  const data = choices.value.filter((field: Field) => field.key !== 'index')
+  if (data.length && data.every((field: Field) => keys.has(field.key))) keys.delete(data[0].key)
+  return keys
+})
+const fields = computed(() => props.columns.filter((field: Field) => !field.title || ['actions', 'selection'].includes(field.key) || !hiddenKeys.value.has(field.key)))
+const columnMenu = computed<TableColumnMenu>(() => {
+  const visibleData = choices.value.filter((field: Field) => field.key !== 'index' && !hiddenKeys.value.has(field.key))
+  return {
+    items: choices.value.map((field: Field) => ({
+      key: field.key, label: field.title!, visible: !hiddenKeys.value.has(field.key),
+      locked: field.key === props.treeColumn || (visibleData.length === 1 && visibleData[0].key === field.key)
+    })),
+    toggle(key: string) {
+      const item = this.items.find((field: TableColumnMenu['items'][number]) => field.key === key)
+      if (!item || item.locked) return
+      const next = new Set(hiddenKeys.value)
+      if (item.visible) next.add(key)
+      else next.delete(key)
+      hidden.value = [...next]
+    },
+    reset() { hidden.value = [] }
+  }
+})
+defineExpose({columnMenu})
+
+const toolbar = ref<HTMLElement>()
+const {height: toolbarHeight} = useElementSize(toolbar, {width: 0, height: 0}, {box: 'border-box'})
+
 const cards = computed(() => !props.wide && (width.value < Math.max(596, fields.value.length * 82) || (screenWidth.value <= 768 && fields.value.length > 4)))
 const twoFields = computed(() => cards.value && width.value >= 496)
 const hasActions = computed(() => fields.value.some((field: Field) => field.key === 'actions'))
@@ -130,7 +183,7 @@ const headerHeight = computed(() => {
 // V2 需要数值列宽。按可用空间和各列权重分配，累计取整让最后一列正好贴边。
 const layout = computed(() => {
   const total = fields.value.reduce((sum: number, field: Field) => sum + (field.weight ?? 1), 0)
-  const space = props.wide ? Math.max(width.value, screenWidth.value * 1.15, total * 108) : width.value
+  const space = props.wide ? Math.max(width.value, total * 108) : width.value
   let weight = 0
   let edge = 0
   return fields.value.map((field: Field) => {
@@ -149,6 +202,7 @@ const layout = computed(() => {
   })
 })
 
+const totalWidth = computed(() => layout.value.reduce((sum: number, column: {width: number}) => sum + column.width, 0))
 const rowHeight = computed(() => {
   if (cards.value) {
     const count = fields.value.length - Number(hasActions.value)
@@ -268,8 +322,8 @@ const height = computed(() => {
   const minimum = cards.value && !host.value?.closest('.el-dialog')
       ? Math.min(rowHeight.value + headerHeight.value, screenHeight.value * .68)
       : Math.min(214, screenHeight.value * .4)
-  const content = headerHeight.value + (visibleCount.value * rowHeight.value || 112) + (props.wide ? 10 : 0)
-  return Math.floor(Math.min(content, Math.max(minimum, available.value)))
+  const content = headerHeight.value + (visibleCount.value * rowHeight.value || 112) + (props.wide && totalWidth.value > width.value ? 10 : 0)
+  return Math.floor(Math.min(content, Math.max(minimum, available.value - toolbarHeight.value)))
 })
 
 // 同一张表共用一个提示层，滚动回收行时同步关闭，避免提示与数据错位。
@@ -291,10 +345,54 @@ watch([width, () => props.data, fields, expanded], hideFullText)
 onDeactivated(hideFullText)
 
 // 只处理表格自身的键盘滚动，保留单元格中输入框、单选框等控件的默认按键。
+// 保留输入、文本选择、链接和拖拽区域的原生菜单。仅复制当前单元格已展示的文本。
+const context = shallowRef<{key: string, text: string, anchor: {getBoundingClientRect: () => DOMRect}}>()
+const contextMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
+const {copy, isSupported} = useClipboard({legacy: true})
+const canHide = computed(() => columnMenu.value.items.some((item: TableColumnMenu['items'][number]) => item.key === context.value?.key && !item.locked))
+
+async function openContext(event: MouseEvent, column: Field) {
+  const cell = event.currentTarget as HTMLElement
+  if (event.shiftKey || column.key === 'actions' || window.getSelection()?.toString()) return
+  if (cell.querySelector('a, button, input, textarea, select, [contenteditable], [draggable="true"]')) return
+  const text = cell.innerText.trim()
+  if (!text) return
+  event.preventDefault()
+  hideFullText()
+  contextMenu.value?.handleClose()
+  await nextTick()
+  const point = new DOMRect(event.clientX, event.clientY, 0, 0)
+  context.value = {key: column.key, text, anchor: {getBoundingClientRect: () => point}}
+  await nextTick()
+  contextMenu.value?.handleOpen()
+}
+
+async function onCommand(command: string) {
+  const cell = context.value
+  if (!cell) return
+  if (command === 'hide') columnMenu.value.toggle(cell.key)
+  if (command === 'reset') columnMenu.value.reset()
+  if (command === 'copy') {
+    try {
+      await copy(cell.text)
+      ElMessage.success('复制成功')
+    } catch {
+      ElMessage.error('复制失败')
+    }
+  }
+}
+
+function closeContext() {
+  contextMenu.value?.handleClose()
+}
+watch([width, () => props.data, fields, expanded], closeContext)
+onDeactivated(closeContext)
+
 const maxScroll = computed(() => Math.max(0, visibleCount.value * rowHeight.value + headerHeight.value - height.value))
 let scrollTop = 0
 function trackScroll(position: {scrollTop: number}) {
   hideFullText()
+  closeContext()
   scrollTop = position.scrollTop
 }
 
@@ -317,6 +415,14 @@ function scrollByKey(event: KeyboardEvent) {
 </script>
 
 <style scoped lang="scss">
+.table-inline-tools {
+  display: flex;
+  align-items: center;
+  padding: .45rem .875rem;
+  background: var(--glass-sheen), var(--glass-panel);
+  border-bottom: 1px solid var(--admin-border);
+}
+
 .virtual-table {
   width: 100%;
   min-width: 0;

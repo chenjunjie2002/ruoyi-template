@@ -33,11 +33,71 @@
 		from sys_menu
     </sql>
     
+    <sql id="menuListFilters">
+        <if test="params.filterMenuId != null and params.filterMenuId.toString() != ''">
+            AND m.menu_id = CAST(#{params.filterMenuId} AS DECIMAL(20,0))
+        </if>
+        <if test="params.filterMenuType != null and params.filterMenuType.toString() != ''">
+            AND m.menu_type = #{params.filterMenuType}
+        </if>
+        <if test="params.filterOrderNum != null and params.filterOrderNum.toString() != ''">
+            AND m.order_num = CAST(#{params.filterOrderNum} AS DECIMAL(20,0))
+        </if>
+        <if test="params.filterPerms != null and params.filterPerms.toString() != ''">
+            AND LOCATE(#{params.filterPerms}, m.perms) > 0
+        </if>
+        <if test="params.filterComponent != null and params.filterComponent.toString() != ''">
+            AND LOCATE(#{params.filterComponent}, m.component) > 0
+        </if>
+        <if test="params.filterParentId != null and params.filterParentId.toString() != ''">
+            AND m.parent_id = CAST(#{params.filterParentId} AS DECIMAL(20,0))
+        </if>
+        <if test="params.filterPath != null and params.filterPath.toString() != ''">
+            AND LOCATE(#{params.filterPath}, m.path) > 0
+        </if>
+        <if test="params.filterQuery != null and params.filterQuery.toString() != ''">
+            AND LOCATE(#{params.filterQuery}, m.`query`) > 0
+        </if>
+        <if test="params.filterRouteName != null and params.filterRouteName.toString() != ''">
+            AND LOCATE(#{params.filterRouteName}, m.route_name) > 0
+        </if>
+        <if test="params.filterIsFrame != null and params.filterIsFrame.toString() != ''">
+            AND m.is_frame = #{params.filterIsFrame}
+        </if>
+        <if test="params.filterIsCache != null and params.filterIsCache.toString() != ''">
+            AND m.is_cache = #{params.filterIsCache}
+        </if>
+        <if test="params.filterIcon != null and params.filterIcon.toString() != ''">
+            AND LOCATE(#{params.filterIcon}, m.icon) > 0
+        </if>
+        <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+            AND LOCATE(#{params.filterCreateBy}, m.create_by) > 0
+        </if>
+        <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+            AND m.create_time &gt;= #{params.beginCreateTime}
+        </if>
+        <if test="params.endCreateTime != null and params.endCreateTime != ''">
+            AND m.create_time &lt;= #{params.endCreateTime}
+        </if>
+        <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+            AND LOCATE(#{params.filterUpdateBy}, m.update_by) > 0
+        </if>
+        <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+            AND m.update_time &gt;= #{params.beginUpdateTime}
+        </if>
+        <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+            AND m.update_time &lt;= #{params.endUpdateTime}
+        </if>
+        <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+            AND LOCATE(#{params.filterRemark}, m.remark) > 0
+        </if>
+    </sql>
+
     <select id="selectMenuList" parameterType="SysMenu" resultMap="SysMenuResult">
-		<include refid="selectMenuVo"/>
+		<include refid="selectMenuVo"/> m
 		<where>
 			<if test="menuName != null and menuName != ''">
-				AND menu_name like concat('%', #{menuName}, '%')
+				AND LOCATE(#{menuName}, menu_name) > 0
 			</if>
 			<if test="visible != null and visible != ''">
 				AND visible = #{visible}
@@ -45,6 +105,7 @@
 			<if test="status != null and status != ''">
 				AND status = #{status}
 			</if>
+            <include refid="menuListFilters"/>
 		</where>
 		order by parent_id, order_num
 	</select>
@@ -63,7 +124,7 @@
 		left join sys_role ro on ur.role_id = ro.role_id
 		where ur.user_id = #{params.userId}
 		<if test="menuName != null and menuName != ''">
-            AND m.menu_name like concat('%', #{menuName}, '%')
+            AND LOCATE(#{menuName}, m.menu_name) > 0
 		</if>
 		<if test="visible != null and visible != ''">
             AND m.visible = #{visible}
@@ -71,6 +132,7 @@
 		<if test="status != null and status != ''">
             AND m.status = #{status}
 		</if>
+		<include refid="menuListFilters"/>
 		order by m.parent_id, m.order_num
 	</select>
     

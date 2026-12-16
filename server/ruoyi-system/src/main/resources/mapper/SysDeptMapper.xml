@@ -37,10 +37,52 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND parent_id = #{parentId}
 		</if>
 		<if test="deptName != null and deptName != ''">
-			AND dept_name like concat('%', #{deptName}, '%')
+			AND LOCATE(#{deptName}, dept_name) > 0
 		</if>
 		<if test="status != null and status != ''">
 			AND status = #{status}
+		</if>
+		<if test="params.filterDeptId != null and params.filterDeptId.toString() != ''">
+		    AND d.dept_id = CAST(#{params.filterDeptId} AS DECIMAL(20,0))
+		</if>
+		<if test="params.filterOrderNum != null and params.filterOrderNum.toString() != ''">
+		    AND d.order_num = CAST(#{params.filterOrderNum} AS DECIMAL(20,0))
+		</if>
+		<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+		    AND d.create_time &gt;= #{params.beginCreateTime}
+		</if>
+		<if test="params.endCreateTime != null and params.endCreateTime != ''">
+		    AND d.create_time &lt;= #{params.endCreateTime}
+		</if>
+		<if test="params.filterParentId != null and params.filterParentId.toString() != ''">
+		    AND d.parent_id = CAST(#{params.filterParentId} AS DECIMAL(20,0))
+		</if>
+		<if test="params.filterAncestors != null and params.filterAncestors.toString() != ''">
+		    AND LOCATE(#{params.filterAncestors}, d.ancestors) > 0
+		</if>
+		<if test="params.filterLeader != null and params.filterLeader.toString() != ''">
+		    AND LOCATE(#{params.filterLeader}, d.leader) > 0
+		</if>
+		<if test="params.filterPhone != null and params.filterPhone.toString() != ''">
+		    AND LOCATE(#{params.filterPhone}, d.phone) > 0
+		</if>
+		<if test="params.filterEmail != null and params.filterEmail.toString() != ''">
+		    AND LOCATE(#{params.filterEmail}, d.email) > 0
+		</if>
+		<if test="params.filterDelFlag != null and params.filterDelFlag.toString() != ''">
+		    AND d.del_flag = #{params.filterDelFlag}
+		</if>
+		<if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+		    AND LOCATE(#{params.filterCreateBy}, d.create_by) > 0
+		</if>
+		<if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+		    AND LOCATE(#{params.filterUpdateBy}, d.update_by) > 0
+		</if>
+		<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+		    AND d.update_time &gt;= #{params.beginUpdateTime}
+		</if>
+		<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+		    AND d.update_time &lt;= #{params.endUpdateTime}
 		</if>
 		<!-- 数据范围过滤 -->
 		${params.dataScope}

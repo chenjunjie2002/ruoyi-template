@@ -1,61 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" v-show="showSearch" :inline="true" label-width="68px">
-      <el-form-item label="角色名称" prop="roleName">
-        <el-input
-            v-model="queryParams.roleName"
-            placeholder="请输入角色名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="权限字符" prop="roleKey">
-        <el-input
-            v-model="queryParams.roleKey"
-            placeholder="请输入权限字符"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-radio-group v-if="sys_normal_disable.length <= 2"
-                        :model-value="queryParams.status ?? ''" @change="queryParams.status = $event"
-        >
-          <el-radio
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else
-                   v-model="queryParams.status"
-                   placeholder="角色状态"
-                   clearable
-        >
-          <el-option
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker
-            v-model="dateRange"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="role" :model="queryParams" :dicts="{sys_normal_disable}"
+                   @search="handleQuery" @reset="resetQuery"/>
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
@@ -99,11 +45,11 @@
         >导出
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
     <!-- 表格数据 -->
-    <virtual-table v-loading="loading" :data="roleList" row-key="roleId" :columns="tableColumns"
+    <virtual-table table-id="system-role" ref="grid" external-tools v-loading="loading" :data="roleList" row-key="roleId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <el-radio-group
@@ -258,6 +204,7 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import type {TableColumnMenu} from '@/types/api/common'
 import {
   addRole,
   changeRoleStatus,
@@ -273,6 +220,7 @@ import type {RoleDeptTreeResult, RoleQueryParams, SysRole} from '@/types/api/sys
 import type {TreeSelect} from '@/types/api/common'
 import type {RoleMenuTreeselectResult} from '@/types/api/system/menu'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'roleId', title: '角色编号', align: 'left'},
@@ -297,7 +245,6 @@ const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
-const dateRange = ref<string[]>([])
 const menuOptions = ref<TreeSelect[]>([])
 const menuExpand = ref<boolean>(false)
 const menuNodeAll = ref<boolean>(false)
@@ -338,7 +285,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询角色列表 */
 function getList() {
   loading.value = true
-  listRole(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
+  listRole(queryParams.value).then(response => {
     roleList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -353,7 +300,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   handleQuery()
 }

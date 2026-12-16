@@ -63,8 +63,8 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 查询已阅读某公告的用户列表
      */
     @Override
-    public List<Map<String, Object>> selectReadUsersByNoticeId(Long noticeId, String searchValue) {
-        return noticeReadMapper.selectReadUsersByNoticeId(noticeId, searchValue);
+    public List<Map<String, Object>> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto) {
+        return noticeReadMapper.selectReadUsersByNoticeId(noticeReadDto);
     }
 
     /**

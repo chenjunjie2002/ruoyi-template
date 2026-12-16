@@ -5,37 +5,8 @@
                 @refresh="getDeptTree" ref="deptTreeRef"/>
     <div class="tree-sidebar-content">
       <div class="content-inner">
-        <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
-          <el-form-item label="用户名称" prop="userName">
-            <el-input v-model="queryParams.userName" placeholder="请输入用户名称" clearable
-                      @keyup.enter="handleQuery"/>
-          </el-form-item>
-          <el-form-item label="手机号码" prop="phonenumber">
-            <el-input v-model="queryParams.phonenumber" placeholder="请输入手机号码" clearable
-                      @keyup.enter="handleQuery"/>
-          </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-radio-group v-if="sys_normal_disable.length <= 2" :model-value="queryParams.status ?? ''"
-                            @change="queryParams.status = $event">
-              <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
-                  dict.label
-                }}
-              </el-radio>
-              <el-radio value="">全部</el-radio>
-            </el-radio-group>
-            <el-select v-else v-model="queryParams.status" placeholder="用户状态" clearable>
-              <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value"/>
-            </el-select>
-          </el-form-item>
-          <el-form-item label="创建时间">
-            <el-date-picker v-model="dateRange" value-format="YYYY-MM-DD" type="daterange" range-separator="-"
-                            start-placeholder="开始日期" end-placeholder="结束日期"></el-date-picker>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-          </el-form-item>
-        </el-form>
+        <table-filters ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
+                       @search="handleQuery" @reset="resetQuery"/>
 
         <el-row :gutter="10" class="mb8">
           <el-col :span="1.5">
@@ -61,10 +32,10 @@
               导出
             </el-button>
           </el-col>
-          <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
+          <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
 
-        <virtual-table v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
+        <virtual-table table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                        @update:selection="handleSelectionChange">
           <template #userName="{ row }">
             <el-button link type="primary" @click="handleViewData(row)">{{ row.userName }}</el-button>
@@ -217,6 +188,7 @@
 </template>
 
 <script setup lang="ts" name="User">
+import type {TableColumnMenu} from '@/types/api/common'
 import TreePanel from "@/components/TreePanel/index.vue"
 import ExcelImportDialog from "@/components/ExcelImportDialog/index.vue"
 import UserViewDrawer from "./view.vue"
@@ -234,8 +206,9 @@ import {
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
 import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
-import type {AjaxResult, TableShowColumns, TreeSelect} from '@/types/api/common'
+import type {AjaxResult, TreeSelect} from '@/types/api/common'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const router = useRouter()
 const {proxy} = getCurrentInstance()
 const {pwdValidator, pwdPromptValidator} = usePasswordRule()
@@ -250,34 +223,23 @@ const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
-const dateRange = ref<string[]>([])
 const deptOptions = ref<TreeSelect[] | undefined>(undefined)
 const enabledDeptOptions = ref<TreeSelect[] | undefined>(undefined)
 const initPassword = ref<string | undefined>(undefined)
 const postOptions = ref<SysPost[]>([])
 const roleOptions = ref<SysRole[]>([])
-// 列显隐信息
-const columns = ref<Record<string, TableShowColumns>>({
-  userId: {label: '用户编号', visible: true},
-  userName: {label: '用户名称', visible: true},
-  nickName: {label: '用户昵称', visible: true},
-  deptName: {label: '部门', visible: true},
-  phonenumber: {label: '手机号码', visible: true},
-  status: {label: '状态', visible: true},
-  createTime: {label: '创建时间', visible: true}
-})
 
-const tableColumns = computed(() => [
+const tableColumns = [
   {key: 'selection', weight: 0.46},
-  {key: 'userId', title: '用户编号', hidden: !columns.value.userId.visible},
-  {key: 'userName', icon: 'user', title: '用户名称', hidden: !columns.value.userName.visible},
-  {key: 'nickName', title: '用户昵称', hidden: !columns.value.nickName.visible},
-  {key: 'deptName', title: '部门', weight: 1.12, hidden: !columns.value.deptName.visible},
-  {key: 'phonenumber', title: '手机号码', weight: 1.39, hidden: !columns.value.phonenumber.visible},
-  {key: 'status', title: '状态', weight: 1.48, hidden: !columns.value.status.visible},
-  {key: 'createTime', title: '创建时间', weight: 1.65, hidden: !columns.value.createTime.visible},
+  {key: 'userId', title: '用户编号'},
+  {key: 'userName', icon: 'user', title: '用户名称'},
+  {key: 'nickName', title: '用户昵称'},
+  {key: 'deptName', title: '部门', weight: 1.12},
+  {key: 'phonenumber', title: '手机号码', weight: 1.39},
+  {key: 'status', title: '状态', weight: 1.48},
+  {key: 'createTime', title: '创建时间', weight: 1.65},
   {key: 'actions', title: '操作', weight: 1.6}
-])
+]
 
 const data = reactive({
   form: {} as SysUser,
@@ -307,7 +269,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询用户列表 */
 function getList() {
   loading.value = true
-  listUser(proxy.addDateRange(queryParams.value, dateRange.value)).then(res => {
+  listUser(queryParams.value).then(res => {
     loading.value = false
     userList.value = res.rows
     total.value = res.total
@@ -349,7 +311,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   queryParams.value.deptId = undefined
   proxy.$refs.deptTreeRef.setCurrentKey(null)

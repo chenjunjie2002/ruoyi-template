@@ -24,19 +24,43 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	    <include refid="selectDictTypeVo"/>
 		<where>
 		    <if test="dictName != null and dictName != ''">
-				AND dict_name like concat('%', #{dictName}, '%')
+				AND LOCATE(#{dictName}, dict_name) > 0
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
 			</if>
 			<if test="dictType != null and dictType != ''">
-				AND dict_type like concat('%', #{dictType}, '%')
+				AND LOCATE(#{dictType}, dict_type) > 0
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 				and date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
 			</if>
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 				and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+			</if>
+			<if test="params.filterDictId != null and params.filterDictId.toString() != ''">
+			    AND dict_id = CAST(#{params.filterDictId} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+			    AND LOCATE(#{params.filterRemark}, remark) > 0
+			</if>
+			<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+			    AND create_time &gt;= #{params.beginCreateTime}
+			</if>
+			<if test="params.endCreateTime != null and params.endCreateTime != ''">
+			    AND create_time &lt;= #{params.endCreateTime}
+			</if>
+			<if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+			    AND LOCATE(#{params.filterCreateBy}, create_by) > 0
+			</if>
+			<if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+			    AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+			</if>
+			<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+			    AND update_time &gt;= #{params.beginUpdateTime}
+			</if>
+			<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+			    AND update_time &lt;= #{params.endUpdateTime}
 			</if>
 	    </where>
 	</select>

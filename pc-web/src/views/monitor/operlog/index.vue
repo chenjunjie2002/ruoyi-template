@@ -1,80 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
-      <el-form-item label="系统模块" prop="title">
-        <el-input
-            v-model="queryParams.title"
-            placeholder="请输入系统模块"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="类型" prop="businessType">
-        <el-select
-            v-model="queryParams.businessType"
-            placeholder="操作类型"
-            clearable
-        >
-          <el-option
-              v-for="dict in sys_oper_type"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="操作人员" prop="operName">
-        <el-input
-            v-model="queryParams.operName"
-            placeholder="请输入操作人员"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="操作地址" prop="operIp">
-        <el-input
-            v-model="queryParams.operIp"
-            placeholder="请输入操作地址"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-radio-group v-if="sys_common_status.length <= 2" :model-value="queryParams.status ?? ''"
-                        @change="queryParams.status = $event">
-          <el-radio v-for="dict in sys_common_status" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else
-                   v-model="queryParams.status"
-                   placeholder="操作状态"
-                   clearable
-        >
-          <el-option
-              v-for="dict in sys_common_status"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="操作时间">
-        <el-date-picker
-            v-model="dateRange"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
-            :editable="false"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="operlog" :model="queryParams" :dicts="{sys_oper_type, sys_common_status}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -108,10 +35,10 @@
         >导出
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="operlogList" row-key="operId" :columns="tableColumns"
+    <virtual-table table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
       <template #businessType="{ row }">
@@ -146,10 +73,12 @@
 </template>
 
 <script setup lang="ts" name="Operlog">
+import type {TableColumnMenu} from '@/types/api/common'
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'operId', title: '日志编号'},
@@ -176,7 +105,6 @@ const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
-const dateRange = ref<string[]>([])
 const defaultSort = ref({prop: "operTime", order: "descending"})
 
 const data = reactive({
@@ -197,7 +125,7 @@ const {queryParams, form} = toRefs(data)
 /** 查询登录日志 */
 function getList() {
   loading.value = true
-  list(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
+  list(queryParams.value).then(response => {
     operlogList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -212,7 +140,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   queryParams.value.pageNum = 1
   handleSortChange(defaultSort.value)

@@ -68,7 +68,7 @@
     <div class="popup-main">
       <div class="popup-result">
         <p class="title">时间表达式</p>
-        <virtual-table :data="expressionRows" row-key="cron" :columns="expressionColumns"/>
+        <virtual-table table-id="Crontab" :data="expressionRows" row-key="cron" :columns="expressionColumns"/>
       </div>
       <CrontabResult :ex="crontabValueString"></CrontabResult>
 

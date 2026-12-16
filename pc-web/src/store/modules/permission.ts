@@ -5,8 +5,12 @@ import Layout from '@/layout/index.vue'
 import ParentView from '@/components/ParentView/index.vue'
 import InnerLink from '@/layout/components/InnerLink/index.vue'
 
-// 匹配views里面所有的.vue文件
-const modules = import.meta.glob('./../../views/**/*.vue')
+// 源码保留，未启用的工具不生成动态路由分包。
+const modules = import.meta.glob([
+    './../../views/**/*.vue',
+    '!./../../views/tool/gen/**/*.vue',
+    '!./../../views/tool/build/**/*.vue'
+])
 
 const usePermissionStore = defineStore(
     'permission',
@@ -60,6 +64,8 @@ const usePermissionStore = defineStore(
 // 遍历后台传来的路由字符串，转换为组件对象
 function filterAsyncRouter(asyncRouterMap: any[], lastRouter = false, type = false) {
     return asyncRouterMap.filter(route => {
+        if (/^tool\/(gen|build)\//.test(route.component)) return false
+        if (route.path === '/tool' && route.component === 'Layout' && !route.children?.length) return false
         if (type && route.children) {
             route.children = filterChildren(route.children)
         }
@@ -77,6 +83,7 @@ function filterAsyncRouter(asyncRouterMap: any[], lastRouter = false, type = fal
         }
         if (route.children != null && route.children && route.children.length) {
             route.children = filterAsyncRouter(route.children, route, type)
+            if (!route.children.length) return false
         } else {
             delete route['children']
             delete route['redirect']

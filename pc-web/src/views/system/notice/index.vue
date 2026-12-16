@@ -1,46 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="公告标题" prop="noticeTitle">
-        <el-input
-            v-model="queryParams.noticeTitle"
-            placeholder="请输入公告标题"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="类型" prop="noticeType">
-        <el-radio-group v-if="sys_notice_type.length <= 2" :model-value="queryParams.noticeType ?? ''"
-                        @change="queryParams.noticeType = $event">
-          <el-radio
-              v-for="dict in sys_notice_type"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.noticeType" placeholder="公告类型" clearable>
-          <el-option
-              v-for="dict in sys_notice_type"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="操作人员" prop="createBy">
-        <el-input
-            v-model="queryParams.createBy"
-            placeholder="请输入操作人员"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="notice" :model="queryParams" :dicts="{sys_notice_type, sys_notice_status}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -75,10 +36,10 @@
         >删除
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
+    <virtual-table table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #noticeTitle="{ row }">
         <el-button link type="primary" @click="handleViewData(row)">{{ row.noticeTitle }}</el-button>
@@ -173,11 +134,13 @@
 </template>
 
 <script setup lang="ts" name="Notice">
+import type {TableColumnMenu} from '@/types/api/common'
 import NoticeDetailView from "@/layout/components/HeaderNotice/DetailView.vue"
 import ReadUsersDialog from "./ReadUsers.vue"
 import {addNotice, delNotice, getNotice, listNotice, updateNotice} from "@/api/system/notice"
 import type {NoticeQueryParams, SysNotice} from '@/types/api/system/notice'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'noticeId', title: '序号'},

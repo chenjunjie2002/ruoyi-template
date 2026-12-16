@@ -1,72 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
-      <el-form-item label="任务名称" prop="jobName">
-        <el-input
-            v-model="queryParams.jobName"
-            placeholder="请输入任务名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="任务组名" prop="jobGroup">
-        <el-radio-group v-if="sys_job_group.length <= 2"
-                        :model-value="queryParams.jobGroup ?? ''" @change="queryParams.jobGroup = $event"
-        >
-          <el-radio
-              v-for="dict in sys_job_group"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else
-                   v-model="queryParams.jobGroup"
-                   placeholder="请选择任务组名"
-                   clearable
-        >
-          <el-option
-              v-for="dict in sys_job_group"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="执行状态" prop="status">
-        <el-radio-group v-if="sys_common_status.length <= 2" :model-value="queryParams.status ?? ''"
-                        @change="queryParams.status = $event">
-          <el-radio v-for="dict in sys_common_status" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else
-                   v-model="queryParams.status"
-                   placeholder="请选择执行状态"
-                   clearable
-        >
-          <el-option
-              v-for="dict in sys_common_status"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="执行时间">
-        <el-date-picker
-            v-model="dateRange"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="jobLog" :model="queryParams" :dicts="{sys_job_group, sys_common_status}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -109,10 +44,10 @@
         >关闭
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="jobLogList" row-key="jobLogId" :columns="tableColumns"
+    <virtual-table table-id="monitor-job-log" ref="grid" external-tools v-loading="loading" :data="jobLogList" row-key="jobLogId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #jobGroup="{ row }">
         <dict-tag :options="sys_job_group" :value="row.jobGroup"/>
@@ -144,11 +79,13 @@
 </template>
 
 <script setup lang="ts" name="JobLog">
+import type {TableColumnMenu} from '@/types/api/common'
 import JobDetail from './detail.vue'
 import {getJob} from "@/api/monitor/job"
 import {cleanJobLog, delJobLog, listJobLog} from "@/api/monitor/jobLog"
 import type {JobLogQueryParams, SysJobLog} from '@/types/api/monitor/jobLog'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'jobLogId', title: '日志编号'},
@@ -171,7 +108,6 @@ const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
-const dateRange = ref<string[]>([])
 const route = useRoute()
 
 const data = reactive({
@@ -190,7 +126,7 @@ const {queryParams, form} = toRefs(data)
 /** 查询调度日志列表 */
 function getList() {
   loading.value = true
-  listJobLog(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
+  listJobLog(queryParams.value).then(response => {
     jobLogList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -211,7 +147,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   handleQuery()
 }

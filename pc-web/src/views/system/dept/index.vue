@@ -1,38 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="部门名称" prop="deptName">
-        <el-input
-            v-model="queryParams.deptName"
-            placeholder="请输入部门名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-radio-group v-if="sys_normal_disable.length <= 2" :model-value="queryParams.status ?? ''"
-                        @change="queryParams.status = $event">
-          <el-radio
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="部门状态" clearable>
-          <el-option
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="dept" :model="queryParams" :dicts="{sys_normal_disable}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -64,10 +33,10 @@
         >展开/折叠
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
+    <virtual-table table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
         <el-input-number v-model="row.orderNum" controls-position="right" :min="0"/>
@@ -157,10 +126,12 @@
 </template>
 
 <script setup lang="ts" name="Dept">
+import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
 import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 import type {TreeSelect} from '@/types/api/common'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
   {key: 'orderNum', title: '排序', weight: 1.24},

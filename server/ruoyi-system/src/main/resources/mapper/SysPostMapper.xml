@@ -26,13 +26,40 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	    <include refid="selectPostVo"/>
 		<where>
 			<if test="postCode != null and postCode != ''">
-				AND post_code like concat('%', #{postCode}, '%')
+				AND LOCATE(#{postCode}, post_code) > 0
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
 			</if>
 			<if test="postName != null and postName != ''">
-				AND post_name like concat('%', #{postName}, '%')
+				AND LOCATE(#{postName}, post_name) > 0
+			</if>
+			<if test="params.filterPostId != null and params.filterPostId.toString() != ''">
+			    AND post_id = CAST(#{params.filterPostId} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterPostSort != null and params.filterPostSort.toString() != ''">
+			    AND post_sort = CAST(#{params.filterPostSort} AS DECIMAL(20,0))
+			</if>
+			<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+			    AND create_time &gt;= #{params.beginCreateTime}
+			</if>
+			<if test="params.endCreateTime != null and params.endCreateTime != ''">
+			    AND create_time &lt;= #{params.endCreateTime}
+			</if>
+			<if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+			    AND LOCATE(#{params.filterCreateBy}, create_by) > 0
+			</if>
+			<if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+			    AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+			</if>
+			<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+			    AND update_time &gt;= #{params.beginUpdateTime}
+			</if>
+			<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+			    AND update_time &lt;= #{params.endUpdateTime}
+			</if>
+			<if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+			    AND LOCATE(#{params.filterRemark}, remark) > 0
 			</if>
 		</where>
 	</select>

@@ -1,48 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="字典名称" prop="dictType">
-        <el-select v-model="queryParams.dictType">
-          <el-option
-              v-for="item in typeOptions"
-              :key="item.dictId"
-              :label="item.dictName"
-              :value="item.dictType"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="字典标签" prop="dictLabel">
-        <el-input
-            v-model="queryParams.dictLabel"
-            placeholder="请输入字典标签"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-radio-group v-if="sys_normal_disable.length <= 2" :model-value="queryParams.status ?? ''"
-                        @change="queryParams.status = $event">
-          <el-radio
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="数据状态" clearable>
-          <el-option
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="data" :model="queryParams" :types="typeOptions" :dicts="{sys_normal_disable, sys_yes_no}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -96,10 +55,10 @@
         >关闭
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="dataList" row-key="dictCode" :columns="tableColumns"
+    <virtual-table table-id="system-dict-data" ref="grid" external-tools v-loading="loading" :data="dataList" row-key="dictCode" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictLabel="{ row }">
         <span
@@ -187,6 +146,7 @@
 </template>
 
 <script setup lang="ts" name="Data">
+import type {TableColumnMenu} from '@/types/api/common'
 import useDictStore from '@/store/modules/dict'
 import {getType, optionselect as getDictOptionselect} from "@/api/system/dict/type"
 import {addData, delData, getData, listData, updateData} from "@/api/system/dict/data"
@@ -197,6 +157,7 @@ interface ListClassOption {
   label: string
 }
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'dictCode', title: '字典编码'},
@@ -210,7 +171,7 @@ const tableColumns = [
 ]
 
 const {proxy} = getCurrentInstance()
-const {sys_normal_disable} = useDict("sys_normal_disable")
+const {sys_normal_disable, sys_yes_no} = useDict("sys_normal_disable", "sys_yes_no")
 
 const dataList = ref<SysDictData[]>([])
 const open = ref<boolean>(false)

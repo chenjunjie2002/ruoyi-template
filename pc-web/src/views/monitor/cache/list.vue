@@ -4,7 +4,7 @@
       <el-tabs v-model="activeTab">
         <el-tab-pane name="names">
           <template #label><el-icon aria-hidden="true"><Collection/></el-icon>缓存列表</template>
-          <virtual-table v-loading="loading" :data="cacheNames" row-key="id"
+          <virtual-table table-id="monitor-cache-list-cacheNames" v-loading="loading" :data="cacheNames" row-key="id"
                          :columns="cacheNamesColumns" highlight @row-click="selectCacheName">
             <template #cacheName="{ row }">
               <span>{{ nameFormatter(row) }}</span>
@@ -24,7 +24,7 @@
 
         <el-tab-pane name="keys">
           <template #label><el-icon aria-hidden="true"><Key/></el-icon>键名列表</template>
-          <virtual-table v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
+          <virtual-table table-id="monitor-cache-list-cacheRows" v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
                          :columns="cacheKeysColumns" highlight @row-click="handleCacheValue($event.cacheKey)">
             <template #cacheKey="{ row }">
               <span>{{ keyFormatter(row.cacheKey) }}</span>

@@ -1,5 +1,7 @@
 package com.ruoyi.web.controller.monitor;
 
+import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.core.controller.BaseController;
@@ -8,7 +10,6 @@ import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.SysUserOnline;
 import com.ruoyi.system.service.ISysUserOnlineService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -36,24 +38,42 @@ public class SysUserOnlineController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('monitor:online:list')")
     @GetMapping("/list")
-    public TableDataInfo list(String ipaddr, String userName) {
+    public TableDataInfo<SysUserOnline> list(SysUserOnline onlineDto) {
+        Date begin = MapUtil.getDate(onlineDto.getParams(), "beginLoginTime");
+        Date end = MapUtil.getDate(onlineDto.getParams(), "endLoginTime");
         Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
-        List<SysUserOnline> userOnlineList = new ArrayList<SysUserOnline>();
+        List<SysUserOnline> userOnlineList = new ArrayList<>();
         for (String key : keys) {
             LoginUser user = redisCache.getCacheObject(key);
-            if (StringUtils.isNotEmpty(ipaddr) && StringUtils.isNotEmpty(userName)) {
-                userOnlineList.add(userOnlineService.selectOnlineByInfo(ipaddr, userName, user));
-            } else if (StringUtils.isNotEmpty(ipaddr)) {
-                userOnlineList.add(userOnlineService.selectOnlineByIpaddr(ipaddr, user));
-            } else if (StringUtils.isNotEmpty(userName) && StringUtils.isNotNull(user.getUser())) {
-                userOnlineList.add(userOnlineService.selectOnlineByUserName(userName, user));
-            } else {
-                userOnlineList.add(userOnlineService.loginUserToUserOnline(user));
+            SysUserOnline session = userOnlineService.loginUserToUserOnline(user);
+            if (session == null || !matchesSession(session, onlineDto)) {
+                continue;
             }
+            Long loginTime = session.getLoginTime();
+            if (begin != null && (loginTime == null || loginTime < begin.getTime())) {
+                continue;
+            }
+            if (end != null && (loginTime == null || loginTime >= end.getTime() + 1000L)) {
+                continue;
+            }
+            userOnlineList.add(session);
         }
         Collections.reverse(userOnlineList);
-        userOnlineList.removeAll(Collections.singleton(null));
         return getDataTable(userOnlineList);
+    }
+
+    private boolean matchesSession(SysUserOnline session, SysUserOnline filter) {
+        return contains(session.getTokenId(), filter.getTokenId())
+                && contains(session.getUserName(), filter.getUserName())
+                && contains(session.getDeptName(), filter.getDeptName())
+                && contains(session.getIpaddr(), filter.getIpaddr())
+                && contains(session.getLoginLocation(), filter.getLoginLocation())
+                && contains(session.getOs(), filter.getOs())
+                && contains(session.getBrowser(), filter.getBrowser());
+    }
+
+    private boolean contains(String value, String keyword) {
+        return StrUtil.isBlank(keyword) || StrUtil.containsIgnoreCase(value, keyword);
     }
 
     /**

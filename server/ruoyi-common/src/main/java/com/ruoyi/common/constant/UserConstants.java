@@ -96,6 +96,11 @@ public class UserConstants {
      */
     public static final String TYPE_BUTTON = "F";
 
+    /** 后台未启用的工具组件前缀和系统工具目录。 */
+    public static final String CODE_GENERATOR_COMPONENT = "tool/gen/";
+    public static final String FORM_BUILDER_COMPONENT = "tool/build/";
+    public static final String TOOL_DIRECTORY = "tool";
+
     /**
      * Layout组件标识
      */

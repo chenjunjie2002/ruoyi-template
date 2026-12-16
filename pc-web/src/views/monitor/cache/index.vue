@@ -2,7 +2,7 @@
   <div class="app-container">
     <el-tabs @tab-change="resizeCharts">
       <el-tab-pane label="基本信息">
-        <virtual-table :data="infoRows" :columns="infoColumns" row-key="name"/>
+        <virtual-table table-id="monitor-cache" :data="infoRows" :columns="infoColumns" row-key="name"/>
       </el-tab-pane>
 
       <el-tab-pane label="命令统计">

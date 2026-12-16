@@ -78,9 +78,33 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where r.notice_id = #{noticeId}
         <if test="searchValue != null and searchValue != ''">
             and (
-                u.user_name like concat('%', #{searchValue}, '%')
-                or u.nick_name like concat('%', #{searchValue}, '%')
+                LOCATE(#{searchValue}, u.user_name) > 0
+                or LOCATE(#{searchValue}, u.nick_name) > 0
             )
+        </if>
+        <if test="params.filterUserName != null and params.filterUserName.toString() != ''">
+            AND LOCATE(#{params.filterUserName}, u.user_name) > 0
+        </if>
+        <if test="params.filterNickName != null and params.filterNickName.toString() != ''">
+            AND LOCATE(#{params.filterNickName}, u.nick_name) > 0
+        </if>
+        <if test="params.filterDeptName != null and params.filterDeptName.toString() != ''">
+            AND LOCATE(#{params.filterDeptName}, d.dept_name) > 0
+        </if>
+        <if test="params.filterPhonenumber != null and params.filterPhonenumber.toString() != ''">
+            AND LOCATE(#{params.filterPhonenumber}, u.phonenumber) > 0
+        </if>
+        <if test="params.beginReadTime != null and params.beginReadTime != ''">
+            AND r.read_time &gt;= #{params.beginReadTime}
+        </if>
+        <if test="params.endReadTime != null and params.endReadTime != ''">
+            AND r.read_time &lt;= #{params.endReadTime}
+        </if>
+        <if test="params.filterReadId != null and params.filterReadId.toString() != ''">
+            AND r.read_id = CAST(#{params.filterReadId} AS DECIMAL(20,0))
+        </if>
+        <if test="params.filterUserId != null and params.filterUserId.toString() != ''">
+            AND r.user_id = CAST(#{params.filterUserId} AS DECIMAL(20,0))
         </if>
         order by r.read_time desc
     </select>

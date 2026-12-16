@@ -65,11 +65,10 @@ export interface TreeSelect {
 }
 
 /** 显隐列信息 */
-export interface TableShowColumns {
-    // 显示名称
-    label: string
-    // 是否显示
-    visible: boolean
+export interface TableColumnMenu {
+    items: { key: string, label: string, visible: boolean, locked: boolean }[]
+    toggle: (key: string) => void
+    reset: () => void
 }
 
 /** 文件上传响应数据 */

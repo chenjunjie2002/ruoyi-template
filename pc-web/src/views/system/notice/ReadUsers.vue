@@ -1,27 +1,10 @@
 <template>
   <el-dialog v-model="visible" :title="`「${noticeTitle}」已读用户`" append-to-body @close="handleClose">
-    <el-form ref="queryRef" :model="queryParams" size="small" :inline="true" style="margin-bottom: 4px;">
-      <el-form-item prop="searchValue">
-        <el-input
-            v-model="queryParams.searchValue"
-            placeholder="登录名称 / 用户名称"
-            clearable
-            :prefix-icon="Search"
-            @keyup.enter="handleQuery"
-            @clear="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" size="small" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" size="small" @click="resetQuery">重置</el-button>
-      </el-form-item>
-      <el-form-item style="float: right; margin-right: 0;">
-        <span class="read-stat">
-          共 <strong>{{ total }}</strong> 人已读
-        </span>
-      </el-form-item>
-    </el-form>
-    <virtual-table v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
+    <table-filters ref="queryRef" resource="read" :model="queryParams"
+                   @search="handleQuery" @reset="resetQuery">
+      <span class="read-stat">共 <strong>{{ total }}</strong> 人已读</span>
+    </table-filters>
+    <virtual-table table-id="system-notice-ReadUsers" v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
       <template #readTime="{ row }">
         <span>{{ parseTime(row.readTime) }}</span>
       </template>
@@ -38,7 +21,6 @@
 </template>
 
 <script setup lang="ts" name="ReadUsers">
-import {Search} from "@element-plus/icons-vue"
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 
@@ -69,7 +51,7 @@ const queryParams = reactive<NoticeReadUserQueryParams>({
 function open(row: SysNotice) {
   queryParams.noticeId = row.noticeId
   noticeTitle.value = row.noticeTitle ?? ""
-  queryParams.searchValue = undefined
+  proxy.resetForm("queryRef")
   queryParams.pageNum = 1
   visible.value = true
   getList()
@@ -98,7 +80,7 @@ function resetQuery() {
 function handleClose() {
   userList.value = []
   total.value = 0
-  queryParams.searchValue = undefined
+  proxy.resetForm("queryRef")
 }
 
 defineExpose({

@@ -1,56 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
-      <el-form-item label="参数名称" prop="configName">
-        <el-input
-            v-model="queryParams.configName"
-            placeholder="请输入参数名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="参数键名" prop="configKey">
-        <el-input
-            v-model="queryParams.configKey"
-            placeholder="请输入参数键名"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="系统内置" prop="configType">
-        <el-radio-group v-if="sys_yes_no.length <= 2" :model-value="queryParams.configType ?? ''"
-                        @change="queryParams.configType = $event">
-          <el-radio
-              v-for="dict in sys_yes_no"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.configType" placeholder="系统内置" clearable>
-          <el-option
-              v-for="dict in sys_yes_no"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker
-            v-model="dateRange"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="config" :model="queryParams" :dicts="{sys_yes_no}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -105,10 +56,10 @@
         >刷新缓存
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="configList" row-key="configId" :columns="tableColumns"
+    <virtual-table table-id="system-config" ref="grid" external-tools v-loading="loading" :data="configList" row-key="configId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #configType="{ row }">
         <dict-tag :options="sys_yes_no" :value="row.configType"/>
@@ -171,9 +122,11 @@
 </template>
 
 <script setup lang="ts" name="Config">
+import type {TableColumnMenu} from '@/types/api/common'
 import type {ConfigQueryParams, SysConfig} from '@/types/api/system/config'
 import {addConfig, delConfig, getConfig, listConfig, refreshCache, updateConfig} from "@/api/system/config"
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'configId', title: '参数主键'},
@@ -198,7 +151,6 @@ const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
-const dateRange = ref<string[]>([])
 
 const data = reactive({
   form: {} as SysConfig,
@@ -221,7 +173,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询参数列表 */
 function getList() {
   loading.value = true
-  listConfig(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
+  listConfig(queryParams.value).then(response => {
     configList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -255,7 +207,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   handleQuery()
 }

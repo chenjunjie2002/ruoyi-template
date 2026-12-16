@@ -152,6 +152,10 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     public List<RouterVo> buildMenus(List<SysMenu> menus) {
         List<RouterVo> routers = new LinkedList<RouterVo>();
         for (SysMenu menu : menus) {
+            // 仅裁剪下发的导航，不修改数据库中的菜单、授权或业务表单。
+            if (StringUtils.startsWithAny(menu.getComponent(), UserConstants.CODE_GENERATOR_COMPONENT, UserConstants.FORM_BUILDER_COMPONENT)) {
+                continue;
+            }
             RouterVo router = new RouterVo();
             router.setHidden("1".equals(menu.getVisible()));
             router.setName(getRouteName(menu));
@@ -160,10 +164,14 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
             router.setQuery(menu.getQuery());
             router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), StringUtils.equals("1", menu.getIsCache()), menu.getPath()));
             List<SysMenu> cMenus = menu.getChildren();
-            if (StringUtils.isNotEmpty(cMenus) && UserConstants.TYPE_DIR.equals(menu.getMenuType())) {
+            if (UserConstants.TYPE_DIR.equals(menu.getMenuType()) && (StringUtils.isNotEmpty(cMenus) || UserConstants.TOOL_DIRECTORY.equals(menu.getPath()))) {
+                List<RouterVo> children = buildMenus(cMenus);
+                if (children.isEmpty()) {
+                    continue;
+                }
                 router.setAlwaysShow(true);
                 router.setRedirect("noRedirect");
-                router.setChildren(buildMenus(cMenus));
+                router.setChildren(children);
             } else if (isMenuFrame(menu)) {
                 router.setMeta(null);
                 List<RouterVo> childrenList = new ArrayList<RouterVo>();

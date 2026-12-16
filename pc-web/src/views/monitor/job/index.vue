@@ -1,57 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="任务名称" prop="jobName">
-        <el-input
-            v-model="queryParams.jobName"
-            placeholder="请输入任务名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="任务组名" prop="jobGroup">
-        <el-radio-group v-if="sys_job_group.length <= 2" :model-value="queryParams.jobGroup ?? ''"
-                        @change="queryParams.jobGroup = $event">
-          <el-radio
-              v-for="dict in sys_job_group"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.jobGroup" placeholder="请选择任务组名" clearable>
-          <el-option
-              v-for="dict in sys_job_group"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="任务状态" prop="status">
-        <el-radio-group v-if="sys_job_status.length <= 2" :model-value="queryParams.status ?? ''"
-                        @change="queryParams.status = $event">
-          <el-radio
-              v-for="dict in sys_job_status"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else v-model="queryParams.status" placeholder="请选择任务状态" clearable>
-          <el-option
-              v-for="dict in sys_job_status"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="job" :model="queryParams" :dicts="{sys_job_group, sys_job_status}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -106,10 +56,10 @@
         >日志
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="jobList" row-key="jobId" :columns="tableColumns"
+    <virtual-table table-id="monitor-job" ref="grid" external-tools v-loading="loading" :data="jobList" row-key="jobId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #jobName="{ row }">
         <el-button link type="primary" @click="handleView(row)">{{ row.jobName }}</el-button>
@@ -261,11 +211,13 @@
 </template>
 
 <script setup lang="ts" name="Job">
+import type {TableColumnMenu} from '@/types/api/common'
 import JobDetail from './detail.vue'
 import Crontab from '@/components/Crontab/index.vue'
 import {addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob} from "@/api/monitor/job"
 import type {JobQueryParams, SysJob} from '@/types/api/monitor/job'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'jobId', title: '任务编号'},

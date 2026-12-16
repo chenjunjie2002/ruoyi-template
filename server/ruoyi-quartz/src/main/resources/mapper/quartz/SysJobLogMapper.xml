@@ -26,7 +26,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectJobLogVo"/>
 		<where>
 			<if test="jobName != null and jobName != ''">
-				AND job_name like concat('%', #{jobName}, '%')
+				AND LOCATE(#{jobName}, job_name) > 0
 			</if>
 			<if test="jobGroup != null and jobGroup != ''">
 				AND job_group = #{jobGroup}
@@ -35,13 +35,40 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND status = #{status}
 			</if>
 			<if test="invokeTarget != null and invokeTarget != ''">
-				AND invoke_target like concat('%', #{invokeTarget}, '%')
+				AND LOCATE(#{invokeTarget}, invoke_target) > 0
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 				and date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
 			</if>
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 				and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+			</if>
+			<if test="params.filterJobLogId != null and params.filterJobLogId.toString() != ''">
+			    AND job_log_id = CAST(#{params.filterJobLogId} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterJobMessage != null and params.filterJobMessage.toString() != ''">
+			    AND LOCATE(#{params.filterJobMessage}, job_message) > 0
+			</if>
+			<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+			    AND create_time &gt;= #{params.beginCreateTime}
+			</if>
+			<if test="params.endCreateTime != null and params.endCreateTime != ''">
+			    AND create_time &lt;= #{params.endCreateTime}
+			</if>
+			<if test="params.beginStartTime != null and params.beginStartTime != ''">
+			    AND start_time &gt;= #{params.beginStartTime}
+			</if>
+			<if test="params.endStartTime != null and params.endStartTime != ''">
+			    AND start_time &lt;= #{params.endStartTime}
+			</if>
+			<if test="params.beginEndTime != null and params.beginEndTime != ''">
+			    AND end_time &gt;= #{params.beginEndTime}
+			</if>
+			<if test="params.endEndTime != null and params.endEndTime != ''">
+			    AND end_time &lt;= #{params.endEndTime}
+			</if>
+			<if test="params.filterExceptionInfo != null and params.filterExceptionInfo.toString() != ''">
+			    AND LOCATE(#{params.filterExceptionInfo}, exception_info) > 0
 			</if>
 		</where>
 		order by create_time desc

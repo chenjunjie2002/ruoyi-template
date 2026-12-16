@@ -17,7 +17,7 @@
     </el-form>
 
     <h4 class="form-header"><el-icon aria-hidden="true"><UserFilled/></el-icon>角色信息</h4>
-    <virtual-table v-loading="loading" :data="pageRoles"
+    <virtual-table table-id="system-user-authRole" v-loading="loading" :data="pageRoles"
                    row-key="roleId" :columns="tableColumns" v-model:selection="selectedRoles" reserve-selection
                    :selectable="checkSelectable" select-on-click>
       <template #index="{ index }">

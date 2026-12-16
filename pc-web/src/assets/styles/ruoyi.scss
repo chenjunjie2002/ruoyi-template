@@ -718,62 +718,6 @@
 }
 
 .app-main {
-  :is(.app-container, .content-inner) > .el-form--inline:has(~ .virtual-table) {
-    margin-bottom: var(--admin-space-3);
-    padding: .875rem 1rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-
-    @media (min-width: 1200px) {
-      &:has(.el-form-item:nth-child(3):last-child) {
-        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) auto;
-      }
-    }
-    gap: .75rem 1.25rem;
-    align-items: center;
-    backdrop-filter: var(--glass-panel-filter);
-
-    .el-form-item {
-      min-width: 0;
-      margin: 0;
-      align-items: center;
-    }
-
-    .el-form-item:last-child:not(:has(.el-form-item__label)) {
-      grid-column-end: -1;
-      justify-self: end;
-      .el-form-item__content {
-        margin-inline-start: 0 !important;
-      }
-    }
-
-    .el-form-item__content {
-      min-width: 0;
-      gap: .5rem;
-
-      > :is(.el-input, .el-select, .el-date-editor, .el-cascader, .el-autocomplete) {
-        inline-size: 100%;
-        min-width: 0;
-      }
-
-      .el-button {
-        margin: 0;
-      }
-    }
-
-    border: 1px solid var(--glass-edge);
-    border-radius: var(--admin-panel-radius);
-    background: var(--glass-sheen), var(--glass-panel);
-  }
-
-  @media (min-width: 769px) and (max-width: 1199px) {
-    .content-inner > .el-form--inline:has(~ .virtual-table) {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
-      column-gap: .75rem;
-      --segment-padding: .625rem;
-    }
-  }
-
   :is(.app-container, .content-inner) > .el-row:has(+ .virtual-table) {
     gap: var(--admin-space-2);
     align-items: center;
@@ -847,20 +791,6 @@
 }
 
 @media (max-width: 768px) {
-  .app-main :is(.app-container, .content-inner) > .el-form--inline:has(~ .virtual-table) {
-    padding: var(--admin-space-3);
-
-    .el-form-item:has(> .el-form-item__label):not(:has(.el-range-editor)) {
-      .el-form-item__label {
-        flex: 0 0 6.5em;
-        padding-right: .5rem;
-      }
-      .el-form-item__content {
-        flex: 1 1 min(100%, 11rem);
-      }
-    }
-  }
-
   .app-main :is(.app-container, .content-inner) > .virtual-table + .pagination-container {
     justify-content: center;
     padding-inline: var(--admin-space-2);
@@ -995,6 +925,39 @@
   border-radius: .875rem;
   backdrop-filter: var(--glass-dense-filter);
   box-shadow: var(--glass-shadow);
+}
+
+.el-popper.table-columns-popover,
+.el-popper.table-cell-menu {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-sheen), var(--glass-dense);
+  backdrop-filter: var(--glass-dense-filter);
+  box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+  border-radius: 1rem;
+}
+
+.el-popper.table-cell-menu {
+  .el-dropdown-menu {
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+    padding: .35rem;
+    min-width: min(10rem, 80vw);
+  }
+
+  .el-dropdown-menu__item {
+    padding: .45rem .7rem;
+    gap: .35rem;
+    color: var(--admin-fg);
+    border-radius: .65rem;
+    font-size: var(--admin-font-sm);
+
+    .el-icon { color: var(--mac-blue); }
+    &:nth-child(2) .el-icon { color: var(--mac-violet); }
+    &:last-child .el-icon { color: var(--mac-teal); }
+    &:not(.is-disabled):is(:focus, :hover) { background: var(--admin-selected-row); }
+    &.is-disabled { opacity: .5; }
+  }
 }
 
 .el-popper.table-value-preview {

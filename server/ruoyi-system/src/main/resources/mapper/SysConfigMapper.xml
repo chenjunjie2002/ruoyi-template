@@ -42,13 +42,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectConfigVo"/>
         <where>
 			<if test="configName != null and configName != ''">
-				AND config_name like concat('%', #{configName}, '%')
+				AND LOCATE(#{configName}, config_name) > 0
 			</if>
 			<if test="configType != null and configType != ''">
 				AND config_type = #{configType}
 			</if>
 			<if test="configKey != null and configKey != ''">
-				AND config_key like concat('%', #{configKey}, '%')
+				AND LOCATE(#{configKey}, config_key) > 0
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 				and date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
@@ -56,6 +56,33 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 				and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
 			</if>
+            <if test="params.filterConfigId != null and params.filterConfigId.toString() != ''">
+                AND config_id = CAST(#{params.filterConfigId} AS DECIMAL(20,0))
+            </if>
+            <if test="params.filterConfigValue != null and params.filterConfigValue.toString() != ''">
+                AND LOCATE(#{params.filterConfigValue}, config_value) > 0
+            </if>
+            <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+                AND LOCATE(#{params.filterRemark}, remark) > 0
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND create_time &lt;= #{params.endCreateTime}
+            </if>
+            <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+                AND LOCATE(#{params.filterCreateBy}, create_by) > 0
+            </if>
+            <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+                AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+            </if>
+            <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+                AND update_time &gt;= #{params.beginUpdateTime}
+            </if>
+            <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+                AND update_time &lt;= #{params.endUpdateTime}
+            </if>
 		</where>
     </select>
     

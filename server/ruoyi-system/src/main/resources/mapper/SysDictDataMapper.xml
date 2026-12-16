@@ -32,10 +32,49 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND dict_type = #{dictType}
 			</if>
 			<if test="dictLabel != null and dictLabel != ''">
-				AND dict_label like concat('%', #{dictLabel}, '%')
+				AND LOCATE(#{dictLabel}, dict_label) > 0
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
+			</if>
+			<if test="params.filterDictCode != null and params.filterDictCode.toString() != ''">
+			    AND dict_code = CAST(#{params.filterDictCode} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterDictValue != null and params.filterDictValue.toString() != ''">
+			    AND LOCATE(#{params.filterDictValue}, dict_value) > 0
+			</if>
+			<if test="params.filterDictSort != null and params.filterDictSort.toString() != ''">
+			    AND dict_sort = CAST(#{params.filterDictSort} AS DECIMAL(20,0))
+			</if>
+			<if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+			    AND LOCATE(#{params.filterRemark}, remark) > 0
+			</if>
+			<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+			    AND create_time &gt;= #{params.beginCreateTime}
+			</if>
+			<if test="params.endCreateTime != null and params.endCreateTime != ''">
+			    AND create_time &lt;= #{params.endCreateTime}
+			</if>
+			<if test="params.filterCssClass != null and params.filterCssClass.toString() != ''">
+			    AND LOCATE(#{params.filterCssClass}, css_class) > 0
+			</if>
+			<if test="params.filterListClass != null and params.filterListClass.toString() != ''">
+			    AND list_class = #{params.filterListClass}
+			</if>
+			<if test="params.filterIsDefault != null and params.filterIsDefault.toString() != ''">
+			    AND is_default = #{params.filterIsDefault}
+			</if>
+			<if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+			    AND LOCATE(#{params.filterCreateBy}, create_by) > 0
+			</if>
+			<if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+			    AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+			</if>
+			<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+			    AND update_time &gt;= #{params.beginUpdateTime}
+			</if>
+			<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+			    AND update_time &lt;= #{params.endUpdateTime}
 			</if>
 		</where>
 		order by dict_sort asc

@@ -1,61 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
-      <el-form-item label="字典名称" prop="dictName">
-        <el-input
-            v-model="queryParams.dictName"
-            placeholder="请输入字典名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="字典类型" prop="dictType">
-        <el-input
-            v-model="queryParams.dictType"
-            placeholder="请输入字典类型"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-radio-group v-if="sys_normal_disable.length <= 2"
-                        :model-value="queryParams.status ?? ''" @change="queryParams.status = $event"
-        >
-          <el-radio
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :value="dict.value">{{ dict.label }}
-          </el-radio>
-          <el-radio value="">全部</el-radio>
-        </el-radio-group>
-        <el-select v-else
-                   v-model="queryParams.status"
-                   placeholder="字典状态"
-                   clearable
-        >
-          <el-option
-              v-for="dict in sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker
-            v-model="dateRange"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="dict" :model="queryParams" :dicts="{sys_normal_disable}"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -110,10 +56,10 @@
         >刷新缓存
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="typeList" row-key="dictId" :columns="tableColumns"
+    <virtual-table table-id="system-dict" ref="grid" external-tools v-loading="loading" :data="typeList" row-key="dictId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictType="{ row }">
         <el-button link type="primary" @click="handleViewData(row)">{{ row.dictType }}</el-button>
@@ -189,11 +135,13 @@
 </template>
 
 <script setup lang="ts" name="Dict">
+import type {TableColumnMenu} from '@/types/api/common'
 import DictDataDrawer from './detail.vue'
 import useDictStore from '@/store/modules/dict'
 import {addType, delType, getType, listType, refreshCache, updateType} from "@/api/system/dict/type"
 import type {DictTypeQueryParams, SysDictType} from '@/types/api/system/dict'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'dictId', title: '字典编号'},
@@ -217,7 +165,6 @@ const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
-const dateRange = ref<string[]>([])
 const drawerVisible = ref<boolean>(false)
 const drawerRow = ref<SysDictType[]>([])
 
@@ -241,7 +188,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询字典类型列表 */
 function getList() {
   loading.value = true
-  listType(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
+  listType(queryParams.value).then(response => {
     typeList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -274,7 +221,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   handleQuery()
 }

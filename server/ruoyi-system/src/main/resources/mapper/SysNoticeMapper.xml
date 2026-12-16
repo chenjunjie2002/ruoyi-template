@@ -31,14 +31,41 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="selectNoticeVo"/>
         <where>
 			<if test="noticeTitle != null and noticeTitle != ''">
-				AND notice_title like concat('%', #{noticeTitle}, '%')
+				AND LOCATE(#{noticeTitle}, notice_title) > 0
 			</if>
 			<if test="noticeType != null and noticeType != ''">
 				AND notice_type = #{noticeType}
 			</if>
 			<if test="createBy != null and createBy != ''">
-				AND create_by like concat('%', #{createBy}, '%')
+				AND LOCATE(#{createBy}, create_by) > 0
 			</if>
+            <if test="params.filterNoticeId != null and params.filterNoticeId.toString() != ''">
+                AND notice_id = CAST(#{params.filterNoticeId} AS DECIMAL(20,0))
+            </if>
+            <if test="params.filterStatus != null and params.filterStatus.toString() != ''">
+                AND status = #{params.filterStatus}
+            </if>
+            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+                AND create_time &gt;= #{params.beginCreateTime}
+            </if>
+            <if test="params.endCreateTime != null and params.endCreateTime != ''">
+                AND create_time &lt;= #{params.endCreateTime}
+            </if>
+            <if test="params.filterNoticeContent != null and params.filterNoticeContent.toString() != ''">
+                AND LOCATE(#{params.filterNoticeContent}, CAST(notice_content AS CHAR)) > 0
+            </if>
+            <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+                AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
+            </if>
+            <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+                AND update_time &gt;= #{params.beginUpdateTime}
+            </if>
+            <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+                AND update_time &lt;= #{params.endUpdateTime}
+            </if>
+            <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+                AND LOCATE(#{params.filterRemark}, remark) > 0
+            </if>
 		</where>
 		order by notice_id desc
     </select>

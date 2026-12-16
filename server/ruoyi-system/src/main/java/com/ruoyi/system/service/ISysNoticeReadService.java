@@ -49,11 +49,10 @@ public interface ISysNoticeReadService extends IService<SysNoticeRead> {
     /**
      * 查询已阅读某公告的用户列表
      *
-     * @param noticeId    公告ID
-     * @param searchValue 搜索值
+     * @param noticeReadDto 公告及已读用户筛选条件
      * @return 已读用户列表
      */
-    public List<Map<String, Object>> selectReadUsersByNoticeId(Long noticeId, String searchValue);
+    public List<Map<String, Object>> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto);
 
     /**
      * 删除公告时清理对应已读记录

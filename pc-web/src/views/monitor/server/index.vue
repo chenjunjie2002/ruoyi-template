@@ -2,10 +2,10 @@
   <div class="app-container">
     <el-tabs>
       <el-tab-pane label="CPU">
-        <virtual-table :data="cpuRows" row-key="name" :columns="propertyColumns"/>
+        <virtual-table table-id="monitor-server-cpuRows" :data="cpuRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
       <el-tab-pane label="内存">
-        <virtual-table :data="memoryRows" row-key="name" :columns="memoryColumns">
+        <virtual-table table-id="monitor-server-memoryRows" :data="memoryRows" row-key="name" :columns="memoryColumns">
           <template #mem="{ row }">
             <span :class="{'text-danger': row.memWarning}">{{ row.mem }}</span>
           </template>
@@ -15,13 +15,13 @@
         </virtual-table>
       </el-tab-pane>
       <el-tab-pane label="服务器信息">
-        <virtual-table :data="serverRows" row-key="name" :columns="propertyColumns"/>
+        <virtual-table table-id="monitor-server-serverRows" :data="serverRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
       <el-tab-pane label="Java虚拟机信息">
-        <virtual-table :data="javaRows" row-key="name" :columns="propertyColumns"/>
+        <virtual-table table-id="monitor-server-javaRows" :data="javaRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
       <el-tab-pane label="磁盘状态">
-        <virtual-table :data="server.sysFiles || []" row-key="dirName" :columns="diskColumns">
+        <virtual-table table-id="monitor-server-server-sysFiles" :data="server.sysFiles || []" row-key="dirName" :columns="diskColumns">
           <template #usage="{ row }">
             <span :class="{'text-danger': row.usage > 80}">{{ row.usage }}%</span>
           </template>

@@ -37,13 +37,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND r.role_id = #{roleId}
 		</if>
 		<if test="roleName != null and roleName != ''">
-			AND r.role_name like concat('%', #{roleName}, '%')
+			AND LOCATE(#{roleName}, r.role_name) > 0
 		</if>
 		<if test="status != null and status != ''">
 			AND r.status = #{status}
 		</if>
 		<if test="roleKey != null and roleKey != ''">
-			AND r.role_key like concat('%', #{roleKey}, '%')
+			AND LOCATE(#{roleKey}, r.role_key) > 0
 		</if>
 		<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 			and date_format(r.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
@@ -51,6 +51,45 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 			and date_format(r.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
 		</if>
+        <if test="params.filterRoleId != null and params.filterRoleId.toString() != ''">
+            AND r.role_id = CAST(#{params.filterRoleId} AS DECIMAL(20,0))
+        </if>
+        <if test="params.filterRoleSort != null and params.filterRoleSort.toString() != ''">
+            AND r.role_sort = CAST(#{params.filterRoleSort} AS DECIMAL(20,0))
+        </if>
+        <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+            AND r.create_time &gt;= #{params.beginCreateTime}
+        </if>
+        <if test="params.endCreateTime != null and params.endCreateTime != ''">
+            AND r.create_time &lt;= #{params.endCreateTime}
+        </if>
+        <if test="params.filterDataScope != null and params.filterDataScope.toString() != ''">
+            AND r.data_scope = #{params.filterDataScope}
+        </if>
+        <if test="params.filterMenuCheckStrictly != null and params.filterMenuCheckStrictly.toString() != ''">
+            AND r.menu_check_strictly = #{params.filterMenuCheckStrictly}
+        </if>
+        <if test="params.filterDeptCheckStrictly != null and params.filterDeptCheckStrictly.toString() != ''">
+            AND r.dept_check_strictly = #{params.filterDeptCheckStrictly}
+        </if>
+        <if test="params.filterDelFlag != null and params.filterDelFlag.toString() != ''">
+            AND r.del_flag = #{params.filterDelFlag}
+        </if>
+        <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+            AND LOCATE(#{params.filterCreateBy}, r.create_by) > 0
+        </if>
+        <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+            AND LOCATE(#{params.filterUpdateBy}, r.update_by) > 0
+        </if>
+        <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+            AND r.update_time &gt;= #{params.beginUpdateTime}
+        </if>
+        <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+            AND r.update_time &lt;= #{params.endUpdateTime}
+        </if>
+        <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+            AND LOCATE(#{params.filterRemark}, r.remark) > 0
+        </if>
 		<!-- 数据范围过滤 -->
 		${params.dataScope}
 		order by r.role_sort

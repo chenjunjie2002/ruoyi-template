@@ -104,8 +104,7 @@ function setLayout() {
 
   > :deep(.el-scrollbar__bar.is-vertical) {
     z-index: 12;
-    width: 7px;
-    right: 3px;
+    right: 1px;
     top: .75rem;
     bottom: .75rem;
   }

@@ -57,6 +57,75 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		    left join sys_role r on r.role_id = ur.role_id
     </sql>
     
+    <sql id="userListFilters">
+        <if test="params.filterUserId != null and params.filterUserId.toString() != ''">
+            AND u.user_id = CAST(#{params.filterUserId} AS DECIMAL(20,0))
+        </if>
+        <if test="params.filterNickName != null and params.filterNickName.toString() != ''">
+            AND LOCATE(#{params.filterNickName}, u.nick_name) > 0
+        </if>
+        <if test="params.filterDeptId != null and params.filterDeptId.toString() != ''">
+            AND u.dept_id = CAST(#{params.filterDeptId} AS DECIMAL(20,0))
+        </if>
+        <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
+            AND u.create_time &gt;= #{params.beginCreateTime}
+        </if>
+        <if test="params.endCreateTime != null and params.endCreateTime != ''">
+            AND u.create_time &lt;= #{params.endCreateTime}
+        </if>
+        <if test="params.filterUserType != null and params.filterUserType.toString() != ''">
+            AND u.user_type = #{params.filterUserType}
+        </if>
+        <if test="params.filterEmail != null and params.filterEmail.toString() != ''">
+            AND LOCATE(#{params.filterEmail}, u.email) > 0
+        </if>
+        <if test="params.filterSex != null and params.filterSex.toString() != ''">
+            AND u.sex = #{params.filterSex}
+        </if>
+        <if test="params.filterAvatar != null and params.filterAvatar.toString() != ''">
+            AND LOCATE(#{params.filterAvatar}, u.avatar) > 0
+        </if>
+        <if test="params.filterPasswordSet == &quot;1&quot;">
+            AND NULLIF(u.password, '') IS NOT NULL
+        </if>
+        <if test="params.filterPasswordSet == &quot;0&quot;">
+            AND NULLIF(u.password, '') IS NULL
+        </if>
+        <if test="params.filterDelFlag != null and params.filterDelFlag.toString() != ''">
+            AND u.del_flag = #{params.filterDelFlag}
+        </if>
+        <if test="params.filterLoginIp != null and params.filterLoginIp.toString() != ''">
+            AND LOCATE(#{params.filterLoginIp}, u.login_ip) > 0
+        </if>
+        <if test="params.beginLoginDate != null and params.beginLoginDate != ''">
+            AND u.login_date &gt;= #{params.beginLoginDate}
+        </if>
+        <if test="params.endLoginDate != null and params.endLoginDate != ''">
+            AND u.login_date &lt;= #{params.endLoginDate}
+        </if>
+        <if test="params.beginPwdUpdateDate != null and params.beginPwdUpdateDate != ''">
+            AND u.pwd_update_date &gt;= #{params.beginPwdUpdateDate}
+        </if>
+        <if test="params.endPwdUpdateDate != null and params.endPwdUpdateDate != ''">
+            AND u.pwd_update_date &lt;= #{params.endPwdUpdateDate}
+        </if>
+        <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
+            AND LOCATE(#{params.filterCreateBy}, u.create_by) > 0
+        </if>
+        <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
+            AND LOCATE(#{params.filterUpdateBy}, u.update_by) > 0
+        </if>
+        <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
+            AND u.update_time &gt;= #{params.beginUpdateTime}
+        </if>
+        <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
+            AND u.update_time &lt;= #{params.endUpdateTime}
+        </if>
+        <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
+            AND LOCATE(#{params.filterRemark}, u.remark) > 0
+        </if>
+    </sql>
+
     <select id="selectUserList" parameterType="SysUser" resultMap="SysUserResult">
 		select u.user_id, u.dept_id, u.nick_name, u.user_name, u.email, u.avatar, u.phonenumber, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.create_by, u.create_time, u.remark, d.dept_name, d.leader from sys_user u
 		left join sys_dept d on u.dept_id = d.dept_id
@@ -65,13 +134,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND u.user_id = #{userId}
 		</if>
 		<if test="userName != null and userName != ''">
-			AND u.user_name like concat('%', #{userName}, '%')
+			AND LOCATE(#{userName}, u.user_name) > 0
 		</if>
 		<if test="status != null and status != ''">
 			AND u.status = #{status}
 		</if>
 		<if test="phonenumber != null and phonenumber != ''">
-			AND u.phonenumber like concat('%', #{phonenumber}, '%')
+			AND LOCATE(#{phonenumber}, u.phonenumber) > 0
 		</if>
 		<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
 			AND date_format(u.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
@@ -82,6 +151,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="deptId != null and deptId != 0">
 			AND (u.dept_id = #{deptId} OR u.dept_id IN ( SELECT t.dept_id FROM sys_dept t WHERE find_in_set(#{deptId}, ancestors) ))
 		</if>
+        <include refid="userListFilters"/>
 		<!-- 数据范围过滤 -->
 		${params.dataScope}
 	</select>
@@ -94,11 +164,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			 left join sys_role r on r.role_id = ur.role_id
 	    where u.del_flag = '0' and r.role_id = #{roleId}
 	    <if test="userName != null and userName != ''">
-			AND u.user_name like concat('%', #{userName}, '%')
+			AND LOCATE(#{userName}, u.user_name) > 0
 		</if>
 		<if test="phonenumber != null and phonenumber != ''">
-			AND u.phonenumber like concat('%', #{phonenumber}, '%')
+			AND LOCATE(#{phonenumber}, u.phonenumber) > 0
 		</if>
+		<if test="status != null and status != ''">
+		    AND u.status = #{status}
+		</if>
+		<include refid="userListFilters"/>
 		<!-- 数据范围过滤 -->
 		${params.dataScope}
 	</select>
@@ -112,11 +186,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	    where u.del_flag = '0' and (r.role_id != #{roleId} or r.role_id IS NULL)
 	    and u.user_id not in (select u.user_id from sys_user u inner join sys_user_role ur on u.user_id = ur.user_id and ur.role_id = #{roleId})
 	    <if test="userName != null and userName != ''">
-			AND u.user_name like concat('%', #{userName}, '%')
+			AND LOCATE(#{userName}, u.user_name) > 0
 		</if>
 		<if test="phonenumber != null and phonenumber != ''">
-			AND u.phonenumber like concat('%', #{phonenumber}, '%')
+			AND LOCATE(#{phonenumber}, u.phonenumber) > 0
 		</if>
+		<if test="status != null and status != ''">
+		    AND u.status = #{status}
+		</if>
+		<include refid="userListFilters"/>
 		<!-- 数据范围过滤 -->
 		${params.dataScope}
 	</select>

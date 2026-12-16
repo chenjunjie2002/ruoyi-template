@@ -5,7 +5,7 @@
         <basic-info-form ref="basicInfo" :info="info"/>
       </el-tab-pane>
       <el-tab-pane label="字段信息" name="columnInfo">
-        <virtual-table :data="columns" row-key="columnId" :columns="tableColumns" wide
+        <virtual-table table-id="tool-gen-editTable" :data="columns" row-key="columnId" :columns="tableColumns" wide
                        :row-props="dragRowProps">
           <template #index="{ row, index }">
             <span class="drag-handle" tabindex="0" draggable="true" @dragstart="startDrag($event, row)"

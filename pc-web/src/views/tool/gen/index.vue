@@ -1,37 +1,7 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="表名称" prop="tableName">
-        <el-input
-            v-model="queryParams.tableName"
-            placeholder="请输入表名称"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="表描述" prop="tableComment">
-        <el-input
-            v-model="queryParams.tableComment"
-            placeholder="请输入表描述"
-            clearable
-            @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker
-            v-model="dateRange"
-            value-format="YYYY-MM-DD"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <table-filters ref="queryRef" v-show="showSearch" resource="gen" :model="queryParams"
+                   @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -77,10 +47,10 @@
         >删除
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table v-loading="loading" :data="tableList" row-key="tableId" :columns="tableColumns"
+    <virtual-table table-id="tool-gen" ref="grid" external-tools v-loading="loading" :data="tableList" row-key="tableId" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
       <template #index="{ index }">
@@ -137,10 +107,12 @@
 </template>
 
 <script setup lang="ts" name="Gen">
+import type {TableColumnMenu} from '@/types/api/common'
 import {delTable, genCode, listTable, previewTable, synchDb} from "@/api/tool/gen"
 import importTable from "./importTable.vue"
 import type {GenQueryParams, GenTable} from '@/types/api/tool/gen'
 
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
   {key: 'index', title: '序号', weight: 0.62},
@@ -163,7 +135,6 @@ const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const tableNames = ref<string[]>([])
-const dateRange = ref<string[]>([])
 const uniqueId = ref<string>("")
 const defaultSort = ref({prop: "createTime", order: "descending"})
 
@@ -191,8 +162,7 @@ onActivated(() => {
   if (time != null && time != uniqueId.value) {
     uniqueId.value = time
     queryParams.value.pageNum = Number(route.query.pageNum)
-    dateRange.value = []
-    proxy.resetForm("queryForm")
+    proxy.resetForm("queryRef")
     getList()
   }
 })
@@ -200,7 +170,7 @@ onActivated(() => {
 /** 查询表集合 */
 function getList() {
   loading.value = true
-  listTable(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
+  listTable(queryParams.value).then(response => {
     tableList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -248,7 +218,6 @@ function openImportTable() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  dateRange.value = []
   proxy.resetForm("queryRef")
   queryParams.value.pageNum = 1
   handleSortChange(defaultSort.value)
