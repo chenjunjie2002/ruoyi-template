@@ -364,6 +364,7 @@ a:hover {
 .auth-form {
   .el-input, .el-button {
     --el-input-height: 46px;
+    --el-input-border-radius: .85rem;
     min-height: 46px;
   }
 
@@ -373,8 +374,9 @@ a:hover {
 
   .el-button {
     font-size: 1rem;
-    font-weight: 550;
-    letter-spacing: .08em;
+    font-weight: 580;
+    border-radius: .875rem;
+    letter-spacing: .065em;
   }
 
   .el-radio {
@@ -416,7 +418,7 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.85rem;
 }
 
 .auth-header .auth-theme {
@@ -449,8 +451,8 @@ a:hover {
   line-height: 1.4;
 
   img {
-    width: 2.5rem;
-    padding: .1875rem;
+    width: 2.85rem;
+    padding: .25rem;
     border-radius: 30%;
     background: #ffffffd9;
     box-shadow: var(--admin-control-shadow);

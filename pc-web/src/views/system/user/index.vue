@@ -243,9 +243,9 @@ const tableColumns = [
   {key: 'userName', icon: 'user', title: '用户名称'},
   {key: 'nickName', title: '用户昵称'},
   {key: 'deptName', title: '部门', weight: 1.12},
-  {key: 'phonenumber', title: '手机号码', weight: 1.39},
-  {key: 'status', title: '状态', weight: 1.48},
-  {key: 'createTime', title: '创建时间', weight: 1.65},
+  {key: 'phonenumber', title: '手机号码', weight: 1.6},
+  {key: 'status', title: '状态', weight: 1.43},
+  {key: 'createTime', title: '创建时间', weight: 1.49},
   {key: 'actions', title: '操作', weight: 2.05}
 ]
 

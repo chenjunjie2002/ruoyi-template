@@ -95,6 +95,7 @@ const useUserStore = defineStore(
             logOut() {
                 return new Promise<void>((resolve, reject) => {
                     logout().then(() => {
+                        this.id = ''
                         this.token = ''
                         this.roles = []
                         this.permissions = []

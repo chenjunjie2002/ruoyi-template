@@ -1,5 +1,7 @@
 const schema = {
   "options": {
+    "fileSource": {"resource":"文件资源中心","attachment":"通用附件","avatar":"个人头像","notice":"通知公告"},
+    "transferState": {"waiting":"等待上传","uploading":"上传中","done":"已完成","failed":"上传失败","cancelled":"已取消","interrupted":"已中断"},
     "userType": {"00":"系统用户"},
     "passwordSet": {"0":"未设置","1":"已设置"},
     "dataScope": {"1":"全部数据权限","2":"自定数据权限","3":"本部门数据权限","4":"本部门及以下数据权限","5":"仅本人数据权限"},
@@ -18,6 +20,33 @@ const schema = {
     "genType": {"0":"zip压缩包","1":"自定义路径"}
   },
   "tables": {
+    "files": {
+      "quick": ["fileName","ownerName","sourceKey"],
+      "direct": ["fileName","extension","fileSize","ownerName","sourceKey","referenceCount","uploadTime","trashTime","fileId","ownerId"],
+      "fields": [
+        ["fileName","文件名称","text"],
+        ["extension","文件格式","text"],
+        ["fileSize","大小（字节）","integer"],
+        ["ownerName","上传人","text"],
+        ["sourceKey","来源","fileSource"],
+        ["referenceCount","引用次数","integer"],
+        ["uploadTime","上传时间","time"],
+        ["trashTime","回收时间","time"],
+        ["fileId","文件编号","text"],
+        ["ownerId","上传人编号","integer"]
+      ]
+    },
+    "uploads": {
+      "quick": ["name","source","status"],
+      "direct": ["name","size","source","status","createdAt"],
+      "fields": [
+        ["name","文件名称","text"],
+        ["size","大小（字节）","integer"],
+        ["source","来源","fileSource"],
+        ["status","上传状态","transferState"],
+        ["createdAt","创建时间","time"]
+      ]
+    },
     "changes": {
       "quick": ["actorName","actionKey","objectName"],
       "direct": ["actorName","actorId","actionKey","sourceKey","objectName","objectType","objectId","time","fieldKey","operationId"],
@@ -349,6 +378,10 @@ const schema = {
     }
   }
 }
+
+// 筛选和上传任务的状态、来源名称使用同一份选项。
+export const uploadSources = schema.options.fileSource
+export const uploadStatuses = schema.options.transferState
 
 // 三端使用相同的字段顺序和参数名。表名、列名和操作符只由服务端的固定查询决定。
 /** @param {keyof typeof schema.tables} resource */

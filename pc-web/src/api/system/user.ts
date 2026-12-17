@@ -116,7 +116,7 @@ export function updateUserPwd(oldPassword: string, newPassword: string): Promise
 // 用户头像上传
 export async function uploadAvatar(blob: Blob): Promise<UserProfileAvatarResult> {
     const file = new File([blob], 'avatar.png', {type: 'image/png'})
-    const {key} = await uploadFile({file}, true)
+    const {key} = await uploadFile({file}, 'avatar')
     return request({
         url: '/system/user/profile/avatar',
         method: 'post',

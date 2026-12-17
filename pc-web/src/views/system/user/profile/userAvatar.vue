@@ -50,6 +50,7 @@
 import "vue-cropper/dist/index.css"
 import {VueCropper} from "vue-cropper"
 import {uploadAvatar} from "@/api/system/user"
+import axios from 'axios'
 import useUserStore from "@/store/modules/user"
 
 const userStore = useUserStore()
@@ -73,6 +74,7 @@ const options = reactive<any>({
 
 /** 编辑头像 */
 function editCropper() {
+  if (uploading.value) return
   options.img = userStore.avatar
   open.value = true
 }
@@ -123,14 +125,16 @@ function uploadImg() {
       proxy.$modal.msgError("上传图片失败")
       return
     }
+    const owner = userStore.id
     uploadAvatar(data).then(response => {
+      if (owner !== userStore.id) return
       open.value = false
       options.img = response.data.url
       userStore.avatar = options.img
       proxy.$modal.msgSuccess("修改成功")
       visible.value = false
-    }).catch(() => {
-      proxy.$modal.msgError("上传图片失败")
+    }).catch((error: unknown) => {
+      if (!axios.isCancel(error)) proxy.$modal.msgError("上传图片失败")
     }).finally(() => {
       uploading.value = false
     })

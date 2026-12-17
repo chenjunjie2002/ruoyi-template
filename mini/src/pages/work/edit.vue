@@ -17,7 +17,7 @@
           <template v-if="item.multiple && options[item.key].length <= 2">
             <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
               <text>{{ choice.text }}</text>
-              <uni-data-checkbox mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
+              <uni-data-checkbox class="mac-options" mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
                                  :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
                                  @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
             </view>
@@ -26,7 +26,7 @@
                              :localdata="options[item.key]"/>
           <uni-data-select v-else-if="item.select && options[item.key].length > 2"
                            v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
-          <uni-data-checkbox mode="tag" v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
+          <uni-data-checkbox class="mac-options" mode="tag" v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
                              :localdata="options[item.key]"/>
           <template v-else-if="item.key === 'noticeContent'">
             <!-- #ifdef H5 -->
@@ -66,6 +66,7 @@
 import {computed, nextTick, ref} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
+import Quill from 'quill'
 import 'quill/dist/quill.core.css'
 import {uploadFile} from '@/api/common'
 import {
@@ -341,7 +342,6 @@ async function loadForm() {
     await loadOptions(result)
     // #ifdef H5
     if (type.value === 'notice') {
-      const {default: Quill} = await import('quill')
       loading.value = false
       await nextTick()
       const root = document.getElementById('noticeEditor')
@@ -558,7 +558,14 @@ onLoad(params => {
   margin: 0 0 8px;
   color: var(--admin-primary);
   font-size: 14px;
-  background: var(--admin-active);
+  background: var(--mac-blue-fill);
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  box-shadow: var(--control-shadow);
+}
+
+.image-button::after, .actions button::after {
+  border: 0;
 }
 
 .notice-editor {

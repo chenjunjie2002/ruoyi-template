@@ -1,10 +1,5 @@
 package com.ruoyi.web.controller.business;
 
-import com.aliyun.oss.ClientException;
-import com.aliyun.oss.OSS;
-import com.aliyun.oss.OSSErrorCode;
-import com.aliyun.oss.OSSException;
-import com.aliyun.oss.model.ObjectMetadata;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.controller.BaseController;
@@ -17,8 +12,7 @@ import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.file.MimeTypeUtils;
-import com.ruoyi.framework.config.ServerConfig;
+import com.ruoyi.framework.config.properties.OssProperties;
 import com.ruoyi.framework.web.service.TokenService;
 import com.ruoyi.common.core.domain.converter.SysUserConverter;
 import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
@@ -27,7 +21,6 @@ import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
 import com.ruoyi.system.service.ISysUserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -46,12 +39,8 @@ public class SysProfileController extends BaseController {
     @Autowired
     private TokenService tokenService;
 
-    @Lazy
     @Autowired
-    private OSS ossClient;
-
-    @Autowired
-    private ServerConfig serverConfig;
+    private OssProperties ossProperties;
 
     /**
      * 个人信息
@@ -137,23 +126,7 @@ public class SysProfileController extends BaseController {
         if (!key.startsWith(prefix)) {
             throw new ServiceException("头像地址不正确");
         }
-        String host = serverConfig.getResourceHost();
-        try {
-            ObjectMetadata metadata = ossClient.getObjectMetadata(serverConfig.getBucket(), key);
-            if (!MimeTypeUtils.IMAGE_PNG.equalsIgnoreCase(metadata.getContentType())) {
-                throw new ServiceException("文件格式不正确");
-            }
-            if (metadata.getContentLength() < 1 || metadata.getContentLength() > Constants.OSS_MAX_BYTES) {
-                throw new ServiceException("头像文件大小不正确");
-            }
-        } catch (OSSException | ClientException ex) {
-            if (ex instanceof OSSException error && OSSErrorCode.NO_SUCH_KEY.equals(error.getErrorCode())) {
-                throw new ServiceException("头像文件不存在");
-            }
-            ServiceException failure = new ServiceException("头像文件校验失败");
-            failure.initCause(ex);
-            throw failure;
-        }
+        String host = ossProperties.getResourceHost();
         String avatar = host + "/" + key;
         if (!userService.updateUserAvatar(loginUser.getUserId(), avatar)) {
             throw new ServiceException("上传图片异常，请联系管理员");

@@ -62,12 +62,12 @@
 
     .el-scrollbar__view > .el-menu {
       width: 100%;
-      padding: .375rem .625rem 1rem;
+      padding: .55rem .65rem 1rem;
     }
 
     .el-menu-item,
     .el-sub-menu__title {
-      margin-block: .125rem;
+      margin-block: .16rem;
       font-weight: 450;
       border-radius: var(--admin-radius);
       font-size: inherit;
@@ -76,7 +76,7 @@
     .el-menu-item.is-active {
       background: var(--sidebar-active);
       color: var(--mac-menu-text);
-      box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 5px #18519314;
+      box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 4px #263c7610, 0 6px 15px #263c760a;
       font-weight: 600;
     }
 
@@ -90,12 +90,13 @@
 
     .svg-icon {
       flex-shrink: 0;
-      font-size: 1.375rem;
+      font-size: 1.36rem;
       margin-inline-end: .625rem;
       padding: 3px;
-      border-radius: .43rem;
+      border-radius: .445rem;
       color: white;
-      background: linear-gradient(155deg, color-mix(in srgb, var(--icon-tint) 68%, white), var(--icon-tint) 94%);
+      background: radial-gradient(ellipse at 65% -15%, #ffffff50, transparent 68%),
+                  linear-gradient(155deg, color-mix(in srgb, var(--icon-tint) 76%, white), var(--icon-tint) 86%);
       box-shadow: inset 0 1px 1px #ffffff8a, 0 1px 3px #19426824;
     }
 
@@ -168,7 +169,7 @@
 :is(.topbar-menu, .topmenu-container).el-menu--horizontal, .el-menu--popup {
   > .el-menu-item.is-active, > .el-sub-menu.is-active > .el-sub-menu__title {
     background: var(--mac-menu-active);
-    box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 5px #18519314;
+    box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 4px #263c7610, 0 6px 15px #263c760a;
     border-bottom: 0;
     color: var(--mac-menu-text) !important;
     font-weight: 600;

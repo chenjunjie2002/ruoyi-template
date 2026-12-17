@@ -8,8 +8,9 @@
 SDK 内部 HTTP 调用不受项目通用客户端限制。单例客户端按需初始化，随 Spring 容器关闭。签名在本机完成。凭证是限时 PostObject
 表单，前端无需持有 AccessKey Secret。
 
-1. 登录后向 `POST /common/uploadToken` 提交 JSON，例如 `{"fileName":"avatar.png","avatar":true}`。普通文件使用
-   `avatar=false`，多文件逐个申请。返回 `OssUploadVo`，其中 `host` 为上传域名，`url` 为完整资源地址，其余九个参数逐项声明，见下表。
+1. 登录后向 `POST /common/uploadToken` 提交 JSON，例如 `{"fileName":"avatar.png","sourceKey":"avatar"}`。
+   来源包括头像 `avatar`、公告 `notice`、通用附件 `attachment` 和资源中心 `resource`。每个文件单独签名。
+   PC 同时提交 `uploadId`、`fileSize`，重试时使用返回的 `probeUrl` 检查对象。业务图片和附件返回展示地址，资源中心通过鉴权接口获取短时访问地址。
 2. 后端按当前用户生成随机对象键。策略限定 Bucket、对象键、类型、1 字节至 10 MiB 及 300 秒有效期。头像只接受裁剪后的
    PNG。通用上传沿用原扩展名白名单，非图片统一按二进制下载。各组件可有更小的文件大小上限。
 3. Web 逐项写入签名表单，最后附加 file。小程序使用 uni.uploadFile。直传不携带若依登录令牌。OSS 返回 200 后文件、图片、富文本保存完整
@@ -42,24 +43,32 @@ URL，两端不再拼接本地上传前缀。Excel 导入仍由后端解析。
 | successActionStatus | success_action_status      |
 | contentType         | x-oss-content-type         |
 | forbidOverwrite     | x-oss-forbid-overwrite     |
+| objectAcl（仅资源中心） | x-oss-object-acl           |
 | policy              | policy                     |
 | signature           | x-oss-signature            |
 
 ## 部署
 
-先执行 [头像字段增量 SQL](../sql/change/阿里云OSS业务变更.sql)，将 sys_user.avatar 扩至 512 字符。数据库脚本未在当前环境执行。
+<!-- 实施日期 2026-12-17 -->
+
+`OssProperties` 在 `server/ruoyi-framework/src/main/java/com/ruoyi/framework/config/properties` 使用
+`@ConfigurationProperties(prefix = "oss")` 绑定以下六项。所有上传共用同一桶及直传域名，SDK 从地域生成端点。
+文件中心的目录、授权、下载和清理规则见[文件资源中心与前端上传](文件资源中心与前端上传业务计划和实施.md)。
+
+
+先执行 [头像字段增量 SQL](../sql/change/阿里云OSS业务变更.sql)，将 sys_user.avatar 扩至 512 字符。
 
 | 后端环境变量                             | 配置要求                                                                                                                                                                                                  |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | OSS_REGION                               | 地域 ID，例如 cn-hangzhou                                                                                                                                                                                 |
 | OSS_BUCKET                               | 目标 Bucket 名称                                                                                                                                                                                          |
-| OSS_ACCESS_KEY_ID、OSS_ACCESS_KEY_SECRET | 仅在服务端注入。专用 RAM 身份仅需对 `avatar/*` 和 `upload/*` 授予 `oss:PutObject`，另对 `avatar/*` 授予 [HeadObject 所需的 oss:GetObject](https://help.aliyun.com/zh/oss/developer-reference/head-object) |
+| OSS_ACCESS_KEY_ID、OSS_ACCESS_KEY_SECRET | 仅在服务端注入。按实际目录授权上传、[读取元数据](https://help.aliyun.com/zh/oss/developer-reference/head-object)、下载与清理，仅 `resources/` 需要列举权限 |
 | OSS_UPLOAD_DOMAIN                        | 上传用 HTTPS 域名，只填主机名。留空时使用 Bucket 地域域名。需使用自定义域名时绑定直连 OSS 的 CNAME 和证书                                                                                                 |
 | OSS_DOMAIN                               | 资源 HTTPS 域名，只填主机名。留空时使用上传域名                                                                                                                                                           |
 
-- 上传端按实际 Web 来源配置 CORS POST，资源端允许图片读取及跨域裁剪。小程序分别配置 uploadFile、downloadFile
+- 上传端按实际 Web 来源配置 CORS POST、GET 和 HEAD，资源端允许图片读取及跨域裁剪。小程序分别配置 uploadFile、downloadFile
   合法域名。保持服务器时钟同步。
-- 资源 URL 必须支持客户端读取，服务端直接向 OSS 地域端点查询元数据，不经过资源域名。当前未实现私有资源限时读签名。不要将敏感文件暴露在公开资源域名下。
+- 资源 URL 必须支持客户端读取，服务端直接向 OSS 地域端点查询元数据，不经过资源域名。资源中心上传策略要求私有对象权限，预览、下载和重试检查使用短时签名。
 - 表单附带禁止覆盖字段。凭证有效期内不保证只能使用一次。扩展名与 Content-Type 校验不检查文件实际字节。旧头像和未完成业务保存的对象不会自动删除，清理前需核实引用。
 - 参考阿里云 [POST V4 签名](https://help.aliyun.com/zh/oss/developer-reference/signature-version-4-recommend)
   与 [PostObject 表单](https://help.aliyun.com/zh/oss/developer-reference/postobject)。

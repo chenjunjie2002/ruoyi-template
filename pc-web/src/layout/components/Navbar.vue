@@ -32,6 +32,35 @@
         </el-tooltip>
       </template>
 
+      <el-popover v-if="canOpenTasks || appStore.activeUploads.length || appStore.uploadTasks.length"
+                  v-model:visible="showTransfers" trigger="click" placement="bottom-end"
+                  :show-arrow="false" :width="'min(24rem, 92vw)'" popper-class="transfer-popover">
+        <template #reference>
+          <button type="button" class="right-menu-item hover-effect upload-indicator" aria-label="上传任务" title="上传任务">
+            <el-icon><UploadFilled/></el-icon>
+            <span v-if="appStore.activeUploads.length">{{ appStore.activeUploads.length }}</span>
+          </button>
+        </template>
+        <section class="transfer-summary">
+          <header>
+            <strong>上传任务</strong>
+            <el-button v-if="canOpenTasks" link type="primary" @click="goTransfers">查看全部<el-icon><ArrowRight/></el-icon></el-button>
+          </header>
+          <el-empty v-if="!recentUploads.length" :image-size="54" description="暂无上传任务"/>
+          <div v-for="item in recentUploads" :key="item.id" class="recent-upload">
+            <el-icon><Document/></el-icon>
+            <div>
+              <span :title="item.name">{{ item.name }}</span>
+              <el-progress v-if="isUploading(item)" :percentage="uploadPercent(item)" :show-text="false" :stroke-width="4"/>
+              <small v-else>{{ fileSizeLabel(item.size) }}</small>
+            </div>
+            <span :class="item.status">{{ isUploading(item) ? uploadPercent(item) + '%' : uploadStatuses[item.status as UploadStatus] }}</span>
+            <el-button v-if="isUploading(item)" icon="Close" circle text aria-label="取消上传"
+                       @click="appStore.cancelUpload(item)"/>
+          </div>
+        </section>
+      </el-popover>
+
       <el-tooltip content="主题模式" effect="dark" placement="bottom">
         <button type="button" class="right-menu-item hover-effect theme-switch-wrapper" aria-label="主题模式"
                 :aria-pressed="settingsStore.isDark" @click="toggleTheme">
@@ -81,7 +110,9 @@ import SizeSelect from '@/components/SizeSelect/index.vue'
 import HeaderSearch from '@/components/HeaderSearch/index.vue'
 import RuoYiGit from '@/components/RuoYi/Git/index.vue'
 import RuoYiDoc from '@/components/RuoYi/Doc/index.vue'
-import useAppStore from '@/store/modules/app'
+import useAppStore, {fileSizeLabel, isUploading, uploadPercent, uploadStatuses} from '@/store/modules/app'
+import {checkPermi} from '@/utils/permission'
+import type {UploadStatus, UploadTask} from '@/types/api/common'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
 import useSettingsStore from '@/store/modules/settings'
@@ -93,6 +124,17 @@ const appStore = useAppStore()
 const userStore = useUserStore()
 const lockStore = useLockStore()
 const settingsStore = useSettingsStore()
+
+const showTransfers = ref(false)
+const canOpenTasks = computed(() => checkPermi(['system:upload:list']))
+const recentUploads = computed(() => [
+  ...appStore.activeUploads, ...appStore.uploadTasks.filter((item: UploadTask) => !isUploading(item))
+].slice(0, 5))
+
+function goTransfers() {
+  showTransfers.value = false
+  router.push('/tool/uploads')
+}
 
 function toggleSideBar(): void {
   appStore.toggleSideBar()
@@ -223,7 +265,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 .right-menu {
   display: flex;
   align-items: center;
-  gap: .125rem;
+  gap: clamp(.125rem, .26vw, .3rem);
   margin-inline-start: auto;
   flex: none;
 }
@@ -232,8 +274,8 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  min-height: 34px;
+  min-width: 35px;
+  min-height: 35px;
   border: 0;
   border-radius: var(--admin-radius);
   transition: background-color .18s, color .18s;
@@ -242,9 +284,53 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   font-size: 17px;
 
   &.hover-effect:hover {
-    background: var(--admin-accent);
+    background: var(--admin-control-hover);
+    box-shadow: var(--admin-control-shadow);
     color: var(--admin-active-fg);
     cursor: pointer;
+  }
+}
+
+.upload-indicator {
+  gap: .28rem;
+  color: var(--mac-blue);
+
+  span {
+    padding-inline: .34rem;
+    border-radius: 1rem;
+    background: var(--admin-primary);
+    color: white;
+    font-size: .7rem;
+    line-height: 1.55;
+  }
+}
+
+.transfer-summary {
+  color: var(--admin-fg);
+
+  header, .recent-upload {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+  }
+
+  header {
+    padding: .25rem .25rem .65rem;
+    justify-content: space-between;
+  }
+
+  .recent-upload {
+    padding: .65rem .25rem;
+    font-size: .83rem;
+    border-top: 1px solid var(--admin-border);
+
+    > .el-icon { color: var(--admin-primary); font-size: 1.2rem; }
+    > div { flex: 1; min-width: 0; display: grid; gap: .25rem; }
+    > div span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    small, > span { color: var(--admin-muted); }
+    .done { color: var(--el-color-success); }
+    .failed { color: var(--el-color-danger); }
+    .uploading { color: var(--admin-primary); }
   }
 }
 

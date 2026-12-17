@@ -1,37 +1,37 @@
 @mixin appearance {
-  --admin-primary: #0c59b9;
-  --primary-fill: linear-gradient(#086fd8, #065abb);
+  --admin-primary: #175fc4;
+  --primary-fill: linear-gradient(#2583e5, #0865c5 78%);
   --admin-active: #e8f2fd;
-  --mac-blue: #0c59b9;
-  --mac-violet: #6037b9;
-  --mac-teal: #006d5e;
+  --mac-blue: #175fc4;
+  --mac-violet: #6347b3;
+  --mac-teal: #08725c;
   --mac-orange: #ad5309;
   --mac-pink: #bb3674;
   --mac-blue-fill: linear-gradient(#f4faff, #e0efff);
   --mac-violet-fill: linear-gradient(#faf7ff, #eee7ff);
   --mac-red-fill: linear-gradient(#fff8f8, #ffe7e8);
-  --record-surface: rgba(248,252,255,.35);
-  --record-heading: linear-gradient(110deg, rgba(182,224,255,.46), rgba(222,228,255,.45) 62%, rgba(197,239,249,.48));
-  --record-fill: rgba(255,255,255,.45);
-  --record-stripe: rgba(234,245,255,.33);
-  --record-active: rgba(255,255,255,.75);
-  --admin-fg: #1d1d1f;
+  --record-surface: rgba(250,252,255,.48);
+  --record-heading: linear-gradient(105deg,rgba(239,245,255,.85),rgba(246,247,255,.74));
+  --record-fill: rgba(255,255,255,.58);
+  --record-stripe: rgba(243,248,255,.44);
+  --record-active: rgba(250,253,255,.94);
+  --admin-fg: #172033;
   --field-focus: #4685d3;
-  --admin-muted: #445368;
-  --admin-border: rgba(56,79,111,.14);
-  --admin-danger: #c42b28;
-  --admin-success: #006b59;
+  --admin-muted: #506076;
+  --admin-border: rgba(55,75,107,.12);
+  --admin-danger: #be374d;
+  --admin-success: #06765a;
   --admin-success-bg: rgba(191,242,228,.7);
   --admin-panel: #fff;
   --admin-nav: rgba(248,251,255,.8);
   --admin-wallpaper: var(--day-wallpaper);
-  --window-tint: radial-gradient(ellipse at 95% 8%, rgba(172,169,255,.36), transparent 55%), linear-gradient(132deg,rgba(140,217,255,.1),rgba(247,252,255,.07) 50%,rgba(98,233,222,.19));
-  --glass-edge: rgba(255, 255, 255, .79);
-  --glass-panel: rgba(255,255,255,.45);
+  --window-tint: linear-gradient(125deg,rgba(251,253,255,.53),rgba(249,251,255,.41));
+  --glass-edge: rgba(255,255,255,.85);
+  --glass-panel: rgba(255,255,255,.56);
   --glass-sheen: linear-gradient(124deg, rgba(255,255,255,.25), transparent 43%, rgba(255,255,255,.07));
-  --glass-line: rgba(48,78,117,.1);
-  --glass-filter: blur(18px) saturate(115%);
-  --glass-inset: rgba(255,255,255,.56);
+  --glass-line: rgba(49,71,107,.09);
+  --glass-filter: blur(20px) saturate(118%);
+  --glass-inset: rgba(255,255,255,.61);
   --glass-dense: rgba(253, 254, 255, .88);
   --glass-shadow: inset 0 1px rgba(255,255,255,.85), 0 8px 26px rgba(20,56,90,.08);
   --control-fill: linear-gradient(rgba(255,255,255,.95), rgba(255,255,255,.7));
@@ -47,7 +47,8 @@ page {
   /* #ifdef MP-WEIXIN */
   @include appearance;
   /* #endif */
-  background: var(--window-tint), var(--admin-panel) var(--admin-wallpaper) 36% center / cover no-repeat;
+  background: var(--window-tint), var(--admin-wallpaper);
+  background-color: var(--admin-panel);
   background-attachment: fixed;
   min-height: calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px));
   font-size: 15px;
@@ -66,7 +67,7 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   box-sizing: border-box;
   background: var(--glass-sheen), var(--glass-panel);
   border: 1px solid var(--glass-edge);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
@@ -82,7 +83,7 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
 .mobile-panel button[type=primary], .crop-actions button[type=primary],
 .normal-login-container .action-btn .cu-btn {
   min-height: 46px;
-  border-radius: 10px;
+  border-radius: 13px;
   background: var(--primary-fill);
   box-shadow: var(--control-shadow);
   color: white;
@@ -246,7 +247,8 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   height: 30px;
   border-radius: 9px;
   background: linear-gradient(145deg, #60afff, #1478ed);
-  box-shadow: inset 0 1px 1px #ffffff99, inset 0 0 0 1px #ffffff30, 0 3px 6px #1756aa21;
+  box-shadow: inset 0 1px 1px #ffffffc2, inset 0 0 0 1px #ffffff33,
+              inset 0 -1px 2px #05255422, 0 3px 8px #1756aa1c;
   color: white;
 }
 
@@ -392,23 +394,47 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   }
 }
 
-.mobile-panel .uni-data-checklist .checklist-group .checklist-box.is--tag {
-  min-height: 44px;
+/* 保留 uni-data-checkbox 原生单选语义，标签选项共用分段控件。 */
+.mac-options .checklist-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   box-sizing: border-box;
-  padding: 7px 12px;
-  margin: 3px 4px 3px 0;
-  border: 1px solid var(--admin-border) !important;
-  border-radius: 10px;
-  background: var(--glass-inset) !important;
-}
+  gap: 3px;
+  padding: 3px;
+  background: var(--glass-line);
+  border-radius: 13px;
+  box-shadow: inset 0 1px 2px var(--glass-line);
 
-.mobile-panel .uni-data-checklist .checklist-group .checklist-box.is--tag.is-checked {
-  background: var(--mac-blue-fill) !important;
-  box-shadow: var(--control-shadow);
-  border-color: rgba(30,124,230,.32) !important;
-  .checklist-text {
-    font-weight: 600;
-    color: var(--mac-blue) !important;
+  .checklist-box.is--tag {
+    flex: 1 1 4rem;
+    justify-content: center;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 6px 12px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+
+    .checklist-content {
+      justify-content: center !important;
+    }
+    .checklist-text {
+      margin: 0 !important;
+      text-align: center;
+      line-height: 1.4 !important;
+      font-size: 14px;
+      color: var(--admin-muted) !important;
+    }
+    &.is-checked {
+      background: var(--control-fill) !important;
+      box-shadow: var(--control-shadow);
+      .checklist-text {
+        font-weight: 600;
+        color: var(--mac-blue) !important;
+      }
+    }
   }
 }
 

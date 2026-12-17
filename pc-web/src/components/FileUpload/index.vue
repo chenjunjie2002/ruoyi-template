@@ -15,7 +15,7 @@
         v-if="!disabled"
     >
       <!-- 上传按钮 -->
-      <el-button type="primary">选取文件</el-button>
+      <el-button type="primary" icon="Upload" :loading="uploading">选取文件</el-button>
     </el-upload>
     <!-- 上传提示 -->
     <div class="el-upload__tip" v-if="showTip && !disabled">
@@ -32,7 +32,7 @@
           <span class="el-icon-document"> {{ getFileName(file.name) }} </span>
         </el-link>
         <div class="ele-upload-list__item-content-action">
-          <el-link underline="never" @click="handleDelete(index)" type="danger" v-if="!disabled">&nbsp;删除</el-link>
+          <el-link underline="never"  :disabled="uploading" @click="handleDelete(index)" type="danger" v-if="!disabled">&nbsp;删除</el-link>
         </div>
       </li>
     </transition-group>
@@ -40,6 +40,8 @@
 </template>
 
 <script setup lang="ts">
+import axios from 'axios'
+import type {UploadFile, UploadRawFile} from 'element-plus/es/components/upload'
 import {uploadFile} from '@/api/common'
 import Sortable from 'sortablejs'
 import type {UploadFileResult} from '@/types/api/common'
@@ -86,7 +88,12 @@ const props = defineProps({
 
 const {proxy} = getCurrentInstance()
 const emit = defineEmits()
-const number = ref(0)
+// 只接受当前表单发起的上传回调，切换记录后旧文件仍可在任务列表完成。
+const pending = reactive(new Set<number>())
+onBeforeUnmount(() => pending.clear())
+const uploading = computed(() => pending.size > 0)
+watch(uploading, (busy: boolean) => emit('uploading', busy))
+defineExpose({uploading})
 const uploadList = ref<UploadFileItem[]>([])
 const fileList = ref<UploadFileItem[]>([])
 const showTip = computed(
@@ -94,6 +101,8 @@ const showTip = computed(
 )
 
 watch(() => props.modelValue, (val: any) => {
+  pending.clear()
+  uploadList.value = []
   if (val) {
     let temp = 1
     // 首先将值转为数组
@@ -113,7 +122,7 @@ watch(() => props.modelValue, (val: any) => {
 }, {deep: true, immediate: true})
 
 // 上传前校检格式和大小
-function handleBeforeUpload(file: File): boolean {
+function handleBeforeUpload(file: UploadRawFile): boolean {
   // 校检文件类型
   if (props.fileType.length > 0) {
     const extension = file.name.split('.').pop()?.toLowerCase()
@@ -135,8 +144,7 @@ function handleBeforeUpload(file: File): boolean {
       return false
     }
   }
-  proxy.$modal.loading("正在上传文件，请稍候...")
-  number.value++
+  pending.add(file.uid)
   return true
 }
 
@@ -146,15 +154,15 @@ function handleExceed(): void {
 }
 
 // 上传失败
-function handleUploadError(): void {
-  proxy.$modal.msgError("上传文件失败")
-  number.value--
-  if (number.value === 0) proxy.$modal.closeLoading()
-  else uploadedSuccessfully()
+function handleUploadError(error: Error, file: UploadFile): void {
+  if (!pending.delete(file.uid)) return
+  if (!axios.isCancel(error)) proxy.$modal.msgError(error.message || '上传文件失败')
+  uploadedSuccessfully()
 }
 
 // 上传成功回调
-function handleUploadSuccess({url}: UploadFileResult): void {
+function handleUploadSuccess({url}: UploadFileResult, file: UploadFile): void {
+  if (!pending.delete(file.uid)) return
   uploadList.value.push({name: url, url})
   uploadedSuccessfully()
 }
@@ -167,12 +175,10 @@ function handleDelete(index: number): void {
 
 // 上传结束处理
 function uploadedSuccessfully(): void {
-  if (number.value > 0 && uploadList.value.length === number.value) {
+  if (!uploading.value && uploadList.value.length) {
     fileList.value = fileList.value.filter((f: UploadFileItem) => f.url !== undefined).concat(uploadList.value)
     uploadList.value = []
-    number.value = 0
     emit("update:modelValue", listToString(fileList.value))
-    proxy.$modal.closeLoading()
   }
 }
 
@@ -180,7 +186,12 @@ function uploadedSuccessfully(): void {
 function getFileName(name: string): string {
   // 如果是url那么取最后的名字 如果不是直接返回
   if (name.lastIndexOf("/") > -1) {
-    return name.slice(name.lastIndexOf("/") + 1)
+    const tail = name.slice(name.lastIndexOf("/") + 1)
+    try {
+      return decodeURIComponent(tail)
+    } catch {
+      return tail
+    }
   } else {
     return name
   }
@@ -206,6 +217,7 @@ onMounted(() => {
       if (element) {
         Sortable.create(element, {
           ghostClass: 'file-upload-darg',
+          onMove: () => !uploading.value,
           onEnd: (evt) => {
             const movedItem = fileList.value.splice(evt.oldIndex, 1)[0]
             fileList.value.splice(evt.newIndex, 0, movedItem)

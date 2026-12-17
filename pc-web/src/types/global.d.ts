@@ -96,6 +96,7 @@ declare module 'sortablejs' {
 
     export interface SortableOptions {
         ghostClass?: string;
+        onMove?: () => boolean;
         onEnd?: (evt: SortableEvent) => void;
     }
 

@@ -2,6 +2,8 @@ package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.system.service.ISysFileReferenceService;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.system.mapper.SysNoticeMapper;
 import com.ruoyi.system.mapper.SysNoticeReadMapper;
@@ -23,6 +25,9 @@ import static com.ruoyi.common.constant.ChangeLogConstants.*;
 public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice> implements ISysNoticeService {
     @Autowired
     private SysNoticeMapper noticeMapper;
+
+    @Autowired
+    private ISysFileReferenceService fileReferences;
 
     @Autowired
     private SysNoticeReadMapper noticeReadMapper;
@@ -59,7 +64,11 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = NOTICE, action = CREATE, idField = SysNotice.Fields.noticeId)
     public int insertNotice(SysNotice notice) {
-        return noticeMapper.insertNotice(notice);
+        int rows = noticeMapper.insertNotice(notice);
+        if (rows > 0) {
+            fileReferences.replace(FileConstants.NOTICE, notice.getNoticeId(), notice.getNoticeContent());
+        }
+        return rows;
     }
 
     /**
@@ -72,7 +81,11 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = NOTICE, action = UPDATE, idField = SysNotice.Fields.noticeId)
     public int updateNotice(SysNotice notice) {
-        return noticeMapper.updateNotice(notice);
+        int rows = noticeMapper.updateNotice(notice);
+        if (rows > 0) {
+            fileReferences.replace(FileConstants.NOTICE, notice.getNoticeId(), notice.getNoticeContent());
+        }
+        return rows;
     }
 
     /**
@@ -86,7 +99,11 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @ChangeAudit(source = NOTICE, action = DELETE)
     public int deleteNoticeById(Long noticeId) {
         noticeReadMapper.deleteByNoticeIds(new Long[]{noticeId});
-        return noticeMapper.deleteNoticeById(noticeId);
+        int rows = noticeMapper.deleteNoticeById(noticeId);
+        if (rows > 0) {
+            fileReferences.release(FileConstants.NOTICE, List.of(noticeId));
+        }
+        return rows;
     }
 
     /**
@@ -100,7 +117,11 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @ChangeAudit(source = NOTICE, action = DELETE)
     public int deleteNoticeByIds(Long[] noticeIds) {
         noticeReadMapper.deleteByNoticeIds(noticeIds);
-        return noticeMapper.deleteNoticeByIds(noticeIds);
+        int rows = noticeMapper.deleteNoticeByIds(noticeIds);
+        if (rows > 0) {
+            fileReferences.release(FileConstants.NOTICE, List.of(noticeIds));
+        }
+        return rows;
     }
 
     @Override

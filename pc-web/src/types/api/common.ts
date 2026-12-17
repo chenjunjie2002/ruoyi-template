@@ -76,3 +76,51 @@ export interface UploadFileResult {
     key: string
     url: string
 }
+
+
+export type UploadSource = 'resource' | 'attachment' | 'notice' | 'avatar'
+export type UploadStatus = 'waiting' | 'uploading' | 'done' | 'failed' | 'cancelled' | 'interrupted'
+
+/** 只包含浏览器可持久化的任务元数据，不保存 File、签名、URL 或用户凭证。 */
+export interface UploadTask {
+    id: string
+    source: UploadSource
+    name: string
+    size: number
+    hash: string
+    modified: number
+    status: UploadStatus
+    createdAt: number
+    updatedAt: number
+    loaded: number
+    speed: number
+    error: string
+    session: string
+}
+
+export interface FileResource {
+    fileId: string
+    fileName: string
+    extension: string
+    fileSize: number | null
+    ownerId: number
+    ownerName?: string
+    sourceKey: UploadSource
+    referenceCount: number
+    uploadTime: string | null
+    trashTime: string | null
+    version: number
+    manageable: boolean
+}
+
+export interface FileReference {
+    businessType: 'notice' | 'avatar'
+    businessId: string
+    businessName: string
+}
+
+export interface FileLink {
+    fileId: string
+    url: string
+    expiresAt: number
+}

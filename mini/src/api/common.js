@@ -6,7 +6,7 @@ export async function uploadFile(filePath, fileName, avatar) {
     const {data: token} = await request({
         url: '/common/uploadToken',
         method: 'post',
-        data: {fileName, avatar}
+        data: {fileName, sourceKey: avatar ? 'avatar' : 'notice'}
     })
     await upload(token, filePath)
     return {key: token.key, url: token.url}

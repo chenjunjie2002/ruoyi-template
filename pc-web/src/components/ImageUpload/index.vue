@@ -47,6 +47,8 @@
 </template>
 
 <script setup lang="ts">
+import axios from 'axios'
+import type {UploadFile, UploadRawFile} from 'element-plus/es/components/upload'
 import {uploadFile} from '@/api/common'
 import Sortable from 'sortablejs'
 import type {UploadFileResult} from '@/types/api/common'
@@ -93,7 +95,12 @@ const props = defineProps({
 
 const {proxy} = getCurrentInstance()
 const emit = defineEmits()
-const number = ref(0)
+// 只接受当前表单发起的上传回调，切换记录后旧文件仍可在任务列表完成。
+const pending = reactive(new Set<number>())
+onBeforeUnmount(() => pending.clear())
+const uploading = computed(() => pending.size > 0)
+watch(uploading, (busy: boolean) => emit('uploading', busy))
+defineExpose({uploading})
 const uploadList = ref<UploadImageItem[]>([])
 const dialogImageUrl = ref("")
 const dialogVisible = ref(false)
@@ -103,6 +110,8 @@ const showTip = computed(
 )
 
 watch(() => props.modelValue, (val: any) => {
+  pending.clear()
+  uploadList.value = []
   if (val) {
     // 首先将值转为数组
     const list = Array.isArray(val) ? val : (props.modelValue as string).split(",")
@@ -119,8 +128,8 @@ watch(() => props.modelValue, (val: any) => {
   }
 }, {deep: true, immediate: true})
 
-// 上传前loading加载
-function handleBeforeUpload(file: File): boolean {
+// 上传前校验
+function handleBeforeUpload(file: UploadRawFile): boolean {
   const extension = file.name.split('.').pop()?.toLowerCase()
   const allowed = !props.fileType.length || props.fileType.some((type: string) => type.toLowerCase() === extension)
   if (!allowed || !file.name.includes('.') || (file.type && !file.type.startsWith('image/'))) {
@@ -138,8 +147,7 @@ function handleBeforeUpload(file: File): boolean {
       return false
     }
   }
-  proxy.$modal.loading("正在上传图片，请稍候...")
-  number.value++
+  pending.add(file.uid)
   return true
 }
 
@@ -149,15 +157,22 @@ function handleExceed(): void {
 }
 
 // 上传成功回调
-function handleUploadSuccess({url}: UploadFileResult): void {
+function handleUploadSuccess({url}: UploadFileResult, file: UploadFile): void {
+  if (!pending.delete(file.uid)) return
   uploadList.value.push({name: url, url})
   uploadedSuccessfully()
 }
 
 // 删除图片
-function handleDelete(file: any): boolean {
+function handleDelete(file: UploadFile): boolean {
+  if (file.status === 'uploading' || file.status === 'ready') {
+    pending.delete(file.uid)
+    uploadedSuccessfully()
+    return true
+  }
+  if (uploading.value) return false
   const findex = fileList.value.map((f: UploadImageItem) => f.name).indexOf(file.name)
-  if (findex > -1 && uploadList.value.length === number.value) {
+  if (findex > -1) {
     fileList.value.splice(findex, 1)
     emit("update:modelValue", listToString(fileList.value))
     return false
@@ -167,21 +182,18 @@ function handleDelete(file: any): boolean {
 
 // 上传结束处理
 function uploadedSuccessfully(): void {
-  if (number.value > 0 && uploadList.value.length === number.value) {
+  if (!uploading.value && uploadList.value.length) {
     fileList.value = fileList.value.filter((f: UploadImageItem) => f.url !== undefined).concat(uploadList.value)
     uploadList.value = []
-    number.value = 0
     emit("update:modelValue", listToString(fileList.value))
-    proxy.$modal.closeLoading()
   }
 }
 
 // 上传失败
-function handleUploadError(): void {
-  proxy.$modal.msgError("上传图片失败")
-  number.value--
-  if (number.value === 0) proxy.$modal.closeLoading()
-  else uploadedSuccessfully()
+function handleUploadError(error: Error, file: UploadFile): void {
+  if (!pending.delete(file.uid)) return
+  if (!axios.isCancel(error)) proxy.$modal.msgError(error.message || '上传图片失败')
+  uploadedSuccessfully()
 }
 
 // 预览
@@ -209,6 +221,7 @@ onMounted(() => {
       const element = proxy.$refs.imageUpload?.$el?.querySelector('.el-upload-list') as HTMLElement
       if (element) {
         Sortable.create(element, {
+          onMove: () => !uploading.value,
           onEnd: (evt: any) => {
             const movedItem = fileList.value.splice(evt.oldIndex, 1)[0]
             fileList.value.splice(evt.newIndex, 0, movedItem)

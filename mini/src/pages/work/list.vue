@@ -35,7 +35,7 @@
                            :type="field.kind === 'integer' ? 'number' : 'text'"
                            :disabled="field.kind === 'dictTypes'" @update:model-value="setField(field, $event)"
                            @confirm="search"/>
-            <uni-data-checkbox v-else-if="field.radio" mode="tag" :localdata="field.options"
+            <uni-data-checkbox v-else-if="field.radio" class="mac-options" mode="tag" :localdata="field.options"
                                :model-value="field.value" @update:model-value="setField(field, $event)"/>
             <uni-data-select v-else :localdata="field.options" :model-value="field.value"
                              :placeholder="field.label" @update:model-value="setField(field, $event)"/>
@@ -819,12 +819,12 @@ button::after {
   justify-content: center;
   gap: 4px;
   flex: none;
-  padding: 0 clamp(7px, 2vw, 14px);
-  border-radius: 10px;
+  padding: 0 clamp(8px, 2.4vw, 14px);
+  border-radius: 11px;
   background: var(--mac-blue-fill);
   color: var(--mac-blue);
   font-weight: 550;
-  border: 1px solid rgba(30,124,230,.24);
+  border: 1px solid rgba(30,110,205,.18);
   box-shadow: var(--control-shadow);
 }
 
@@ -854,7 +854,7 @@ button::after {
 }
 
 .result-list {
-  padding: 6px;
+  padding: 7px;
   background: var(--glass-sheen), var(--record-surface);
   margin-bottom: 14px;
 }
@@ -866,7 +866,7 @@ button::after {
 .record {
   background: var(--record-fill);
   box-shadow: inset 0 0 0 1px var(--glass-line);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -881,7 +881,7 @@ button::after {
 
 .summary {
   width: 100%;
-  padding: 16px;
+  padding: 14px 15px;
   text-align: left;
 }
 
@@ -895,8 +895,8 @@ button::after {
 }
 
 .record-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 570;
   overflow-wrap: anywhere;
 }
 

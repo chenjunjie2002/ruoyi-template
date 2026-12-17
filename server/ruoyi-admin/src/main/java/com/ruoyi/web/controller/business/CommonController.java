@@ -4,6 +4,13 @@ import cn.hutool.core.codec.Base64;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.ReUtil;
+import cn.hutool.core.util.URLUtil;
+import cn.hutool.crypto.digest.DigestUtil;
+import com.aliyun.oss.HttpMethod;
+import com.aliyun.oss.model.CannedAccessControlList;
+import com.aliyun.oss.model.GeneratePresignedUrlRequest;
+import com.ruoyi.common.constant.FileConstants;
 import com.aliyun.oss.ClientException;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSException;
@@ -17,7 +24,7 @@ import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
-import com.ruoyi.framework.config.ServerConfig;
+import com.ruoyi.framework.config.properties.OssProperties;
 import com.ruoyi.common.core.domain.dto.OssUploadDto;
 import com.ruoyi.common.core.domain.vo.OssUploadVo;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,7 +53,7 @@ import java.util.Locale;
 @RequestMapping("/common")
 public class CommonController {
     @Autowired
-    private ServerConfig serverConfig;
+    private OssProperties ossProperties;
 
     @Lazy
     @Autowired
@@ -83,44 +90,78 @@ public class CommonController {
      */
     @PostMapping("/uploadToken")
     public R<OssUploadVo> uploadToken(@Valid @RequestBody OssUploadDto ossUploadDto) {
-        String host = serverConfig.getUploadHost();
-        boolean avatar = ossUploadDto.getAvatar();
-        String ext = FileUtil.extName(ossUploadDto.getFileName()).toLowerCase(Locale.ROOT);
-        if (avatar ? !MimeTypeUtils.getExtension(MimeTypeUtils.IMAGE_PNG).equals(ext)
-                : !ArrayUtil.contains(MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION, ext)) {
-            throw new ServiceException("文件格式不正确");
+        String source = ossUploadDto.getSourceKey();
+        boolean resource = FileConstants.RESOURCE.equals(source);
+        boolean avatar = FileConstants.AVATAR.equals(source);
+        if (resource && !SecurityUtils.isAdmin() && (!SecurityUtils.hasPermi(FileConstants.UPLOAD)
+                || !SecurityUtils.hasPermi(FileConstants.LIST))) {
+            throw new ServiceException("没有文件上传权限");
         }
+        if (FileConstants.NOTICE.equals(source) && !SecurityUtils.isAdmin()
+                && !SecurityUtils.hasPermi(FileConstants.NOTICE_ADD) && !SecurityUtils.hasPermi(FileConstants.NOTICE_EDIT)) {
+            throw new ServiceException("没有公告图片上传权限");
+        }
+        String host = ossProperties.getUploadHost();
+        String bucket = ossProperties.getBucket();
+        String fileName = ossUploadDto.getFileName();
+        String ext = FileUtil.extName(fileName).toLowerCase(Locale.ROOT);
+        if (!ReUtil.isMatch(FileConstants.FILE_NAME_PATTERN, fileName)
+                || !ArrayUtil.contains(MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION, ext)
+                || avatar && !MimeTypeUtils.getExtension(MimeTypeUtils.IMAGE_PNG).equals(ext)
+                || FileConstants.NOTICE.equals(source) && !ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)) {
+            throw new ServiceException("文件名称或格式不正确");
+        }
+        Long userId = SecurityUtils.getUserId();
+        // 浏览器重试只获得同一对象的签名，客户端不能直接指定对象键。移动端每次选择独立签名。
+        String uploadId = ossUploadDto.getUploadId();
+        String id = uploadId == null ? IdUtil.fastSimpleUUID() : DigestUtil.sha256Hex(userId + "/" + source
+                + "/" + uploadId + "/" + ossUploadDto.getFileSize() + "/" + fileName).substring(0, 32);
         String prefix = avatar ? Constants.OSS_AVATAR_PREFIX : Constants.OSS_UPLOAD_PREFIX;
-        String key = prefix + SecurityUtils.getUserId() + "/" + IdUtil.fastSimpleUUID() + "." + ext;
+        String base = (resource ? FileConstants.RESOURCE_PREFIX : prefix) + userId + "/" + id;
+        String key = avatar ? base + "." + ext : base + "/" + fileName;
+        String publicKey = avatar ? key : base + "/" + URLUtil.encodeAll(fileName);
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(now);
         String date = timestamp.substring(0, 8);
-        String region = serverConfig.getRegion();
+        String region = ossProperties.getRegion();
         String contentType = ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)
                 ? "image/" + ("jpg".equals(ext) ? "jpeg" : ext) : MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
         OssUploadVo token = new OssUploadVo()
                 .setHost(host)
-                .setUrl(serverConfig.getResourceHost() + "/" + key)
+                .setUrl(resource ? null : ossProperties.getResourceHost() + "/" + publicKey)
                 .setKey(key)
                 .setSignatureVersion("OSS4-HMAC-SHA256")
-                .setCredential(serverConfig.getAccessKeyId() + "/" + date + "/" + region + "/oss/aliyun_v4_request")
+                .setCredential(ossProperties.getAccessKeyId() + "/" + date + "/" + region + "/oss/aliyun_v4_request")
                 .setOssDate(timestamp)
                 .setSuccessActionStatus(String.valueOf(HttpStatus.SUCCESS))
                 .setContentType(contentType)
                 .setForbidOverwrite("true");
 
         PolicyConditions conditions = new PolicyConditions();
-        conditions.addConditionItem("bucket", serverConfig.getBucket());
-        conditions.addConditionItem(PolicyConditions.COND_CONTENT_LENGTH_RANGE, 1, Constants.OSS_MAX_BYTES);
+        conditions.addConditionItem("bucket", bucket);
+        if (resource) {
+            // 资源文件和头像共用桶，签名限定资源文件的对象权限，避免继承桶的公共读设置。
+            token.setObjectAcl(CannedAccessControlList.Private.toString());
+            conditions.addConditionItem("x-oss-object-acl", token.getObjectAcl());
+        }
+        Long size = ossUploadDto.getFileSize();
+        conditions.addConditionItem(PolicyConditions.COND_CONTENT_LENGTH_RANGE, size == null ? 1 : size,
+                size == null ? Constants.OSS_MAX_BYTES : size);
         conditions.addConditionItem(PolicyConditions.COND_KEY, token.getKey());
         conditions.addConditionItem("x-oss-signature-version", token.getSignatureVersion());
         conditions.addConditionItem("x-oss-credential", token.getCredential());
         conditions.addConditionItem("x-oss-date", token.getOssDate());
         conditions.addConditionItem(PolicyConditions.COND_SUCCESS_ACTION_STATUS, token.getSuccessActionStatus());
         conditions.addConditionItem("content-type", token.getContentType());
+        conditions.addConditionItem("x-oss-forbid-overwrite", token.getForbidOverwrite());
         try {
             Date expiration = Date.from(now.plusSeconds(Constants.OSS_POLICY_SECONDS));
+            if (uploadId != null) {
+                GeneratePresignedUrlRequest probe = new GeneratePresignedUrlRequest(bucket, key, HttpMethod.HEAD);
+                probe.setExpiration(expiration);
+                token.setProbeUrl(ossClient.generatePresignedUrl(probe).toExternalForm());
+            }
             String policy = ossClient.generatePostPolicy(expiration, conditions);
             token.setPolicy(Base64.encode(policy));
             token.setSignature(ossClient.calculatePostSignature(policy, Date.from(now)));

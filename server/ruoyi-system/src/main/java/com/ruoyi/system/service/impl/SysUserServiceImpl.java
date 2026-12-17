@@ -3,6 +3,8 @@ package com.ruoyi.system.service.impl;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.system.service.ISysFileReferenceService;
 import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysRole;
@@ -45,6 +47,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Autowired
     private SysUserMapper userMapper;
+
+    @Autowired
+    private ISysFileReferenceService fileReferences;
 
     @Autowired
     private SysRoleMapper roleMapper;
@@ -332,10 +337,15 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updateUserAvatar(Long userId, String avatar) {
         SysUser user = new SysUser(userId);
         user.setAvatar(avatar);
-        return userMapper.updateUserAvatar(user) > 0;
+        if (userMapper.updateUserAvatar(user) == 0) {
+            return false;
+        }
+        fileReferences.replace(FileConstants.AVATAR, userId, avatar);
+        return true;
     }
 
     /**
@@ -443,7 +453,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         userRoleMapper.deleteUserRoleByUserId(userId);
         // 删除用户与岗位表
         userPostMapper.deleteUserPostByUserId(userId);
-        return userMapper.deleteUserById(userId);
+        int rows = userMapper.deleteUserById(userId);
+        if (rows > 0) {
+            fileReferences.release(FileConstants.AVATAR, List.of(userId));
+        }
+        return rows;
     }
 
     /**
@@ -464,7 +478,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         userRoleMapper.deleteUserRole(userIds);
         // 删除用户与岗位关联
         userPostMapper.deleteUserPost(userIds);
-        return userMapper.deleteUserByIds(userIds);
+        int rows = userMapper.deleteUserByIds(userIds);
+        if (rows > 0) {
+            fileReferences.release(FileConstants.AVATAR, List.of(userIds));
+        }
+        return rows;
     }
 
     /**

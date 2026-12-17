@@ -99,7 +99,7 @@ onShow(() => useConfigStore().updateTabBar())
 
 .work-entry {
   width: 100%;
-  min-height: clamp(96px, 14vh, 134px);
+  min-height: clamp(98px, 13.6vh, 126px);
   padding: 12px 2px;
   line-height: 1.5;
   display: flex;
@@ -110,7 +110,7 @@ onShow(() => useConfigStore().updateTabBar())
   background: transparent;
   color: var(--admin-fg);
   border-radius: 16px;
-  font-size: clamp(13px, 3.6vw, 15px);
+  font-size: clamp(13px, 3.6vw, 14.5px);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -135,7 +135,8 @@ onShow(() => useConfigStore().updateTabBar())
 .work-entry .module-icon {
   width: clamp(44px, 13.5vw, 60px);
   height: clamp(44px, 13.5vw, 60px);
-  border-radius: 28%;
+  border-radius: 27%;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.78), inset 0 0 0 1px rgba(255,255,255,.2), 0 4px 10px rgba(27,66,129,.13);
 }
 
 @media (min-width: 700px) {

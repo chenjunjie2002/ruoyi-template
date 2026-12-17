@@ -18,7 +18,7 @@
           <uni-easyinput v-model="user.email" placeholder="请输入邮箱"/>
         </uni-forms-item>
         <uni-forms-item label="性别" name="sex">
-          <uni-data-checkbox mode="tag" v-model="user.sex" :localdata="sexs"/>
+          <uni-data-checkbox class="mac-options" mode="tag" v-model="user.sex" :localdata="sexs"/>
         </uni-forms-item>
       </uni-forms>
       <button type="primary" :loading="submitting" :disabled="submitting || loading" @click="submit">提交</button>

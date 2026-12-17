@@ -48,8 +48,13 @@ const title = import.meta.env.VITE_APP_TITLE
 
 .sidebar-logo {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #ffffffd9;
+  border-radius: .65rem;
+  padding: 2px;
+  background: linear-gradient(150deg, #ffffffec, #ecfaf8bb);
+  box-shadow: 0 1px 2px #0d4c5d12, inset 0 -1px 1px #1b657114;
   object-fit: contain;
 }
 

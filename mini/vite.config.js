@@ -28,7 +28,7 @@ export default defineConfig(({mode, command}) => {
                     this.emitFile({type: 'asset', fileName: 'version.json', source: JSON.stringify({version})})
                 }
             },
-            // 微信端将 App.vue 引用的字体和壁纸内嵌到 WXSS。其余文件使用 uni-app 默认规则。
+            // 微信端将 App.vue 引用的字体内嵌到 WXSS。其余文件使用 uni-app 默认规则。
             process.env.UNI_PLATFORM === 'mp-weixin' && {
                 name: 'weixin-ui-assets',
                 enforce: 'pre',
@@ -36,9 +36,7 @@ export default defineConfig(({mode, command}) => {
                     if (!id.endsWith('/src/App.vue')) return
                     const assets = {
                         'JetBrainsMono.woff2': 'font/woff2',
-                        'ResourceHanRoundedCN-UI.woff2': 'font/woff2',
-                        'meadow-light.webp': 'image/webp',
-                        'meadow.webp': 'image/webp'
+                        'ResourceHanRoundedCN-UI.woff2': 'font/woff2'
                     }
                     for (const [file, mime] of Object.entries(assets)) {
                         const asset = fileURLToPath(new URL('./src/' + file, import.meta.url))

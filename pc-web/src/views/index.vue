@@ -1185,7 +1185,7 @@ function goTarget(url: string): void {
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.75rem, 18%)), 1fr));
-  gap: clamp(.5rem, 1.5vw, 1.25rem);
+  gap: clamp(.5rem, 1.25vw, 1.1rem);
   padding: clamp(.5rem, 1.1vw, 1rem);
 }
 
@@ -1195,7 +1195,7 @@ function goTarget(url: string): void {
   justify-items: center;
   align-content: start;
   gap: .75rem;
-  padding: clamp(.75rem, 1.3vw, 1.25rem) .375rem;
+  padding: clamp(.75rem, 1.1vw, 1.15rem) .375rem;
   border: 1px solid transparent;
   border-radius: 1.25rem;
   transition: background-color .18s, border-color .18s, box-shadow .18s;
@@ -1216,17 +1216,18 @@ function goTarget(url: string): void {
 }
 
 .menu-symbol {
-  width: clamp(3.375rem, 4.6vw, 4.25rem);
+  width: clamp(3.5rem, 4.5vw, 4.35rem);
   aspect-ratio: 1;
   height: auto;
   padding: clamp(.875rem, 1.16vw, 1.125rem);
   color: white;
   border-radius: 27%;
   background:
-    radial-gradient(ellipse at 32% 0%, #ffffff42, transparent 64%),
+    radial-gradient(ellipse 115% 85% at 50% -14%, #ffffff52, transparent 89%),
+    radial-gradient(ellipse 88% 40% at 50% 108%, #ffffff2e, transparent),
     linear-gradient(153deg, color-mix(in srgb, var(--icon-tint) 72%, white), var(--icon-tint) 75%);
-  box-shadow: inset 0 1px 2px #ffffffba, inset 0 -1px 2px #05255425,
-              0 4px 10px color-mix(in srgb, var(--icon-tint) 24%, transparent);
+  box-shadow: inset 0 1px 1px #ffffffd4, inset 0 0 0 1px #ffffff38, inset 0 -1px 2px #05255426,
+              0 3px 7px color-mix(in srgb, var(--icon-tint) 21%, transparent), 0 8px 18px #29436c0c;
 }
 
 @media (max-width: 600px) {

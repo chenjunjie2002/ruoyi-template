@@ -115,7 +115,7 @@
 .el-dialog:not(.is-fullscreen) {
   --el-dialog-width: min(94vw, 32.5rem);
   --el-dialog-padding-primary: 0;
-  --el-dialog-border-radius: 1.125rem;
+  --el-dialog-border-radius: 1.35rem;
   --el-dialog-bg-color: var(--glass-dense);
   backdrop-filter: var(--glass-dense-filter);
   --el-dialog-box-shadow: var(--admin-dialog-shadow);
@@ -723,6 +723,7 @@
   }
 
   :is(.app-container, .content-inner) > .virtual-table {
+    box-shadow: 0 8px 24px #243b5e09;
     border: 1px solid var(--glass-edge);
     border-radius: var(--admin-panel-radius);
   }
@@ -813,7 +814,7 @@
   &.el-button--warning { --action-tone: var(--mac-orange); }
   &.el-button--danger { --action-tone: var(--admin-danger); }
 
-  .el-icon { font-size: 1.12em; }
+  .el-icon { font-size: 1.15em; }
 }
 
 .el-button:not(.is-link, .is-text) {
@@ -828,7 +829,8 @@
   --el-button-hover-bg-color: var(--admin-primary-hover);
   --el-button-hover-border-color: var(--admin-primary-hover);
   color: #fff;
-  box-shadow: var(--admin-control-shadow);
+  background-image: linear-gradient(180deg, #ffffff21, transparent 74%);
+  box-shadow: inset 0 1px 0 #ffffff4d, 0 2px 5px color-mix(in srgb, var(--admin-primary) 19%, transparent);
 }
 
 .el-button:not(.el-button--primary, .el-button--info, .el-button--success, .el-button--warning, .el-button--danger, .is-link, .is-text),
@@ -849,7 +851,7 @@
   &:hover:not(.is-disabled, .is-loading) {
     color: var(--action-tone);
     background: color-mix(in srgb, var(--action-tone) 16%, var(--admin-control-selected));
-    border-color: color-mix(in srgb, var(--action-tone) 45%, transparent);
+    border-color: color-mix(in srgb, var(--action-tone) 32%, transparent);
   }
 
   &:active:not(.is-disabled, .is-loading) {
@@ -859,7 +861,7 @@
 
   &.is-disabled {
     box-shadow: none;
-    opacity: .5;
+    opacity: .62;
     cursor: not-allowed;
   }
 }
@@ -1133,7 +1135,7 @@
   --el-radio-font-weight: 450;
 }
 
-.el-form--inline, .auth-form, .virtual-table, .el-dialog, .el-card, .profile-tabs {
+.el-form--inline, .auth-form, .virtual-table, .el-dialog, .el-card, .profile-tabs, .library-navigation {
   .el-radio-group:has(> :is(.el-radio, .el-radio-button):nth-child(2)):not(:has(> :is(.el-radio, .el-radio-button):nth-child(4))) {
     display: inline-flex;
     gap: 0;
@@ -1281,9 +1283,66 @@
 }
 
 @media (max-width: 768px) {
-  .el-form--inline, .auth-form, .virtual-table, .el-dialog, .el-card, .profile-tabs {
+  .el-form--inline, .auth-form, .virtual-table, .el-dialog, .el-card, .profile-tabs, .library-navigation {
     .el-radio-group > :is(.el-radio, .el-radio-button) {
       min-height: 44px;
     }
   }
 }
+
+
+// 文件列表和传输记录共用相同的文件标识。
+.file-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: .65rem;
+  background: none;
+  padding: 0;
+  border: 0;
+  color: var(--admin-fg);
+  font: inherit;
+  text-align: left;
+
+  &:is(button) {
+    cursor: pointer;
+    &:hover { color: var(--admin-primary); }
+  }
+
+  > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.format-tile {
+  --format-color: var(--admin-primary);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 1.72rem;
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  border-radius: .45rem;
+  color: var(--format-color);
+  background: color-mix(in srgb, var(--format-color) 12%, var(--admin-surface));
+  border: 1px solid color-mix(in srgb, var(--format-color) 21%, transparent);
+  text-transform: uppercase;
+
+  &:is([data-ext=xlsx],[data-ext=xls]) { --format-color: var(--el-color-success); }
+  &:is([data-ext=pdf],[data-ext=ppt],[data-ext=pptx]) { --format-color: var(--el-color-danger); }
+  &:is([data-ext=zip],[data-ext=rar],[data-ext=gz],[data-ext=bz2]) { --format-color: var(--el-color-warning); }
+  &:is([data-ext=png],[data-ext=jpg],[data-ext=jpeg],[data-ext=gif],[data-ext=bmp]) { --format-color: light-dark(#7950bc, #c7aeff); }
+  &:is([data-ext=mp4],[data-ext=avi],[data-ext=rmvb]) { --format-color: light-dark(#b23982, #ff9ace); }
+}
+
+.file-download-errors .el-message-box__message {
+  max-height: 55dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.file-preview-dialog .el-dialog__title { overflow-wrap: anywhere; }

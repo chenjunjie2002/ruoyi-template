@@ -161,12 +161,13 @@ defineExpose({resetFields})
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: .65rem 1rem;
-  padding: .75rem 1rem;
+  padding: .8rem 1rem;
   margin-bottom: var(--admin-space-3);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
   background: var(--glass-sheen), var(--glass-panel);
   backdrop-filter: var(--glass-panel-filter);
+  box-shadow: var(--glass-shadow);
   container-type: inline-size;
 
   &.stack-actions { grid-template-columns: minmax(0, 1fr); }
@@ -186,8 +187,8 @@ defineExpose({resetFields})
 
     > label {
       flex-shrink: 0;
-      font-size: var(--admin-font-size);
-      font-weight: 500;
+      font-size: var(--admin-font-sm);
+      font-weight: 520;
       color: var(--admin-body);
     }
     &.has-value > label { color: var(--mac-blue); }

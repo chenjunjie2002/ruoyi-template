@@ -442,11 +442,11 @@ function scrollByKey(event: KeyboardEvent) {
     --el-table-header-bg-color: transparent;
     --el-table-header-text-color: var(--admin-table-heading-fg);
     --el-table-text-color: var(--admin-body);
-    --el-table-border: 1px solid var(--admin-border);
+    --el-table-border: 1px solid var(--glass-line);
     --el-table-row-hover-bg-color: var(--admin-active-bg);
     --el-table-scrollbar-size: 0px;
     font-size: var(--admin-font-md);
-    font-weight: 440;
+    font-weight: 410;
     font-variant-numeric: tabular-nums;
   }
 
@@ -462,8 +462,9 @@ function scrollByKey(event: KeyboardEvent) {
   }
 
   :deep(.el-table-v2__header-cell) {
-    font-weight: 600;
-    font-size: var(--admin-font-sm);
+    font-weight: 560;
+    font-size: .825rem;
+    letter-spacing: .025em;
     background: transparent;
     white-space: nowrap;
     padding-inline: .375rem;
@@ -483,6 +484,7 @@ function scrollByKey(event: KeyboardEvent) {
   :deep(.el-table-v2__row) {
     color: var(--admin-body);
     background: var(--admin-table-row);
+    transition: background-color .16s;
     border-color: color-mix(in srgb, var(--glass-line) 65%, transparent);
     transition: background-color .16s ease, box-shadow .16s ease;
 
@@ -499,7 +501,18 @@ function scrollByKey(event: KeyboardEvent) {
 
   :deep(.el-table-v2__row-cell) {
     min-width: 0;
+    &:is(.createTime, .updateTime, .uploadTime, .trashTime, .createdAt, .loginTime, .operTime) .virtual-value {
+      white-space: normal;
+      line-height: 1.28;
+      font-size: .8125rem;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+    }
     padding-inline: .375rem;
+    &.phonenumber {
+      font-size: clamp(.775rem, 1vw, .875rem);
+      font-variant-numeric: tabular-nums;
+    }
     &.actions { container: actions / inline-size; }
     &.status {
       container: status / inline-size;
@@ -630,13 +643,13 @@ function scrollByKey(event: KeyboardEvent) {
 
   :deep(.el-button.is-link) {
     margin: 0;
-    padding: .25rem .375rem;
+    padding: .25rem .45rem;
     min-height: 28px;
     border-radius: .5rem;
     font-size: .8125rem;
     color: var(--action-tone);
     background: color-mix(in srgb, var(--action-tone) var(--mac-tint-end), var(--mac-tint-base));
-    border: 1px solid color-mix(in srgb, var(--action-tone) 17%, transparent);
+    border: 1px solid color-mix(in srgb, var(--action-tone) 12%, transparent);
     box-shadow: var(--glass-rim);
     &.is-disabled { opacity: .45; }
     &:hover:not(.is-disabled), &:focus-visible {

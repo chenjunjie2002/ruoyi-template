@@ -1,29 +1,52 @@
-import {guardRequest} from '@/utils/version'
 import request from '@/utils/request'
 import axios from 'axios'
-import type {UploadFileResult} from '@/types/api/common'
+import useAppStore from '@/store/modules/app'
+import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
 interface OssUploadToken {
     host: string
-    url: string
+    url: string | null
     key: string
+    probeUrl: string
     signatureVersion: string
     credential: string
     ossDate: string
     successActionStatus: string
     contentType: string
     forbidOverwrite: string
+    objectAcl?: string
     policy: string
     signature: string
 }
 
-export async function uploadFile({file}: { file: File }, avatar = false): Promise<UploadFileResult> {
-    const {data: token}: { data: OssUploadToken } = await request({
+// 使用独立实例直接访问 OSS，不安装应用的令牌和登录拦截器。
+const oss = axios.create({timeout: 120_000, withCredentials: false, withXSRFToken: false})
+
+export function uploadFile({file}: {file: File}, source: UploadSource = 'attachment'): Promise<UploadFileResult> {
+    return useAppStore().enqueueUpload(file, source)
+}
+
+export async function transferFile(task: UploadTask, file: File, retry: boolean, signal: AbortSignal,
+                                   progress: (loaded: number) => void): Promise<UploadFileResult> {
+    const {data: token}: {data: OssUploadToken} = await request({
         url: '/common/uploadToken',
         method: 'post',
         headers: {repeatSubmit: false},
-        data: {fileName: file.name, avatar}
+        signal,
+        data: {fileName: file.name, fileSize: file.size, sourceKey: task.source, uploadId: task.id}
     })
+    const result = {url: token.url || '', key: token.key}
+    // 上次请求可能已成功而浏览器没有收到响应。只在明确不存在时才补传。
+    async function alreadyUploaded() {
+        const response = await oss.head(token.probeUrl, {
+            signal, validateStatus: (status: number) => status === 200 || status === 404
+        })
+        if (response.status === 404) return false
+        if (Number(response.headers['content-length']) !== task.size) throw new Error('已上传文件大小不一致')
+        return true
+    }
+    if (retry && await alreadyUploaded()) return result
+
     const body = new FormData()
     body.append('key', token.key)
     body.append('x-oss-signature-version', token.signatureVersion)
@@ -32,13 +55,18 @@ export async function uploadFile({file}: { file: File }, avatar = false): Promis
     body.append('success_action_status', token.successActionStatus)
     body.append('x-oss-content-type', token.contentType)
     body.append('x-oss-forbid-overwrite', token.forbidOverwrite)
+    if (token.objectAcl) body.append('x-oss-object-acl', token.objectAcl)
     body.append('policy', token.policy)
     body.append('x-oss-signature', token.signature)
-    // OSS 要求 file 最后提交。独立发送，避免将应用的 Authorization 传给 OSS。
     body.append('file', file)
-    await guardRequest(() => axios.post(token.host, body, {
-        timeout: 120000,
-        validateStatus: (status: number) => status === Number(token.successActionStatus)
-    }))
-    return {url: token.url, key: token.key}
+    const response = await oss.post(token.host, body, {
+        signal,
+        onUploadProgress: (event: {loaded: number, total?: number}) => {
+            // multipart 请求包含表单字段，换算到文件字节数。OSS 返回成功前不显示完成。
+            if (event.total) progress(Math.min(task.size, Math.round(task.size * event.loaded / event.total)))
+        },
+        validateStatus: (status: number) => status === Number(token.successActionStatus) || status === 409
+    })
+    if (response.status === 409 && !await alreadyUploaded()) throw new Error('文件上传冲突')
+    return result
 }

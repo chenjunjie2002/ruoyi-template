@@ -117,7 +117,7 @@ onShow(() => useConfigStore().updateTabBar())
   align-items: center;
   gap: 10px;
   color: var(--admin-fg);
-  padding: 18px;
+  padding: 16px 18px;
   border-bottom: 1px solid var(--admin-border);
   font-size: 18px;
   font-weight: 600;
@@ -128,7 +128,7 @@ onShow(() => useConfigStore().updateTabBar())
   padding: 0 14px;
   background: var(--record-fill);
   box-shadow: inset 0 0 0 1px var(--glass-line);
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .notice.expanded {
@@ -140,7 +140,7 @@ onShow(() => useConfigStore().updateTabBar())
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 18px 0;
+  padding: 15px 0;
 }
 
 .notice-info {
@@ -150,8 +150,8 @@ onShow(() => useConfigStore().updateTabBar())
 }
 
 .notice-title {
-  font-size: 16px;
-  font-weight: 550;
+  font-size: 15px;
+  font-weight: 570;
   line-height: 1.6;
 }
 
@@ -159,7 +159,7 @@ onShow(() => useConfigStore().updateTabBar())
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--admin-muted);
   font-size: 13px;
 }

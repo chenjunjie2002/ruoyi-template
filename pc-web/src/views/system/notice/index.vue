@@ -123,14 +123,14 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="内容">
-              <editor v-model="form.noticeContent" :min-height="192"/>
+              <editor v-if="open" v-model="form.noticeContent" :min-height="192" @uploading="uploading = $event"/>
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :loading="uploading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
@@ -165,6 +165,8 @@ const {sys_notice_status, sys_notice_type} = useDict("sys_notice_status", "sys_n
 
 const noticeList = ref<SysNotice[]>([])
 const open = ref<boolean>(false)
+const uploading = ref(false)
+watch(open, () => { uploading.value = false })
 const loading = ref<boolean>(true)
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
@@ -257,6 +259,7 @@ function handleUpdate(row?: SysNotice) {
 
 /** 提交按钮 */
 function submitForm() {
+  if (uploading.value) return
   proxy.$refs["noticeRef"].validate((valid: boolean) => {
     if (valid) {
       if (form.value.noticeId != undefined) {

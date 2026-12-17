@@ -18,6 +18,8 @@ public class OssUploadVo {
 
     private String key;
 
+    private String probeUrl;
+
     private String signatureVersion;
 
     private String credential;
@@ -29,6 +31,8 @@ public class OssUploadVo {
     private String contentType;
 
     private String forbidOverwrite;
+
+    private String objectAcl;
 
     private String policy;
 

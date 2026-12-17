@@ -1,18 +1,6 @@
 <template>
-  <div v-if="type == 'url'">
-    <el-upload
-        :http-request="uploadFile"
-        :before-upload="handleBeforeUpload"
-        :on-success="handleUploadSuccess"
-        :on-error="handleUploadError"
-        name="file"
-        :show-file-list="false"
-        class="editor-img-uploader"
-        v-if="type == 'url'"
-    >
-      <i ref="uploadRef" class="editor-img-uploader"></i>
-    </el-upload>
-  </div>
+  <input v-if="type === 'url'" ref="uploadRef" type="file" accept="image/jpeg,image/png"
+         class="editor-img-uploader" multiple @change="chooseImages"/>
   <div class="editor">
     <quill-editor
         ref="quillEditorRef"
@@ -31,7 +19,10 @@
 import {QuillEditor} from "@vueup/vue-quill"
 import "@vueup/vue-quill/dist/vue-quill.snow.css"
 import {uploadFile} from '@/api/common'
-import type {UploadFileResult} from '@/types/api/common'
+import axios from 'axios'
+
+const emit = defineEmits(['update:modelValue', 'uploading'])
+const uploadRef = ref<HTMLInputElement>()
 
 const {proxy} = getCurrentInstance()
 
@@ -118,6 +109,17 @@ watch(() => props.modelValue, (v: string) => {
 // 如果设置了上传地址则自定义图片上传事件
 let quillInstance: any = null
 let quillRoot: any = null
+const pending: {index: number, url?: string}[] = []
+
+function adjustInsertions(delta: {transformPosition: (index: number, priority: boolean) => number}) {
+  for (const item of pending) item.index = delta.transformPosition(item.index, true)
+}
+
+function chooseImages(event: Event) {
+  const input = event.target as HTMLInputElement
+  Array.from(input.files || []).forEach(insertImage)
+  input.value = ''
+}
 
 function onQuillReady(quill: any) {
   if (!quill) return
@@ -127,12 +129,13 @@ function onQuillReady(quill: any) {
     if (props.showToolbar && toolbar) {
       toolbar.addHandler('image', (value: any) => {
         if (value) {
-          proxy.$refs.uploadRef?.click()
+          uploadRef.value?.click()
         } else {
           quill.format('image', false)
         }
       })
     }
+    quill.on('text-change', adjustInsertions)
     quillRoot = quill.root
     quillRoot.addEventListener('paste', handlePasteCapture, true)
     quillRoot.addEventListener('drop', handlePasteCapture, true)
@@ -140,6 +143,9 @@ function onQuillReady(quill: any) {
 }
 
 onBeforeUnmount(() => {
+  quillInstance?.off('text-change', adjustInsertions)
+  pending.length = 0
+  quillInstance = null
   if (quillRoot) {
     quillRoot.removeEventListener('paste', handlePasteCapture, true)
     quillRoot.removeEventListener('drop', handlePasteCapture, true)
@@ -164,20 +170,6 @@ function handleBeforeUpload(file: File) {
   return true
 }
 
-// 上传成功处理
-function handleUploadSuccess({url}: UploadFileResult) {
-  const quill = quillInstance || toRaw(quillEditorRef.value)?.getQuill()
-  if (!quill) return
-  const index = quill.selection.savedRange.index
-  quill.insertEmbed(index, "image", url)
-  quill.setSelection(index + 1)
-}
-
-// 上传失败处理
-function handleUploadError() {
-  proxy.$modal.msgError("图片插入失败")
-}
-
 // 复制粘贴图片处理
 function handlePasteCapture(e: ClipboardEvent | DragEvent) {
   const clipboard = 'dataTransfer' in e ? e.dataTransfer : e.clipboardData
@@ -194,9 +186,30 @@ function handlePasteCapture(e: ClipboardEvent | DragEvent) {
   }
 }
 
-function insertImage(file: File) {
-  if (!handleBeforeUpload(file)) return
-  uploadFile({file}).then(handleUploadSuccess).catch(handleUploadError)
+async function insertImage(file: File) {
+  const editor = quillInstance
+  if (!editor || !handleBeforeUpload(file)) return
+  const insertion = {index: editor.getSelection()?.index ?? editor.selection.savedRange.index, url: undefined as string | undefined}
+  pending.push(insertion)
+  emit('uploading', true)
+  try {
+    const {url} = await uploadFile({file}, 'notice')
+    insertion.url = url
+  } catch (error) {
+    insertion.url = ''
+    if (editor === quillInstance && !axios.isCancel(error)) proxy.$modal.msgError('图片插入失败')
+  }
+  if (editor !== quillInstance) return
+  // 并发上传按选择顺序落位，不把完成较晚的图片插入新的光标位置或其他公告。
+  while (pending.length && pending[0].url !== undefined) {
+    const {index, url} = pending.shift()!
+    if (!url) continue
+    const focused = editor.getSelection()?.index === index
+    editor.insertEmbed(index, 'image', url, 'user')
+    pending.forEach(item => { if (item.index === index) item.index++ })
+    if (focused) editor.setSelection(index + 1, 0, 'silent')
+  }
+  emit('uploading', pending.length > 0)
 }
 </script>
 

@@ -8,6 +8,7 @@ const writes = new Set<Promise<unknown>>()
 let baseline = ''
 let locked = false
 let checking = false
+let uploading = () => false
 let timer: number | undefined
 
 export async function guardRequest<T>(send: () => Promise<T>, method = 'post') {
@@ -37,6 +38,8 @@ async function checkVersion() {
     const changed = typeof resource === 'string' && resource && resource !== version
     if (!changed && !(valid && baseline !== server)) return
 
+    // 等待整个上传队列结束，防止版本锁打断后续签名或业务保存。
+    if (uploading()) return
     locked = true
     window.clearInterval(timer)
     await Promise.allSettled(writes)
@@ -50,7 +53,8 @@ async function checkVersion() {
     location.replace(url.href)
 }
 
-export function watchVersion() {
+export function watchVersion(hasUploads = () => false) {
+    uploading = hasUploads
     if (!version) return () => {}
     const resume = () => {
         window.clearInterval(timer)

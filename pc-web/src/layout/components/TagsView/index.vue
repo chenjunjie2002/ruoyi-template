@@ -483,9 +483,9 @@ function handleScroll(): void {
 }
 
 .tags-view-item.active {
-  color: var(--admin-fg);
+  color: var(--mac-menu-text);
   background: var(--admin-control-fill);
-  font-weight: 550;
+  font-weight: 600;
   box-shadow: var(--admin-control-shadow);
   border-color: var(--admin-control-edge);
 
