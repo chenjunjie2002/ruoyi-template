@@ -226,4 +226,7 @@ public interface ISysUserService extends IService<SysUser> {
     int insertOnDuplicateUpdate(SysUser record);
 
     int insertOnDuplicateUpdateSelective(SysUser record);
+
+    /** 单条导入独立事务，同次导入共享操作编号。 */
+    int saveImportedUser(SysUser user, boolean insert, String eventId);
 }

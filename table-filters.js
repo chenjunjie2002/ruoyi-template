@@ -19,6 +19,22 @@ const schema = {
     "genType": {"0":"zip压缩包","1":"自定义路径"}
   },
   "tables": {
+    "changes": {
+      "quick": ["actorName","actionKey","objectName"],
+      "direct": ["actorName","actorId","actionKey","sourceKey","objectName","objectType","objectId","time","fieldKey","operationId"],
+      "fields": [
+        ["actorName","操作人员","text"],
+        ["actorId","操作人编号","integer"],
+        ["actionKey","变更动作","actions"],
+        ["sourceKey","发起功能","sources"],
+        ["objectName","记录名称","text"],
+        ["objectType","对象类型","objects"],
+        ["objectId","记录编号","integer"],
+        ["fieldKey","变更字段","fields"],
+        ["time","操作时间","time"],
+        ["operationId","操作编号","integer"]
+      ]
+    },
     "user": {
       "quick": ["userName","phonenumber","status"],
       "direct": ["userName","phonenumber","status"],
@@ -211,9 +227,10 @@ const schema = {
     },
     "operlog": {
       "quick": ["title","businessType","operName"],
-      "direct": ["title","businessType","operName","operIp","status"],
+      "direct": ["title","businessType","operName","operIp","status","changeEventId"],
       "fields": [
         ["operId","日志编号","integer"],
+        ["changeEventId","变更操作编号","integer"],
         ["title","系统模块","text"],
         ["businessType","操作类型","sys_oper_type"],
         ["operName","操作人员","text"],

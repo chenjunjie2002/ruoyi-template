@@ -61,6 +61,14 @@ public class DataScopeAspect {
      * @param permission 权限字符
      */
     public static void dataScopeFilter(JoinPoint joinPoint, SysUser user, String userAlias, String deptAlias, String userField, String deptField, String permission) {
+        if (joinPoint.getArgs()[0] instanceof BaseEntity entity) {
+            entity.getParams().put(DATA_SCOPE, dataScopeSql(user, userAlias, deptAlias, userField, deptField, permission));
+        }
+    }
+
+    /** 变更日志按被查看对象分别计算实时范围，所有别名均由服务端指定。 */
+    public static String dataScopeSql(SysUser user, String userAlias, String deptAlias, String userField,
+                                      String deptField, String permission) {
         StringBuilder sqlString = new StringBuilder();
         List<String> conditions = new ArrayList<String>();
         List<String> scopeCustomIds = new ArrayList<String>();
@@ -109,13 +117,7 @@ public class DataScopeAspect {
             sqlString.append(StringUtils.format(" OR {}.{} = 0 ", deptAlias, deptField));
         }
 
-        if (StringUtils.isNotBlank(sqlString.toString())) {
-            Object params = joinPoint.getArgs()[0];
-            if (StringUtils.isNotNull(params) && params instanceof BaseEntity) {
-                BaseEntity baseEntity = (BaseEntity) params;
-                baseEntity.getParams().put(DATA_SCOPE, " AND (" + sqlString.substring(4) + ")");
-            }
-        }
+        return sqlString.length() == 0 ? "" : " AND (" + sqlString.substring(4) + ")";
     }
 
     /**

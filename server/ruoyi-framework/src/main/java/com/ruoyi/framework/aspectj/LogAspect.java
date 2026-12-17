@@ -10,6 +10,7 @@ import com.ruoyi.common.enums.HttpMethod;
 import com.ruoyi.common.filter.PropertyPreExcludeFilter;
 import com.ruoyi.common.utils.ExceptionUtil;
 import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.ip.IpUtils;
@@ -47,7 +48,7 @@ public class LogAspect {
     /**
      * 排除敏感属性字段
      */
-    public static final String[] EXCLUDE_PROPERTIES = {"password", "oldPassword", "newPassword", "confirmPassword"};
+    public static final String[] EXCLUDE_PROPERTIES = {SysUser.Fields.password, "oldPassword", "newPassword", "confirmPassword"};
 
     /**
      * 计算操作消耗时间
@@ -95,6 +96,7 @@ public class LogAspect {
 
             // *========数据库日志=========*//
             SysOperLog operLog = new SysOperLog();
+            operLog.setChangeEventId((String) ServletUtils.getRequest().getAttribute(ChangeLogConstants.EVENT_ATTRIBUTE));
             operLog.setStatus(BusinessStatus.SUCCESS.ordinal());
             // 请求的地址
             String ip = IpUtils.getIpAddr();

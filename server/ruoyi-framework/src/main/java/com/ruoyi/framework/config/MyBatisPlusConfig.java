@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.core.Ordered;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.time.LocalDateTime;
@@ -23,7 +24,8 @@ import java.time.LocalDateTime;
  *
  * @author ruoyi
  */
-@EnableTransactionManagement(proxyTargetClass = true)
+// 事务通知先于变更审计进入，保证前后快照与强制写入使用同一个事务。
+@EnableTransactionManagement(proxyTargetClass = true, order = Ordered.LOWEST_PRECEDENCE - 1)
 @Configuration
 public class MyBatisPlusConfig implements MetaObjectHandler {
     @Override

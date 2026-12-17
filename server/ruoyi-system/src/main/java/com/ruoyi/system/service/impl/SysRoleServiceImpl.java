@@ -1,9 +1,11 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -21,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 角色 业务层处理
@@ -205,7 +209,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = CREATE, idField = SysRole.Fields.roleId, relations = SysRole.Fields.menuIds)
     public int insertRole(SysRole role) {
         // 新增角色信息
         roleMapper.insertRole(role);
@@ -219,7 +224,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = UPDATE, idField = SysRole.Fields.roleId, relations = SysRole.Fields.menuIds)
     public int updateRole(SysRole role) {
         // 修改角色信息
         roleMapper.updateRole(role);
@@ -235,6 +241,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = CHANGE_STATUS, idField = SysRole.Fields.roleId)
     public int updateRoleStatus(SysRole role) {
         return roleMapper.updateRole(role);
     }
@@ -246,7 +254,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = SCOPE, idField = SysRole.Fields.roleId, relations = SysRole.Fields.deptIds)
     public int authDataScope(SysRole role) {
         // 修改角色信息
         roleMapper.updateRole(role);
@@ -305,7 +314,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = DELETE, relations = {SysRole.Fields.menuIds, SysRole.Fields.deptIds})
     public int deleteRoleById(Long roleId) {
         // 删除角色与菜单关联
         roleMenuMapper.deleteRoleMenuByRoleId(roleId);
@@ -321,7 +331,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = DELETE, relations = {SysRole.Fields.menuIds, SysRole.Fields.deptIds})
     public int deleteRoleByIds(Long[] roleIds) {
         for (Long roleId : roleIds) {
             checkRoleAllowed(new SysRole(roleId));
@@ -345,6 +356,9 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, idField = SysUserRole.Fields.userId,
+            relations = SysUser.Fields.roleIds)
     public int deleteAuthUser(SysUserRole userRole) {
         return userRoleMapper.deleteUserRoleInfo(userRole);
     }
@@ -357,6 +371,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
     public int deleteAuthUsers(Long roleId, Long[] userIds) {
         return userRoleMapper.deleteUserRoleInfos(roleId, userIds);
     }
@@ -369,6 +385,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = ROLE, action = GRANT, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
     public int insertAuthUsers(Long roleId, Long[] userIds) {
         // 新增用户与角色管理
         List<SysUserRole> list = new ArrayList<SysUserRole>();

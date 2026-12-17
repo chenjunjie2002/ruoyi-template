@@ -39,6 +39,10 @@ public class SysOperLog extends BaseEntity {
     @TableId(value = "oper_id", type = IdType.AUTO)
     private Long operId;
 
+    /** 仅在对应变更审计成功提交后填写。 */
+    @TableField(value = "change_event_id")
+    private String changeEventId;
+
     /**
      * 操作模块
      */

@@ -58,7 +58,8 @@ public class GlobalExceptionHandler {
     public R<?> handleServiceException(ServiceException e, HttpServletRequest request) {
         log.error(e.getMessage(), e);
         Integer code = e.getCode();
-        return StringUtils.isNotNull(code) ? R.no(code, e.getMessage()) : R.no(e.getMessage());
+        // 显式拆箱，避免命中 R.no(T data, String msg) 把业务码作为响应数据。
+        return code != null ? R.no(code.intValue(), e.getMessage()) : R.no(e.getMessage());
     }
 
     /**

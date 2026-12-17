@@ -59,6 +59,10 @@ export const workApi = {
         update: data => request({url: '/system/notice', method: 'put', data}),
         remove: id => request({url: '/system/notice/' + id, method: 'delete'})
     },
+    changes: {
+        list: params => request({url: '/monitor/operlog/changes', method: 'get', params}),
+        options: () => request({url: '/monitor/operlog/changes/options', method: 'get'})
+    },
     operlog: {
         list: params => request({url: '/monitor/operlog/list', method: 'get', params}),
         remove: id => request({url: '/monitor/operlog/' + id, method: 'delete'})

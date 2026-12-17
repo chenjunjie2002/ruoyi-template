@@ -35,6 +35,9 @@ server:
 logging:
   level:
     com.ruoyi: debug
+    # 审计快照含管理员可查的原值，禁止记录 SQL 参数。
+    com.ruoyi.system.mapper.SysChangeLogMapper: info
+    com.ruoyi.system.mapper.SysUserMapper: info
     org.springframework: warn
 
 # 用户配置

@@ -32,6 +32,10 @@
               导出
             </el-button>
           </el-col>
+          <el-col :span="1.5">
+            <el-button type="primary" plain icon="Clock" v-hasPermi="['system:user:query']"
+                       @click="router.push('/system/user-changes/index')">变更日志</el-button>
+          </el-col>
           <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
 
@@ -75,6 +79,10 @@
             <el-tooltip content="分配角色" placement="top" v-if="row.userId !== 1">
               <el-button aria-label="分配角色" link type="info" icon="CircleCheck"
                          @click="handleAuthRole(row)" v-hasPermi="['system:user:edit']"></el-button>
+            </el-tooltip>
+            <el-tooltip content="变更历史" placement="top">
+              <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:user:query']"
+                         @click="router.push('/system/user-changes/index/' + row.userId)"/>
             </el-tooltip>
           </template>
         </virtual-table>
@@ -238,7 +246,7 @@ const tableColumns = [
   {key: 'phonenumber', title: '手机号码', weight: 1.39},
   {key: 'status', title: '状态', weight: 1.48},
   {key: 'createTime', title: '创建时间', weight: 1.65},
-  {key: 'actions', title: '操作', weight: 1.6}
+  {key: 'actions', title: '操作', weight: 2.05}
 ]
 
 const data = reactive({

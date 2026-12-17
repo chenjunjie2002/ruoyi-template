@@ -12,6 +12,15 @@
                 @click="switchLog(key)">{{ workPages[key].name }}
         </button>
       </view>
+      <view v-if="changeSource" class="change-context">
+        <text>{{ workPages[changeSource].name }}</text>
+        <text v-if="recordId">#{{ recordId }}</text>
+      </view>
+      <button v-if="type === 'changes' && applied.operationId" class="change-filter" :disabled="loading"
+              aria-label="清除操作编号" @click="removeOperation">
+        <text>操作编号 {{ applied.operationId }}</text>
+        <uni-icons type="closeempty" size="16" color="inherit"/>
+      </button>
       <view class="search-line">
         <view class="query-grid">
           <view v-for="field in visibleFilters" :key="field.key"
@@ -57,6 +66,9 @@
         <button v-if="canAdd" class="action" @click="edit()">
           <uni-icons type="plusempty" size="17" color="inherit"/>新增
         </button>
+        <button v-if="canViewChanges" class="action" @click="openChanges()">
+          <uni-icons type="calendar" size="17" color="inherit"/>变更日志
+        </button>
         <button class="action column-button" :aria-expanded="showColumns" @click="toggleColumns">
           <uni-icons type="list" size="17" color="inherit"/>显隐列
         </button>
@@ -82,23 +94,57 @@
             <view class="record-info">
               <view class="record-heading">
                 <text class="record-title">{{ row[primary.key] }}</text>
-                <text v-if="status" class="record-status"
+                <text v-if="type === 'changes' && visibleKeys.actionName" class="record-status audit-action"
+                      :class="row.actionTone">{{ row.actionName }}</text>
+                <text v-else-if="status" class="record-status"
                       :class="{ inactive: String(row[status.key]) !== normalStatus }">{{ valueOf(row, status) }}
                 </text>
               </view>
-              <view class="record-description">
+              <view v-if="type === 'changes'" class="record-description">
+                <text v-if="visibleKeys.objectName && row.objectName">{{ row.objectName }}</text>
+                <text v-if="visibleKeys.createTime">{{ row.createTime }}</text>
+              </view>
+              <view v-else class="record-description">
                 <text v-for="column in summary" :key="column.key">{{ valueOf(row, column) }}</text>
               </view>
             </view>
-            <uni-icons :type="expanded === row[page.id] ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
+            <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row[page.id] ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
           </button>
           <view v-if="expanded === row[page.id]" class="detail">
-            <view v-for="column in columns" :key="column.key" class="detail-row">
+            <view v-for="column in detailColumns" :key="column.key" class="detail-row">
               <text class="detail-label">{{ column.label }}</text>
               <text selectable>{{ valueOf(row, column) }}</text>
             </view>
             <rich-text v-if="type === 'notice'" class="article" :nodes="row.noticeContent || ''"/>
-            <view class="record-actions">
+            <view v-if="type === 'changes' && row.eventId" class="audit-detail">
+              <view v-if="detailLoading" class="page-state">加载中</view>
+              <button v-else-if="detailFailed" class="page-retry" @click="loadDetail(row, detailPage)">重新加载</button>
+              <template v-else-if="detail">
+                <view v-if="row.recordCount > 1" class="audit-person">
+                  <text>{{ detail.objectName }}</text>
+                  <text>{{ detail.objectLabel }} #{{ detail.objectId }}</text>
+                </view>
+                <view v-for="(field, index) in detail.fields" :key="index" class="audit-diff">
+                  <view class="audit-field">
+                    <text>{{ field.label }}</text>
+                    <uni-icons v-if="field.masked" type="locked" size="15" color="var(--admin-muted)"/>
+                  </view>
+                  <view class="audit-value"><text>原值</text><text selectable>{{ field.before }}</text></view>
+                  <view class="audit-value audit-after"><text>新值</text><text selectable>{{ field.after }}</text></view>
+                </view>
+                <uni-pagination v-if="detailTotal > 1" :current="detailPage" :total="detailTotal" :page-size="1"
+                                @change="loadDetail(row, $event.current)"/>
+              </template>
+              <view v-else class="page-state">暂无数据</view>
+            </view>
+            <view v-if="type !== 'changes'" class="record-actions">
+              <button v-if="type === 'operlog' && row.changeEventId && canOpen('changes')" class="action"
+                      @click="tab.navigateTo('/pages/work/list?type=changes&operationId=' + row.changeEventId)">
+                <uni-icons type="calendar" size="17" color="inherit"/>变更日志
+              </button>
+              <button v-if="canViewChanges" class="action" @click="openChanges(row)">
+                <uni-icons type="calendar" size="17" color="inherit"/>变更历史
+              </button>
               <button v-if="type === 'dict'" class="action dict-action" @click="openData(row)">
                 <uni-icons type="list" size="17" color="inherit"/>字典数据
               </button>
@@ -126,7 +172,7 @@ import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
 import {filterFields, filterValue, invalidInteger, updateFilter} from '../../../../table-filters.js'
 import {useUserStore} from '@/store'
 import {workApi} from '@/api/system/work'
-import {logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
+import {changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
 import {showConfirm} from '@/utils/common'
 import {useDict} from '@/utils/dict'
 import errorCode from '@/utils/errorCode'
@@ -155,6 +201,75 @@ const removing = ref(false)
 const expanded = ref()
 const standalone = ref(false)
 const dictionaries = ref({})
+const changeSource = ref('')
+const recordId = ref('')
+const changeOptions = ref()
+const detail = ref()
+const detailPage = ref(1)
+const detailTotal = ref(0)
+const detailLoading = ref(false)
+const detailFailed = ref(false)
+let detailRequest = 0
+const context = computed(() => {
+  if (type.value !== 'changes' || !changeSource.value) return {}
+  return recordId.value ? {objectType: changeSource.value, objectId: recordId.value} : {sourceKey: changeSource.value}
+})
+const canViewChanges = computed(() => ['user', 'role'].includes(type.value)
+    && auth.hasPermi(page.value.permission + ':query'))
+
+function canOpen(key) {
+  if (!Object.prototype.hasOwnProperty.call(workPages, key)) return false
+  if (key === 'changes') {
+    if (changeSource.value) return auth.hasPermi(workPages[changeSource.value].permission + ':query')
+    if (!auth.hasPermiOr(changePermissions)) return false
+  }
+  return auth.hasPermi(workPages[key].permission + ':list')
+}
+
+function openChanges(row) {
+  const id = row ? '&id=' + row[page.value.id] : ''
+  tab.navigateTo('/pages/work/list?type=changes&source=' + type.value + id)
+}
+
+function changeTone(name) {
+  const actions = changeOptions.value.actions
+  if (name === actions.delete || name === actions.revoke) return 'audit-danger'
+  if (name === actions.create || name === actions.grant) return 'audit-success'
+  if (name === actions.resetPassword || name === actions.scope) return 'audit-warning'
+  return ''
+}
+
+function displayChange(value) {
+  if (value === null) return '—'
+  return value === '' ? '""' : value
+}
+
+async function loadDetail(row, number) {
+  if (!row.eventId || type.value !== 'changes') return
+  const request = ++detailRequest
+  detailPage.value = number
+  detail.value = undefined
+  detailFailed.value = false
+  detailLoading.value = true
+  try {
+    const result = await workApi.changes.list({...applied.value, ...context.value, eventId: row.eventId,
+      pageNum: number, pageSize: 1})
+    if (request !== detailRequest) return
+    detailTotal.value = result.total
+    const item = result.rows[0]
+    if (item) {
+      detail.value = {
+        ...item,
+        objectLabel: changeOptions.value?.objects[item.objectType],
+        fields: item.fields.map(field => ({...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)}))
+      }
+    }
+  } catch {
+    if (request === detailRequest) detailFailed.value = true
+  } finally {
+    if (request === detailRequest) detailLoading.value = false
+  }
+}
 const menuLabels = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
 
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
@@ -197,8 +312,13 @@ const fields = {
     ['noticeTitle', '公告标题'], ['noticeType', '公告类型', 'sys_notice_type'], ['createBy', '操作人员'],
     ['status', '状态', 'sys_notice_status'], ['createTime', '创建时间']
   ],
+  changes: [
+    ['actorName', '操作人员'], ['actionName', '变更动作'], ['objectName', '记录名称'],
+    ['sourceName', '发起功能'], ['objectLabel', '对象类型'], ['objectId', '记录编号'],
+    ['createTime', '操作时间'], ['eventId', '操作编号'], ['actorId', '操作人编号']
+  ],
   operlog: [
-    ['title', '系统模块'], ['operName', '操作人员'], ['operTime', '操作时间'],
+    ['title', '系统模块'], ['operName', '操作人员'], ['operTime', '操作时间'], ['changeEventId', '变更操作编号'],
     ['businessType', '操作类型', 'sys_oper_type'], ['operIp', '操作地址'], ['operLocation', '操作地点'],
     ['requestMethod', '请求方式'], ['operUrl', '请求地址'], ['method', '操作方法'],
     ['status', '操作状态', 'sys_common_status'], ['costTime', '消耗时间'], ['errorMsg', '错误消息']
@@ -216,13 +336,21 @@ const allColumns = computed(() => fields[type.value].map(([key, label, dict], in
   key, label, dict, visible: index === 0 || !hiddenColumns.value.includes(key)
 })))
 const columns = computed(() => allColumns.value.filter(column => column.visible))
+const visibleKeys = computed(() => Object.fromEntries(columns.value.map(column => [column.key, true])))
+const detailColumns = computed(() => {
+  if (type.value !== 'changes') return columns.value
+  const row = rows.value.find(item => item.rowKey === expanded.value)
+  return columns.value.filter(({key}) => row?.[key] != null
+      && !['actorName', 'actionName', 'objectName', 'createTime'].includes(key))
+})
 const columnKey = computed(() => 'ruoyi:columns:' + user.id + ':work-' + type.value)
-const definitions = computed(() => page.value ? filterFields(type.value) : [])
+const definitions = computed(() => page.value
+    ? filterFields(type.value).filter(field => !Object.prototype.hasOwnProperty.call(context.value, field.key)) : [])
 const filters = computed(() => definitions.value.map(field => {
   const {kind, end} = field
   const from = kind === 'dictTypes' ? dictType.value : filterValue(draft.value, field)
   const to = end ? filterValue(draft.value, field, true) : ''
-  const options = kind.startsWith('sys_') ? (dictionaries.value[kind] ?? []) : field.options
+  const options = dictionaries.value[kind] ?? field.options
   const radio = options.length > 0 && options.length <= 2
   return {
     ...field, value: end ? from.slice(0, 10) : from, to: to.slice(0, 10),
@@ -238,8 +366,7 @@ const hiddenFilterCount = computed(() => filters.value.filter(field => field.act
 const primary = computed(() => columns.value[0])
 const summary = computed(() => columns.value.slice(1).filter(item => item.key !== 'status').slice(0, 2))
 const status = computed(() => columns.value.find(item => item.key === 'status'))
-const logs = computed(() => logPages.includes(type.value)
-    ? logPages.filter(key => auth.hasPermi(workPages[key].permission + ':list')) : [])
+const logs = computed(() => !changeSource.value && logPages.includes(type.value) ? logPages.filter(canOpen) : [])
 const canAdd = computed(() => api.value.add && auth.hasPermi(page.value.permission + ':add')
     && (type.value !== 'user' || auth.hasPermi('system:user:query')))
 const canEdit = computed(() => api.value.update && auth.hasPermiAnd([
@@ -257,14 +384,14 @@ function valueOf(row, column) {
 }
 
 function selectPage(key) {
-  if (!Object.prototype.hasOwnProperty.call(workPages, key) || !auth.hasPermi(workPages[key].permission + ':list')) return
+  if (!canOpen(key)) return
   if (key === 'data' && !dictType.value) return
   type.value = key
   const saved = uni.getStorageSync(columnKey.value)
   hiddenColumns.value = Array.isArray(saved) ? saved : []
   showColumns.value = false
   parents.clear()
-  uni.setNavigationBarTitle({title: logs.value.length > 1 ? '日志管理' : page.value.name})
+  uni.setNavigationBarTitle({title: recordId.value ? '变更历史' : logs.value.length > 1 ? '日志管理' : page.value.name})
 }
 
 function switchLog(key) {
@@ -278,18 +405,33 @@ async function loadRows() {
   loading.value = true
   failed.value = false
   expanded.value = undefined
+  ++detailRequest
+  detail.value = undefined
   try {
-    const query = {...applied.value}
+    const query = {...applied.value, ...context.value}
     if (type.value === 'data') query.dictType = dictType.value
     const isTree = type.value === 'menu' || type.value === 'dept'
     const names = new Set(allColumns.value.map(column => column.dict).filter(Boolean))
     definitions.value.forEach(field => {
       if (field.kind.startsWith('sys_')) names.add(field.kind)
     })
-    const [result, labels] = await Promise.all([
+    const [result, labels, options] = await Promise.all([
       api.value.list(isTree ? query : {...query, pageNum: current.value, pageSize}),
-      useDict(...names)
+      useDict(...names),
+      api.value.options && !changeOptions.value ? api.value.options() : undefined
     ])
+    if (options) changeOptions.value = options.data
+    if (type.value === 'changes') {
+      dictionaries.value = Object.fromEntries(Object.entries(changeOptions.value).map(([kind, entries]) =>
+          [kind, Object.entries(entries).map(([value, text]) => ({value, text}))]))
+      rows.value = result.rows.map((row, i) => ({
+        ...row, rowKey: row.eventId || 'deleted-' + i,
+        objectName: row.recordCount > 1 ? row.recordCount + ' 条记录' : row.objectName,
+        objectLabel: changeOptions.value.objects[row.objectType], actionTone: changeTone(row.actionName)
+      }))
+      total.value = result.total
+      return
+    }
     dictionaries.value = labels
     if (isTree) {
       // 由接口按权限和字段筛选。首次完整列表中的上级名称在筛选后仍可使用。
@@ -314,6 +456,17 @@ async function loadRows() {
 }
 
 function changePage({current: number}) {
+  // #ifdef H5
+  // 从操作日志进入后，清除编号时同时更新当前地址，刷新和返回不会恢复旧条件。
+  if (!changeSource.value && logPages.includes(type.value) && window.location.hash.includes('operationId=')) {
+    const [path, search] = window.location.hash.split('?')
+    const params = new URLSearchParams(search)
+    params.set('type', type.value)
+    if (applied.value.operationId) params.set('operationId', applied.value.operationId)
+    else params.delete('operationId')
+    window.history.replaceState(window.history.state, '', path + '?' + params)
+  }
+  // #endif
   current.value = number
   loadRows()
   uni.pageScrollTo({scrollTop: 0, duration: 0})
@@ -337,6 +490,12 @@ function search() {
   }
   applied.value = {...draft.value, params: {...draft.value.params}}
   more.value = false
+  changePage({current: 1})
+}
+
+function removeOperation() {
+  delete draft.value.operationId
+  delete applied.value.operationId
   changePage({current: 1})
 }
 
@@ -366,8 +525,14 @@ function saveColumns(keys) {
 }
 
 function toggle(row) {
+  if (type.value === 'changes' && !row.eventId) return
   const id = row[page.value.id]
   expanded.value = expanded.value === id ? undefined : id
+  if (type.value === 'changes') {
+    ++detailRequest
+    detail.value = undefined
+    if (expanded.value && row.eventId) loadDetail(row, 1)
+  }
 }
 
 function openData(row) {
@@ -407,6 +572,14 @@ async function remove(row) {
 onLoad(options => {
   standalone.value = getCurrentPages().length === 1
   dictType.value = options.dictType || ''
+  if (options.type === 'changes' && ['user', 'role'].includes(options.source)) {
+    changeSource.value = options.source
+    if (/^[0-9]+$/.test(options.id)) recordId.value = options.id
+  }
+  if (options.type === 'changes' && /^[0-9]{1,20}$/.test(options.operationId)) {
+    draft.value = {operationId: options.operationId}
+    applied.value = {...draft.value}
+  }
   selectPage(options.type)
 })
 onShow(loadRows)
@@ -748,5 +921,95 @@ button::after {
 
 .record-actions button {
   margin-top: 12px;
+}
+
+button.change-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-panel);
+  font-size: 13px;
+  color: var(--mac-blue);
+  overflow-wrap: anywhere;
+}
+
+.record-status.audit-action {
+  color: var(--mac-blue);
+  background: var(--mac-blue-fill);
+}
+
+.audit-action.audit-danger {
+  color: var(--admin-danger);
+  background: var(--mac-red-fill);
+}
+
+.audit-action.audit-success {
+  color: var(--admin-success);
+  background: var(--admin-success-bg);
+}
+
+.audit-action.audit-warning {
+  color: var(--mac-violet);
+  background: var(--mac-violet-fill);
+}
+
+.change-context, .audit-person, .audit-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.change-context {
+  margin: 2px 4px 12px;
+  color: var(--mac-blue);
+}
+
+.audit-person {
+  justify-content: space-between;
+  margin: 10px 0;
+}
+
+.audit-person text + text {
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+
+.audit-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+  background: var(--record-stripe);
+  overflow-wrap: anywhere;
+}
+
+.audit-field {
+  grid-column: 1 / -1;
+}
+
+.audit-value text {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.audit-value text:first-child {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.audit-after text:first-child {
+  color: var(--mac-blue);
 }
 </style>

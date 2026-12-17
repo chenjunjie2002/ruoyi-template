@@ -30,6 +30,13 @@ export const workPages = {
         permission: 'system:notice',
         id: 'noticeId'
     },
+    changes: {
+        name: '变更日志',
+        icon: 'calendar',
+        component: 'monitor/operlog/changes',
+        permission: 'monitor:changelog',
+        id: 'rowKey'
+    },
     operlog: {
         name: '操作日志',
         icon: 'compose',
@@ -46,7 +53,8 @@ export const workPages = {
     }
 }
 
-export const logPages = ['operlog', 'logininfor']
+export const logPages = ['operlog', 'logininfor', 'changes']
+export const changePermissions = ['system:user:query', 'system:role:query']
 export const menuType = {directory: 'M', page: 'C', button: 'F'}
 export const rootId = 0
 export const normalStatus = '0'

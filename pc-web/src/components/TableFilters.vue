@@ -69,6 +69,7 @@ interface Props {
   model: Record<string, any>
   dicts?: Record<string, {value: string, label: string}[]>
   types?: {dictName?: string, dictType?: string}[]
+  exclude?: string[]
 }
 const props: Props = defineProps<Props>()
 const emit = defineEmits<{search: [], reset: []}>()
@@ -77,7 +78,7 @@ const {width} = useElementSize(() => form.value?.$el)
 const id = useId()
 const expanded = ref(false)
 const endOfDay = new Date(2000, 0, 1, 23, 59, 59)
-const fields = computed(() => filterFields(props.resource).map(field => {
+const fields = computed(() => filterFields(props.resource).filter(field => !props.exclude?.includes(field.key)).map(field => {
   if (field.kind === 'dictTypes') {
     field.options = (props.types ?? []).map(type => ({value: type.dictType!, text: type.dictName!}))
   } else if (props.dicts?.[field.kind]) {

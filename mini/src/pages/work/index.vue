@@ -24,7 +24,7 @@
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getRouters} from '@/api/login'
-import {logPages, workPages} from '@/utils/constant'
+import {changePermissions, logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
 import {useConfigStore, useUserStore} from '@/store'
 import auth from '@/plugins/auth'
@@ -51,6 +51,7 @@ async function loadMenus() {
         }
         const type = Object.keys(workPages).find(key => workPages[key].component === route.component)
         if (!type || !route.component || !auth.hasPermi(workPages[type].permission + ':list')) continue
+        if (type === 'changes' && !auth.hasPermiOr(changePermissions)) continue
         const isLog = logPages.includes(type)
         if (result.some(item => isLog ? logPages.includes(item.type) : item.type === type)) continue
         result.push({

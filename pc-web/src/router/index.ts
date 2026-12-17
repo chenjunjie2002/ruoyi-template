@@ -95,6 +95,34 @@ export const constantRoutes = [
 // 动态路由，基于用户权限动态去加载
 export const dynamicRoutes = [
     {
+        path: '/system/user-changes',
+        component: Layout,
+        hidden: true,
+        permissions: ['system:user:query'],
+        children: [
+            {
+                path: 'index/:objectId(\\d+)?',
+                component: () => import('@/views/monitor/operlog/changes.vue'),
+                name: 'UserChanges',
+                meta: {title: '用户变更日志', activeMenu: '/system/user', changeSource: 'user', noCache: true}
+            }
+        ]
+    },
+    {
+        path: '/system/role-changes',
+        component: Layout,
+        hidden: true,
+        permissions: ['system:role:query'],
+        children: [
+            {
+                path: 'index/:objectId(\\d+)?',
+                component: () => import('@/views/monitor/operlog/changes.vue'),
+                name: 'RoleChanges',
+                meta: {title: '角色变更日志', activeMenu: '/system/role', changeSource: 'role', noCache: true}
+            }
+        ]
+    },
+    {
         path: '/system/user-auth',
         component: Layout,
         hidden: true,

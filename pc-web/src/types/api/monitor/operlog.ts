@@ -2,6 +2,7 @@ import type {BaseEntity, PageDomain} from "../common";
 
 /** 操作日志分页查询参数 */
 export interface OperlogQueryParams extends PageDomain {
+    changeEventId?: string;
     /** 操作地址 */
     operIp?: string;
     /** 系统模块 */
@@ -23,6 +24,7 @@ export interface OperlogQueryParams extends PageDomain {
 export interface SysOperLog extends BaseEntity {
     /** 操作日志编号 */
     operId?: number;
+    changeEventId?: string;
     /** 操作模块 */
     title?: string;
     /** 业务类型（0=其它,1=新增,2=修改,3=删除,4=授权,5=导出,6=导入,7=强退,8=生成代码,9=清空数据） */
@@ -56,3 +58,40 @@ export interface SysOperLog extends BaseEntity {
     /** 状态（0正常 1异常） */
     status?: '0' | '1';
 }
+
+export interface ChangeLogQuery extends PageDomain {
+    sourceKey?: string
+    actionKey?: string
+    actorName?: string
+    actorId?: string
+    objectType?: string
+    objectId?: string
+    objectName?: string
+    fieldKey?: string
+    operationId?: string
+    eventId?: string
+    beginTime?: string
+    endTime?: string
+}
+
+export interface ChangeLog {
+    eventId?: string
+    actorName: string
+    actorId?: string
+    actionName: string
+    sourceName?: string
+    objectType?: string
+    objectName?: string
+    objectId?: string
+    createTime: string
+    recordCount?: number
+    fields?: {
+        key: string
+        label: string
+        beforeValue: string | null
+        afterValue: string | null
+        masked: boolean
+    }[]
+}
+
+export type ChangeOptions = Record<'sources' | 'actions' | 'fields' | 'objects', Record<string, string>>

@@ -1,0 +1,730 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysChangeLogMapper">
+  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysChangeLog">
+    <!--@mbg.generated-->
+    <!--@Table `sys_change_log`-->
+    <id column="change_id" jdbcType="VARCHAR" property="changeId" />
+    <result column="event_id" jdbcType="VARCHAR" property="eventId" />
+    <result column="source_key" jdbcType="VARCHAR" property="sourceKey" />
+    <result column="action_key" jdbcType="VARCHAR" property="actionKey" />
+    <result column="actor_id" jdbcType="BIGINT" property="actorId" />
+    <result column="actor_name" jdbcType="VARCHAR" property="actorName" />
+    <result column="object_type" jdbcType="VARCHAR" property="objectType" />
+    <result column="object_id" jdbcType="BIGINT" property="objectId" />
+    <result column="object_name" jdbcType="VARCHAR" property="objectName" />
+    <result column="dept_id" jdbcType="BIGINT" property="deptId" />
+    <result column="linked_role_id" jdbcType="BIGINT" property="linkedRoleId" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
+  </resultMap>
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.system.domain.SysChangeLog">
+    <!--@mbg.generated-->
+    <!--@Table `sys_change_log`-->
+    <result column="changes" jdbcType="LONGVARCHAR" property="changes" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
+    `object_id`, `object_name`, `dept_id`, `linked_role_id`, `create_by`, `create_time`, 
+    `update_by`, `update_time`, `remark`, `del_flag`
+  </sql>
+  <sql id="Blob_Column_List">
+    <!--@mbg.generated-->
+    `changes`
+  </sql>
+  <insert id="batchInsertOrUpdate" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_change_log`
+    (`change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
+      `object_id`, `object_name`, `dept_id`, `linked_role_id`, `create_by`, `create_time`, 
+      `update_by`, `update_time`, `remark`, `del_flag`, `changes`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.changeId,jdbcType=VARCHAR}, #{item.eventId,jdbcType=VARCHAR}, #{item.sourceKey,jdbcType=VARCHAR}, 
+        #{item.actionKey,jdbcType=VARCHAR}, #{item.actorId,jdbcType=BIGINT}, #{item.actorName,jdbcType=VARCHAR}, 
+        #{item.objectType,jdbcType=VARCHAR}, #{item.objectId,jdbcType=BIGINT}, #{item.objectName,jdbcType=VARCHAR}, 
+        #{item.deptId,jdbcType=BIGINT}, #{item.linkedRoleId,jdbcType=BIGINT}, #{item.createBy,jdbcType=VARCHAR}, 
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, 
+        #{item.remark,jdbcType=VARCHAR}, #{item.delFlag,jdbcType=CHAR}, #{item.changes,jdbcType=LONGVARCHAR}
+        )
+    </foreach>
+    on duplicate key update 
+    `change_id`=values(`change_id`),
+    `event_id`=values(`event_id`),
+    `source_key`=values(`source_key`),
+    `action_key`=values(`action_key`),
+    `actor_id`=values(`actor_id`),
+    `actor_name`=values(`actor_name`),
+    `object_type`=values(`object_type`),
+    `object_id`=values(`object_id`),
+    `object_name`=values(`object_name`),
+    `dept_id`=values(`dept_id`),
+    `linked_role_id`=values(`linked_role_id`),
+    `create_by`=values(`create_by`),
+    `create_time`=values(`create_time`),
+    `update_by`=values(`update_by`),
+    `update_time`=values(`update_time`),
+    `remark`=values(`remark`),
+    `del_flag`=values(`del_flag`),
+    `changes`=values(`changes`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_change_log` where `change_id` in 
+    <foreach close=")" collection="list" item="changeId" open="(" separator=", ">
+      #{changeId,jdbcType=VARCHAR}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.eventId != null and item.eventId != '') or (item.sourceKey != null and item.sourceKey != '') or (item.actionKey != null and item.actionKey != '') or (item.actorId != null) or (item.actorName != null and item.actorName != '') or (item.objectType != null and item.objectType != '') or (item.objectId != null) or (item.objectName != null and item.objectName != '') or (item.deptId != null) or (item.linkedRoleId != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '') or (item.delFlag != null and item.delFlag != '') or (item.changes != null and item.changes != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_change_log`
+      <set>
+        <if test="item.eventId != null and item.eventId != ''">
+          `event_id` = #{item.eventId,jdbcType=VARCHAR},
+        </if>
+        <if test="item.sourceKey != null and item.sourceKey != ''">
+          `source_key` = #{item.sourceKey,jdbcType=VARCHAR},
+        </if>
+        <if test="item.actionKey != null and item.actionKey != ''">
+          `action_key` = #{item.actionKey,jdbcType=VARCHAR},
+        </if>
+        <if test="item.actorId != null">
+          `actor_id` = #{item.actorId,jdbcType=BIGINT},
+        </if>
+        <if test="item.actorName != null and item.actorName != ''">
+          `actor_name` = #{item.actorName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.objectType != null and item.objectType != ''">
+          `object_type` = #{item.objectType,jdbcType=VARCHAR},
+        </if>
+        <if test="item.objectId != null">
+          `object_id` = #{item.objectId,jdbcType=BIGINT},
+        </if>
+        <if test="item.objectName != null and item.objectName != ''">
+          `object_name` = #{item.objectName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.deptId != null">
+          `dept_id` = #{item.deptId,jdbcType=BIGINT},
+        </if>
+        <if test="item.linkedRoleId != null">
+          `linked_role_id` = #{item.linkedRoleId,jdbcType=BIGINT},
+        </if>
+        <if test="item.createBy != null and item.createBy != ''">
+          `create_by` = #{item.createBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createTime != null">
+          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.updateBy != null and item.updateBy != ''">
+          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.updateTime != null">
+          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.remark != null and item.remark != ''">
+          `remark` = #{item.remark,jdbcType=VARCHAR},
+        </if>
+        <if test="item.delFlag != null and item.delFlag != ''">
+          `del_flag` = #{item.delFlag,jdbcType=CHAR},
+        </if>
+        <if test="item.changes != null and item.changes != ''">
+          `changes` = #{item.changes,jdbcType=LONGVARCHAR},
+        </if>
+      </set>
+      where `change_id` = #{item.changeId,jdbcType=VARCHAR}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_change_log`
+    (`change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
+      `object_id`, `object_name`, `dept_id`, `linked_role_id`, `create_by`, `create_time`, 
+      `update_by`, `update_time`, `remark`, `del_flag`, `changes`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.changeId != null">
+          #{item.changeId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.eventId != null">
+          #{item.eventId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.sourceKey != null">
+          #{item.sourceKey,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.actionKey != null">
+          #{item.actionKey,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.actorId != null">
+          #{item.actorId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.actorName != null">
+          #{item.actorName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.objectType != null">
+          #{item.objectType,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.objectId != null">
+          #{item.objectId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.objectName != null">
+          #{item.objectName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.deptId != null">
+          #{item.deptId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.linkedRoleId != null">
+          #{item.linkedRoleId,jdbcType=BIGINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.changes != null">
+          #{item.changes,jdbcType=LONGVARCHAR}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysChangeLog">
+    <!--@mbg.generated-->
+    insert into `sys_change_log`
+    (`change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
+      `object_id`, `object_name`, `dept_id`, `linked_role_id`, `create_by`, `create_time`, 
+      `update_by`, `update_time`, `remark`, `del_flag`)
+    values
+    (#{changeId,jdbcType=VARCHAR}, #{eventId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, 
+      #{actionKey,jdbcType=VARCHAR}, #{actorId,jdbcType=BIGINT}, #{actorName,jdbcType=VARCHAR}, 
+      #{objectType,jdbcType=VARCHAR}, #{objectId,jdbcType=BIGINT}, #{objectName,jdbcType=VARCHAR}, 
+      #{deptId,jdbcType=BIGINT}, #{linkedRoleId,jdbcType=BIGINT}, #{createBy,jdbcType=VARCHAR}, 
+      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
+      #{remark,jdbcType=VARCHAR}, #{delFlag,jdbcType=CHAR})
+    on duplicate key update 
+    `change_id` = #{changeId,jdbcType=VARCHAR}, 
+    `event_id` = #{eventId,jdbcType=VARCHAR}, 
+    `source_key` = #{sourceKey,jdbcType=VARCHAR}, 
+    `action_key` = #{actionKey,jdbcType=VARCHAR}, 
+    `actor_id` = #{actorId,jdbcType=BIGINT}, 
+    `actor_name` = #{actorName,jdbcType=VARCHAR}, 
+    `object_type` = #{objectType,jdbcType=VARCHAR}, 
+    `object_id` = #{objectId,jdbcType=BIGINT}, 
+    `object_name` = #{objectName,jdbcType=VARCHAR}, 
+    `dept_id` = #{deptId,jdbcType=BIGINT}, 
+    `linked_role_id` = #{linkedRoleId,jdbcType=BIGINT}, 
+    `create_by` = #{createBy,jdbcType=VARCHAR}, 
+    `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
+    `update_by` = #{updateBy,jdbcType=VARCHAR}, 
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP}, 
+    `remark` = #{remark,jdbcType=VARCHAR}, 
+    `del_flag` = #{delFlag,jdbcType=CHAR}
+  </insert>
+  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.system.domain.SysChangeLog">
+    <!--@mbg.generated-->
+    insert into `sys_change_log`
+    (`change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
+      `object_id`, `object_name`, `dept_id`, `linked_role_id`, `create_by`, `create_time`, 
+      `update_by`, `update_time`, `remark`, `del_flag`, `changes`)
+    values
+    (#{changeId,jdbcType=VARCHAR}, #{eventId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, 
+      #{actionKey,jdbcType=VARCHAR}, #{actorId,jdbcType=BIGINT}, #{actorName,jdbcType=VARCHAR}, 
+      #{objectType,jdbcType=VARCHAR}, #{objectId,jdbcType=BIGINT}, #{objectName,jdbcType=VARCHAR}, 
+      #{deptId,jdbcType=BIGINT}, #{linkedRoleId,jdbcType=BIGINT}, #{createBy,jdbcType=VARCHAR}, 
+      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
+      #{remark,jdbcType=VARCHAR}, #{delFlag,jdbcType=CHAR}, #{changes,jdbcType=LONGVARCHAR}
+      )
+    on duplicate key update 
+    `change_id` = #{changeId,jdbcType=VARCHAR}, 
+    `event_id` = #{eventId,jdbcType=VARCHAR}, 
+    `source_key` = #{sourceKey,jdbcType=VARCHAR}, 
+    `action_key` = #{actionKey,jdbcType=VARCHAR}, 
+    `actor_id` = #{actorId,jdbcType=BIGINT}, 
+    `actor_name` = #{actorName,jdbcType=VARCHAR}, 
+    `object_type` = #{objectType,jdbcType=VARCHAR}, 
+    `object_id` = #{objectId,jdbcType=BIGINT}, 
+    `object_name` = #{objectName,jdbcType=VARCHAR}, 
+    `dept_id` = #{deptId,jdbcType=BIGINT}, 
+    `linked_role_id` = #{linkedRoleId,jdbcType=BIGINT}, 
+    `create_by` = #{createBy,jdbcType=VARCHAR}, 
+    `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
+    `update_by` = #{updateBy,jdbcType=VARCHAR}, 
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP}, 
+    `remark` = #{remark,jdbcType=VARCHAR}, 
+    `del_flag` = #{delFlag,jdbcType=CHAR}, 
+    `changes` = #{changes,jdbcType=LONGVARCHAR}
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysChangeLog">
+    <!--@mbg.generated-->
+    insert into `sys_change_log`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="changeId != null and changeId != ''">
+        `change_id`,
+      </if>
+      <if test="eventId != null and eventId != ''">
+        `event_id`,
+      </if>
+      <if test="sourceKey != null and sourceKey != ''">
+        `source_key`,
+      </if>
+      <if test="actionKey != null and actionKey != ''">
+        `action_key`,
+      </if>
+      <if test="actorId != null">
+        `actor_id`,
+      </if>
+      <if test="actorName != null and actorName != ''">
+        `actor_name`,
+      </if>
+      <if test="objectType != null and objectType != ''">
+        `object_type`,
+      </if>
+      <if test="objectId != null">
+        `object_id`,
+      </if>
+      <if test="objectName != null and objectName != ''">
+        `object_name`,
+      </if>
+      <if test="deptId != null">
+        `dept_id`,
+      </if>
+      <if test="linkedRoleId != null">
+        `linked_role_id`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
+      <if test="changes != null and changes != ''">
+        `changes`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="changeId != null and changeId != ''">
+        #{changeId,jdbcType=VARCHAR},
+      </if>
+      <if test="eventId != null and eventId != ''">
+        #{eventId,jdbcType=VARCHAR},
+      </if>
+      <if test="sourceKey != null and sourceKey != ''">
+        #{sourceKey,jdbcType=VARCHAR},
+      </if>
+      <if test="actionKey != null and actionKey != ''">
+        #{actionKey,jdbcType=VARCHAR},
+      </if>
+      <if test="actorId != null">
+        #{actorId,jdbcType=BIGINT},
+      </if>
+      <if test="actorName != null and actorName != ''">
+        #{actorName,jdbcType=VARCHAR},
+      </if>
+      <if test="objectType != null and objectType != ''">
+        #{objectType,jdbcType=VARCHAR},
+      </if>
+      <if test="objectId != null">
+        #{objectId,jdbcType=BIGINT},
+      </if>
+      <if test="objectName != null and objectName != ''">
+        #{objectName,jdbcType=VARCHAR},
+      </if>
+      <if test="deptId != null">
+        #{deptId,jdbcType=BIGINT},
+      </if>
+      <if test="linkedRoleId != null">
+        #{linkedRoleId,jdbcType=BIGINT},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="changes != null and changes != ''">
+        #{changes,jdbcType=LONGVARCHAR},
+      </if>
+    </trim>
+    on duplicate key update 
+    <trim suffixOverrides=",">
+      <if test="changeId != null and changeId != ''">
+        `change_id` = #{changeId,jdbcType=VARCHAR},
+      </if>
+      <if test="eventId != null and eventId != ''">
+        `event_id` = #{eventId,jdbcType=VARCHAR},
+      </if>
+      <if test="sourceKey != null and sourceKey != ''">
+        `source_key` = #{sourceKey,jdbcType=VARCHAR},
+      </if>
+      <if test="actionKey != null and actionKey != ''">
+        `action_key` = #{actionKey,jdbcType=VARCHAR},
+      </if>
+      <if test="actorId != null">
+        `actor_id` = #{actorId,jdbcType=BIGINT},
+      </if>
+      <if test="actorName != null and actorName != ''">
+        `actor_name` = #{actorName,jdbcType=VARCHAR},
+      </if>
+      <if test="objectType != null and objectType != ''">
+        `object_type` = #{objectType,jdbcType=VARCHAR},
+      </if>
+      <if test="objectId != null">
+        `object_id` = #{objectId,jdbcType=BIGINT},
+      </if>
+      <if test="objectName != null and objectName != ''">
+        `object_name` = #{objectName,jdbcType=VARCHAR},
+      </if>
+      <if test="deptId != null">
+        `dept_id` = #{deptId,jdbcType=BIGINT},
+      </if>
+      <if test="linkedRoleId != null">
+        `linked_role_id` = #{linkedRoleId,jdbcType=BIGINT},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="changes != null and changes != ''">
+        `changes` = #{changes,jdbcType=LONGVARCHAR},
+      </if>
+    </trim>
+  </insert>
+
+  <!-- 按主键顺序锁定被改记录。只读取业务列，密码及散列从未进入快照。 -->
+  <sql id="auditIds">
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </sql>
+
+  <select id="selectAuditObjects" resultType="java.util.LinkedHashMap">
+    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <choose>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@USER">
+        SELECT u.user_id AS objectId, u.user_name AS objectName, u.user_name AS userName,
+               u.nick_name AS nickName, u.user_type AS userType, u.dept_id AS deptId,
+               (SELECT d.dept_name FROM sys_dept d WHERE d.dept_id = u.dept_id) AS deptName,
+               u.phonenumber, u.email, u.sex, u.avatar, u.status, u.remark
+        FROM sys_user u WHERE u.del_flag = #{active} AND u.user_id IN <include refid="auditIds"/>
+        ORDER BY u.user_id FOR UPDATE
+      </when>
+      <otherwise>
+        SELECT role_id AS objectId, role_name AS objectName, role_name AS roleName,
+               role_key AS roleKey, role_sort AS roleSort, data_scope AS dataScope,
+               menu_check_strictly AS menuCheckStrictly, dept_check_strictly AS deptCheckStrictly,
+               status, remark
+        FROM sys_role WHERE del_flag = #{active} AND role_id IN <include refid="auditIds"/>
+        ORDER BY role_id FOR UPDATE
+      </otherwise>
+    </choose>
+  </select>
+
+  <!-- 归属主键沿用用户或角色的属性名，关联目标统一映射为审计对象编号和名称。 -->
+  <select id="selectAuditLinks" resultType="java.util.LinkedHashMap">
+    <choose>
+      <when test="relation == @com.ruoyi.common.core.domain.entity.SysUser$Fields@roleIds">
+        SELECT l.user_id AS userId, l.role_id AS objectId, r.role_name AS objectName
+        FROM sys_user_role l LEFT JOIN sys_role r ON r.role_id = l.role_id
+        WHERE l.user_id IN <include refid="auditIds"/>
+        ORDER BY l.user_id, l.role_id
+      </when>
+      <when test="relation == @com.ruoyi.common.core.domain.entity.SysUser$Fields@postIds">
+        SELECT l.user_id AS userId, l.post_id AS objectId, p.post_name AS objectName
+        FROM sys_user_post l LEFT JOIN sys_post p ON p.post_id = l.post_id
+        WHERE l.user_id IN <include refid="auditIds"/>
+        ORDER BY l.user_id, l.post_id
+      </when>
+      <when test="relation == @com.ruoyi.common.core.domain.entity.SysRole$Fields@menuIds">
+        SELECT l.role_id AS roleId, l.menu_id AS objectId, m.menu_name AS objectName
+        FROM sys_role_menu l LEFT JOIN sys_menu m ON m.menu_id = l.menu_id
+        WHERE l.role_id IN <include refid="auditIds"/>
+        ORDER BY l.role_id, l.menu_id
+      </when>
+      <otherwise>
+        SELECT l.role_id AS roleId, l.dept_id AS objectId, d.dept_name AS objectName
+        FROM sys_role_dept l LEFT JOIN sys_dept d ON d.dept_id = l.dept_id
+        WHERE l.role_id IN <include refid="auditIds"/>
+        ORDER BY l.role_id, l.dept_id
+      </otherwise>
+    </choose>
+  </select>
+
+
+  <!-- 实时核对所持角色与权限。一次取完涉及角色，避免逐个角色查询或依赖登录时的授权缓存。 -->
+  <select id="selectViewerRoles" resultType="com.ruoyi.common.core.domain.entity.SysRole">
+    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="roleNormal" value="@com.ruoyi.common.constant.UserConstants@ROLE_NORMAL"/>
+    SELECT r.role_id AS roleId, r.data_scope AS dataScope, r.status
+    FROM sys_user_role ur INNER JOIN sys_role r ON r.role_id = ur.role_id
+    WHERE ur.user_id = #{userId} AND r.del_flag = #{active} AND r.status = #{roleNormal}
+  </select>
+
+  <select id="selectViewerPermissions" resultType="java.util.Map">
+    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    SELECT rm.role_id AS roleId, m.perms
+    FROM sys_role_menu rm INNER JOIN sys_menu m ON m.menu_id = rm.menu_id
+    WHERE m.status = #{active} AND m.perms IS NOT NULL AND rm.role_id IN
+    <foreach collection="ids" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+  </select>
+
+  <!-- 两个范围片段仅来自服务端 DataScopeAspect，不绑定请求中的 params。null 表示没有该对象的查询权限。 -->
+  <sql id="visibleChanges">
+    SELECT c.change_id, c.event_id, c.source_key, c.action_key, c.actor_id, c.actor_name,
+           c.object_type, c.object_id, c.object_name, c.create_time, c.changes,
+           <choose>
+             <when test="deletedDetail">0</when>
+             <otherwise>
+               CASE WHEN (c.object_type = #{userKind} AND NOT EXISTS (
+                     SELECT 1 FROM sys_user live WHERE live.user_id = c.object_id AND live.del_flag = #{active}))
+                   OR (c.object_type = #{roleKind} AND NOT EXISTS (
+                     SELECT 1 FROM sys_role live WHERE live.role_id = c.object_id AND live.del_flag = #{active}))
+                   OR (c.linked_role_id IS NOT NULL AND NOT EXISTS (
+                     SELECT 1 FROM sys_role live WHERE live.role_id = c.linked_role_id AND live.del_flag = #{active}))
+               THEN 1 ELSE 0 END
+             </otherwise>
+           </choose> AS summary_only
+    FROM sys_change_log c
+    WHERE c.del_flag = #{active}
+    <if test="query.sourceKey != null and query.sourceKey != ''">AND c.source_key = #{query.sourceKey}</if>
+    <if test="query.actionKey != null and query.actionKey != ''">AND c.action_key = #{query.actionKey}</if>
+    <if test="query.actorId != null">AND c.actor_id = #{query.actorId}</if>
+    <if test="query.actorName != null and query.actorName != ''">
+      AND LOCATE(#{query.actorName}, c.actor_name) > 0
+    </if>
+    <if test="query.beginTime != null">AND c.create_time &gt;= #{query.beginTime}</if>
+    <if test="query.endTime != null">AND c.create_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 SECOND)</if>
+    <if test="query.eventId != null">AND c.event_id = #{query.eventId}</if>
+    <if test="query.operationId != null">AND c.event_id = #{query.operationId}</if>
+    <if test="query.objectName != null and query.objectName != ''">
+      AND LOCATE(#{query.objectName}, c.object_name) > 0
+    </if>
+    <if test="query.fieldKey != null">
+      AND JSON_CONTAINS_PATH(c.changes, 'one', CONCAT('$.', #{query.fieldKey}))
+    </if>
+    <choose>
+      <when test="query.objectType == @com.ruoyi.common.constant.ChangeLogConstants@ROLE and query.objectId != null">
+        AND ((c.object_type = #{roleKind} AND c.object_id = #{query.objectId}) OR c.linked_role_id = #{query.objectId})
+      </when>
+      <otherwise>
+        <if test="query.objectType != null and query.objectType != ''">AND c.object_type = #{query.objectType}</if>
+        <if test="query.objectId != null">AND c.object_id = #{query.objectId}</if>
+      </otherwise>
+    </choose>
+    AND (1 = 0
+      <if test="userScope != null">
+        OR (c.object_type = #{userKind}
+          <if test="userScope != ''">
+            AND EXISTS (SELECT 1 FROM sys_user u WHERE u.user_id = c.object_id ${userScope})
+          </if>
+        )
+      </if>
+      <if test="roleScope != null">
+        OR (c.object_type = #{roleKind}
+          <if test="roleScope != ''">
+            AND EXISTS (SELECT 1 FROM sys_user_role ur INNER JOIN sys_user r ON r.user_id = ur.user_id
+                        WHERE ur.role_id = c.object_id ${roleScope})
+          </if>
+        )
+      </if>
+    )
+    <if test="roleScope != null and roleScope != ''">
+      AND (c.linked_role_id IS NULL OR EXISTS (
+        SELECT 1 FROM sys_user_role ur INNER JOIN sys_user r ON r.user_id = ur.user_id
+        WHERE ur.role_id = c.linked_role_id ${roleScope}))
+    </if>
+  </sql>
+
+  <!-- 先裁剪对象再统计、分页。已删除对象的摘要不能通过按字段或编号检索推断历史。 -->
+  <select id="selectChanges" resultType="com.ruoyi.system.domain.vo.SysChangeLogVo">
+    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="userKind" value="@com.ruoyi.common.constant.ChangeLogConstants@USER"/>
+    <bind name="roleKind" value="@com.ruoyi.common.constant.ChangeLogConstants@ROLE"/>
+    <bind name="deleteAction" value="@com.ruoyi.common.constant.ChangeLogConstants@DELETE"/>
+    SELECT MAX(v.actor_name) AS actorName, MAX(v.create_time) AS createTime, MAX(v.action_key) AS actionKey,
+           IF(v.summary_only = 0, v.event_id, NULL) AS eventId,
+           IF(v.summary_only = 0, MAX(v.actor_id), NULL) AS actorId,
+           IF(v.summary_only = 0, MAX(v.source_key), NULL) AS sourceKey,
+           IF(v.summary_only = 0, COUNT(DISTINCT v.object_type, v.object_id), NULL) AS recordCount,
+           IF(v.summary_only = 0 AND COUNT(DISTINCT v.object_type, v.object_id) = 1, MAX(v.object_name), NULL) AS objectName,
+           IF(v.summary_only = 0 AND COUNT(DISTINCT v.object_type, v.object_id) = 1, MAX(v.object_type), NULL) AS objectType,
+           IF(v.summary_only = 0 AND COUNT(DISTINCT v.object_type, v.object_id) = 1, MAX(v.object_id), NULL) AS objectId
+           <if test="query.eventId != null">, JSON_ARRAYAGG(v.changes) AS payload</if>
+    FROM (<include refid="visibleChanges"/>) v
+    WHERE v.summary_only = 0
+    <if test="query.eventId == null and query.operationId == null and query.fieldKey == null and query.objectId == null and (query.objectName == null or query.objectName == '')">
+      OR (v.summary_only = 1 AND v.action_key = #{deleteAction})
+    </if>
+    GROUP BY v.event_id, v.summary_only
+    <if test="query.eventId != null">, v.object_type, v.object_id</if>
+    ORDER BY MAX(v.create_time) DESC, MAX(v.change_id) DESC
+  </select>
+
+</mapper>

@@ -45,6 +45,10 @@
         >导出
         </el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button type="primary" plain icon="Clock" v-hasPermi="['system:role:query']"
+                   @click="router.push('/system/role-changes/index')">变更日志</el-button>
+      </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -83,6 +87,10 @@
         <el-tooltip content="分配用户" placement="top" v-if="row.roleId !== 1">
           <el-button aria-label="分配用户" link type="success" icon="User" @click="handleAuthUser(row)"
                      v-hasPermi="['system:role:edit']"></el-button>
+        </el-tooltip>
+        <el-tooltip content="变更历史" placement="top">
+          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:role:query']"
+                     @click="router.push('/system/role-changes/index/' + row.roleId)"/>
         </el-tooltip>
       </template>
     </virtual-table>
@@ -229,7 +237,7 @@ const tableColumns = [
   {key: 'roleSort', title: '显示顺序', align: 'left'},
   {key: 'status', title: '状态', weight: 1.4},
   {key: 'createTime', title: '创建时间', weight: 1.65},
-  {key: 'actions', title: '操作', weight: 1.65}
+  {key: 'actions', title: '操作', weight: 2.05}
 ]
 
 const router = useRouter()

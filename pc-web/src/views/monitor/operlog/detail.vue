@@ -27,6 +27,13 @@
             </div>
           </el-col>
         </el-row>
+        <div v-if="form.changeEventId" class="detail-item">
+          <span class="detail-label">变更操作编号</span>
+          <el-button v-if="canOpenChanges" type="primary" link icon="Clock" @click="openChanges">
+            {{ form.changeEventId }}
+          </el-button>
+          <span v-else class="detail-value">{{ form.changeEventId }}</span>
+        </div>
       </el-tab-pane>
 
       <el-tab-pane label="操作人员">
@@ -113,6 +120,7 @@
 <script setup lang="ts">
 const {proxy} = getCurrentInstance()
 import type {SysOperLog} from '@/types/api/monitor/operlog'
+import {checkPermi} from '@/utils/permission'
 
 const props = defineProps<{
   visible: boolean
@@ -130,6 +138,14 @@ const {sys_oper_type} = useDict('sys_oper_type')
 
 const form = computed<SysOperLog>(() => props.row || {})
 const typeLabel = computed<string>(() => selectDictLabel(sys_oper_type.value, form.value.businessType) || '-')
+
+const router = useRouter()
+const canOpenChanges = computed(() => router.hasRoute('ChangeLog') && checkPermi(['system:user:query', 'system:role:query']))
+
+function openChanges() {
+  dialogVisible.value = false
+  router.push({name: 'ChangeLog', query: {operationId: form.value.changeEventId}})
+}
 
 function formatJson(str?: string): string {
   if (!str) return '（无数据）'
