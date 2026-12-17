@@ -1,6 +1,8 @@
 <template>
   <el-button :loading="busy || loading" :disabled="disabled || busy || loading" @click="run">
-    <slot/>
+    <template v-if="$slots.default" #default>
+      <slot/>
+    </template>
   </el-button>
 </template>
 
