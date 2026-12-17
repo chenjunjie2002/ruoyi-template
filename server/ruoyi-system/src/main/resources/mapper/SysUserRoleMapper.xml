@@ -42,7 +42,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             </foreach> 
 	</delete>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysUserRole">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUserRole">
     <!--@mbg.generated-->
     <!--@Table `sys_user_role`-->
     <id column="user_id" jdbcType="BIGINT" property="userId" />
@@ -94,7 +94,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysUserRole">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysUserRole">
     <!--@mbg.generated-->
     insert into `sys_user_role`
     (`user_id`, `role_id`)
@@ -104,7 +104,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `user_id` = #{userId,jdbcType=BIGINT}, 
     `role_id` = #{roleId,jdbcType=BIGINT}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysUserRole">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysUserRole">
     <!--@mbg.generated-->
     insert into `sys_user_role`
     <trim prefix="(" suffix=")" suffixOverrides=",">

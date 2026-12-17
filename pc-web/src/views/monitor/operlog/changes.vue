@@ -5,10 +5,10 @@
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5" class="change-scope">
-        <el-button v-if="source" icon="Back" @click="router.push('/system/' + source)">返回</el-button>
+        <el-button v-if="source" icon="Back" @click="router.push(backPath)">返回</el-button>
         <strong>{{ objectId ? '变更历史' : '变更日志' }}</strong>
         <el-tag v-if="source && options" round effect="light">
-          {{ objectId ? options.objects[source] + ' #' + objectId : options.sources[source] }}
+          {{ objectId ? options.objects[source] + ' #' + objectId : source === 'data' ? options.objects.data : options.sources[source] }}
         </el-tag>
         <el-tag v-if="applied.actorId" round closable @close="removeFilter('actorId')">
           操作人编号 {{ applied.actorId }}
@@ -92,7 +92,10 @@ const route = useRoute()
 const router = useRouter()
 const source = route.meta.changeSource as string | undefined
 const objectId = route.params.objectId as string | undefined
-const context: ChangeLogQuery = objectId ? {objectType: source, objectId} : source ? {sourceKey: source} : {}
+const backPath = source === 'data' && typeof route.query.dictId === 'string' && /^\d+$/.test(route.query.dictId)
+    ? '/system/dict-data/index/' + route.query.dictId : String(route.meta.activeMenu || '/system/dict')
+const context: ChangeLogQuery = objectId ? {objectType: source, objectId}
+    : source === 'data' ? {sourceKey: 'dict', objectType: 'data'} : source ? {sourceKey: source} : {}
 const query = reactive<ChangeLogQuery>({pageNum: 1, pageSize: 10})
 if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(route.query.operationId)) {
   query.operationId = route.query.operationId

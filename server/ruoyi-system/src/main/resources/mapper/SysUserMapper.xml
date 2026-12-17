@@ -91,9 +91,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <if test="params.filterPasswordSet == &quot;0&quot;">
             AND NULLIF(u.password, '') IS NULL
         </if>
-        <if test="params.filterDelFlag != null and params.filterDelFlag.toString() != ''">
-            AND u.del_flag = #{params.filterDelFlag}
-        </if>
         <if test="params.filterLoginIp != null and params.filterLoginIp.toString() != ''">
             AND LOCATE(#{params.filterLoginIp}, u.login_ip) > 0
         </if>

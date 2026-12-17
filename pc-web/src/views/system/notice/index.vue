@@ -36,6 +36,9 @@
         >删除
         </el-button>
       </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:notice:query']">
+        <el-button type="primary" plain icon="Clock" @click="router.push('/system/notice-changes/index')">变更日志</el-button>
+      </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -63,6 +66,10 @@
         <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
                    v-hasPermi="['system:notice:remove']">删除
         </el-button>
+        <el-tooltip content="变更历史" placement="top">
+          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:notice:query']"
+                     @click="router.push('/system/notice-changes/index/' + row.noticeId)"/>
+        </el-tooltip>
       </template>
     </virtual-table>
 
@@ -140,6 +147,7 @@ import ReadUsersDialog from "./ReadUsers.vue"
 import {addNotice, delNotice, getNotice, listNotice, updateNotice} from "@/api/system/notice"
 import type {NoticeQueryParams, SysNotice} from '@/types/api/system/notice'
 
+const router = useRouter()
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
@@ -149,7 +157,7 @@ const tableColumns = [
   {key: 'status', title: '状态', weight: 0.78},
   {key: 'createBy', title: '创建者'},
   {key: 'createTime', title: '创建时间', weight: 1.65},
-  {key: 'actions', title: '操作', weight: 1.6}
+  {key: 'actions', title: '操作', weight: 2.1}
 ]
 
 const {proxy} = getCurrentInstance()

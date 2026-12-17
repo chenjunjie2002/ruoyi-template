@@ -31,7 +31,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</foreach>
 	</insert>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysRoleMenu">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysRoleMenu">
     <!--@mbg.generated-->
     <!--@Table `sys_role_menu`-->
     <id column="role_id" jdbcType="BIGINT" property="roleId" />
@@ -83,7 +83,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysRoleMenu">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysRoleMenu">
     <!--@mbg.generated-->
     insert into `sys_role_menu`
     (`role_id`, `menu_id`)
@@ -93,7 +93,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `role_id` = #{roleId,jdbcType=BIGINT}, 
     `menu_id` = #{menuId,jdbcType=BIGINT}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysRoleMenu">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysRoleMenu">
     <!--@mbg.generated-->
     insert into `sys_role_menu`
     <trim prefix="(" suffix=")" suffixOverrides=",">

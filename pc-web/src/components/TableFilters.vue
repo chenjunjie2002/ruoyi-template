@@ -8,16 +8,14 @@
         <div v-for="item in visible" :key="item.key" class="filter-field"
              :class="{ 'filter-range': item.end, 'has-value': active(item) }">
           <label :for="id + item.key">{{ item.label }}</label>
-          <div v-if="item.end" class="date-pair">
-            <el-date-picker v-for="end in [false, true]" :key="String(end)"
-                            :id="id + item.key + (end ? '-end' : '')" type="datetime"
-                            :aria-label="item.label + (end ? '结束时间' : '开始时间')"
-                            :placeholder="end ? '结束时间' : '开始时间'"
-                            :default-time="end ? endOfDay : undefined"
-                            value-format="YYYY-MM-DD HH:mm:ss"
-                            :model-value="filterValue(model, item, end)"
-                            @update:model-value="updateFilter(model, item, $event, end)"/>
-          </div>
+          <el-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
+                          :popper-options="rangePopper"
+                          :id="[id + item.key, id + item.key + '-end']"
+                          :model-value="rangeValue(item)" :default-time="dayBounds" :single-panel="singleMonth" clearable
+                          start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
+                          :format="width < 550 ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
+                          value-format="YYYY-MM-DD HH:mm:ss"
+                          @update:model-value="setRange(item, $event)"/>
           <el-input v-else-if="['text', 'integer', 'context'].includes(item.kind)"
                     :id="id + item.key" :disabled="item.kind === 'context'" clearable
                     :inputmode="item.kind === 'integer' ? 'numeric' : 'text'"
@@ -60,7 +58,7 @@
 
 <script setup lang="ts">
 import {useId} from 'vue'
-import {useElementSize} from '@vueuse/core'
+import {useElementSize, useMediaQuery} from '@vueuse/core'
 import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '../../../table-filters.js'
 
 type Filter = ReturnType<typeof filterFields>[number]
@@ -77,7 +75,20 @@ const form = ref<{ $el: HTMLElement }>()
 const {width} = useElementSize(() => form.value?.$el)
 const id = useId()
 const expanded = ref(false)
-const endOfDay = new Date(2000, 0, 1, 23, 59, 59)
+const singleMonth = useMediaQuery('(max-width: 768px)')
+const rangePopper = {modifiers: [{name: 'preventOverflow', options: {altAxis: true, padding: 8, tether: false}}]}
+const dayBounds: [Date, Date] = [new Date(2000, 0, 1), new Date(2000, 0, 1, 23, 59, 59)]
+
+function rangeValue(field: Filter): [string, string] | null {
+  const start = filterValue(props.model, field)
+  const end = filterValue(props.model, field, true)
+  return start && end ? [start, end] : null
+}
+
+function setRange(field: Filter, range: string[] | null) {
+  updateFilter(props.model, field, range?.[0])
+  updateFilter(props.model, field, range?.[1], true)
+}
 const fields = computed(() => filterFields(props.resource).filter(field => !props.exclude?.includes(field.key)).map(field => {
   if (field.kind === 'dictTypes') {
     field.options = (props.types ?? []).map(type => ({value: type.dictType!, text: type.dictName!}))
@@ -188,13 +199,9 @@ defineExpose({resetFields})
     }
   }
 
-  .date-pair {
-    display: flex;
-    flex: 1;
-    gap: .5rem;
-    min-width: 0;
-    flex-wrap: wrap;
-    :deep(.el-date-editor) { flex: 1 1 13rem; }
+  .filter-range :deep(.el-range-editor) {
+    flex: 1 1 auto;
+    .el-range-separator { color: var(--admin-muted); }
   }
 
   .filter-actions {

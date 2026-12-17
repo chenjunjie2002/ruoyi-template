@@ -1,4 +1,4 @@
-package com.ruoyi.system.domain;
+package com.ruoyi.common.core.domain.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -13,7 +13,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 
 /**
- * 用户和角色关联 sys_user_role
+ * 角色和菜单关联 sys_role_menu
  *
  * @author ruoyi
  */
@@ -23,28 +23,36 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 @FieldNameConstants
 @AllArgsConstructor
 @NoArgsConstructor
-@TableName(value = "`sys_user_role`", excludeProperty = {"createBy", "createTime", "updateBy", "updateTime", "remark", "delFlag"})
-public class SysUserRole extends BaseEntity {
-    /**
-     * 用户ID
-     */
-    @TableField(value = "`user_id`")
-    private Long userId;
-
+@TableName(value = "`sys_role_menu`", excludeProperty = {"createBy", "createTime", "updateBy", "updateTime", "remark", "delFlag"})
+public class SysRoleMenu extends BaseEntity {
     /**
      * 角色ID
      */
     @TableField(value = "`role_id`")
     private Long roleId;
 
+    /**
+     * 菜单ID
+     */
+    @TableField(value = "`menu_id`")
+    private Long menuId;
+
+    public void setRoleId(Long roleId) {
+        this.roleId = roleId;
+    }
+
+    public void setMenuId(Long menuId) {
+        this.menuId = menuId;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
-                .append("userId", getUserId())
                 .append("roleId", getRoleId())
+                .append("menuId", getMenuId())
                 .toString();
     }
 
-    public static final String COL_USER_ID = "user_id";
     public static final String COL_ROLE_ID = "role_id";
+    public static final String COL_MENU_ID = "menu_id";
 }

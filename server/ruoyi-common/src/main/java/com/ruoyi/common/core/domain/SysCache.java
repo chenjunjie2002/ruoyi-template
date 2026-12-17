@@ -1,4 +1,4 @@
-package com.ruoyi.system.domain;
+package com.ruoyi.common.core.domain;
 
 import com.ruoyi.common.utils.StringUtils;
 import lombok.Getter;

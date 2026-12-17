@@ -655,14 +655,14 @@ function scrollByKey(event: KeyboardEvent) {
 }
 
 // 操作随列宽收紧，先保留文字，较窄时保留有可访问名称的图标。
-@container actions (width < 220px) {
+@container actions (width < 258px) {
   .table-actions:has(> :nth-child(3)) :deep(.el-button.is-link:has(> span)) {
     .el-icon { display: none; }
     span { margin: 0; }
   }
 }
 
-@container actions (width < 168px) {
+@container actions (width < 196px) {
   .table-actions:has(> :nth-child(3)) :deep(.el-button.is-link:has(> span)) {
     width: 28px;
     padding: 0;
@@ -672,11 +672,13 @@ function scrollByKey(event: KeyboardEvent) {
   }
 }
 
-@container actions (width < 132px) {
+@container actions (width < 160px) {
   .table-actions {
     gap: .125rem;
     :deep(.el-button.is-link[aria-label]) {
       width: 24px;
+      flex-shrink: 1;
+      min-width: 0;
       min-height: 26px;
       font-size: .9375rem;
       padding: 0;

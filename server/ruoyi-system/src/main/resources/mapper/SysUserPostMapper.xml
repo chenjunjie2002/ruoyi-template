@@ -31,7 +31,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</foreach>
 	</insert>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysUserPost">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUserPost">
     <!--@mbg.generated-->
     <!--@Table `sys_user_post`-->
     <id column="user_id" jdbcType="BIGINT" property="userId" />
@@ -83,7 +83,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysUserPost">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysUserPost">
     <!--@mbg.generated-->
     insert into `sys_user_post`
     (`user_id`, `post_id`)
@@ -93,7 +93,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `user_id` = #{userId,jdbcType=BIGINT}, 
     `post_id` = #{postId,jdbcType=BIGINT}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysUserPost">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysUserPost">
     <!--@mbg.generated-->
     insert into `sys_user_post`
     <trim prefix="(" suffix=")" suffixOverrides=",">

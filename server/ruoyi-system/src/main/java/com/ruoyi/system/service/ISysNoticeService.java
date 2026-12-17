@@ -1,7 +1,7 @@
 package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.ruoyi.system.domain.SysNotice;
+import com.ruoyi.common.core.domain.entity.SysNotice;
 
 import java.util.List;
 

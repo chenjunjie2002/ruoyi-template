@@ -1,16 +1,23 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.mapper.SysDictDataMapper;
 import com.ruoyi.system.service.ISysDictDataService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 字典 业务层处理
@@ -78,13 +85,13 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      * @param dictCodes 需要删除的字典数据ID
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = DICT, objectType = DATA, action = DELETE)
     public void deleteDictDataByIds(Long[] dictCodes) {
-        for (Long dictCode : dictCodes) {
-            SysDictData data = selectDictDataById(dictCode);
-            dictDataMapper.deleteDictDataById(dictCode);
-            List<SysDictData> dictDatas = dictDataMapper.selectDictDataByType(data.getDictType());
-            DictUtils.setDictCache(data.getDictType(), dictDatas);
-        }
+        List<String> types = lambdaQuery().select(SysDictData::getDictType).in(SysDictData::getDictCode, dictCodes)
+                .groupBy(SysDictData::getDictType).list().stream().map(SysDictData::getDictType).toList();
+        dictDataMapper.deleteDictDataByIds(dictCodes);
+        refreshDictCache(types);
     }
 
     /**
@@ -94,11 +101,12 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = DICT, objectType = DATA, action = CREATE, idField = SysDictData.Fields.dictCode)
     public int insertDictData(SysDictData data) {
         int row = dictDataMapper.insertDictData(data);
         if (row > 0) {
-            List<SysDictData> dictDatas = dictDataMapper.selectDictDataByType(data.getDictType());
-            DictUtils.setDictCache(data.getDictType(), dictDatas);
+            refreshDictCache(List.of(data.getDictType()));
         }
         return row;
     }
@@ -110,13 +118,33 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = DICT, objectType = DATA, action = UPDATE, idField = SysDictData.Fields.dictCode)
     public int updateDictData(SysDictData data) {
+        SysDictData old = dictDataMapper.selectDictDataById(data.getDictCode());
         int row = dictDataMapper.updateDictData(data);
         if (row > 0) {
-            List<SysDictData> dictDatas = dictDataMapper.selectDictDataByType(data.getDictType());
-            DictUtils.setDictCache(data.getDictType(), dictDatas);
+            refreshDictCache(old != null && !StringUtils.equals(data.getDictType(), old.getDictType())
+                    ? List.of(old.getDictType(), data.getDictType()) : List.of(data.getDictType()));
         }
         return row;
+    }
+
+    /** 导出等调用直接读取字典缓存，批量删除或更换类型时也要保留未删除的条目。 */
+    private void refreshDictCache(List<String> types) {
+        if (types.isEmpty()) {
+            return;
+        }
+        Map<String, List<SysDictData>> values = lambdaQuery().in(SysDictData::getDictType, types)
+                .eq(SysDictData::getStatus, UserConstants.DICT_NORMAL).orderByAsc(SysDictData::getDictSort)
+                .list().stream().collect(Collectors.groupingBy(SysDictData::getDictType));
+        SpringUtils.afterCommit(() -> types.forEach(type -> {
+            if (values.containsKey(type)) {
+                DictUtils.setDictCache(type, values.get(type));
+            } else {
+                DictUtils.removeDictCache(type);
+            }
+        }));
     }
 
     @Override

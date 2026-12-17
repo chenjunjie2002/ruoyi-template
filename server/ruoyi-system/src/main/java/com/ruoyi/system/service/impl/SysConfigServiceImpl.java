@@ -1,21 +1,26 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.system.domain.SysConfig;
+import com.ruoyi.common.core.domain.entity.SysConfig;
 import com.ruoyi.system.mapper.SysConfigMapper;
 import com.ruoyi.system.service.ISysConfigService;
 import jakarta.annotation.PostConstruct;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 参数配置 服务层实现
@@ -105,10 +110,12 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = CONFIG, action = CREATE, idField = SysConfig.Fields.configId)
     public int insertConfig(SysConfig config) {
         int row = configMapper.insertConfig(config);
         if (row > 0) {
-            redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue());
+            SpringUtils.afterCommit(() -> redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue()));
         }
         return row;
     }
@@ -120,15 +127,17 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = CONFIG, action = UPDATE, idField = SysConfig.Fields.configId)
     public int updateConfig(SysConfig config) {
         SysConfig temp = configMapper.selectConfigById(config.getConfigId());
         if (!StringUtils.equals(temp.getConfigKey(), config.getConfigKey())) {
-            redisCache.deleteObject(getCacheKey(temp.getConfigKey()));
+            SpringUtils.afterCommit(() -> redisCache.deleteObject(getCacheKey(temp.getConfigKey())));
         }
 
         int row = configMapper.updateConfig(config);
         if (row > 0) {
-            redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue());
+            SpringUtils.afterCommit(() -> redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue()));
         }
         return row;
     }
@@ -139,14 +148,20 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      * @param configIds 需要删除的参数ID
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = CONFIG, action = DELETE)
     public void deleteConfigByIds(Long[] configIds) {
-        for (Long configId : configIds) {
-            SysConfig config = selectConfigById(configId);
+        List<SysConfig> configs = lambdaQuery().select(SysConfig::getConfigKey, SysConfig::getConfigType)
+                .in(SysConfig::getConfigId, configIds).list();
+        for (SysConfig config : configs) {
             if (StringUtils.equals(UserConstants.YES, config.getConfigType())) {
                 throw new ServiceException(String.format("内置参数【%1$s】不能删除 ", config.getConfigKey()));
             }
-            configMapper.deleteConfigById(configId);
-            redisCache.deleteObject(getCacheKey(config.getConfigKey()));
+        }
+        configMapper.deleteConfigByIds(configIds);
+        if (!configs.isEmpty()) {
+            List<String> keys = configs.stream().map(config -> getCacheKey(config.getConfigKey())).toList();
+            SpringUtils.afterCommit(() -> redisCache.deleteObject(keys));
         }
     }
 

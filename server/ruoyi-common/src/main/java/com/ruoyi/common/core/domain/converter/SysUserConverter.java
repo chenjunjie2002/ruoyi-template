@@ -1,8 +1,8 @@
-package com.ruoyi.system.domain.converter;
+package com.ruoyi.common.core.domain.converter;
 
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.system.domain.dto.UpdateUserProfileDto;
+import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
 import lombok.experimental.UtilityClass;
 
 @UtilityClass

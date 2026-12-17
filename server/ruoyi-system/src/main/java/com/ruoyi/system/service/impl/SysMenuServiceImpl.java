@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.TreeSelect;
@@ -10,8 +11,8 @@ import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.system.domain.vo.MetaVo;
-import com.ruoyi.system.domain.vo.RouterVo;
+import com.ruoyi.common.core.domain.vo.MetaVo;
+import com.ruoyi.common.core.domain.vo.RouterVo;
 import com.ruoyi.system.mapper.SysMenuMapper;
 import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.mapper.SysRoleMenuMapper;
@@ -24,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 菜单 业务层处理
@@ -279,6 +282,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = MENU, action = CREATE, idField = SysMenu.Fields.menuId)
     public int insertMenu(SysMenu menu) {
         return menuMapper.insertMenu(menu);
     }
@@ -290,6 +295,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = MENU, action = UPDATE, idField = SysMenu.Fields.menuId)
     public int updateMenu(SysMenu menu) {
         return menuMapper.updateMenu(menu);
     }
@@ -301,7 +308,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * @param orderNums 排序ID
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = MENU, action = SORT)
     public void updateMenuSort(String[] menuIds, String[] orderNums) {
         try {
             for (int i = 0; i < menuIds.length; i++) {
@@ -322,6 +330,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = MENU, action = DELETE)
     public int deleteMenuById(Long menuId) {
         return menuMapper.deleteMenuById(menuId);
     }

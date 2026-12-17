@@ -92,36 +92,37 @@ export const constantRoutes = [
     }
 ]
 
+// 字典数据沿用字典管理的查询权限和菜单，保留独立的记录历史入口。
+const changePages = [
+    {key: 'user', title: '用户变更日志'},
+    {key: 'role', title: '角色变更日志'},
+    {key: 'menu', title: '菜单变更日志'},
+    {key: 'dept', title: '部门变更日志'},
+    {key: 'post', title: '岗位变更日志'},
+    {key: 'dict', title: '字典变更日志'},
+    {key: 'data', title: '字典数据变更日志'},
+    {key: 'config', title: '参数变更日志'},
+    {key: 'notice', title: '公告变更日志'}
+].map(page => ({...page, resource: page.key === 'data' ? 'dict' : page.key}))
+
+export const changePermissions = [...new Set(changePages.map(page => 'system:' + page.resource + ':query'))]
+
 // 动态路由，基于用户权限动态去加载
 export const dynamicRoutes = [
-    {
-        path: '/system/user-changes',
+    ...changePages.map(({key, title, resource}) => ({
+        path: '/system/' + key + '-changes',
         component: Layout,
         hidden: true,
-        permissions: ['system:user:query'],
+        permissions: ['system:' + resource + ':query'],
         children: [
             {
                 path: 'index/:objectId(\\d+)?',
                 component: () => import('@/views/monitor/operlog/changes.vue'),
-                name: 'UserChanges',
-                meta: {title: '用户变更日志', activeMenu: '/system/user', changeSource: 'user', noCache: true}
+                name: key.charAt(0).toUpperCase() + key.slice(1) + 'Changes',
+                meta: {title, activeMenu: '/system/' + resource, changeSource: key, noCache: true}
             }
         ]
-    },
-    {
-        path: '/system/role-changes',
-        component: Layout,
-        hidden: true,
-        permissions: ['system:role:query'],
-        children: [
-            {
-                path: 'index/:objectId(\\d+)?',
-                component: () => import('@/views/monitor/operlog/changes.vue'),
-                name: 'RoleChanges',
-                meta: {title: '角色变更日志', activeMenu: '/system/role', changeSource: 'role', noCache: true}
-            }
-        ]
-    },
+    })),
     {
         path: '/system/user-auth',
         component: Layout,

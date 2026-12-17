@@ -2,11 +2,12 @@ package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.system.domain.SysChangeLog;
-import com.ruoyi.system.domain.dto.SysChangeLogQueryDto;
-import com.ruoyi.system.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 
 import java.util.List;
+import java.util.Map;
 
 public interface ISysChangeLogService extends IService<SysChangeLog> {
 
@@ -27,6 +28,8 @@ public interface ISysChangeLogService extends IService<SysChangeLog> {
 
     LoginUser currentViewer();
 
-    List<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, String userScope,
-                                       String roleScope, boolean deletedDetail);
+    Map<String, String> visibleObjects(LoginUser viewer);
+
+    List<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
+                                       String userScope, String roleScope, String deptScope);
 }

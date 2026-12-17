@@ -109,7 +109,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by r.read_time desc
     </select>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysNoticeRead">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysNoticeRead">
     <!--@mbg.generated-->
     <!--@Table `sys_notice_read`-->
     <id column="read_id" jdbcType="BIGINT" property="readId" />
@@ -202,7 +202,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.system.domain.SysNoticeRead" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.common.core.domain.entity.SysNoticeRead" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_notice_read`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -232,7 +232,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       `read_time` = #{readTime,jdbcType=TIMESTAMP},
     </trim>
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.system.domain.SysNoticeRead" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.common.core.domain.entity.SysNoticeRead" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_notice_read`
     <trim prefix="(" suffix=")" suffixOverrides=",">

@@ -48,18 +48,20 @@
   @FieldNameConstants
 ```
 
+MyBatis MCP 项目默认配置及模块配置的实体源码根目录为 `server/ruoyi-common/src/main/java`，实体包名为 `com.ruoyi.common.core.domain.entity`。Mapper、Service、ServiceImpl 和控制层保留各自模块。公共域对象不得反向依赖业务模块。
+
 表实体必须继承若依的 @server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/BaseEntity.java ,
-放入 @server/ruoyi-system/src/main/java/com/ruoyi/system/domain的根目录下,严禁多余分包(必须使用mybatis-mcp生成)
+放入 @server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/entity 的根目录下,严禁多余分包(必须使用mybatis-mcp生成)
 
 - 所有的接口返回值必须使用 @server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/R.java
   ,分页返回值采用 @server/ruoyi-common/src/main/java/com/ruoyi/common/core/page/TableDataInfo.java,且携带泛型
 - 所有异常必须交给 @server/ruoyi-common/src/main/java/com/ruoyi/common/exception/ServiceException.java , 由全局异常处理处理
-- 所有的接口入参统一叫 `xxxDto` ,放入 @server/ruoyi-system/src/main/java/com/ruoyi/system/domain/dto的根目录下 , 回显叫
-  `xxxVo` ,放入 server/ruoyi-system/src/main/java/com/ruoyi/system/domain/vo,其余方法的实体叫`xxxPojo`,放入
-  server/ruoyi-system/src/main/java/com/ruoyi/system/domain/pojo,严禁多余分包 ,
+- 所有的接口入参统一叫 `xxxDto` ,放入 @server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/dto的根目录下 , 回显叫
+  `xxxVo` ,放入 server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/vo,其余方法的实体叫`xxxPojo`,放入
+  server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/pojo,严禁多余分包 ,
   一个控制层的一个vo或者dto只准被一个controller的接口使用不能被其他接口使用
   ,vo,dto,pojo不准继承其他实体 ,
-  实体之间转换逻辑必须放入 @server/ruoyi-system/src/main/java/com/ruoyi/system/domain/converter 中,一张表只能有一个转换器,命名为
+  实体之间转换逻辑必须放入 @server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/converter 中,一张表只能有一个转换器,命名为
   `表名Converter` ,转换方法为 `xxxDtoTo表名` , `xxxVoTo表名` , `xxxPojoTo表名` ,`表名ToxxxDto`,`表名ToxxxPojo`,
   `表名ToxxxVo` 如果一个dto需要转换成vo,必须通过方法转为实体,再通过方法转为vo , 不准使用bean拷贝,必须显式的使用getter和setter转换
 - feign的入参回显也同理,但是不一定需要R<T> ,

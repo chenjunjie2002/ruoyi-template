@@ -1,5 +1,5 @@
 import {defineStore} from 'pinia'
-import {computed, ref} from 'vue'
+import {computed, nextTick, ref} from 'vue'
 
 const themeKey = 'appearance-mode'
 const night = {
@@ -68,7 +68,14 @@ export const useConfigStore = defineStore('config', () => {
         applyTheme()
     }
 
-    function updateTabBar() {
+    async function updateTabBar() {
+        // H5 从列表返回工作台时，onShow 早于页面栈切换完成。
+        // #ifdef H5
+        await nextTick()
+        const pages = getCurrentPages()
+        const current = pages[pages.length - 1]
+        if (!current?.$page?.meta?.isTabBar) return
+        // #endif
         uni.setTabBarStyle({
             backgroundColor: navigationColor.value,
             color: dark.value ? '#d4d8df' : '#51647d',

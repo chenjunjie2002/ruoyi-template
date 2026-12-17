@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysChangeLogMapper">
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysChangeLog">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysChangeLog">
     <!--@mbg.generated-->
     <!--@Table `sys_change_log`-->
     <id column="change_id" jdbcType="VARCHAR" property="changeId" />
@@ -22,7 +22,7 @@
     <result column="remark" jdbcType="VARCHAR" property="remark" />
     <result column="del_flag" jdbcType="CHAR" property="delFlag" />
   </resultMap>
-  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.system.domain.SysChangeLog">
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.common.core.domain.entity.SysChangeLog">
     <!--@mbg.generated-->
     <!--@Table `sys_change_log`-->
     <result column="changes" jdbcType="LONGVARCHAR" property="changes" />
@@ -319,7 +319,7 @@
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysChangeLog">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysChangeLog">
     <!--@mbg.generated-->
     insert into `sys_change_log`
     (`change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
@@ -351,7 +351,7 @@
     `remark` = #{remark,jdbcType=VARCHAR}, 
     `del_flag` = #{delFlag,jdbcType=CHAR}
   </insert>
-  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.system.domain.SysChangeLog">
+  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.common.core.domain.entity.SysChangeLog">
     <!--@mbg.generated-->
     insert into `sys_change_log`
     (`change_id`, `event_id`, `source_key`, `action_key`, `actor_id`, `actor_name`, `object_type`, 
@@ -385,7 +385,7 @@
     `del_flag` = #{delFlag,jdbcType=CHAR}, 
     `changes` = #{changes,jdbcType=LONGVARCHAR}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysChangeLog">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysChangeLog">
     <!--@mbg.generated-->
     insert into `sys_change_log`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -565,6 +565,20 @@
     <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
   </sql>
 
+  <!-- 部门迁移会重写子部门祖级列表，启用部门也可能启用上级。 -->
+  <select id="selectAffectedDeptIds" resultType="java.lang.Long">
+    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    SELECT d.dept_id FROM sys_dept d
+    WHERE d.del_flag = #{active} AND (d.dept_id = #{deptId} OR FIND_IN_SET(#{deptId}, d.ancestors)
+          OR d.dept_id = #{parentId} OR FIND_IN_SET(d.dept_id, (
+              SELECT p.ancestors FROM sys_dept p WHERE p.dept_id = #{parentId})))
+    ORDER BY d.dept_id FOR UPDATE
+  </select>
+
+  <select id="selectDictCodes" resultType="java.lang.Long">
+    SELECT dict_code FROM sys_dict_data WHERE dict_type = #{dictType} ORDER BY dict_code FOR UPDATE
+  </select>
+
   <select id="selectAuditObjects" resultType="java.util.LinkedHashMap">
     <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
     <choose>
@@ -576,14 +590,63 @@
         FROM sys_user u WHERE u.del_flag = #{active} AND u.user_id IN <include refid="auditIds"/>
         ORDER BY u.user_id FOR UPDATE
       </when>
-      <otherwise>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@ROLE">
         SELECT role_id AS objectId, role_name AS objectName, role_name AS roleName,
                role_key AS roleKey, role_sort AS roleSort, data_scope AS dataScope,
                menu_check_strictly AS menuCheckStrictly, dept_check_strictly AS deptCheckStrictly,
                status, remark
         FROM sys_role WHERE del_flag = #{active} AND role_id IN <include refid="auditIds"/>
         ORDER BY role_id FOR UPDATE
-      </otherwise>
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@MENU">
+        SELECT menu_id AS objectId, menu_name AS objectName, menu_name AS menuName,
+               parent_id AS parentId, order_num AS orderNum, path, component, `query` AS `query`,
+               route_name AS routeName, is_frame AS isFrame, is_cache AS isCache,
+               menu_type AS menuType, visible, status, perms, icon, remark
+        FROM sys_menu WHERE menu_id IN <include refid="auditIds"/>
+        ORDER BY menu_id FOR UPDATE
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@DEPT">
+        SELECT dept_id AS objectId, dept_name AS objectName, dept_name AS deptName,
+               parent_id AS parentId, ancestors, order_num AS orderNum, leader, phone, email,
+               status
+        FROM sys_dept WHERE del_flag = #{active} AND dept_id IN <include refid="auditIds"/>
+        ORDER BY dept_id FOR UPDATE
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@POST">
+        SELECT post_id AS objectId, post_name AS objectName, post_code AS postCode,
+               post_name AS postName, post_sort AS postSort, status, remark
+        FROM sys_post WHERE post_id IN <include refid="auditIds"/>
+        ORDER BY post_id FOR UPDATE
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@DICT">
+        SELECT dict_id AS objectId, dict_name AS objectName, dict_name AS dictName,
+               dict_type AS dictType, status, remark
+        FROM sys_dict_type WHERE dict_id IN <include refid="auditIds"/>
+        ORDER BY dict_id FOR UPDATE
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@DATA">
+        SELECT dict_code AS objectId, dict_label AS objectName, dict_sort AS dictSort,
+               dict_label AS dictLabel, dict_value AS dictValue, dict_type AS dictType,
+               css_class AS cssClass, list_class AS listClass, is_default AS isDefault, status,
+               remark
+        FROM sys_dict_data WHERE dict_code IN <include refid="auditIds"/>
+        ORDER BY dict_code FOR UPDATE
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@CONFIG">
+        SELECT config_id AS objectId, config_name AS objectName, config_name AS configName,
+               config_key AS configKey, config_value AS configValue, config_type AS configType,
+               remark
+        FROM sys_config WHERE config_id IN <include refid="auditIds"/>
+        ORDER BY config_id FOR UPDATE
+      </when>
+      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@NOTICE">
+        SELECT notice_id AS objectId, notice_title AS objectName, notice_title AS noticeTitle,
+               notice_type AS noticeType, CONVERT(notice_content USING utf8mb4) AS noticeContent,
+               status, remark
+        FROM sys_notice WHERE notice_id IN <include refid="auditIds"/>
+        ORDER BY notice_id FOR UPDATE
+      </when>
     </choose>
   </select>
 
@@ -635,7 +698,7 @@
     <foreach collection="ids" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
   </select>
 
-  <!-- 两个范围片段仅来自服务端 DataScopeAspect，不绑定请求中的 params。null 表示没有该对象的查询权限。 -->
+  <!-- 对象白名单与数据范围均由服务端实时计算，查询 DTO 不接受范围、角色或权限参数。 -->
   <sql id="visibleChanges">
     SELECT c.change_id, c.event_id, c.source_key, c.action_key, c.actor_id, c.actor_name,
            c.object_type, c.object_id, c.object_name, c.create_time, c.changes,
@@ -643,11 +706,25 @@
              <when test="deletedDetail">0</when>
              <otherwise>
                CASE WHEN (c.object_type = #{userKind} AND NOT EXISTS (
-                     SELECT 1 FROM sys_user live WHERE live.user_id = c.object_id AND live.del_flag = #{active}))
+                       SELECT 1 FROM sys_user live WHERE live.user_id = c.object_id AND live.del_flag = #{active}))
                    OR (c.object_type = #{roleKind} AND NOT EXISTS (
-                     SELECT 1 FROM sys_role live WHERE live.role_id = c.object_id AND live.del_flag = #{active}))
+                       SELECT 1 FROM sys_role live WHERE live.role_id = c.object_id AND live.del_flag = #{active}))
+                   OR (c.object_type = #{menuKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_menu live WHERE live.menu_id = c.object_id))
+                   OR (c.object_type = #{deptKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_dept live WHERE live.dept_id = c.object_id AND live.del_flag = #{active}))
+                   OR (c.object_type = #{postKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_post live WHERE live.post_id = c.object_id))
+                   OR (c.object_type = #{dictKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_dict_type live WHERE live.dict_id = c.object_id))
+                   OR (c.object_type = #{dataKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_dict_data live WHERE live.dict_code = c.object_id))
+                   OR (c.object_type = #{configKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_config live WHERE live.config_id = c.object_id))
+                   OR (c.object_type = #{noticeKind} AND NOT EXISTS (
+                       SELECT 1 FROM sys_notice live WHERE live.notice_id = c.object_id))
                    OR (c.linked_role_id IS NOT NULL AND NOT EXISTS (
-                     SELECT 1 FROM sys_role live WHERE live.role_id = c.linked_role_id AND live.del_flag = #{active}))
+                       SELECT 1 FROM sys_role live WHERE live.role_id = c.linked_role_id AND live.del_flag = #{active}))
                THEN 1 ELSE 0 END
              </otherwise>
            </choose> AS summary_only
@@ -678,24 +755,25 @@
         <if test="query.objectId != null">AND c.object_id = #{query.objectId}</if>
       </otherwise>
     </choose>
-    AND (1 = 0
-      <if test="userScope != null">
-        OR (c.object_type = #{userKind}
-          <if test="userScope != ''">
-            AND EXISTS (SELECT 1 FROM sys_user u WHERE u.user_id = c.object_id ${userScope})
-          </if>
-        )
-      </if>
-      <if test="roleScope != null">
-        OR (c.object_type = #{roleKind}
-          <if test="roleScope != ''">
-            AND EXISTS (SELECT 1 FROM sys_user_role ur INNER JOIN sys_user r ON r.user_id = ur.user_id
-                        WHERE ur.role_id = c.object_id ${roleScope})
-          </if>
-        )
-      </if>
-    )
+    AND c.object_type IN
+    <foreach collection="objectTypes" item="kind" open="(" separator="," close=")">#{kind}</foreach>
+    <if test="userScope != null and userScope != ''">
+      AND (c.object_type != #{userKind} OR EXISTS (
+           SELECT 1 FROM sys_user u WHERE u.user_id = c.object_id ${userScope}))
+    </if>
+    <if test="deptScope != null and deptScope != ''">
+      AND (c.object_type != #{deptKind} OR EXISTS (
+           SELECT 1 FROM sys_dept d WHERE d.dept_id = c.object_id ${deptScope}))
+    </if>
+    <if test="menuRoles != null">
+      AND (c.object_type != #{menuKind} OR EXISTS (
+           SELECT 1 FROM sys_role_menu rm WHERE rm.menu_id = c.object_id AND rm.role_id IN
+           <foreach collection="menuRoles" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>))
+    </if>
     <if test="roleScope != null and roleScope != ''">
+      AND (c.object_type != #{roleKind} OR EXISTS (
+        SELECT 1 FROM sys_user_role ur INNER JOIN sys_user r ON r.user_id = ur.user_id
+        WHERE ur.role_id = c.object_id ${roleScope}))
       AND (c.linked_role_id IS NULL OR EXISTS (
         SELECT 1 FROM sys_user_role ur INNER JOIN sys_user r ON r.user_id = ur.user_id
         WHERE ur.role_id = c.linked_role_id ${roleScope}))
@@ -703,10 +781,17 @@
   </sql>
 
   <!-- 先裁剪对象再统计、分页。已删除对象的摘要不能通过按字段或编号检索推断历史。 -->
-  <select id="selectChanges" resultType="com.ruoyi.system.domain.vo.SysChangeLogVo">
+  <select id="selectChanges" resultType="com.ruoyi.common.core.domain.vo.SysChangeLogVo">
     <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
     <bind name="userKind" value="@com.ruoyi.common.constant.ChangeLogConstants@USER"/>
     <bind name="roleKind" value="@com.ruoyi.common.constant.ChangeLogConstants@ROLE"/>
+    <bind name="menuKind" value="@com.ruoyi.common.constant.ChangeLogConstants@MENU"/>
+    <bind name="deptKind" value="@com.ruoyi.common.constant.ChangeLogConstants@DEPT"/>
+    <bind name="postKind" value="@com.ruoyi.common.constant.ChangeLogConstants@POST"/>
+    <bind name="dictKind" value="@com.ruoyi.common.constant.ChangeLogConstants@DICT"/>
+    <bind name="dataKind" value="@com.ruoyi.common.constant.ChangeLogConstants@DATA"/>
+    <bind name="configKind" value="@com.ruoyi.common.constant.ChangeLogConstants@CONFIG"/>
+    <bind name="noticeKind" value="@com.ruoyi.common.constant.ChangeLogConstants@NOTICE"/>
     <bind name="deleteAction" value="@com.ruoyi.common.constant.ChangeLogConstants@DELETE"/>
     SELECT MAX(v.actor_name) AS actorName, MAX(v.create_time) AS createTime, MAX(v.action_key) AS actionKey,
            IF(v.summary_only = 0, v.event_id, NULL) AS eventId,

@@ -2,7 +2,7 @@ package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysRole;
-import com.ruoyi.system.domain.SysUserRole;
+import com.ruoyi.common.core.domain.entity.SysUserRole;
 
 import java.util.List;
 import java.util.Set;

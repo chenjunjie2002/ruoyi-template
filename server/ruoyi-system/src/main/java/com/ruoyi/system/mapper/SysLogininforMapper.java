@@ -1,7 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.ruoyi.system.domain.SysLogininfor;
+import com.ruoyi.common.core.domain.entity.SysLogininfor;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;

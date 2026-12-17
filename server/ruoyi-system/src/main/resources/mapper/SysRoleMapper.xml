@@ -72,9 +72,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <if test="params.filterDeptCheckStrictly != null and params.filterDeptCheckStrictly.toString() != ''">
             AND r.dept_check_strictly = #{params.filterDeptCheckStrictly}
         </if>
-        <if test="params.filterDelFlag != null and params.filterDelFlag.toString() != ''">
-            AND r.del_flag = #{params.filterDelFlag}
-        </if>
         <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
             AND LOCATE(#{params.filterCreateBy}, r.create_by) > 0
         </if>

@@ -1,6 +1,9 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
@@ -19,6 +22,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 字典 业务层处理
@@ -110,15 +115,25 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      * @param dictIds 需要删除的字典ID
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = DICT, action = DELETE)
     public void deleteDictTypeByIds(Long[] dictIds) {
-        for (Long dictId : dictIds) {
-            SysDictType dictType = selectDictTypeById(dictId);
-            if (dictDataMapper.countDictDataByType(dictType.getDictType()) > 0) {
-                throw new ServiceException(String.format("%1$s已分配,不能删除", dictType.getDictName()));
-            }
-            dictTypeMapper.deleteDictTypeById(dictId);
-            DictUtils.removeDictCache(dictType.getDictType());
+        List<SysDictType> types = lambdaQuery().select(SysDictType::getDictName, SysDictType::getDictType)
+                .in(SysDictType::getDictId, dictIds).list();
+        if (types.isEmpty()) {
+            return;
         }
+        List<String> names = types.stream().map(SysDictType::getDictType).toList();
+        List<SysDictData> used = new LambdaQueryChainWrapper<>(dictDataMapper).select(SysDictData::getDictType)
+                .in(SysDictData::getDictType, names).groupBy(SysDictData::getDictType).list();
+        if (!used.isEmpty()) {
+            String type = used.get(0).getDictType();
+            String name = types.stream().filter(item -> type.equals(item.getDictType()))
+                    .map(SysDictType::getDictName).findFirst().orElse(type);
+            throw new ServiceException(String.format("%1$s已分配,不能删除", name));
+        }
+        dictTypeMapper.deleteDictTypeByIds(dictIds);
+        SpringUtils.afterCommit(() -> names.forEach(DictUtils::removeDictCache));
     }
 
     /**
@@ -158,10 +173,12 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = DICT, action = CREATE, idField = SysDictType.Fields.dictId)
     public int insertDictType(SysDictType dict) {
         int row = dictTypeMapper.insertDictType(dict);
         if (row > 0) {
-            DictUtils.setDictCache(dict.getDictType(), null);
+            SpringUtils.afterCommit(() -> DictUtils.setDictCache(dict.getDictType(), null));
         }
         return row;
     }
@@ -173,7 +190,8 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = DICT, action = UPDATE, idField = SysDictType.Fields.dictId)
     public int updateDictType(SysDictType dict) {
         SysDictType oldDict = dictTypeMapper.selectDictTypeById(dict.getDictId());
         SysDictData data = new SysDictData();
@@ -182,7 +200,12 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         int row = dictTypeMapper.updateDictType(dict);
         if (row > 0) {
             List<SysDictData> dictDatas = dictDataMapper.selectDictDataByType(dict.getDictType());
-            DictUtils.setDictCache(dict.getDictType(), dictDatas);
+            SpringUtils.afterCommit(() -> {
+                if (!StringUtils.equals(oldDict.getDictType(), dict.getDictType())) {
+                    DictUtils.removeDictCache(oldDict.getDictType());
+                }
+                DictUtils.setDictCache(dict.getDictType(), dictDatas);
+            });
         }
         return row;
     }

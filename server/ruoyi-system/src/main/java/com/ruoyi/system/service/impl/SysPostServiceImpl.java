@@ -1,17 +1,23 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.system.domain.SysPost;
+import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.entity.SysUserPost;
 import com.ruoyi.system.mapper.SysPostMapper;
 import com.ruoyi.system.mapper.SysUserPostMapper;
 import com.ruoyi.system.service.ISysPostService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 岗位信息 服务层处理
@@ -119,6 +125,8 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = POST, action = DELETE)
     public int deletePostById(Long postId) {
         return postMapper.deletePostById(postId);
     }
@@ -130,12 +138,14 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = POST, action = DELETE)
     public int deletePostByIds(Long[] postIds) {
-        for (Long postId : postIds) {
-            SysPost post = selectPostById(postId);
-            if (countUserPostById(postId) > 0) {
-                throw new ServiceException(String.format("%1$s已分配,不能删除", post.getPostName()));
-            }
+        List<SysUserPost> used = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getPostId)
+                .in(SysUserPost::getPostId, postIds).groupBy(SysUserPost::getPostId).list();
+        if (!used.isEmpty()) {
+            SysPost post = selectPostById(used.get(0).getPostId());
+            throw new ServiceException(String.format("%1$s已分配,不能删除", post.getPostName()));
         }
         return postMapper.deletePostByIds(postIds);
     }
@@ -147,6 +157,8 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = POST, action = CREATE, idField = SysPost.Fields.postId)
     public int insertPost(SysPost post) {
         return postMapper.insertPost(post);
     }
@@ -158,6 +170,8 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ChangeAudit(source = POST, action = UPDATE, idField = SysPost.Fields.postId)
     public int updatePost(SysPost post) {
         return postMapper.updatePost(post);
     }

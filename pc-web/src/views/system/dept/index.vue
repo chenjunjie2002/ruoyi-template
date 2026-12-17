@@ -33,6 +33,9 @@
         >展开/折叠
         </el-button>
       </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:dept:query']">
+        <el-button type="primary" plain icon="Clock" @click="router.push('/system/dept-changes/index')">变更日志</el-button>
+      </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -57,6 +60,10 @@
         <el-button aria-label="删除" title="删除" v-if="row.parentId != 0" link type="danger" icon="Delete" @click="handleDelete(row)"
                    v-hasPermi="['system:dept:remove']">删除
         </el-button>
+        <el-tooltip content="变更历史" placement="top">
+          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:dept:query']"
+                     @click="router.push('/system/dept-changes/index/' + row.deptId)"/>
+        </el-tooltip>
       </template>
     </virtual-table>
 
@@ -131,13 +138,14 @@ import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, u
 import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 import type {TreeSelect} from '@/types/api/common'
 
+const router = useRouter()
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
   {key: 'orderNum', title: '排序', weight: 1.24},
   {key: 'status', title: '状态', weight: 0.78},
   {key: 'createTime', title: '创建时间', weight: 1.65},
-  {key: 'actions', title: '操作', weight: 2.05}
+  {key: 'actions', title: '操作', weight: 2.2}
 ]
 
 const {proxy} = getCurrentInstance()

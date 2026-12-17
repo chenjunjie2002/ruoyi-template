@@ -2,7 +2,6 @@ const schema = {
   "options": {
     "userType": {"00":"系统用户"},
     "passwordSet": {"0":"未设置","1":"已设置"},
-    "delFlag": {"0":"存在","2":"删除"},
     "dataScope": {"1":"全部数据权限","2":"自定数据权限","3":"本部门数据权限","4":"本部门及以下数据权限","5":"仅本人数据权限"},
     "strict": {"0":"否","1":"是"},
     "menuType": {"M":"目录","C":"菜单","F":"按钮"},
@@ -51,7 +50,6 @@ const schema = {
         ["sex","用户性别","sys_user_sex"],
         ["avatar","头像地址","text"],
         ["passwordSet","密码","passwordSet"],
-        ["delFlag","删除标志","delFlag"],
         ["loginIp","最后登录IP","text"],
         ["loginDate","最后登录时间","time"],
         ["pwdUpdateDate","密码更新时间","time"],
@@ -74,7 +72,6 @@ const schema = {
         ["dataScope","数据范围","dataScope"],
         ["menuCheckStrictly","菜单关联","strict"],
         ["deptCheckStrictly","部门关联","strict"],
-        ["delFlag","删除标志","delFlag"],
         ["createBy","创建者","text"],
         ["updateBy","更新者","text"],
         ["updateTime","更新时间","time"],
@@ -121,7 +118,6 @@ const schema = {
         ["leader","负责人","text"],
         ["phone","联系电话","text"],
         ["email","邮箱","text"],
-        ["delFlag","删除标志","delFlag"],
         ["createBy","创建者","text"],
         ["updateBy","更新者","text"],
         ["updateTime","更新时间","time"]
@@ -358,7 +354,8 @@ const schema = {
 /** @param {keyof typeof schema.tables} resource */
 export function filterFields(resource) {
   const {quick, direct, fields} = schema.tables[resource]
-  return fields.map(([key, label, kind]) => {
+  // 系统维护字段不向业务筛选开放。
+  return fields.filter(([key]) => !['delFlag', 'version', 'lockVersion'].includes(key)).map(([key, label, kind]) => {
     const suffix = key[0].toUpperCase() + key.slice(1)
     const extra = !direct.includes(key)
     const options = schema.options[kind]

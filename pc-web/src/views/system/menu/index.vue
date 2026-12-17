@@ -33,6 +33,9 @@
         >展开/折叠
         </el-button>
       </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:menu:query']">
+        <el-button type="primary" plain icon="Clock" @click="router.push('/system/menu-changes/index')">变更日志</el-button>
+      </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -67,6 +70,10 @@
         <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
                    v-hasPermi="['system:menu:remove']">删除
         </el-button>
+        <el-tooltip content="变更历史" placement="top">
+          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:menu:query']"
+                     @click="router.push('/system/menu-changes/index/' + row.menuId)"/>
+        </el-tooltip>
       </template>
     </virtual-table>
 
@@ -293,6 +300,7 @@ import SvgIcon from "@/components/SvgIcon/index.vue"
 import IconSelect from "@/components/IconSelect/index.vue"
 import type {MenuQueryParams, SysMenu} from '@/types/api/system/menu'
 
+const router = useRouter()
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'menuName', title: '菜单名称', weight: 2.4, align: 'left'},
@@ -301,7 +309,7 @@ const tableColumns = [
   {key: 'perms', title: '权限标识', weight: 1.45, align: 'left'},
   {key: 'component', title: '组件路径', weight: 1.55, align: 'left'},
   {key: 'status', title: '状态', weight: 0.78},
-  {key: 'actions', title: '操作', weight: 2.18}
+  {key: 'actions', title: '操作', weight: 2.36}
 ]
 
 const {proxy} = getCurrentInstance()

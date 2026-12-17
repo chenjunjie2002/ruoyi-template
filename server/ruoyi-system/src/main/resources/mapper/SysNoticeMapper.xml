@@ -70,7 +70,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		order by notice_id desc
     </select>
     
-    <insert id="insertNotice" parameterType="SysNotice">
+    <insert id="insertNotice" parameterType="SysNotice" useGeneratedKeys="true" keyProperty="noticeId">
         insert into sys_notice (
 			<if test="noticeTitle != null and noticeTitle != '' ">notice_title, </if>
 			<if test="noticeType != null and noticeType != '' ">notice_type, </if>
@@ -114,7 +114,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </delete>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysNotice">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysNotice">
     <!--@mbg.generated-->
     <!--@Table `sys_notice`-->
     <id column="notice_id" jdbcType="INTEGER" property="noticeId" />
@@ -127,7 +127,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
     <result column="remark" jdbcType="VARCHAR" property="remark" />
   </resultMap>
-  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.system.domain.SysNotice">
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.common.core.domain.entity.SysNotice">
     <!--@mbg.generated-->
     <!--@Table `sys_notice`-->
     <result column="notice_content" jdbcType="BLOB" property="noticeContent" />
@@ -304,7 +304,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.system.domain.SysNotice" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.common.core.domain.entity.SysNotice" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_notice`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -349,7 +349,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       `remark` = #{remark,jdbcType=VARCHAR},
     </trim>
   </insert>
-  <insert id="insertOrUpdateWithBLOBs" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.system.domain.SysNotice" useGeneratedKeys="true">
+  <insert id="insertOrUpdateWithBLOBs" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.common.core.domain.entity.SysNotice" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_notice`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -397,7 +397,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       `notice_content` = #{noticeContent,jdbcType=BLOB},
     </trim>
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.system.domain.SysNotice" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="notice_id" keyProperty="noticeId" parameterType="com.ruoyi.common.core.domain.entity.SysNotice" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_notice`
     <trim prefix="(" suffix=")" suffixOverrides=",">

@@ -1,8 +1,8 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.system.domain.SysNotice;
-import com.ruoyi.system.domain.SysNoticeRead;
+import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.entity.SysNoticeRead;
 import com.ruoyi.system.mapper.SysNoticeReadMapper;
 import com.ruoyi.system.service.ISysNoticeReadService;
 import org.springframework.beans.factory.annotation.Autowired;

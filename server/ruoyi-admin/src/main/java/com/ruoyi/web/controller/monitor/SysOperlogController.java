@@ -13,9 +13,9 @@ import com.ruoyi.common.core.page.TableSupport;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.framework.aspectj.DataScopeAspect;
-import com.ruoyi.system.domain.SysOperLog;
-import com.ruoyi.system.domain.dto.SysChangeLogQueryDto;
-import com.ruoyi.system.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.system.service.ISysChangeLogService;
 import com.ruoyi.system.service.ISysOperLogService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -83,11 +83,11 @@ public class SysOperlogController extends BaseController {
         LoginUser viewer = changeLogService.currentViewer();
         String userScope = changeScope(viewer, USER_QUERY, "u", "u");
         String roleScope = changeScope(viewer, ROLE_QUERY, "", "r");
+        String deptScope = changeScope(viewer, DEPT_QUERY, "", "d");
         PageDomain page = TableSupport.buildPageRequest();
         try {
             PageHelper.startPage(Math.max(1, page.getPageNum()), Math.min(100, Math.max(1, page.getPageSize())));
-            return getDataTable(changeLogService.selectChanges(changeLogQueryDto, userScope, roleScope,
-                    viewer.getPermissions().contains(DELETED_DETAIL)));
+            return getDataTable(changeLogService.selectChanges(changeLogQueryDto, viewer, userScope, roleScope, deptScope));
         } finally {
             clearPage();
         }
@@ -108,13 +108,14 @@ public class SysOperlogController extends BaseController {
     @GetMapping("/changes/options")
     public R<Map<String, Map<String, String>>> changeOptions() {
         LoginUser viewer = changeLogService.currentViewer();
-        Map<String, String> objects = new LinkedHashMap<>();
-        if (viewer.getUser().isAdmin() || viewer.getPermissions().contains(USER_QUERY)) {
-            objects.put(USER, OBJECTS.get(USER));
-        }
-        if (viewer.getUser().isAdmin() || viewer.getPermissions().contains(ROLE_QUERY)) {
-            objects.put(ROLE, OBJECTS.get(ROLE));
-        }
-        return R.ok(Map.of("sources", SOURCES, "actions", ACTIONS, "fields", FIELDS, "objects", objects));
+        Map<String, String> objects = changeLogService.visibleObjects(viewer);
+        Map<String, String> sources = new LinkedHashMap<>();
+        SOURCES.forEach((source, label) -> {
+            if (objects.containsKey(source)) {
+                sources.put(source, label);
+            }
+        });
+        return R.ok(Map.of("sources", sources, "actions", ACTIONS, "fields", FIELDS,
+                "objects", objects));
     }
 }

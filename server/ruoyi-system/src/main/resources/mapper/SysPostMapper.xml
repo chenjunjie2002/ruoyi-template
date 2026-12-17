@@ -146,7 +146,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach> 
  	</delete>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysPost">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysPost">
     <!--@mbg.generated-->
     <!--@Table `sys_post`-->
     <id column="post_id" jdbcType="BIGINT" property="postId" />
@@ -328,7 +328,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="post_id" keyProperty="postId" parameterType="com.ruoyi.system.domain.SysPost" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" keyColumn="post_id" keyProperty="postId" parameterType="com.ruoyi.common.core.domain.entity.SysPost" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_post`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -376,7 +376,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       `remark` = #{remark,jdbcType=VARCHAR},
     </trim>
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="post_id" keyProperty="postId" parameterType="com.ruoyi.system.domain.SysPost" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="post_id" keyProperty="postId" parameterType="com.ruoyi.common.core.domain.entity.SysPost" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_post`
     <trim prefix="(" suffix=")" suffixOverrides=",">

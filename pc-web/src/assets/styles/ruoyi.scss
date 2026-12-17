@@ -245,21 +245,6 @@
     }
   }
 
-  .el-date-range-picker {
-    width: min(92vw, 25rem);
-
-    .el-date-range-picker__content {
-      width: 100%;
-      float: none;
-      border-inline-end: 0;
-    }
-
-    .el-picker-panel__content {
-      max-height: 45dvh;
-      overflow-y: auto;
-    }
-  }
-
   .el-form--inline {
     display: flex;
     flex-wrap: wrap;
@@ -1054,6 +1039,64 @@
   .el-button:not(.is-link, .is-text, .el-button--small),
   .el-form .el-radio, .el-input__wrapper, .el-select__wrapper {
     min-height: 44px;
+  }
+}
+
+// 同一个区间输入在窄屏使用单月面板，保留跨月导航及两端时间编辑。
+.el-popper.filter-range-panel {
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--admin-panel-radius);
+  background: var(--glass-sheen), var(--glass-dense);
+  backdrop-filter: var(--glass-dense-filter);
+  box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+
+  .el-popper__arrow::before { background: var(--glass-dense); border-color: var(--glass-edge); }
+  .el-date-range-picker {
+    background: transparent;
+    border-radius: inherit;
+    --el-datepicker-inrange-bg-color: color-mix(in srgb, var(--mac-blue) 10%, transparent);
+    --el-datepicker-inrange-hover-bg-color: color-mix(in srgb, var(--mac-blue) 17%, transparent);
+    --el-datepicker-inner-border-color: var(--admin-border);
+  }
+
+  .el-picker-panel__footer {
+    background: transparent;
+    border-top-color: var(--admin-border);
+    padding: .5rem .75rem;
+  }
+
+  .el-date-range-picker.single-panel {
+    width: min(92vw, 24rem);
+
+    .el-picker-panel__body { min-width: 0; }
+    .el-date-range-picker__time-header {
+      display: grid;
+      gap: .375rem;
+      padding: .625rem;
+      > span:not(.el-date-range-picker__editors-wrap) { display: none; }
+    }
+    .el-date-range-picker__editors-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: .5rem;
+    }
+    .el-date-range-picker__time-picker-wrap {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      .el-input__wrapper { min-height: 2rem; }
+    }
+    .el-date-range-picker__content {
+      width: auto;
+      margin: .625rem;
+      border-inline-end: 0;
+      .el-date-table td { height: 34px; padding-block: 0; }
+    }
+  }
+
+  .el-picker-panel__body-wrapper {
+    max-height: calc(92dvh - 3.75rem);
+    overflow: auto;
   }
 }
 

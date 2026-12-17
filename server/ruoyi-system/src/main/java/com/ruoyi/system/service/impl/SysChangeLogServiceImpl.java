@@ -9,15 +9,16 @@ import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapp
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.system.domain.SysChangeLog;
-import com.ruoyi.system.domain.dto.SysChangeLogQueryDto;
-import com.ruoyi.system.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
 import com.ruoyi.system.mapper.SysUserMapper;
 import com.ruoyi.system.service.ISysChangeLogService;
@@ -27,6 +28,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -94,14 +96,14 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
             for (Map<String, Object> row : baseMapper.selectViewerPermissions(grants.keySet())) {
                 Set<String> rolePermissions = grants.get(MapUtil.getLong(row, SysRole.Fields.roleId));
                 for (String permission : StrUtil.splitTrim(MapUtil.getStr(row, SysMenu.Fields.perms), ',')) {
-                    if (USER_QUERY.equals(permission) || ROLE_QUERY.equals(permission) || DELETED_DETAIL.equals(permission)) {
+                    if (QUERY_PERMISSIONS.containsValue(permission) || DELETED_DETAIL.equals(permission)) {
                         rolePermissions.add(permission);
                         permissions.add(permission);
                     }
                 }
             }
         }
-        if (!permissions.contains(USER_QUERY) && !permissions.contains(ROLE_QUERY)) {
+        if (permissions.stream().noneMatch(QUERY_PERMISSIONS::containsValue)) {
             throw new ServiceException("没有权限访问该记录", HttpStatus.FORBIDDEN);
         }
         user.setRoles(roles);
@@ -109,32 +111,52 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
     }
 
     @Override
-    public List<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, String userScope,
-                                               String roleScope, boolean deletedDetail) {
-        boolean admin = SecurityUtils.isAdmin();
+    public Map<String, String> visibleObjects(LoginUser viewer) {
+        if (viewer.getUser().isAdmin()) {
+            return OBJECTS;
+        }
+        Map<String, String> allowed = new LinkedHashMap<>();
+        QUERY_PERMISSIONS.forEach((type, permission) -> {
+            if (viewer.getPermissions().contains(permission)) {
+                allowed.put(type, OBJECTS.get(type));
+            }
+        });
+        return allowed;
+    }
+
+    @Override
+    public List<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
+                                              String userScope, String roleScope, String deptScope) {
+        boolean admin = viewer.getUser().isAdmin();
         String type = changeLogQueryDto.getObjectType();
-        if (changeLogQueryDto.getObjectId() != null && !SOURCES.containsKey(StrUtil.nullToEmpty(type))) {
+        String source = changeLogQueryDto.getSourceKey();
+        if (changeLogQueryDto.getObjectId() != null && !OBJECTS.containsKey(StrUtil.nullToEmpty(type))) {
             throw new ServiceException("请选择对象类型");
         }
-        if ((USER.equals(type) && userScope == null) || (ROLE.equals(type) && roleScope == null)) {
+        Set<String> allowed = visibleObjects(viewer).keySet();
+        if (allowed.isEmpty() || (StrUtil.isNotEmpty(type) && !allowed.contains(type))
+                || (StrUtil.isNotEmpty(source) && (!SOURCES.containsKey(source) || !allowed.contains(source)))) {
             throw new ServiceException("没有权限访问该记录", HttpStatus.FORBIDDEN);
         }
-        List<SysChangeLogVo> rows = baseMapper.selectChanges(changeLogQueryDto, userScope, roleScope,
-                admin || deletedDetail);
+        List<Long> menuRoles = !admin && allowed.contains(MENU)
+                ? viewer.getUser().getRoles().stream().filter(role -> !role.isAdmin()).map(SysRole::getRoleId).toList()
+                : null;
+        List<SysChangeLogVo> rows = baseMapper.selectChanges(changeLogQueryDto, allowed, menuRoles, deptScope,
+                userScope, roleScope, admin || viewer.getPermissions().contains(DELETED_DETAIL));
         for (SysChangeLogVo row : rows) {
             if (row.getSourceKey() != null) {
                 row.setSourceName(SOURCES.get(row.getSourceKey()));
             }
             row.setActionName(ACTIONS.get(row.getActionKey()));
             if (row.getPayload() != null) {
-                row.setFields(visibleFields(row.getPayload(), admin));
+                row.setFields(visibleFields(row.getObjectType(), row.getPayload(), admin));
                 row.setPayload(null);
             }
         }
         return rows;
     }
 
-    private List<SysChangeLogVo.FieldChange> visibleFields(String payload, boolean admin) {
+    private List<SysChangeLogVo.FieldChange> visibleFields(String objectType, String payload, boolean admin) {
         List<SysChangeLogVo.FieldChange> fields = new ArrayList<>();
         for (String json : JSON.parseArray(payload, String.class)) {
             JSONObject changes = JSON.parseObject(json);
@@ -147,9 +169,10 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
                 boolean masked = !admin && SENSITIVE_FIELDS.contains(key);
                 String before = pair.getString(0);
                 String after = pair.getString(1);
-                fields.add(new SysChangeLogVo.FieldChange(key, FIELDS.get(key),
-                        masked && StrUtil.isNotEmpty(before) ? "******" : before,
-                        masked && StrUtil.isNotEmpty(after) ? "******" : after, masked));
+                String label = DEPT.equals(objectType) && SysDept.Fields.email.equals(key) ? DEPT_EMAIL_LABEL : FIELDS.get(key);
+                fields.add(new SysChangeLogVo.FieldChange(key, label,
+                        masked && StrUtil.isNotEmpty(before) ? MASK : before,
+                        masked && StrUtil.isNotEmpty(after) ? MASK : after, masked));
             }
         }
         return fields;

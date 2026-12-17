@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysUserOnlineMapper">
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysUserOnline">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     <!--@Table `sys_user_online`-->
     <id column="sessionId" jdbcType="VARCHAR" property="sessionid" />
@@ -16,7 +16,7 @@
     <result column="last_access_time" jdbcType="TIMESTAMP" property="lastAccessTime" />
     <result column="expire_time" jdbcType="INTEGER" property="expireTime" />
   </resultMap>
-  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.system.domain.SysUserOnline">
+  <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     <!--@Table `sys_user_online`-->
     <result column="session_data" jdbcType="BLOB" property="sessionData" />
@@ -230,7 +230,7 @@
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.system.domain.SysUserOnline">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     insert into `sys_user_online`
     (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
@@ -253,7 +253,7 @@
     `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP}, 
     `expire_time` = #{expireTime,jdbcType=INTEGER}
   </insert>
-  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.system.domain.SysUserOnline">
+  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     insert into `sys_user_online`
     (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
@@ -278,7 +278,7 @@
     `expire_time` = #{expireTime,jdbcType=INTEGER}, 
     `session_data` = #{sessionData,jdbcType=BLOB}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.system.domain.SysUserOnline">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     insert into `sys_user_online`
     <trim prefix="(" suffix=")" suffixOverrides=",">

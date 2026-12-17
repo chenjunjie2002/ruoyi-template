@@ -456,7 +456,8 @@ export default {
     },
     platform() {
       if (typeof navigator !== "undefined") {
-        this.isPhone = navigator.userAgent.toLowerCase().indexOf('mobile') !== -1
+        this.windowWidth = uni.getWindowInfo().windowWidth
+        this.isPhone = /mobile/i.test(navigator.userAgent) || (this.isRange && this.windowWidth <= 720)
         return
       }
       // #ifdef MP-WEIXIN
@@ -469,7 +470,7 @@ export default {
         windowWidth
       } = uni.getSystemInfoSync()
       // #endif
-      this.isPhone = windowWidth <= 500
+      this.isPhone = windowWidth <= (this.isRange ? 720 : 500)
       this.windowWidth = windowWidth
     },
     show() {

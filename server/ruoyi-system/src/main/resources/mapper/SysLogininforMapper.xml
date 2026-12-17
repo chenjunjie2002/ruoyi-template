@@ -75,7 +75,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         truncate table sys_logininfor
     </update>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysLogininfor">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysLogininfor">
     <!--@mbg.generated-->
     <!--@Table `sys_logininfor`-->
     <id column="info_id" jdbcType="BIGINT" property="infoId" />
@@ -242,7 +242,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="info_id" keyProperty="infoId" parameterType="com.ruoyi.system.domain.SysLogininfor" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" keyColumn="info_id" keyProperty="infoId" parameterType="com.ruoyi.common.core.domain.entity.SysLogininfor" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_logininfor`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -287,7 +287,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       `login_time` = #{loginTime,jdbcType=TIMESTAMP},
     </trim>
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="info_id" keyProperty="infoId" parameterType="com.ruoyi.system.domain.SysLogininfor" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="info_id" keyProperty="infoId" parameterType="com.ruoyi.common.core.domain.entity.SysLogininfor" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_logininfor`
     <trim prefix="(" suffix=")" suffixOverrides=",">

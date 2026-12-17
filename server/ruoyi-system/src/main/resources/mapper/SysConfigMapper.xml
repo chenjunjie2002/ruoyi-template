@@ -96,7 +96,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where config_key = #{configKey} limit 1
     </select>
     
-    <insert id="insertConfig" parameterType="SysConfig">
+    <insert id="insertConfig" parameterType="SysConfig" useGeneratedKeys="true" keyProperty="configId">
         insert into sys_config (
 			<if test="configName != null and configName != '' ">config_name,</if>
 			<if test="configKey != null and configKey != '' ">config_key,</if>
@@ -141,7 +141,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </delete>
 
-  <resultMap id="BaseResultMap" type="com.ruoyi.system.domain.SysConfig">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysConfig">
     <!--@mbg.generated-->
     <!--@Table `sys_config`-->
     <id column="config_id" jdbcType="INTEGER" property="configId" />
@@ -323,7 +323,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="config_id" keyProperty="configId" parameterType="com.ruoyi.system.domain.SysConfig" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" keyColumn="config_id" keyProperty="configId" parameterType="com.ruoyi.common.core.domain.entity.SysConfig" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_config`
     <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -371,7 +371,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       `remark` = #{remark,jdbcType=VARCHAR},
     </trim>
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="config_id" keyProperty="configId" parameterType="com.ruoyi.system.domain.SysConfig" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" keyColumn="config_id" keyProperty="configId" parameterType="com.ruoyi.common.core.domain.entity.SysConfig" useGeneratedKeys="true">
     <!--@mbg.generated-->
     insert into `sys_config`
     <trim prefix="(" suffix=")" suffixOverrides=",">

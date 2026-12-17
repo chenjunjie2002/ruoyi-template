@@ -54,7 +54,8 @@ export const workPages = {
 }
 
 export const logPages = ['operlog', 'logininfor', 'changes']
-export const changePermissions = ['system:user:query', 'system:role:query']
+export const changePages = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'data', 'config', 'notice']
+export const changePermissions = [...new Set(changePages.map(key => workPages[key].permission + ':query'))]
 export const menuType = {directory: 'M', page: 'C', button: 'F'}
 export const rootId = 0
 export const normalStatus = '0'

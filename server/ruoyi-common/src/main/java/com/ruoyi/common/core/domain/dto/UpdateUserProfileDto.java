@@ -1,4 +1,4 @@
-package com.ruoyi.system.domain.dto;
+package com.ruoyi.common.core.domain.dto;
 
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.xss.Xss;

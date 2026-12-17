@@ -1,11 +1,13 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.system.domain.SysChangeLog;
-import com.ruoyi.system.domain.dto.SysChangeLogQueryDto;
-import com.ruoyi.system.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Collection;
@@ -27,6 +29,10 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
 
     int insertOrUpdateWithBLOBs(SysChangeLog record);
 
+    List<Long> selectAffectedDeptIds(@Param(SysDept.Fields.deptId) Long deptId, @Param(SysDept.Fields.parentId) Long parentId);
+
+    List<Long> selectDictCodes(@Param(SysDictType.Fields.dictType) String dictType);
+
     List<Map<String, Object>> selectAuditObjects(@Param(SysChangeLog.Fields.objectType) String objectType,
                                                  @Param("ids") Collection<Long> ids);
 
@@ -34,6 +40,9 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
                                               @Param("ids") Collection<Long> ids);
 
     List<SysChangeLogVo> selectChanges(@Param("query") SysChangeLogQueryDto query,
+                                       @Param("objectTypes") Collection<String> objectTypes,
+                                       @Param("menuRoles") Collection<Long> menuRoles,
+                                       @Param("deptScope") String deptScope,
                                        @Param("userScope") String userScope,
                                        @Param("roleScope") String roleScope,
                                        @Param("deletedDetail") boolean deletedDetail);

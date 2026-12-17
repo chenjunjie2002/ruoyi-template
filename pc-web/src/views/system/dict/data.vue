@@ -55,6 +55,9 @@
         >关闭
         </el-button>
       </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:dict:query']">
+        <el-button type="primary" plain icon="Clock" @click="router.push({path: '/system/data-changes/index', query: {dictId: route.params.dictId}})">变更日志</el-button>
+      </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -82,6 +85,10 @@
         <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
                    v-hasPermi="['system:dict:remove']">删除
         </el-button>
+        <el-tooltip content="变更历史" placement="top">
+          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:dict:query']"
+                     @click="router.push({path: '/system/data-changes/index/' + row.dictCode, query: {dictId: route.params.dictId}})"/>
+        </el-tooltip>
       </template>
     </virtual-table>
 
@@ -157,6 +164,7 @@ interface ListClassOption {
   label: string
 }
 
+const router = useRouter()
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
@@ -167,7 +175,7 @@ const tableColumns = [
   {key: 'status', title: '状态', weight: 0.78},
   {key: 'remark', title: '备注', weight: 1.3},
   {key: 'createTime', title: '创建时间', weight: 1.65},
-  {key: 'actions', title: '操作', weight: 1.88}
+  {key: 'actions', title: '操作', weight: 1.94}
 ]
 
 const {proxy} = getCurrentInstance()

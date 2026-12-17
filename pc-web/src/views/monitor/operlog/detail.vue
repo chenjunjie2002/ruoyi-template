@@ -118,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import {changePermissions} from '@/router'
 const {proxy} = getCurrentInstance()
 import type {SysOperLog} from '@/types/api/monitor/operlog'
 import {checkPermi} from '@/utils/permission'
@@ -140,7 +141,7 @@ const form = computed<SysOperLog>(() => props.row || {})
 const typeLabel = computed<string>(() => selectDictLabel(sys_oper_type.value, form.value.businessType) || '-')
 
 const router = useRouter()
-const canOpenChanges = computed(() => router.hasRoute('ChangeLog') && checkPermi(['system:user:query', 'system:role:query']))
+const canOpenChanges = computed(() => router.hasRoute('ChangeLog') && checkPermi(changePermissions))
 
 function openChanges() {
   dialogVisible.value = false

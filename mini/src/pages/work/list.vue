@@ -21,23 +21,15 @@
         <text>操作编号 {{ applied.operationId }}</text>
         <uni-icons type="closeempty" size="16" color="inherit"/>
       </button>
-      <view class="search-line">
+      <view class="search-line" :class="{ 'calendar-open': calendarOpen }">
         <view class="query-grid">
           <view v-for="field in visibleFilters" :key="field.key"
                 class="query-field" :class="{ 'query-date': field.end }">
             <text class="query-label" :class="{ 'is-active': field.active, 'is-invalid': field.invalid }">{{ field.label }}</text>
-            <view v-if="field.end" class="time-range">
-              <picker mode="date" :value="field.value" :end="field.to || undefined" @change="setField(field, $event.detail.value)">
-                <view class="time-value">{{ field.value || '开始时间' }}</view>
-              </picker>
-              <text>–</text>
-              <picker mode="date" :value="field.to" :start="field.value || undefined" @change="setField(field, $event.detail.value, true)">
-                <view class="time-value">{{ field.to || '结束时间' }}</view>
-              </picker>
-              <button v-if="field.active" aria-label="清空" class="range-clear" @click="resetRange(field)">
-                <uni-icons type="clear" size="16" color="var(--admin-muted)"/>
-              </button>
-            </view>
+            <uni-datetime-picker v-if="field.end" type="daterange" :model-value="field.range"
+                                 start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
+                                 @show="calendarOpen = true" @mask-click="calendarOpen = false"
+                                 @change="setRange(field, $event)"/>
             <uni-easyinput v-else-if="field.kind === 'text' || field.kind === 'integer' || field.kind === 'dictTypes'"
                            :model-value="field.value" :placeholder="field.label" confirm-type="search"
                            :type="field.kind === 'integer' ? 'number' : 'text'"
@@ -172,7 +164,7 @@ import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
 import {filterFields, filterValue, invalidInteger, updateFilter} from '../../../../table-filters.js'
 import {useUserStore} from '@/store'
 import {workApi} from '@/api/system/work'
-import {changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
+import {changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
 import {showConfirm} from '@/utils/common'
 import {useDict} from '@/utils/dict'
 import errorCode from '@/utils/errorCode'
@@ -191,6 +183,7 @@ const more = ref(false)
 const showColumns = ref(false)
 const hiddenColumns = ref([])
 const windowWidth = ref(uni.getWindowInfo().windowWidth)
+const calendarOpen = ref(false)
 const parents = new Map()
 onResize(({size}) => { windowWidth.value = size.windowWidth })
 const current = ref(1)
@@ -212,9 +205,11 @@ const detailFailed = ref(false)
 let detailRequest = 0
 const context = computed(() => {
   if (type.value !== 'changes' || !changeSource.value) return {}
-  return recordId.value ? {objectType: changeSource.value, objectId: recordId.value} : {sourceKey: changeSource.value}
+  if (recordId.value) return {objectType: changeSource.value, objectId: recordId.value}
+  if (changeSource.value === 'data') return {sourceKey: 'dict', objectType: 'data'}
+  return {sourceKey: changeSource.value}
 })
-const canViewChanges = computed(() => ['user', 'role'].includes(type.value)
+const canViewChanges = computed(() => changePages.includes(type.value)
     && auth.hasPermi(page.value.permission + ':query'))
 
 function canOpen(key) {
@@ -353,7 +348,7 @@ const filters = computed(() => definitions.value.map(field => {
   const options = dictionaries.value[kind] ?? field.options
   const radio = options.length > 0 && options.length <= 2
   return {
-    ...field, value: end ? from.slice(0, 10) : from, to: to.slice(0, 10),
+    ...field, value: from, range: end && from && to ? [from.slice(0, 10), to.slice(0, 10)] : [],
     active: kind !== 'dictTypes' && !!(from || to), radio, invalid: invalidInteger(draft.value, field),
     options: radio ? [...options, {text: '全部', value: ''}] : options
   }
@@ -472,14 +467,15 @@ function changePage({current: number}) {
   uni.pageScrollTo({scrollTop: 0, duration: 0})
 }
 
-function setField(field, value, end = false) {
-  if (field.end && value) value += end ? ' 23:59:59' : ' 00:00:00'
-  updateFilter(draft.value, field, value, end)
+function setField(field, value) {
+  updateFilter(draft.value, field, value)
 }
 
-function resetRange(field) {
-  setField(field, '')
-  setField(field, '', true)
+function setRange(field, dates) {
+  calendarOpen.value = false
+  const [start, end] = dates || []
+  updateFilter(draft.value, field, start ? start + ' 00:00:00' : '')
+  updateFilter(draft.value, field, end ? end + ' 23:59:59' : '', true)
 }
 
 function search() {
@@ -572,7 +568,7 @@ async function remove(row) {
 onLoad(options => {
   standalone.value = getCurrentPages().length === 1
   dictType.value = options.dictType || ''
-  if (options.type === 'changes' && ['user', 'role'].includes(options.source)) {
+  if (options.type === 'changes' && changePages.includes(options.source)) {
     changeSource.value = options.source
     if (/^[0-9]+$/.test(options.id)) recordId.value = options.id
   }
@@ -675,28 +671,74 @@ button::after {
   color: var(--admin-danger);
 }
 
-.time-range, .query-actions, .list-toolbar, .column-settings-header, .column-choice {
+.query-actions, .list-toolbar, .column-settings-header, .column-choice {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.time-range picker {
-  flex: 1;
-  min-width: 0;
+/* 避免玻璃容器把日历遮罩的定位范围限制在长筛选表单里。 */
+.search-line.calendar-open {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-.time-value {
-  font-size: 14px;
-  text-align: center;
-  line-height: 42px;
-  border-radius: 10px;
+.query-date :deep(.uni-date-x) {
+  min-height: 44px;
+  color: var(--admin-fg);
   background: var(--control-fill);
-  border: 1px solid var(--admin-border);
+  border-radius: 10px;
 }
 
-.range-clear {
-  padding: 0 6px;
+.query-date :deep(.uni-date-x--border) {
+  border-color: var(--admin-border);
+  border-radius: 10px;
+}
+
+.query-date :deep(.uni-date__x-input),
+.query-date :deep(.range-separator),
+.query-date :deep(.uni-calendar__header-text),
+.query-date :deep(.uni-calendar__weeks-day-text),
+.query-date :deep(.uni-calendar-item__weeks-box-text) {
+  color: var(--admin-fg);
+}
+
+.query-date :deep(.uni-calendar__content),
+.query-date :deep(.uni-date-range--x) {
+  background: var(--admin-panel);
+  color: var(--admin-fg);
+}
+
+.query-date :deep(.uni-calendar__content-mobile) {
+  max-height: 86vh;
+  overflow-y: auto;
+  border-radius: 18px 18px 0 0;
+  background: var(--glass-sheen), var(--glass-dense);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+.query-date :deep(.uni-calendar-item--disable .uni-calendar-item__weeks-box-text) {
+  color: var(--admin-muted);
+  opacity: .46;
+}
+
+.query-date :deep(.uni-calendar-item--multiple) { background: var(--admin-active); }
+.query-date :deep(.uni-calendar-item__weeks-box .uni-calendar-item--before-checked),
+.query-date :deep(.uni-calendar-item__weeks-box .uni-calendar-item--after-checked) {
+  background: var(--primary-fill);
+  border-color: var(--admin-active);
+}
+
+.query-date :deep(.uni-calendar-item--checked .uni-calendar-item--checked-text),
+.query-date :deep(.uni-calendar-item--before-checked .uni-calendar-item--checked-text),
+.query-date :deep(.uni-calendar-item--after-checked .uni-calendar-item--checked-text) {
+  color: white;
+}
+
+.query-date :deep(.uni-datetime-picker--btn) {
+  border-radius: 12px;
+  background: var(--primary-fill);
 }
 
 .query-actions {
