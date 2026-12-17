@@ -5,32 +5,32 @@
                 @refresh="getDeptTree" ref="deptTreeRef"/>
     <div class="tree-sidebar-content">
       <div class="content-inner">
-        <table-filters ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
+        <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                        @search="handleQuery" @reset="resetQuery"/>
 
         <el-row :gutter="10" class="mb8">
           <el-col :span="1.5">
-            <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['system:user:add']">新增
-            </el-button>
+            <async-button type="primary" plain icon="Plus" :action="handleAdd" v-hasPermi="['system:user:add']">新增
+            </async-button>
           </el-col>
           <el-col :span="1.5">
-            <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate"
+            <async-button type="success" plain icon="Edit" :disabled="single" :action="handleUpdate"
                        v-hasPermi="['system:user:edit']">修改
-            </el-button>
+            </async-button>
           </el-col>
           <el-col :span="1.5">
-            <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete"
+            <async-button type="danger" plain icon="Delete" :disabled="multiple" :action="handleDelete"
                        v-hasPermi="['system:user:remove']">删除
-            </el-button>
+            </async-button>
           </el-col>
           <el-col :span="1.5">
             <el-button type="info" plain icon="Upload" @click="handleImport" v-hasPermi="['system:user:import']">导入
             </el-button>
           </el-col>
           <el-col :span="1.5">
-            <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['system:user:export']">
+            <async-button type="warning" plain icon="Download" :action="handleExport" v-hasPermi="['system:user:export']">
               导出
-            </el-button>
+            </async-button>
           </el-col>
           <el-col :span="1.5">
             <el-button type="primary" plain icon="Clock" v-hasPermi="['system:user:query']"
@@ -39,10 +39,11 @@
           <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
 
-        <virtual-table table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
+        <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                        @update:selection="handleSelectionChange">
           <template #userName="{ row }">
-            <el-button link type="primary" @click="handleViewData(row)">{{ row.userName }}</el-button>
+            <el-button link type="primary" @click="handleViewData(row)"><match-text :text="row.userName" :keyword="keywords.userName"/></el-button>
           </template>
           <template #deptName="{ row }">
             <span>{{ row.dept?.deptName }}</span>
@@ -65,16 +66,16 @@
           </template>
           <template #actions="{ row }">
             <el-tooltip content="修改" placement="top" v-if="row.userId !== 1">
-              <el-button aria-label="修改" link type="primary" icon="Edit" @click="handleUpdate(row)"
-                         v-hasPermi="['system:user:edit']"></el-button>
+              <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
+                         v-hasPermi="['system:user:edit']"></async-button>
             </el-tooltip>
             <el-tooltip content="删除" placement="top" v-if="row.userId !== 1">
-              <el-button aria-label="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
-                         v-hasPermi="['system:user:remove']"></el-button>
+              <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
+                         v-hasPermi="['system:user:remove']"></async-button>
             </el-tooltip>
             <el-tooltip content="重置密码" placement="top" v-if="row.userId !== 1">
-              <el-button aria-label="重置密码" link type="warning" icon="Key" @click="handleResetPwd(row)"
-                         v-hasPermi="['system:user:resetPwd']"></el-button>
+              <async-button aria-label="重置密码" link type="warning" icon="Key" :action="() => handleResetPwd(row)"
+                         v-hasPermi="['system:user:resetPwd']"></async-button>
             </el-tooltip>
             <el-tooltip content="分配角色" placement="top" v-if="row.userId !== 1">
               <el-button aria-label="分配角色" link type="info" icon="CircleCheck"
@@ -91,7 +92,7 @@
       </div>
     </div>
     <!-- 添加或修改用户配置对话框 -->
-    <el-dialog :title="title" v-model="open" append-to-body>
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form :model="form" :rules="rules" ref="userRef" label-width="80px">
         <el-row :gutter="12">
           <el-col :xs="24" :sm="12">
@@ -139,7 +140,7 @@
         <el-row :gutter="12">
           <el-col :xs="24" :sm="12">
             <el-form-item v-if="form.userId == undefined" label="用户密码" prop="password" :rules="pwdValidator">
-              <el-input v-model="form.password" placeholder="请输入用户密码" type="password" maxlength="20"
+              <el-input v-model="form.password" placeholder="请输入用户密码" type="password" :maxlength="passwordLength.max"
                         show-password/>
             </el-form-item>
           </el-col>
@@ -155,18 +156,14 @@
         <el-row :gutter="12">
           <el-col :xs="24" :sm="12">
             <el-form-item label="岗位">
-              <el-select v-model="form.postIds" multiple placeholder="请选择">
-                <el-option v-for="item in postOptions" :key="item.postId" :label="item.postName" :value="item.postId"
-                           :disabled="item.status == 1"></el-option>
-              </el-select>
+              <option-select v-model="form.postIds" multiple placeholder="请选择"
+                             :options="postChoices"/>
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12">
             <el-form-item label="角色">
-              <el-select v-model="form.roleIds" multiple placeholder="请选择">
-                <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId"
-                           :disabled="item.status == 1"></el-option>
-              </el-select>
+              <option-select v-model="form.roleIds" multiple placeholder="请选择"
+                             :options="roleChoices"/>
             </el-form-item>
           </el-col>
         </el-row>
@@ -178,24 +175,21 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </edit-dialog>
 
     <!-- 用户详情抽屉 -->
     <user-view-drawer ref="userViewRef"/>
     <!-- 用户导入对话框 -->
     <excel-import-dialog ref="importUserRef" title="用户导入" action="/system/user/importData"
                          template-action="/system/user/importTemplate" template-file-name="user_template"
-                         update-support-label="是否更新已经存在的用户数据" @success="getList"/>
+                         update-support-label="是否更新已经存在的用户数据" @complete="getList"/>
   </div>
 </template>
 
 <script setup lang="ts" name="User">
+import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields.js'
+import {validForm} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import TreePanel from "@/components/TreePanel/index.vue"
 import ExcelImportDialog from "@/components/ExcelImportDialog/index.vue"
@@ -224,7 +218,7 @@ const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_us
 
 const userList = ref<SysUser[]>([])
 const open = ref<boolean>(false)
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const single = ref<boolean>(true)
@@ -235,7 +229,13 @@ const deptOptions = ref<TreeSelect[] | undefined>(undefined)
 const enabledDeptOptions = ref<TreeSelect[] | undefined>(undefined)
 const initPassword = ref<string | undefined>(undefined)
 const postOptions = ref<SysPost[]>([])
+const postChoices = computed(() => postOptions.value.map((item: SysPost) => ({
+  value: item.postId!, label: item.postName!, disabled: item.status === '1'
+})))
 const roleOptions = ref<SysRole[]>([])
+const roleChoices = computed(() => roleOptions.value.map((item: SysRole) => ({
+  value: item.roleId!, label: item.roleName!, disabled: item.status === '1'
+})))
 
 const tableColumns = [
   {key: 'selection', weight: 0.46},
@@ -261,14 +261,13 @@ const data = reactive({
   } as UserQueryParams,
   rules: {
     userName: [{required: true, message: "用户名称不能为空", trigger: "blur"}, {
-      min: 2,
-      max: 20,
+      ...accountLength,
       message: "用户名称长度必须介于 2 和 20 之间",
       trigger: "blur"
     }],
     nickName: [{required: true, message: "用户昵称不能为空", trigger: "blur"}],
-    email: [{type: "email", message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
-    phonenumber: [{pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/, message: "请输入正确的手机号码", trigger: "blur"}]
+    email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
+    phonenumber: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: "blur"}]
   }
 })
 
@@ -276,11 +275,12 @@ const {queryParams, form, rules} = toRefs(data)
 
 /** 查询用户列表 */
 function getList() {
-  loading.value = true
-  listUser(queryParams.value).then(res => {
-    loading.value = false
+  return loadTable(queryParams.value, () => listUser(queryParams.value), res => {
     userList.value = res.rows
     total.value = res.total
+  }, () => {
+    userList.value = []
+    total.value = 0
   })
 }
 
@@ -328,7 +328,7 @@ function resetQuery() {
 /** 删除按钮操作 */
 function handleDelete(row?: SysUser) {
   const userIds = row?.userId || ids.value
-  proxy.$modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？').then(function () {
+  return proxy.$modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？').then(function () {
     return delUser(userIds)
   }).then(() => {
     getList()
@@ -339,7 +339,7 @@ function handleDelete(row?: SysUser) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/user/export", {
+  return proxy.download("system/user/export", {
     ...queryParams.value,
   }, `user_${new Date().getTime()}.xlsx`)
 }
@@ -378,14 +378,14 @@ function handleAuthRole(row: SysUser) {
 
 /** 重置密码按钮操作 */
 function handleResetPwd(row: SysUser) {
-  proxy.$prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
+  return proxy.$prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     closeOnClickModal: false,
     inputValidator: pwdPromptValidator
   }).then(({value}: { value: string }) => {
-    resetUserPwd(row.userId!, value).then(() => {
-      proxy.$modal.msgSuccess("修改成功，新密码是：" + value)
+    return resetUserPwd(row.userId!, value).then(() => {
+      proxy.$modal.msgSuccess("修改成功")
     })
   }).catch(() => {
   })
@@ -436,9 +436,9 @@ function cancel() {
 /** 新增按钮操作 */
 function handleAdd() {
   reset()
-  getUser().then(response => {
-    postOptions.value = response.posts
-    roleOptions.value = response.roles
+  return getUser().then(response => {
+    postOptions.value = response.posts ?? []
+    roleOptions.value = response.roles ?? []
     open.value = true
     title.value = "添加用户"
     form.value.password = initPassword.value
@@ -449,10 +449,10 @@ function handleAdd() {
 function handleUpdate(row?: SysUser) {
   reset()
   const userId = row?.userId || ids.value[0]
-  getUser(userId).then(response => {
+  return getUser(userId).then(response => {
     form.value = response.data!
-    postOptions.value = response.posts
-    roleOptions.value = response.roles
+    postOptions.value = response.posts ?? []
+    roleOptions.value = response.roles ?? []
     form.value.postIds = response.postIds
     form.value.roleIds = response.roleIds
     open.value = true
@@ -462,24 +462,13 @@ function handleUpdate(row?: SysUser) {
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["userRef"].validate((valid: boolean) => {
-    if (valid) {
-      if (form.value.userId != undefined) {
-        updateUser(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addUser(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+async function submitForm() {
+  if (!await validForm(proxy.$refs.userRef)) return
+  const editing = form.value.userId != null
+  await (editing ? updateUser : addUser)(form.value)
+  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  open.value = false
+  getList()
 }
 
 onMounted(() => {

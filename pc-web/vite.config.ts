@@ -31,6 +31,7 @@ export default defineConfig(({mode, command}) => {
             // https://cn.vitejs.dev/config/#resolve-alias
             alias: {
                 // 设置路径
+                '@shared': path.resolve(__dirname, '../shared'),
                 '~': path.resolve(__dirname, './'),
                 // 设置别名
                 '@': path.resolve(__dirname, './src')

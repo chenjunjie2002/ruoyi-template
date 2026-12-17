@@ -2,21 +2,11 @@
   <div class="user-info-head">
     <img :src="userStore.avatar" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper"
          @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg"/>
-    <el-dialog :title="title" v-model="open" append-to-body @opened="modalOpened" @close="closeDialog">
-      <el-row>
+    <el-dialog :title="title" v-model="open" append-to-body :before-close="requestClose" @opened="modalOpened" @close="closeDialog">
+      <el-row :inert="uploading || undefined">
         <el-col :xs="24" :md="12" :style="{ height: 'clamp(14rem, 40dvh, 24rem)' }">
-          <vue-cropper
-              ref="cropper"
-              :img="options.img"
-              :info="true"
-              :autoCrop="options.autoCrop"
-              :autoCropWidth="options.autoCropWidth"
-              :autoCropHeight="options.autoCropHeight"
-              :fixedBox="options.fixedBox"
-              :outputType="options.outputType"
-              @realTime="realTime"
-              v-if="visible"
-          />
+          <image-cropper v-if="visible" ref="cropper" :src="options.img" :ratio="[1, 1]" fixed-box
+                         @real-time="realTime" @ready="ready = $event" @change="dirty = true"/>
         </el-col>
         <el-col :xs="24" :md="12" class="avatar-preview-column">
           <div class="avatar-upload-preview">
@@ -24,7 +14,7 @@
           </div>
         </el-col>
       </el-row>
-      <div class="avatar-controls">
+      <div class="avatar-controls" :inert="uploading || undefined">
         <el-upload
             :show-file-list="false"
             :before-upload="beforeUpload"
@@ -36,19 +26,19 @@
             </el-icon>
           </el-button>
         </el-upload>
-        <el-button aria-label="放大" icon="Plus" @click="changeScale(1)"/>
-        <el-button aria-label="缩小" icon="Minus" @click="changeScale(-1)"/>
-        <el-button aria-label="向左旋转" icon="RefreshLeft" @click="rotateLeft"/>
-        <el-button aria-label="向右旋转" icon="RefreshRight" @click="rotateRight"/>
-        <el-button type="primary" :loading="uploading" @click="uploadImg">提 交</el-button>
+        <el-button :disabled="!ready" aria-label="放大" icon="Plus" @click="changeScale(1)"/>
+        <el-button :disabled="!ready" aria-label="缩小" icon="Minus" @click="changeScale(-1)"/>
+        <el-button :disabled="!ready" aria-label="向左旋转" icon="RefreshLeft" @click="rotateLeft"/>
+        <el-button :disabled="!ready" aria-label="向右旋转" icon="RefreshRight" @click="rotateRight"/>
+        <el-button type="primary" :disabled="!ready" :loading="uploading" @click="uploadImg">提 交</el-button>
       </div>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import "vue-cropper/dist/index.css"
-import {VueCropper} from "vue-cropper"
+import ImageCropper from '@/components/ImageCropper.vue'
+import {allowDiscard} from '@/plugins/modal'
 import {uploadAvatar} from "@/api/system/user"
 import axios from 'axios'
 import useUserStore from "@/store/modules/user"
@@ -64,11 +54,6 @@ const title = ref<string>("修改头像")
 //图片裁剪数据
 const options = reactive<any>({
   img: userStore.avatar,     // 裁剪图片的地址
-  autoCrop: true,            // 是否默认生成截图框
-  autoCropWidth: 200,        // 默认生成截图框宽度
-  autoCropHeight: 200,       // 默认生成截图框高度
-  fixedBox: true,            // 固定截图框大小 不允许改变
-  outputType: "png",         // 默认生成截图为PNG格式
   previews: {}               //预览数据
 })
 
@@ -107,7 +92,9 @@ function beforeUpload(file: File) {
   } else {
     const reader = new FileReader()
     reader.onload = () => {
-      if (open.value) options.img = reader.result
+      if (!open.value || !reader.result) return
+      dirty.value = true
+      options.img = reader.result
     }
     reader.onerror = () => proxy.$modal.msgError("上传图片失败")
     reader.readAsDataURL(file)
@@ -115,30 +102,32 @@ function beforeUpload(file: File) {
   return false
 }
 
-/** 上传图片 */
-function uploadImg() {
-  if (uploading.value || !proxy.$refs.cropper) return
+const ready = ref(false)
+const dirty = ref(false)
+function changed() {
+  return open.value && dirty.value
+}
+async function requestClose(done: () => void) {
+  if (!uploading.value && (!changed() || await allowDiscard())) done()
+}
+defineExpose({saving: uploading, changed, reset: () => { open.value = false }})
+
+async function uploadImg() {
+  if (uploading.value || !ready.value || !proxy.$refs.cropper) return
+  const owner = userStore.id
   uploading.value = true
-  proxy.$refs.cropper.getCropBlob((data: Blob) => {
-    if (!data?.size) {
-      uploading.value = false
-      proxy.$modal.msgError("上传图片失败")
-      return
-    }
-    const owner = userStore.id
-    uploadAvatar(data).then(response => {
-      if (owner !== userStore.id) return
-      open.value = false
-      options.img = response.data.url
-      userStore.avatar = options.img
-      proxy.$modal.msgSuccess("修改成功")
-      visible.value = false
-    }).catch((error: unknown) => {
-      if (!axios.isCancel(error)) proxy.$modal.msgError("上传图片失败")
-    }).finally(() => {
-      uploading.value = false
-    })
-  })
+  try {
+    const data = await proxy.$refs.cropper.getCropBlob()
+    const response = await uploadAvatar(data)
+    if (owner !== userStore.id) return
+    open.value = false
+    userStore.avatar = response.data.url
+    proxy.$modal.msgSuccess("修改成功")
+  } catch (error: any) {
+    if (!axios.isCancel(error) && !error?.notified) proxy.$modal.msgError("上传图片失败")
+  } finally {
+    uploading.value = false
+  }
 }
 
 /** 实时预览 */
@@ -148,6 +137,9 @@ function realTime(data: any) {
 
 /** 关闭窗口 */
 function closeDialog() {
+  ready.value = false
+  dirty.value = false
+  options.previews = {}
   options.img = userStore.avatar
   visible.value = false
 }

@@ -1,7 +1,7 @@
 import {guardRequest} from './version'
 import config from '@/config'
 import {getToken} from '@/utils/auth'
-import errorCode from '@/utils/errorCode'
+import {SUCCESS_CODE, UNAUTHORIZED_CODE, errorMessage} from '@shared/error-code.js'
 import {useUserStore} from '@/store/modules/user'
 import {tansParams, toast} from '@/utils/common'
 
@@ -30,18 +30,21 @@ async function send(options) {
     } catch (error) {
         const message = error.errMsg || error.message || ''
         toast(message.includes('timeout') ? '系统接口请求超时' : '后端接口连接异常')
-        throw error
+        throw Object.assign(error, {notified: true})
     }
     const {data, statusCode} = response
     const code = statusCode === 200 ? data?.code : statusCode
-    if (code === 200) return data
+    if (code === SUCCESS_CODE) return data
 
-    const message = errorCode[code] || data?.msg || errorCode.default
+    const message = errorMessage(code, data?.msg)
     // 失效会话在本地清除，避免再次请求需要登录的接口。
-    if (code === 401 && token && token === getToken()) {
+    if (code === UNAUTHORIZED_CODE && token && token === getToken()) {
         useUserStore().clearSession()
+        // #ifdef MP-WEIXIN
+        wx.disableAlertBeforeUnload?.()
+        // #endif
         uni.reLaunch({url: '/pages/login'})
     }
     toast(message)
-    throw new Error(message)
+    throw Object.assign(new Error(message), {code, notified: true})
 }

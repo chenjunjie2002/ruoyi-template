@@ -29,6 +29,10 @@ import {addDateRange, handleTree, parseTime, resetForm, selectDictLabel, selectD
 
 // 分页组件
 import Pagination from '@/components/Pagination/index.vue'
+import EditDialog from '@/components/EditDialog.vue'
+import MatchText from '@/components/MatchText.vue'
+import AsyncButton from '@/components/AsyncButton.vue'
+import OptionSelect from '@/components/OptionSelect.vue'
 import VirtualTable from '@/components/VirtualTable.vue'
 import TableFilters from '@/components/TableFilters.vue'
 // 自定义表格工具组件
@@ -60,6 +64,10 @@ app.config.globalProperties.selectDictLabels = selectDictLabels
 // 全局组件挂载
 app.component('DictTag', DictTag)
 app.component('Pagination', Pagination)
+app.component('EditDialog', EditDialog)
+app.component('AsyncButton', AsyncButton)
+app.component('MatchText', MatchText)
+app.component('OptionSelect', OptionSelect)
 app.component('VirtualTable', VirtualTable)
 app.component('TableFilters', TableFilters)
 app.component('FileUpload', FileUpload)

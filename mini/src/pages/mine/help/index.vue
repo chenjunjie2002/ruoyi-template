@@ -13,9 +13,13 @@
       </view>
     </view>
   </view>
+  <page-feedback :show-top="showTop"/>
 </template>
 
 <script setup>
+import PageFeedback from '@/components/PageFeedback.vue'
+import {onPageScroll} from '@dcloudio/uni-app'
+import {pageTop} from '@/utils/common'
 import {ref} from 'vue'
 import tab from '@/plugins/tab'
 
@@ -55,6 +59,9 @@ function handleText(item) {
   tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
       + '&content=' + encodeURIComponent(item.content))
 }
+
+const {visible: showTop, scroll} = pageTop()
+onPageScroll(scroll)
 </script>
 
 <style scoped>

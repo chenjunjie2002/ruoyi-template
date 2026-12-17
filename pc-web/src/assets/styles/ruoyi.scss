@@ -1346,3 +1346,37 @@
   overflow-wrap: anywhere;
 }
 .file-preview-dialog .el-dialog__title { overflow-wrap: anywhere; }
+
+
+// 与工具栏一致的玻璃提示，使用主题令牌保证深浅模式对比。
+.el-message, .el-notification {
+  max-width: min(92vw, 38rem);
+  background: var(--glass-sheen), var(--glass-dense);
+  border: 1px solid var(--glass-edge);
+  border-radius: 1rem;
+  backdrop-filter: var(--glass-dense-filter);
+  box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+  .el-message__content, .el-notification__title { color: var(--admin-body); line-height: 1.55; overflow-wrap: anywhere; }
+  .el-message__icon, .el-notification__icon { font-size: 1.15rem; }
+  &.el-message--success .el-message__icon { color: var(--mac-teal); }
+  &.el-message--warning .el-message__icon { color: var(--mac-orange); }
+  &.el-message--error .el-message__icon { color: var(--el-color-danger); }
+}
+.el-message-box {
+  border: 1px solid var(--glass-edge);
+  max-width: min(92vw, 30rem);
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 1.15rem;
+  box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+  .el-message-box__header { padding-block-end: .85rem; }
+  .el-message-box__title { color: var(--admin-title, var(--admin-body)); font-weight: 600; }
+  .el-message-box__message { color: var(--admin-body); line-height: 1.65; overflow-wrap: anywhere; }
+  .el-message-box__btns { gap: .5rem; padding-top: 1.1rem; }
+  .el-message-box__btns .el-button { margin: 0; }
+  &.danger-confirm {
+    .el-message-box__status { color: var(--el-color-danger); }
+    .el-button.confirm-danger { background: #bd313e; border-color: #ac2937; color: #fff; box-shadow: none; }
+    .cancel-danger:focus { outline: 2px solid var(--mac-blue); outline-offset: 2px; }
+  }
+}

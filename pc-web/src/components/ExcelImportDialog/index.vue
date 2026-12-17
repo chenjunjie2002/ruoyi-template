@@ -1,8 +1,9 @@
 <template>
-  <el-dialog :title="title" v-model="visible" append-to-body @close="handleClose">
-    <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="headers" :action="uploadUrl" :http-request="uploadExcel"
-               :disabled="isUploading" :on-progress="handleProgress" :on-change="handleFileChange"
-               :on-remove="handleFileRemove" :on-success="handleSuccess" :auto-upload="false" drag>
+  <el-dialog :title="title" v-model="visible" append-to-body @close="handleClose"
+             :close-on-press-escape="!isUploading" :close-on-click-modal="!isUploading" :show-close="!isUploading">
+    <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :action="uploadUrl" :http-request="uploadExcel"
+               :disabled="isUploading" :on-error="handleError" :on-change="handleFileChange"
+               :on-remove="handleFileRemove" :on-success="handleResult" :auto-upload="false" drag>
       <el-icon class="el-icon--upload">
         <upload-filled/>
       </el-icon>
@@ -12,7 +13,7 @@
           <div class="el-upload__tip">
             <div>
               <div>{{ updateSupportLabel }}</div>
-              <el-radio-group v-model="updateSupport" :aria-label="updateSupportLabel">
+              <el-radio-group v-model="updateSupport" :disabled="isUploading" :aria-label="updateSupportLabel">
                 <el-radio :value="true">是</el-radio>
                 <el-radio :value="false">否</el-radio>
               </el-radio-group>
@@ -27,8 +28,8 @@
     </el-upload>
     <template #footer>
       <div class="dialog-footer">
-        <el-button type="primary" @click="handleSubmit">确 定</el-button>
-        <el-button @click="visible = false">取 消</el-button>
+        <el-button type="primary" :loading="isUploading" :disabled="isUploading" @click="handleSubmit">确 定</el-button>
+        <el-button :disabled="isUploading" @click="visible = false">取 消</el-button>
       </div>
     </template>
   </el-dialog>
@@ -36,6 +37,9 @@
 
 <script setup lang="ts">
 import {uploadProps} from 'element-plus'
+import type {UploadFile} from 'element-plus/es/components/upload'
+import {checkResponse} from '@/utils/request'
+import {errorMessage} from '@shared/error-code.js'
 import {guardRequest} from '@/utils/version'
 import type {AjaxResult} from '@/types/api/common'
 import {getToken} from '@/utils/auth'
@@ -48,7 +52,6 @@ const props = defineProps({
     type: String,
     default: '数据导入'
   },
-  // 对话框宽度
   // 上传接口地址（必传）
   action: {
     type: String,
@@ -71,14 +74,13 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['success'])
+const emit = defineEmits(['complete'])
 
 const uploadRef = ref<any>()
 const visible = ref<boolean>(false)
-const selectedFile = ref<any>(null)
+const selectedFile = ref<UploadFile | null>(null)
 const isUploading = ref<boolean>(false)
 const updateSupport = ref<boolean>(false)
-const headers = {Authorization: 'Bearer ' + getToken()}
 
 const uploadUrl = computed(() => {
   return import.meta.env.VITE_APP_BASE_API + props.action + '?updateSupport=' + (updateSupport.value ? 1 : 0)
@@ -105,51 +107,67 @@ function handleClose(): void {
 }
 
 // 下载模板
-function handleDownloadTemplate(): void {
-  proxy.download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
+async function handleDownloadTemplate() {
+  await proxy.download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
 }
 
 // 复用组件默认上传，交给 el-upload 根据 Promise 结果触发成功或失败回调。
 function uploadExcel(options: Record<string, unknown>) {
   return guardRequest(() => new Promise((resolve, reject) => {
-    const xhr = uploadProps.httpRequest.default({...options, onSuccess: resolve, onError: reject})
+    const headers = {Authorization: 'Bearer ' + getToken()}
+    const xhr = uploadProps.httpRequest.default({...options, headers, onSuccess: resolve, onError: reject})
     xhr.timeout = 120000
     xhr.ontimeout = xhr.onabort = reject
   })).finally(() => { isUploading.value = false })
 }
 
-// 上传进度
-function handleProgress(): void {
-  isUploading.value = true
+function handleError(error: {type?: string, code?: string, status?: number}) {
+  if (error?.code === 'ERR_CANCELED') return
+  proxy.$modal.msgError(error?.type === 'timeout' ? '系统接口请求超时' : errorMessage(error?.status, '后端接口连接异常'))
 }
 
 /** 文件选择处理 */
-const handleFileChange = (file: any): void => {
-  selectedFile.value = file
+const handleFileChange = (file: UploadFile): void => {
+  selectedFile.value = file.status === 'ready' ? file : null
 }
 
 /** 文件删除处理 */
-const handleFileRemove = (file: any) => {
+const handleFileRemove = () => {
   selectedFile.value = null
 }
 
-// 上传成功
-function handleSuccess(response: AjaxResult) {
-  visible.value = false
-  isUploading.value = false
+function showResult(message: string, type: 'success' | 'error') {
+  // 导入结果包含账号等用户输入，仅保留换行格式。
+  const content = h('div', {style: {overflow: 'auto', maxHeight: '65vh', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}},
+    (message || '').replace(/<br\s*\/?>/gi, '\n'))
+  proxy.$alert(content, '导入结果', {type}).catch(() => {})
+}
+
+// el-upload 的成功回调仅代表请求已返回，仍需判断响应中的业务码。
+function handleResult(response: AjaxResult) {
   selectedFile.value = null
   uploadRef.value?.clearFiles()
-  proxy.$alert("<div style='overflow:auto;overflow-x:hidden;max-height:70vh;padding:10px 20px 0;'>" + response.msg + '</div>', '导入结果', {dangerouslyUseHTMLString: true})
-  emit('success')
+  try {
+    checkResponse(response, message => showResult(message, 'error'))
+    visible.value = false
+    showResult(response.msg, 'success')
+  } catch (error: any) {
+    if (!error?.notified) throw error
+  } finally {
+    // 同一份文件可能部分行成功，失败回执也需要刷新列表。
+    emit('complete')
+  }
 }
 
 // 提交上传
 function handleSubmit() {
+  if (isUploading.value) return
   const file = selectedFile.value
-  if (!file || file.length === 0 || !file.name.toLowerCase().endsWith('.xls') && !file.name.toLowerCase().endsWith('.xlsx')) {
+  if (!file || !/\.xlsx?$/i.test(file.name)) {
     proxy.$modal.msgError("请选择后缀为 “xls”或“xlsx”的文件。")
     return
   }
+  isUploading.value = true
   uploadRef.value.submit()
 }
 

@@ -1,28 +1,28 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="dept" :model="queryParams" :dicts="{sys_normal_disable}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="dept" :model="queryParams" :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="primary"
             plain
             icon="Plus"
-            @click="handleAdd"
+            :action="handleAdd"
             v-hasPermi="['system:dept:add']"
         >新增
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="success"
             plain
             icon="Check"
-            @click="handleSaveSort"
+            :action="handleSaveSort"
             v-hasPermi="['system:dept:edit']"
         >保存排序
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -39,7 +39,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
         <el-input-number v-model="row.orderNum" controls-position="right" :min="0"/>
@@ -51,15 +52,15 @@
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
       <template #actions="{ row }">
-        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:dept:edit']">
+        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)" v-hasPermi="['system:dept:edit']">
           修改
-        </el-button>
-        <el-button aria-label="新增" title="新增" link type="success" icon="Plus" @click="handleAdd(row)" v-hasPermi="['system:dept:add']">
+        </async-button>
+        <async-button aria-label="新增" title="新增" link type="success" icon="Plus" :action="() => handleAdd(row)" v-hasPermi="['system:dept:add']">
           新增
-        </el-button>
-        <el-button aria-label="删除" title="删除" v-if="row.parentId != 0" link type="danger" icon="Delete" @click="handleDelete(row)"
+        </async-button>
+        <async-button aria-label="删除" title="删除" v-if="row.parentId != 0" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                    v-hasPermi="['system:dept:remove']">删除
-        </el-button>
+        </async-button>
         <el-tooltip content="变更历史" placement="top">
           <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:dept:query']"
                      @click="router.push('/system/dept-changes/index/' + row.deptId)"/>
@@ -68,7 +69,7 @@
     </virtual-table>
 
     <!-- 添加或修改部门对话框 -->
-    <el-dialog :title="title" v-model="open" append-to-body>
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="deptRef" :model="form" :rules="rules" label-width="80px">
         <el-row :gutter="16">
           <el-col :span="24" v-if="form.parentId !== 0">
@@ -122,17 +123,14 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </edit-dialog>
   </div>
 </template>
 
 <script setup lang="ts" name="Dept">
+import {mobilePattern, emailPattern} from '@shared/ui-fields.js'
+import {validForm} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
 import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
@@ -153,7 +151,7 @@ const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const deptList = ref<any[]>([])
 const open = ref<boolean>(false)
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const title = ref<string>("")
 const deptOptions = ref<TreeSelect[]>([])
@@ -170,8 +168,8 @@ const data = reactive({
     parentId: [{required: true, message: "上级部门不能为空", trigger: "blur"}],
     deptName: [{required: true, message: "部门名称不能为空", trigger: "blur"}],
     orderNum: [{required: true, message: "显示排序不能为空", trigger: "blur"}],
-    email: [{type: "email", message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
-    phone: [{pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/, message: "请输入正确的手机号码", trigger: "blur"}]
+    email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
+    phone: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: "blur"}]
   },
 })
 
@@ -179,11 +177,11 @@ const {queryParams, form, rules} = toRefs(data)
 
 /** 查询部门列表 */
 function getList() {
-  loading.value = true
-  listDept(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => listDept(queryParams.value), response => {
     deptList.value = proxy.handleTree(response.data, "deptId")
     recordOriginalOrders(deptList.value)
-    loading.value = false
+  }, () => {
+    deptList.value = []
   })
 }
 
@@ -220,55 +218,37 @@ function resetQuery() {
 }
 
 /** 新增按钮操作 */
-function handleAdd(row?: SysDept) {
+async function handleAdd(row?: SysDept) {
   reset()
-  listDept().then(response => {
-    deptOptions.value = proxy.handleTree(response.data, "deptId")
-  })
-  if (row != undefined) {
-    form.value.parentId = row.deptId
-  }
-  open.value = true
+  const options = await listDept()
+  deptOptions.value = proxy.handleTree(options.data, "deptId")
+  if (row) form.value.parentId = row.deptId
   title.value = "添加部门"
+  open.value = true
 }
 
-/** 展开/折叠操作 */
 function toggleExpandAll() {
   isExpandAll.value = !isExpandAll.value
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row: SysDept) {
+async function handleUpdate(row: SysDept) {
   reset()
-  listDeptExcludeChild(row.deptId!).then(response => {
-    deptOptions.value = proxy.handleTree(response.data, "deptId")
-  })
-  getDept(row.deptId!).then(response => {
-    form.value = response.data!
-    open.value = true
-    title.value = "修改部门"
-  })
+  const [options, response] = await Promise.all([listDeptExcludeChild(row.deptId!), getDept(row.deptId!)])
+  deptOptions.value = proxy.handleTree(options.data, "deptId")
+  form.value = response.data!
+  title.value = "修改部门"
+  open.value = true
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["deptRef"].validate((valid: boolean) => {
-    if (valid) {
-      if (form.value.deptId != undefined) {
-        updateDept(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addDept(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+async function submitForm() {
+  if (!await validForm(proxy.$refs.deptRef)) return
+  const editing = form.value.deptId != null
+  await (editing ? updateDept : addDept)(form.value)
+  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  open.value = false
+  getList()
 }
 
 /** 递归记录原始排序 */
@@ -301,7 +281,7 @@ function handleSaveSort() {
     proxy.$modal.msgWarning("未检测到排序修改")
     return
   }
-  updateDeptSort({deptIds: changedDeptIds.join(","), orderNums: changedOrderNums.join(",")}).then(() => {
+  return updateDeptSort({deptIds: changedDeptIds.join(","), orderNums: changedOrderNums.join(",")}).then(() => {
     proxy.$modal.msgSuccess("排序保存成功")
     recordOriginalOrders(deptList.value)
   })
@@ -309,7 +289,7 @@ function handleSaveSort() {
 
 /** 删除按钮操作 */
 function handleDelete(row: SysDept) {
-  proxy.$modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?').then(function () {
     return delDept(row.deptId!)
   }).then(() => {
     getList()

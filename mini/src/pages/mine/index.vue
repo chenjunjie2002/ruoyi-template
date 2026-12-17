@@ -5,9 +5,10 @@
   </page-meta>
   <!-- #endif -->
   <view class="mine-container">
+    <text v-if="environment" class="environment-label">{{ environment }}</text>
     <view class="menu-list">
       <view class="profile">
-        <image class="profile-avatar" :src="user.avatar" mode="aspectFill" @click="open('avatar/index')"/>
+        <image-preview class="profile-avatar" :src="user.avatar" alt="修改头像" :preview="false" @activate="open('avatar/index')"/>
         <view class="profile-info" hover-class="touch-wave" @click="open('info/index')">
           <text class="user-name">{{ user.name }}</text>
           <text>个人信息</text>
@@ -20,9 +21,13 @@
       </view>
     </view>
   </view>
+  <page-feedback/>
 </template>
 
 <script setup>
+import ImagePreview from '@/components/ImagePreview.vue'
+import PageFeedback from '@/components/PageFeedback.vue'
+import {environment} from '@/utils/common'
 import {onShow} from '@dcloudio/uni-app'
 import {useConfigStore, useUserStore} from '@/store'
 import tab from '@/plugins/tab'

@@ -6,21 +6,24 @@
   <!-- #endif -->
   <view class="mobile-panel">
     <uni-forms ref="form" :model="user" labelWidth="80px">
-      <uni-forms-item required name="oldPassword" label="旧密码">
+      <uni-forms-item id="field-oldPassword" required name="oldPassword" label="旧密码">
         <uni-easyinput type="password" v-model="user.oldPassword" placeholder="请输入旧密码"/>
       </uni-forms-item>
-      <uni-forms-item required name="newPassword" label="新密码">
+      <uni-forms-item id="field-newPassword" required name="newPassword" label="新密码">
         <uni-easyinput type="password" v-model="user.newPassword" placeholder="请输入新密码"/>
       </uni-forms-item>
-      <uni-forms-item required name="confirmPassword" label="确认密码">
+      <uni-forms-item id="field-confirmPassword" required name="confirmPassword" label="确认密码">
         <uni-easyinput type="password" v-model="user.confirmPassword" placeholder="请确认新密码"/>
       </uni-forms-item>
       <button type="primary" :loading="submitting" :disabled="submitting" @click="submit">提交</button>
     </uni-forms>
   </view>
+  <page-feedback/>
 </template>
 
 <script setup>
+import {protectEditor, locateField} from '@/utils/common'
+import PageFeedback from '@/components/PageFeedback.vue'
 import {updateUserPwd} from "@/api/system/user"
 import {getCurrentInstance, reactive, ref} from "vue"
 import {onReady} from "@dcloudio/uni-app"
@@ -33,6 +36,8 @@ const user = reactive({
   newPassword: undefined,
   confirmPassword: undefined
 })
+const guard = protectEditor(() => JSON.stringify([user.oldPassword || '', user.newPassword || '', user.confirmPassword || '']), () => submitting.value)
+guard.begin()
 const rules = ref({
   oldPassword: {
     rules: [{
@@ -71,10 +76,12 @@ async function submit() {
   try {
     await proxy.$refs.form.validate()
     await updateUserPwd(user.oldPassword, user.newPassword)
+    guard.finish()
     proxy.$modal.msgSuccess('修改成功')
     proxy.$tab.navigateBack()
   } catch (error) {
-    if (!Array.isArray(error)) proxy.$modal.msg(error.message || '修改失败')
+    if (Array.isArray(error)) await locateField(error[0]?.key)
+    else if (!error.notified) proxy.$modal.msgError(error.message || '修改失败')
   } finally {
     submitting.value = false
   }

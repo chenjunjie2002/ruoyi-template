@@ -9,6 +9,7 @@
       <top-bar id="topbar-container" class="topbar-container"/>
     </template>
 
+    <span v-if="environment" class="build-label">{{ environment }}</span>
     <div class="right-menu">
       <template v-if="appStore.device !== 'mobile'">
         <header-search id="header-search" class="right-menu-item"/>
@@ -99,6 +100,9 @@
 </template>
 
 <script setup lang="ts">
+const environment = import.meta.env.VITE_APP_ENV === 'staging' ? '测试环境'
+  : import.meta.env.VITE_APP_ENV === 'development' ? '开发环境' : ''
+
 import {ElMessageBox} from 'element-plus'
 import Breadcrumb from '@/components/Breadcrumb/index.vue'
 import TopNav from './TopNav/index.vue'
@@ -223,7 +227,19 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 </script>
 
 <style lang="scss" scoped>
+.build-label {
+  align-self: center;
+  flex: none;
+  margin-inline: .5rem;
+  padding: .15rem .45rem;
+  background: color-mix(in srgb, var(--mac-orange) 9%, var(--glass-dense));
+  color: var(--mac-orange);
+  font-size: .75rem;
+  font-weight: 600;
+  border-radius: .5rem;
+}
 .navbar {
+  container: navigation / inline-size;
   display: flex;
   align-items: center;
   gap: var(--admin-space-2);
@@ -361,6 +377,20 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
+}
+
+@container navigation (width < 58rem) {
+  .right-menu :deep(.search-trigger) {
+    min-width: 0;
+    kbd { display: none; }
+  }
+}
+
+@container navigation (width < 51rem) {
+  .account-name { display: none; }
+  .breadcrumb-container :deep(.el-breadcrumb__item:not(:last-child):not(:nth-last-child(2))) {
+    display: none;
+  }
 }
 
 @media (max-width: 560px) {

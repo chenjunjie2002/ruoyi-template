@@ -20,9 +20,11 @@
       </view>
     </view>
   </view>
+  <page-feedback/>
 </template>
 
 <script setup>
+import PageFeedback from '@/components/PageFeedback.vue'
 import {useConfigStore} from '@/store'
 
 const {appInfo} = useConfigStore().config

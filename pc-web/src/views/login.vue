@@ -1,7 +1,8 @@
 <template>
   <div class="auth-page">
     <div class="auth-content">
-      <el-form ref="loginRef" :model="loginForm" :rules="loginRules" label-position="top" class="auth-form">
+      <el-form ref="loginRef" :model="loginForm" :rules="loginRules" label-position="top" class="auth-form"
+               @keydown.enter="onEnter" @submit.prevent>
         <header class="auth-header">
           <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>
           <button class="auth-theme" type="button" aria-label="主题模式" :aria-pressed="settings.isDark"
@@ -29,7 +30,6 @@
               size="large"
               auto-complete="off"
               placeholder="密码"
-              @keyup.enter="handleLogin"
           >
             <template #prefix>
               <svg-icon icon-class="password" class="input-icon"/>
@@ -43,7 +43,6 @@
               auto-complete="off"
               placeholder="验证码"
               class="auth-captcha-input"
-              @keyup.enter="handleLogin"
           >
             <template #prefix>
               <svg-icon icon-class="validCode" class="input-icon"/>
@@ -86,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
 import {getCodeImg} from "@/api/login"
 import Cookies from "js-cookie"
@@ -129,40 +129,33 @@ watch(route, (newRoute: any) => {
   redirect.value = (newRoute.query && newRoute.query.redirect) as string | undefined
 }, {immediate: true})
 
-function handleLogin(): void {
-  proxy.$refs.loginRef.validate((valid: boolean) => {
-    if (valid) {
-      loading.value = true
-      // 勾选了需要记住密码设置在 cookie 中设置记住用户名和密码
-      if (loginForm.value.rememberMe) {
-        Cookies.set("username", loginForm.value.username, {expires: 30})
-        Cookies.set("password", encrypt(loginForm.value.password), {expires: 30})
-        Cookies.set("rememberMe", loginForm.value.rememberMe, {expires: 30})
-      } else {
-        // 否则移除
-        Cookies.remove("username")
-        Cookies.remove("password")
-        Cookies.remove("rememberMe")
-      }
-      // 调用action的登录方法
-      userStore.login(loginForm.value).then(() => {
-        const query = route.query
-        const otherQueryParams = Object.keys(query).reduce((acc: Record<string, any>, cur) => {
-          if (cur !== "redirect") {
-            acc[cur] = query[cur]
-          }
-          return acc
-        }, {})
-        router.push({path: redirect.value || "/", query: otherQueryParams})
-      }).catch(() => {
-        loading.value = false
-        // 重新获取验证码
-        if (captchaEnabled.value) {
-          getCode()
-        }
-      })
+function onEnter(event: KeyboardEvent) {
+  if (submitOnEnter(event)) void handleLogin()
+}
+
+async function handleLogin() {
+  if (loading.value) return
+  loading.value = true
+  try {
+    if (!await validForm(proxy.$refs.loginRef)) return
+    if (loginForm.value.rememberMe) {
+      Cookies.set("username", loginForm.value.username, {expires: 30})
+      Cookies.set("password", encrypt(loginForm.value.password), {expires: 30})
+      Cookies.set("rememberMe", loginForm.value.rememberMe, {expires: 30})
+    } else {
+      Cookies.remove("username")
+      Cookies.remove("password")
+      Cookies.remove("rememberMe")
     }
-  })
+    await userStore.login(loginForm.value)
+    const {redirect: _redirect, ...otherQueryParams} = route.query
+    await router.push({path: redirect.value || "/", query: otherQueryParams})
+  } catch (error: any) {
+    if (captchaEnabled.value) getCode()
+    if (!error?.notified) throw error
+  } finally {
+    loading.value = false
+  }
 }
 
 function getCode(): void {

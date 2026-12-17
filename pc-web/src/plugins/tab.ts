@@ -1,4 +1,4 @@
-import useTagsViewStore from '@/store/modules/tagsView'
+import useTagsViewStore, {type View} from '@/store/modules/tagsView'
 import router from '@/router'
 
 export default {
@@ -27,26 +27,21 @@ export default {
         })
     },
     // 关闭当前tab页签，打开新页签
-    closeOpenPage(obj?: any) {
-        useTagsViewStore().delView(router.currentRoute.value)
-        if (obj !== undefined) {
-            return router.push(obj)
-        }
+    async closeOpenPage(obj?: any) {
+        const current = router.currentRoute.value
+        if (obj !== undefined && await router.push(obj)) return
+        await useTagsViewStore().delView(current)
     },
-    // 关闭指定tab页签
-    closePage(obj?: any) {
-        if (obj === undefined) {
-            return useTagsViewStore().delView(router.currentRoute.value).then(({visitedViews}: {
-                visitedViews: any[]
-            }) => {
-                const latestView = visitedViews.slice(-1)[0]
-                if (latestView) {
-                    return router.push(latestView.fullPath)
-                }
-                return router.push('/')
-            })
+    // 等待路由守卫确认离开后再移除页签与缓存，取消离开时保留当前表单。
+    async closePage(obj?: any) {
+        const store = useTagsViewStore()
+        const current = router.currentRoute.value
+        if (obj && obj.path !== current.path) return store.delView(obj)
+        const latest = store.visitedViews.filter((item: View) => item.path !== current.path).slice(-1)[0]
+        if (await router.push(latest?.fullPath || '/')) {
+            return {visitedViews: store.visitedViews, cachedViews: store.cachedViews}
         }
-        return useTagsViewStore().delView(obj)
+        return store.delView(current)
     },
     // 关闭所有tab页签
     closeAllPage() {

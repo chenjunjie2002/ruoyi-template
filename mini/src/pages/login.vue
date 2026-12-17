@@ -14,21 +14,22 @@
           <uni-icons type="color" size="22" color="var(--mac-violet)"/>
         </button>
       </view>
+      <text v-if="environment" class="environment-label">{{ environment }}</text>
       <view class="login-form-content">
-        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'username'}">
+        <view id="field-username" class="input-item flex align-center" :class="{'is-focused': focusedField === 'username'}">
           <text class="required">*</text>
           <view class="iconfont icon-user icon"></view>
           <input v-model="loginForm.username" @focus="focusedField = 'username'" @blur="focusedField = ''"
                  class="input" type="text" placeholder="请输入账号" maxlength="30"/>
         </view>
-        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'password'}">
+        <view id="field-password" class="input-item flex align-center" :class="{'is-focused': focusedField === 'password'}">
           <text class="required">*</text>
           <view class="iconfont icon-password icon"></view>
           <input v-model="loginForm.password" @focus="focusedField = 'password'" @blur="focusedField = ''"
                  :password="true" @confirm="handleLogin" class="input"
                  placeholder="请输入密码" maxlength="20"/>
         </view>
-        <view class="input-item flex align-center" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
+        <view id="field-code" class="input-item flex align-center" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
           <text class="required">*</text>
           <view class="iconfont icon-code icon"></view>
           <input v-model="loginForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
@@ -55,9 +56,12 @@
 
     </view>
   </view>
+  <page-feedback/>
 </template>
 
 <script setup>
+import PageFeedback from '@/components/PageFeedback.vue'
+import {environment, locateField} from '@/utils/common'
 import {getCurrentInstance, ref} from "vue"
 import {onLoad} from "@dcloudio/uni-app"
 import {getToken} from '@/utils/auth'
@@ -111,12 +115,17 @@ async function getCode() {
   }
 }
 
+function invalid(key, message) {
+  locateField(key)
+  proxy.$modal.msgWarning(message)
+}
+
 async function handleLogin() {
   if (submitting.value) return
-  if (!loginForm.value.username.trim()) return proxy.$modal.msgError('请输入账号')
-  if (!loginForm.value.password) return proxy.$modal.msgError('请输入密码')
+  if (!loginForm.value.username.trim()) return invalid('username', '请输入账号')
+  if (!loginForm.value.password) return invalid('password', '请输入密码')
   if (captchaEnabled.value && !loginForm.value.uuid) return getCode()
-  if (captchaEnabled.value && !loginForm.value.code) return proxy.$modal.msgError('请输入验证码')
+  if (captchaEnabled.value && !loginForm.value.code) return invalid('code', '请输入验证码')
   submitting.value = true
   try {
     await useUserStore().login(loginForm.value)

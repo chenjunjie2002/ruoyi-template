@@ -1,6 +1,9 @@
 <template>
   <div class="app-container">
-    <el-tabs @tab-change="resizeCharts">
+    <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
+      <template #extra><el-button icon="Refresh" @click="getList">重新加载</el-button></template>
+    </el-result>
+    <el-tabs v-show="!failure" @tab-change="resizeCharts">
       <el-tab-pane label="基本信息">
         <virtual-table table-id="monitor-cache" :data="infoRows" :columns="infoColumns" row-key="name"/>
       </el-tab-pane>
@@ -17,6 +20,7 @@
 </template>
 
 <script setup lang="ts" name="Cache">
+import {queryFailure} from '@/utils/ruoyi'
 import {getCache} from '@/api/monitor/cache'
 import * as echarts from 'echarts'
 import useSettingsStore from '@/store/modules/settings'
@@ -99,7 +103,9 @@ onBeforeUnmount(() => {
   if (usedmemory.value) echarts.getInstanceByDom(usedmemory.value)?.dispose()
 })
 
+const failure = ref<'forbidden' | 'failed'>()
 function getList(): void {
+  failure.value = undefined
   proxy.$modal.loading("正在加载缓存监控数据，请稍候！")
   getCache().then(response => {
     cache.value = response.data!
@@ -152,6 +158,8 @@ function getList(): void {
       ]
     })
     updateChartTheme()
+  }).catch(error => {
+    failure.value = queryFailure(error)
   }).finally(() => {
     proxy.$modal.closeLoading()
   })

@@ -4,39 +4,39 @@
       <el-tabs v-model="activeTab">
         <el-tab-pane name="names">
           <template #label><el-icon aria-hidden="true"><Collection/></el-icon>缓存列表</template>
-          <virtual-table table-id="monitor-cache-list-cacheNames" v-loading="loading" :data="cacheNames" row-key="id"
+          <virtual-table table-id="monitor-cache-list-cacheNames" :failure="failure" @retry="getCacheNames" v-loading="loading" :data="cacheNames" row-key="id"
                          :columns="cacheNamesColumns" highlight @row-click="selectCacheName">
             <template #cacheName="{ row }">
               <span>{{ nameFormatter(row) }}</span>
             </template>
             <template #actions="{ row }">
-              <el-button
+              <async-button
                   link
                   type="danger"
                   icon="Delete"
                   aria-label="清理"
                   :disabled="!row.cacheName"
-                  @click.stop="handleClearCacheName(row)"
-              ></el-button>
+                  @click.stop :action="() => handleClearCacheName(row)"
+              ></async-button>
             </template>
           </virtual-table>
         </el-tab-pane>
 
         <el-tab-pane name="keys">
           <template #label><el-icon aria-hidden="true"><Key/></el-icon>键名列表</template>
-          <virtual-table table-id="monitor-cache-list-cacheRows" v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
+          <virtual-table table-id="monitor-cache-list-cacheRows" :failure="keyFailure" @retry="getCacheKeys()" v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
                          :columns="cacheKeysColumns" highlight @row-click="handleCacheValue($event.cacheKey)">
             <template #cacheKey="{ row }">
               <span>{{ keyFormatter(row.cacheKey) }}</span>
             </template>
             <template #actions="{ row }">
-              <el-button
+              <async-button
                   link
                   type="danger"
                   icon="Delete"
                   aria-label="清理"
-                  @click.stop="handleClearCacheKey(row.cacheKey)"
-              ></el-button>
+                  @click.stop :action="() => handleClearCacheKey(row.cacheKey)"
+              ></async-button>
             </template>
           </virtual-table>
         </el-tab-pane>
@@ -60,7 +60,7 @@
             </el-form-item>
           </el-form>
           <div class="clear-actions">
-            <el-button type="danger" plain icon="Delete" @click="handleClearCacheAll()">清理全部</el-button>
+            <async-button type="danger" plain icon="Delete" :action="() => handleClearCacheAll()">清理全部</async-button>
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts" name="CacheList">
+import {useTableQuery} from '@/utils/ruoyi'
 import {
   clearCacheAll,
   clearCacheKey,
@@ -112,30 +113,28 @@ const cacheNames = ref<CacheName[]>([])
 const cacheKeys = ref<string[]>([])
 const cacheRows = computed(() => cacheKeys.value.map((cacheKey: string) => ({cacheKey})))
 const cacheForm = ref<CacheForm>({})
-const loading = ref<boolean>(true)
-const subLoading = ref<boolean>(false)
+const {loading, failure, loadTable} = useTableQuery()
+const {loading: subLoading, failure: keyFailure, loadTable: loadKeys} = useTableQuery()
 const nowCacheName = ref<string>("")
 const activeTab = ref("names")
 
 /** 查询缓存名称列表 */
-function getCacheNames(): void {
-  loading.value = true
-  listCacheName().then(response => {
+function getCacheNames() {
+  return loadTable({}, listCacheName, response => {
     cacheNames.value = (response.data || []).map((item, index) => ({...item, id: item.cacheName || index}))
-    loading.value = false
-  })
+  }, () => { cacheNames.value = [] })
 }
 
-/** 刷新缓存名称列表 */
-function refreshCacheNames(): void {
-  getCacheNames()
-  proxy.$modal.msgSuccess("刷新缓存列表成功")
+async function refreshCacheNames() {
+  if (loading.value) return
+  await getCacheNames()
+  if (!failure.value) proxy.$modal.msgSuccess("刷新缓存列表成功")
 }
 
 /** 清理指定名称缓存 */
-function handleClearCacheName(row: SysCache): void {
+function handleClearCacheName(row: SysCache) {
   if (!row.cacheName) return
-  clearCacheName(row.cacheName).then(() => {
+  return clearCacheName(row.cacheName).then(() => {
     proxy.$modal.msgSuccess("清理缓存名称[" + row.cacheName + "]成功")
     getCacheKeys()
   })
@@ -148,29 +147,24 @@ function selectCacheName(row: SysCache): void {
 }
 
 /** 查询缓存键名列表 */
-function getCacheKeys(row?: SysCache): void {
-  const cacheName = row !== undefined ? row.cacheName : nowCacheName.value
-  if (!cacheName) {
-    return
-  }
+function getCacheKeys(row?: SysCache) {
+  const cacheName = row?.cacheName ?? nowCacheName.value
+  if (!cacheName) return
   nowCacheName.value = cacheName
-  subLoading.value = true
-  listCacheKey(cacheName).then(response => {
-    if (cacheName === nowCacheName.value) cacheKeys.value = response.data!
-  }).finally(() => {
-    if (cacheName === nowCacheName.value) subLoading.value = false
-  })
+  return loadKeys({}, () => listCacheKey(cacheName), response => {
+    cacheKeys.value = response.data ?? []
+  }, () => { cacheKeys.value = [] })
 }
 
-/** 刷新缓存键名列表 */
-function refreshCacheKeys(): void {
-  getCacheKeys()
-  proxy.$modal.msgSuccess("刷新键名列表成功")
+async function refreshCacheKeys() {
+  if (subLoading.value || !nowCacheName.value) return
+  await getCacheKeys()
+  if (!keyFailure.value) proxy.$modal.msgSuccess("刷新键名列表成功")
 }
 
 /** 清理指定键名缓存 */
-function handleClearCacheKey(cacheKey: string): void {
-  clearCacheKey(cacheKey).then(() => {
+function handleClearCacheKey(cacheKey: string) {
+  return clearCacheKey(cacheKey).then(() => {
     proxy.$modal.msgSuccess("清理缓存键名[" + cacheKey + "]成功")
     getCacheKeys()
   })
@@ -198,8 +192,8 @@ function handleCacheValue(cacheKey: string): void {
 }
 
 /** 清理全部缓存 */
-function handleClearCacheAll(): void {
-  clearCacheAll().then(() => {
+function handleClearCacheAll() {
+  return clearCacheAll().then(() => {
     proxy.$modal.msgSuccess("清理全部缓存成功")
   })
 }

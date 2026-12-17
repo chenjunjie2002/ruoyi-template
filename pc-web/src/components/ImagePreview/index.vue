@@ -1,7 +1,9 @@
 <template>
   <el-image
       :src="`${realSrc}`"
-      fit="cover"
+      fit="cover" lazy
+      :initial-index="initialIndex"
+      :alt="alt"
       :style="`width:${realWidth};height:${realHeight};`"
       :preview-src-list="realSrcList"
       preview-teleported
@@ -19,6 +21,8 @@
 <script setup lang="ts">
 
 const props = defineProps({
+  initialIndex: {type: Number, default: 0},
+  alt: {type: String, default: ''},
   src: {
     type: String,
     default: ""
@@ -33,8 +37,8 @@ const props = defineProps({
   }
 })
 
-const realSrcList = computed(() => props.src.split(',').filter(Boolean))
-const realSrc = computed(() => realSrcList.value[0] || '')
+const realSrcList = computed(() => props.src.startsWith('data:') ? [props.src] : props.src.split(',').filter(Boolean))
+const realSrc = computed(() => realSrcList.value[props.initialIndex] || '')
 
 const realWidth = computed(() =>
     typeof props.width == "string" ? props.width : `${props.width}px`

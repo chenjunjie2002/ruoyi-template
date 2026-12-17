@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="job" :model="queryParams" :dicts="{sys_job_group, sys_job_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="job" :model="queryParams" :dicts="{sys_job_group, sys_job_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -15,36 +15,36 @@
         </el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="success"
             plain
             icon="Edit"
             :disabled="single"
-            @click="handleUpdate"
+            :action="handleUpdate"
             v-hasPermi="['monitor:job:edit']"
         >修改
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
             :disabled="multiple"
-            @click="handleDelete"
+            :action="handleDelete"
             v-hasPermi="['monitor:job:remove']"
         >删除
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="warning"
             plain
             icon="Download"
-            @click="handleExport"
+            :action="handleExport"
             v-hasPermi="['monitor:job:export']"
         >导出
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -59,10 +59,11 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="monitor-job" ref="grid" external-tools v-loading="loading" :data="jobList" row-key="jobId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="monitor-job" ref="grid" external-tools v-loading="loading" :data="jobList" row-key="jobId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #jobName="{ row }">
-        <el-button link type="primary" @click="handleView(row)">{{ row.jobName }}</el-button>
+        <async-button link type="primary" :action="() => handleView(row)"><match-text :text="row.jobName" :keyword="keywords.jobName"/></async-button>
       </template>
       <template #jobGroup="{ row }">
         <dict-tag :options="sys_job_group" :value="row.jobGroup"/>
@@ -79,16 +80,16 @@
       </template>
       <template #actions="{ row }">
         <el-tooltip content="修改" placement="top">
-          <el-button aria-label="修改" link type="primary" icon="Edit" @click="handleUpdate(row)"
-                     v-hasPermi="['monitor:job:edit']"></el-button>
+          <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
+                     v-hasPermi="['monitor:job:edit']"></async-button>
         </el-tooltip>
         <el-tooltip content="删除" placement="top">
-          <el-button aria-label="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
-                     v-hasPermi="['monitor:job:remove']"></el-button>
+          <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
+                     v-hasPermi="['monitor:job:remove']"></async-button>
         </el-tooltip>
         <el-tooltip content="执行一次" placement="top">
-          <el-button aria-label="执行一次" link type="success" icon="CaretRight" @click="handleRun(row)"
-                     v-hasPermi="['monitor:job:changeStatus']"></el-button>
+          <async-button aria-label="执行一次" link type="success" icon="CaretRight" :action="() => handleRun(row)"
+                     v-hasPermi="['monitor:job:changeStatus']"></async-button>
         </el-tooltip>
         <el-tooltip content="调度日志" placement="top">
           <el-button aria-label="调度日志" link type="info" icon="Operation" @click="handleJobLog(row)"
@@ -106,7 +107,7 @@
     />
 
     <!-- 添加或修改定时任务对话框 -->
-    <el-dialog :title="title" v-model="open" append-to-body>
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="jobRef" :model="form" :rules="rules" label-width="120px">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
@@ -193,13 +194,7 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </edit-dialog>
 
     <el-dialog title="Cron表达式生成器" v-model="openCron" append-to-body destroy-on-close>
       <crontab ref="crontabRef" @hide="openCron=false" @fill="crontabFill" :expression="expression"></crontab>
@@ -211,6 +206,8 @@
 </template>
 
 <script setup lang="ts" name="Job">
+import {validForm} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import JobDetail from './detail.vue'
 import Crontab from '@/components/Crontab/index.vue'
@@ -235,7 +232,7 @@ const {sys_job_group, sys_job_status} = useDict("sys_job_group", "sys_job_status
 
 const jobList = ref<SysJob[]>([])
 const open = ref<boolean>(false)
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const single = ref<boolean>(true)
@@ -266,11 +263,12 @@ const {queryParams, form, rules} = toRefs(data)
 
 /** 查询定时任务列表 */
 function getList() {
-  loading.value = true
-  listJob(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => listJob(queryParams.value), response => {
     jobList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    jobList.value = []
+    total.value = 0
   })
 }
 
@@ -328,7 +326,7 @@ function handleStatusChange(row: SysJob) {
 
 /* 立即执行一次 */
 function handleRun(row: SysJob) {
-  proxy.$modal.confirm('确认要立即执行一次"' + row.jobName + '"任务吗?').then(function () {
+  return proxy.$modal.confirm('确认要立即执行一次"' + row.jobName + '"任务吗?').then(function () {
     return runJob(row.jobId!, row.jobGroup!)
   }).then(() => {
     proxy.$modal.msgSuccess("执行成功")
@@ -338,7 +336,7 @@ function handleRun(row: SysJob) {
 
 /** 任务详细信息 */
 function handleView(row: SysJob) {
-  getJob(row.jobId!).then(response => {
+  return getJob(row.jobId!).then(response => {
     form.value = response.data!
     openView.value = true
   })
@@ -372,7 +370,7 @@ function handleAdd() {
 function handleUpdate(row?: SysJob) {
   reset()
   const jobId = row?.jobId || ids.value[0]
-  getJob(jobId).then(response => {
+  return getJob(jobId).then(response => {
     form.value = response.data!
     open.value = true
     title.value = "修改任务"
@@ -380,30 +378,19 @@ function handleUpdate(row?: SysJob) {
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["jobRef"].validate((valid: boolean) => {
-    if (valid) {
-      if (form.value.jobId != undefined) {
-        updateJob(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addJob(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+async function submitForm() {
+  if (!await validForm(proxy.$refs.jobRef)) return
+  const editing = form.value.jobId != null
+  await (editing ? updateJob : addJob)(form.value)
+  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  open.value = false
+  getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(row?: SysJob) {
   const jobIds = row?.jobId || ids.value
-  proxy.$modal.confirm('是否确认删除定时任务编号为"' + jobIds + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除定时任务编号为"' + jobIds + '"的数据项?').then(function () {
     return delJob(jobIds)
   }).then(() => {
     getList()
@@ -414,7 +401,7 @@ function handleDelete(row?: SysJob) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("monitor/job/export", {
+  return proxy.download("monitor/job/export", {
     ...queryParams.value,
   }, `job_${new Date().getTime()}.xlsx`)
 }

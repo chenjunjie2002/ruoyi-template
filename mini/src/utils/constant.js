@@ -61,5 +61,5 @@ export const rootId = 0
 export const normalStatus = '0'
 export const yesNo = {yes: 'Y', no: 'N'}
 export const menuSwitch = {yes: '0', no: '1'}
-export const passwordLength = {min: 6, max: 20}
+export {passwordLength} from '@shared/ui-fields.js'
 export const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

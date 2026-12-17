@@ -6,8 +6,13 @@
     <div v-if="!externalTools" ref="toolbar" class="table-inline-tools">
       <right-toolbar :columns="columnMenu" :search="false" :refresh="false"/>
     </div>
+    <div v-if="failure" class="table-empty" role="status">
+      <el-icon aria-hidden="true"><Lock v-if="failure === 'forbidden'"/><Warning v-else/></el-icon>
+      <span>{{ failure === 'forbidden' ? '无权限访问' : '加载失败' }}</span>
+      <el-button v-if="failure === 'failed'" type="primary" plain icon="Refresh" @click="emit('retry')">重新加载</el-button>
+    </div>
     <el-table-v2
-        v-if="width > 0"
+        v-else-if="width > 0"
         ref="table"
         :data="data"
         :columns="layout"
@@ -41,19 +46,34 @@
         </div>
       </template>
       <template #header-cell="{ column }">
-        <el-checkbox
-            v-if="column.key === 'selection'"
-            :aria-label="labels.selectAllLabel"
-            :model-value="allChecked"
-            :indeterminate="someChecked && !allChecked"
-            :disabled="!selectableRows.length"
-            @change="togglePage"
-        >{{ cards && width >= 340 ? labels.selectAllLabel : '' }}</el-checkbox>
+        <div v-if="column.key === 'selection'" class="selection-tools">
+          <template v-if="!single">
+            <el-checkbox :aria-label="labels.selectAllLabel" :model-value="allChecked"
+                         :indeterminate="someChecked && !allChecked" :disabled="!selectableRows.length"
+                         @change="togglePage">{{ cards && width >= 340 ? labels.selectAllLabel : '' }}</el-checkbox>
+            <el-dropdown trigger="click" :disabled="!selectableRows.length" @command="selectPage">
+              <button type="button" class="select-options" aria-label="选择操作" :disabled="!selectableRows.length">
+                <el-icon><ArrowDown/></el-icon>
+              </button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="all">全选</el-dropdown-item>
+                  <el-dropdown-item command="invert">反选</el-dropdown-item>
+                  <el-dropdown-item command="clear">取消全选</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </template>
+          <span v-else>选择</span>
+        </div>
         <span v-else :title="column.title">{{ column.title }}</span>
       </template>
       <template #cell="{ column, rowData, rowIndex }">
+        <el-radio v-if="column.key === 'selection' && single" :aria-label="labels.selectRowLabel"
+                  :model-value="selection[0]?.[rowKey]" :value="rowData[rowKey]" :disabled="!canSelect(rowData)"
+                  @click.stop @change="toggleRow(rowData)"><span/></el-radio>
         <el-checkbox
-            v-if="column.key === 'selection'"
+            v-else-if="column.key === 'selection'"
             :aria-label="labels.selectRowLabel"
             :model-value="checked.has(rowData[rowKey])"
             :disabled="!canSelect(rowData)"
@@ -68,6 +88,7 @@
                @focusin="showFullText" @focusout="hideFullText" @keydown.esc="hideFullText">
             <slot :name="column.key" :row="rowData" :index="rowIndex">
               <span v-if="column.key === 'index'">{{ rowIndex + 1 }}</span>
+              <match-text v-else-if="keyword(column.key)" :text="rowData[column.key]" :keyword="keyword(column.key)"/>
               <span v-else>{{ rowData[column.key] }}</span>
             </slot>
           </div>
@@ -79,12 +100,19 @@
                  :show-arrow="false" @command="onCommand">
       <template #dropdown>
         <el-dropdown-menu>
+          <el-dropdown-item icon="View" command="expand">查看完整内容</el-dropdown-item>
           <el-dropdown-item v-if="isSupported" icon="DocumentCopy" command="copy">复制</el-dropdown-item>
           <el-dropdown-item icon="Hide" command="hide" :disabled="!canHide">隐藏此列</el-dropdown-item>
           <el-dropdown-item icon="RefreshLeft" command="reset" :disabled="!hiddenKeys.size">恢复默认</el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
+    <el-dialog v-model="showText" :title="fullText.title" append-to-body destroy-on-close>
+      <el-scrollbar max-height="55dvh"><div class="full-text">{{ fullText.text }}</div></el-scrollbar>
+      <template #footer>
+        <el-button v-if="isSupported" plain type="primary" icon="DocumentCopy" @click="copyText(fullText.text)">复制</el-button>
+      </template>
+    </el-dialog>
     <el-tooltip virtual-triggering :virtual-ref="preview?.target" :visible="!!preview"
                 :content="preview?.text" placement="top" effect="light" :show-arrow="false"
                 :enterable="false" :persistent="false" popper-class="table-value-preview"/>
@@ -92,6 +120,7 @@
 </template>
 
 <script setup lang="ts">
+import {pageSelection} from '@shared/ui-fields.js'
 import {useClipboard, useElementSize, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
 import {ElMessage} from 'element-plus'
 import useUserStore from '@/store/modules/user'
@@ -118,6 +147,9 @@ const props = defineProps<{
   columns: Field[]
   treeColumn?: string
   expandAll?: boolean
+  failure?: 'forbidden' | 'failed'
+  keywords?: Record<string, unknown>
+  single?: boolean
   reserveSelection?: boolean
   selectable?: (row: Row) => boolean
   selectOnClick?: boolean
@@ -127,10 +159,17 @@ const props = defineProps<{
   wide?: boolean
 }>()
 const emit = defineEmits<{
+  retry: []
   'row-click': [row: Row]
   'sort-change': [sort: { prop: string, order: string }]
 }>()
 const selection = defineModel<Row[]>('selection', {default: () => []})
+function keyword(key: string) {
+  const term = props.keywords?.[key]
+  return typeof term === 'string' && term.length > 0 ? term : ''
+}
+const showText = ref(false)
+const fullText = ref({title: '', text: ''})
 const labels = zhCn.el.table
 const host = ref<HTMLElement>()
 const table = ref<{ scrollToTop: (top: number) => void }>()
@@ -181,13 +220,14 @@ const headerHeight = computed(() => {
 })
 
 // V2 需要数值列宽。按可用空间和各列权重分配，累计取整让最后一列正好贴边。
+const columnWeight = (field: Field) => field.key === 'selection' ? Math.max(.78, field.weight ?? 1) : field.weight ?? 1
 const layout = computed(() => {
-  const total = fields.value.reduce((sum: number, field: Field) => sum + (field.weight ?? 1), 0)
+  const total = fields.value.reduce((sum: number, field: Field) => sum + columnWeight(field), 0)
   const space = props.wide ? Math.max(width.value, total * 108) : width.value
   let weight = 0
   let edge = 0
   return fields.value.map((field: Field) => {
-    weight += field.weight ?? 1
+    weight += columnWeight(field)
     const next = Math.round(space * weight / total)
     const column = {
       ...field,
@@ -224,16 +264,25 @@ const allChecked = computed(() => someChecked.value && selectableRows.value.ever
 
 function toggleRow(row: Row) {
   if (!canSelect(row)) return
+  if (props.single) {
+    selection.value = [row]
+    return
+  }
   const key = row[props.rowKey]
   selection.value = checked.value.has(key)
       ? selection.value.filter((item: Row) => item[props.rowKey] !== key)
       : [...selection.value, row]
 }
 
+function selectPage(action: 'all' | 'invert' | 'clear') {
+  const rows = new Map<Key, Row>()
+  for (const row of [...selection.value, ...selectableRows.value]) rows.set(row[props.rowKey], row)
+  const keys = pageSelection([...checked.value], selectableRows.value.map((row: Row) => row[props.rowKey]), action)
+  selection.value = keys.map((key: Key) => rows.get(key)!)
+}
+
 function togglePage(checked: boolean) {
-  const keys = new Set(selectableRows.value.map((row: Row) => row[props.rowKey]))
-  const retained = selection.value.filter((row: Row) => !keys.has(row[props.rowKey]))
-  selection.value = checked ? [...retained, ...selectableRows.value] : retained
+  selectPage(checked ? 'all' : 'clear')
 }
 
 const rowEvents = computed(() => props.selectOnClick || props.highlight ? {
@@ -354,7 +403,7 @@ const canHide = computed(() => columnMenu.value.items.some((item: TableColumnMen
 async function openContext(event: MouseEvent, column: Field) {
   const cell = event.currentTarget as HTMLElement
   if (event.shiftKey || column.key === 'actions' || window.getSelection()?.toString()) return
-  if (cell.querySelector('a, button, input, textarea, select, [contenteditable], [draggable="true"]')) return
+  if (cell.querySelector('a, button:not(.is-link), input, textarea, select, [contenteditable], [draggable="true"]')) return
   const text = cell.innerText.trim()
   if (!text) return
   event.preventDefault()
@@ -372,13 +421,19 @@ async function onCommand(command: string) {
   if (!cell) return
   if (command === 'hide') columnMenu.value.toggle(cell.key)
   if (command === 'reset') columnMenu.value.reset()
-  if (command === 'copy') {
-    try {
-      await copy(cell.text)
-      ElMessage.success('复制成功')
-    } catch {
-      ElMessage.error('复制失败')
-    }
+  if (command === 'expand') {
+    fullText.value = {title: fields.value.find((f: Field) => f.key === cell.key)?.title || '详情', text: cell.text}
+    showText.value = true
+  }
+  if (command === 'copy') await copyText(cell.text)
+}
+
+async function copyText(text: string) {
+  try {
+    await copy(text)
+    ElMessage.success('复制成功')
+  } catch {
+    ElMessage.error('复制失败')
   }
 }
 
@@ -415,6 +470,20 @@ function scrollByKey(event: KeyboardEvent) {
 </script>
 
 <style scoped lang="scss">
+.selection-tools, .select-options {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.select-options {
+  border: none;
+  background: transparent;
+  padding: .5rem .16rem;
+  color: var(--admin-muted);
+  cursor: pointer;
+  &:hover { color: var(--mac-blue); }
+}
+.full-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .table-inline-tools {
   display: flex;
   align-items: center;
@@ -555,6 +624,7 @@ function scrollByKey(event: KeyboardEvent) {
 }
 
 .table-empty {
+  min-height: 7rem;
   display: grid;
   justify-items: center;
   align-content: center;

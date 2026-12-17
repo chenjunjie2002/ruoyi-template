@@ -5,15 +5,21 @@
   </page-meta>
   <!-- #endif -->
   <view class="edit-page mobile-panel">
-    <view v-if="!page" class="page-state">{{ errorCode[403] }}</view>
+    <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
     <view v-else-if="loading" class="page-state">加载中</view>
+    <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
     <button v-else-if="failed" class="page-retry" @click="loadForm">重新加载</button>
     <template v-else>
       <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
                              :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
       <uni-forms v-show="!activeTab" :model="form" label-position="top">
-        <uni-forms-item v-for="item in visibleFields" :key="item.key" :name="item.key"
+        <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
                         :label="item.label" :required="!!item.required">
+          <view v-if="item.multiple && options[item.key].length" class="selection-actions">
+            <button @click="selectOptions(item.key, 'all')">全选</button>
+            <button @click="selectOptions(item.key, 'invert')">反选</button>
+            <button @click="selectOptions(item.key, 'clear')">清空</button>
+          </view>
           <template v-if="item.multiple && options[item.key].length <= 2">
             <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
               <text>{{ choice.text }}</text>
@@ -48,6 +54,11 @@
         </uni-forms-item>
       </uni-forms>
       <view v-if="activeTab" class="permissions">
+        <view class="selection-actions">
+          <button @click="selectMenus('all')">全选</button>
+          <button @click="selectMenus('invert')">反选</button>
+          <button @click="selectMenus('clear')">清空</button>
+        </view>
         <label v-for="node in menuNodes" :key="node.value" class="permission"
                :style="{ paddingLeft: node.level * 15 + 'px' }" @click.prevent="toggleMenu(node)">
           <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
@@ -55,20 +66,27 @@
         </label>
       </view>
       <view class="actions">
-        <button :disabled="saving" @click="back">取消</button>
+        <button :disabled="saving" @click="cancel">取消</button>
         <button type="primary" :loading="saving" :disabled="saving || uploading" @click="submit">确定</button>
       </view>
     </template>
   </view>
+  <page-feedback :show-top="showTop" above-actions/>
 </template>
 
 <script setup>
+import PageFeedback from '@/components/PageFeedback.vue'
+import {onPageScroll} from '@dcloudio/uni-app'
+import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
+import {pageSelection} from '@shared/ui-fields.js'
+import {mobilePattern, emailPattern} from '@/utils/validate'
 import {computed, nextTick, ref} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
 import Quill from 'quill'
 import 'quill/dist/quill.core.css'
 import {uploadFile} from '@/api/common'
+// #endif
 import {
   imageMimeTypes,
   menuSwitch,
@@ -79,14 +97,13 @@ import {
   workPages,
   yesNo
 } from '@/utils/constant'
-// #endif
 import {getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
 import {useDict} from '@/utils/dict'
 import useDictStore from '@/store/modules/dict'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
-import errorCode from '@/utils/errorCode'
+import {forbiddenMessage} from '@shared/error-code.js'
 
 const type = ref('')
 const id = ref('')
@@ -103,6 +120,10 @@ const options = ref({})
 const menuNodes = ref([])
 const selectedMenus = ref(new Set())
 const activeTab = ref(0)
+const editorGuard = protectEditor(() => JSON.stringify([
+  {...form.value, postIds: form.value.postIds?.slice().sort(), roleIds: form.value.roleIds?.slice().sort()},
+  [...selectedMenus.value].sort()
+]), () => saving.value || uploading.value)
 const page = computed(() => workPages[type.value])
 
 const assignmentChoices = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}]
@@ -284,6 +305,24 @@ async function loadOptions(data) {
   options.value = choices
 }
 
+function selectOptions(key, action) {
+  const enabled = options.value[key].filter(choice => !choice.disabled).map(choice => choice.value)
+  form.value[key] = pageSelection(form.value[key], enabled, action)
+}
+
+function selectMenus(action) {
+  const nodes = menuNodes.value.filter(node => !node.disabled)
+  const keys = nodes.map(node => node.value)
+  const selected = new Set(pageSelection([...selectedMenus.value], keys, action))
+  if (form.value.menuCheckStrictly) {
+    const enabled = new Set(keys)
+    for (const node of menuNodes.value) {
+      if (selected.has(node.value)) node.parentIds.forEach(id => { if (enabled.has(id)) selected.add(id) })
+    }
+  }
+  selectedMenus.value = selected
+}
+
 function setAssignment(key, id, flag) {
   const selected = new Set(form.value[key])
   if (flag === yesNo.yes) selected.add(id)
@@ -304,6 +343,7 @@ function toggleMenu(node) {
     else selected.delete(child.value)
   }
   for (const parent of [...node.parentIds].reverse()) {
+    if (menuNodes.value.find(item => item.value === parent)?.disabled) continue
     if (checked || menuNodes.value.some(item => item.parentIds.includes(parent) && selected.has(item.value))) {
       selected.add(parent)
     } else {
@@ -356,8 +396,9 @@ async function loadForm() {
       })
     }
     // #endif
-  } catch {
-    failed.value = true
+    editorGuard.begin()
+  } catch (error) {
+    failed.value = loadFailure(error)
   } finally {
     loading.value = false
   }
@@ -440,25 +481,26 @@ function initEditor() {
 
 function validate() {
   for (const item of visibleFields.value) {
-    const value = String(form.value[item.key] ?? '').trim()
-    if (item.required && !value) return item.label + '不能为空'
-    if (item.input === 'number' && !/^\d+$/.test(value)) return item.label + '格式不正确'
+    const key = item.key
+    const value = String(form.value[key] ?? '')
+    if (item.required && !value.trim()) return {key, message: item.label + '不能为空'}
+    if (item.input === 'number' && !/^\d+$/.test(value)) return {key, message: item.label + '格式不正确'}
+    if (!value) continue
+    if (key === 'password' && (value.length < passwordLength.min || value.length > passwordLength.max)) {
+      return {key, message: '长度在 6 到 20 个字符'}
+    }
+    if (key === 'phonenumber' && !mobilePattern.test(value)) return {key, message: '请输入正确的手机号码'}
+    if (key === 'email' && !emailPattern.test(value)) return {key, message: '请输入正确的邮箱地址'}
   }
-  const {password, phonenumber, email} = form.value
-  if (password && (password.length < passwordLength.min || password.length > passwordLength.max)) {
-    return '长度在 6 到 20 个字符'
-  }
-  if (phonenumber && !/^1[3-9]\d{9}$/.test(phonenumber)) return '请输入正确的手机号码'
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return '请输入正确的邮箱地址'
-  return ''
 }
 
 async function submit() {
   if (saving.value || uploading.value) return
-  const message = validate()
-  if (message) {
+  const error = validate()
+  if (error) {
     activeTab.value = 0
-    modal.msg(message)
+    await locateField(error.key)
+    modal.msgWarning(error.message)
     return
   }
   saving.value = true
@@ -478,6 +520,7 @@ async function submit() {
     if (id.value) await api.update(data)
     else await api.add(data)
     if (type.value === 'dict' || type.value === 'data') useDictStore().cleanDict()
+    editorGuard.finish()
     back()
     modal.msgSuccess(id.value ? '修改成功' : '新增成功')
   } catch {
@@ -485,6 +528,10 @@ async function submit() {
   } finally {
     saving.value = false
   }
+}
+
+async function cancel() {
+  if (await editorGuard.leave()) back()
 }
 
 function back() {
@@ -508,6 +555,9 @@ onLoad(params => {
   uni.setNavigationBarTitle({title: (id.value ? '修改' : '新增') + page.value.name.replace('管理', '')})
   loadForm()
 })
+
+const {visible: showTop, scroll} = pageTop()
+onPageScroll(scroll)
 </script>
 
 <style scoped>
@@ -633,5 +683,20 @@ onLoad(params => {
 .actions button[type=primary] {
   color: #fff;
   background: var(--primary-fill);
+}
+
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.selection-actions button {
+  margin: 0;
+  min-height: 40px;
+  line-height: 40px;
+  font-size: 14px;
+  padding: 0 14px;
+  color: var(--admin-primary);
 }
 </style>

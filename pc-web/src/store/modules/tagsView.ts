@@ -37,7 +37,7 @@ interface ViewMeta {
     [key: string]: any
 }
 
-interface View {
+export interface View {
     path: string
     name?: string
     meta: ViewMeta

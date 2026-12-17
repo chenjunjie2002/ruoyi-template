@@ -1,8 +1,10 @@
+import {reportError} from '@/plugins/modal'
 import {guardRequest} from '@/utils/version'
 import axios from 'axios'
-import {ElLoading, ElMessage, ElMessageBox, ElNotification} from 'element-plus'
+import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {getToken} from '@/utils/auth'
-import errorCode from '@/utils/errorCode'
+import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE, WARNING_CODE} from '@shared/error-code.js'
+import type {AjaxResult} from '@/types/api/common'
 import {blobValidate, tansParams} from '@/utils/ruoyi'
 import cache from '@/plugins/cache'
 import {saveAs} from 'file-saver'
@@ -75,45 +77,41 @@ service.interceptors.request.use((config: any) => {
     return Promise.reject(error)
 })
 
+// 普通 JSON、导入回执和下载失败回执共用同一判断。未提供 code 不能判定写入成功。
+export function checkResponse<T extends AjaxResult>(data: T, showError = reportError): T {
+    const code = data?.code
+    if (code === SUCCESS_CODE) return data
+    const msg = errorMessage(code, data?.msg)
+    if (code === UNAUTHORIZED_CODE) {
+        if (!isRelogin.show) {
+            isRelogin.show = true
+            ElMessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', {
+                confirmButtonText: '重新登录',
+                cancelButtonText: '取消',
+                type: 'warning'
+            }).then(() => {
+                isRelogin.show = false
+                useUserStore().logOut().then(() => {
+                    location.href = import.meta.env.BASE_URL + 'index'
+                })
+            }).catch(() => {
+                isRelogin.show = false
+            })
+        }
+    } else if (code === WARNING_CODE) {
+        ElMessage({message: msg, type: 'warning'})
+    } else {
+        showError(msg)
+    }
+    throw Object.assign(new Error(msg), {code, notified: true})
+}
+
 // 响应拦截器
 service.interceptors.response.use((res: any) => {
-        // 未设置状态码则默认成功状态
-        const code = res.data.code || 200
-        // 获取错误信息
-        const msg = errorCode[code] || res.data.msg || errorCode['default']
-        // 二进制数据则直接返回
-        if (res.request.responseType === 'blob' || res.request.responseType === 'arraybuffer') {
+        if (res.request?.responseType === 'blob' || res.request?.responseType === 'arraybuffer') {
             return res.data
         }
-        if (code === 401) {
-            if (!isRelogin.show) {
-                isRelogin.show = true
-                ElMessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', {
-                    confirmButtonText: '重新登录',
-                    cancelButtonText: '取消',
-                    type: 'warning'
-                }).then(() => {
-                    isRelogin.show = false
-                    useUserStore().logOut().then(() => {
-                        location.href = import.meta.env.BASE_URL + 'index'
-                    })
-                }).catch(() => {
-                    isRelogin.show = false
-                })
-            }
-            return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
-        } else if (code === 500) {
-            ElMessage({message: msg, type: 'error'})
-            return Promise.reject(new Error(msg))
-        } else if (code === 601) {
-            ElMessage({message: msg, type: 'warning'})
-            return Promise.reject(new Error(msg))
-        } else if (code !== 200) {
-            ElNotification.error({title: msg})
-            return Promise.reject('error')
-        } else {
-            return Promise.resolve(res.data)
-        }
+        return checkResponse(res.data)
     },
     (error: any) => {
         if (axios.isCancel(error)) return Promise.reject(error)
@@ -126,8 +124,8 @@ service.interceptors.response.use((res: any) => {
         } else if (message.includes("Request failed with status code")) {
             message = "系统接口" + message.slice(-3) + "异常"
         }
-        ElMessage({message: message, type: 'error', duration: 5 * 1000})
-        return Promise.reject(error)
+        reportError(message)
+        return Promise.reject(Object.assign(error, {notified: true}))
     }
 )
 
@@ -147,14 +145,12 @@ export function download(url: string, params: any, filename: string, config?: an
             const blob = new Blob([data])
             saveAs(blob, filename)
         } else {
-            const resText = await data.text()
-            const rspObj = JSON.parse(resText)
-            const errMsg = errorCode[rspObj.code] || rspObj.msg || errorCode['default']
-            ElMessage.error(errMsg)
+            checkResponse(JSON.parse(await data.text()))
         }
     }).catch((r: any) => {
+        if (r?.notified || axios.isCancel(r)) return
         console.error(r)
-        ElMessage.error('下载文件出现错误，请联系管理员！')
+        reportError('下载文件出现错误，请联系管理员！')
     }).finally(() => {
         loadingInstance.close()
     })

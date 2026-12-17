@@ -1,8 +1,9 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" resource="online" :model="queryParams"
+    <table-filters :loading="loading" ref="queryRef" resource="online" :model="queryParams"
                    @search="handleQuery" @reset="resetQuery"/>
-    <virtual-table table-id="monitor-online" v-loading="loading" :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="monitor-online" v-loading="loading" :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
                    row-key="tokenId" :columns="tableColumns">
       <template #index="{ index }">
         <span>{{ (pageNum - 1) * pageSize + index + 1 }}</span>
@@ -11,9 +12,9 @@
         <span>{{ parseTime(row.loginTime) }}</span>
       </template>
       <template #actions="{ row }">
-        <el-button aria-label="强退" title="强退" link type="danger" icon="Delete" @click="handleForceLogout(row)"
+        <async-button aria-label="强退" title="强退" link type="danger" icon="Delete" :action="() => handleForceLogout(row)"
                    v-hasPermi="['monitor:online:forceLogout']">强退
-        </el-button>
+        </async-button>
       </template>
     </virtual-table>
 
@@ -22,6 +23,7 @@
 </template>
 
 <script setup lang="ts" name="Online">
+import {useTableQuery} from '@/utils/ruoyi'
 import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
 
@@ -41,7 +43,7 @@ const tableColumns = [
 const {proxy} = getCurrentInstance()
 
 const onlineList = ref<SysUserOnline[]>([])
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const total = ref<number>(0)
 const pageNum = ref<number>(1)
 const pageSize = ref<number>(10)
@@ -53,11 +55,12 @@ const queryParams = ref<OnlineQueryParams>({
 
 /** 查询登录日志列表 */
 function getList() {
-  loading.value = true
-  initData(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => initData(queryParams.value), response => {
     onlineList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    onlineList.value = []
+    total.value = 0
   })
 }
 
@@ -75,7 +78,7 @@ function resetQuery() {
 
 /** 强退按钮操作 */
 function handleForceLogout(row: SysUserOnline) {
-  proxy.$modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?').then(function () {
+  return proxy.$modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?').then(function () {
     return forceLogout(row.tokenId!)
   }).then(() => {
     getList()

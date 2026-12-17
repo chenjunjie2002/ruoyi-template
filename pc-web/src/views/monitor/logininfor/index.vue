@@ -1,55 +1,56 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="logininfor" :model="queryParams" :dicts="{sys_common_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="logininfor" :model="queryParams" :dicts="{sys_common_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
             :disabled="multiple"
-            @click="handleDelete"
+            :action="handleDelete"
             v-hasPermi="['monitor:logininfor:remove']"
         >删除
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
-            @click="handleClean"
+            :action="handleClean"
             v-hasPermi="['monitor:logininfor:remove']"
         >清空
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="primary"
             plain
             icon="Unlock"
             :disabled="single"
-            @click="handleUnlock"
+            :action="handleUnlock"
             v-hasPermi="['monitor:logininfor:unlock']"
         >解锁
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="warning"
             plain
             icon="Download"
-            @click="handleExport"
+            :action="handleExport"
             v-hasPermi="['monitor:logininfor:export']"
         >导出
-        </el-button>
+        </async-button>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="monitor-logininfor" ref="grid" external-tools v-loading="loading" :data="logininforList" row-key="infoId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="monitor-logininfor" ref="grid" external-tools v-loading="loading" :data="logininforList" row-key="infoId" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
       <template #status="{ row }">
@@ -71,6 +72,7 @@
 </template>
 
 <script setup lang="ts" name="Logininfor">
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/monitor/logininfor"
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
@@ -93,7 +95,7 @@ const {proxy} = getCurrentInstance()
 const {sys_common_status} = useDict("sys_common_status")
 
 const logininforList = ref<SysLogininfor[]>([])
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const single = ref<boolean>(true)
@@ -115,11 +117,12 @@ const queryParams = ref<LogininforQueryParams>({
 
 /** 查询登录日志列表 */
 function getList() {
-  loading.value = true
-  list(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => list(queryParams.value), response => {
     logininforList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    logininforList.value = []
+    total.value = 0
   })
 }
 
@@ -154,7 +157,7 @@ function handleSortChange(column: any) {
 /** 删除按钮操作 */
 function handleDelete(row?: SysLogininfor) {
   const infoIds = row?.infoId || ids.value
-  proxy.$modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?').then(function () {
     return delLogininfor(infoIds)
   }).then(() => {
     getList()
@@ -165,7 +168,7 @@ function handleDelete(row?: SysLogininfor) {
 
 /** 清空按钮操作 */
 function handleClean() {
-  proxy.$modal.confirm("是否确认清空所有登录日志数据项?").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有登录日志数据项?").then(function () {
     return cleanLogininfor()
   }).then(() => {
     getList()
@@ -177,7 +180,7 @@ function handleClean() {
 /** 解锁按钮操作 */
 function handleUnlock() {
   const username = selectName.value
-  proxy.$modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
     return unlockLogininfor(username)
   }).then(() => {
     proxy.$modal.msgSuccess("用户" + username + "解锁成功")
@@ -187,7 +190,7 @@ function handleUnlock() {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("monitor/logininfor/export", {
+  return proxy.download("monitor/logininfor/export", {
     ...queryParams.value,
   }, `logininfor_${new Date().getTime()}.xlsx`)
 }

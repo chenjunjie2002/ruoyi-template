@@ -16,7 +16,7 @@
         <el-radio-button value="grid" title="缩略图" aria-label="缩略图"><el-icon><Grid/></el-icon></el-radio-button>
       </el-radio-group>
     </header>
-    <table-filters ref="filters" v-show="showSearch" resource="files" :model="query"
+    <table-filters :loading="loading" ref="filters" v-show="showSearch" resource="files" :model="query"
                    :exclude="trash ? [] : ['trashTime']" @search="search" @reset="reset"/>
     <el-row class="mb8 library-tools">
       <template v-if="!trash">
@@ -55,13 +55,13 @@
       <right-toolbar v-model:showSearch="showSearch" :columns="view === 'list' ? grid?.columnMenu : undefined"
                      @queryTable="refresh"/>
     </el-row>
-    <virtual-table v-if="view === 'list'" ref="grid" v-model:selection="selection" v-loading="loading"
+    <virtual-table v-if="view === 'list' || failure" :failure="failure" :keywords="applied" @retry="getFiles()" ref="grid" v-model:selection="selection" v-loading="loading"
                    :data="rows" :columns="listColumns" :table-id="trash ? 'tool-files-trash' : 'tool-files'"
                    row-key="fileId" external-tools reserve-selection :sort-by="sortBy" :row-props="fileProps" @sort-change="sort">
       <template #fileName="{row}">
         <button class="file-identity" type="button" :title="row.fileName" @click="openFile(row)">
           <span class="format-tile" :data-ext="row.extension">{{ row.extension }}</span>
-          <span>{{ row.fileName }}</span>
+          <span><match-text :text="row.fileName" :keyword="applied.fileName"/></span>
         </button>
       </template>
       <template #extension="{row}">{{ row.extension.toUpperCase() }}</template>
@@ -114,7 +114,7 @@
               <img v-if="thumbs[file.fileId]" :src="thumbs[file.fileId]" alt="" referrerpolicy="no-referrer"
                    @error="delete thumbs[file.fileId]"/>
               <span v-else class="format-tile" :data-ext="file.extension">{{ file.extension }}</span>
-              <strong>{{ file.fileName }}</strong>
+              <strong><match-text :text="file.fileName" :keyword="applied.fileName"/></strong>
             </button>
             <span class="library-info">{{ fileSizeLabel(file.fileSize) }} · {{ file.referenceCount ? file.referenceCount + ' 处引用' : '未引用' }}</span>
           </article>
@@ -147,17 +147,13 @@
       </template>
     </el-dropdown>
 
-    <el-dialog v-model="renameOpen" title="重命名" append-to-body width="min(92vw, 30rem)" @opened="nameInput?.focus()">
-      <el-form v-if="selectedFile" label-position="top" @submit.prevent="rename">
+    <edit-dialog v-model="renameOpen" title="重命名" :record="newName" :submit="rename" width="min(92vw, 30rem)">
+      <el-form v-if="selectedFile" label-position="top" @submit.prevent>
         <el-form-item label="文件名称" required>
-          <el-input ref="nameInput" v-model="newName" maxlength="255" clearable/>
+          <el-input v-model="newName" maxlength="255" clearable/>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="renameOpen = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="rename">确定</el-button>
-      </template>
-    </el-dialog>
+    </edit-dialog>
 
     <el-dialog v-model="detailsOpen" title="文件详情" width="min(92vw, 40rem)" append-to-body>
       <el-tabs v-if="selectedFile" v-model="detailTab">
@@ -213,6 +209,8 @@
 </template>
 
 <script setup lang="ts" name="FileResources">
+import {queryFailure} from '@/utils/ruoyi'
+import {confirmAction} from '@/plugins/modal'
 import {useElementSize, useMediaQuery, useResizeObserver, useWindowSize} from '@vueuse/core'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import axios from 'axios'
@@ -290,6 +288,7 @@ const limit = ref(20)
 const total = ref(0)
 const rows = ref<FileResource[]>([])
 const loading = ref(false)
+const failure = ref<'forbidden' | 'failed'>()
 const syncing = ref(false)
 const configured = ref(true)
 const selection = ref<FileResource[]>([])
@@ -311,6 +310,7 @@ function toggle(file: FileResource) {
 async function getFiles(keepSelection = false): Promise<void> {
   const requestId = ++revision
   if (!keepSelection) selection.value = []
+  failure.value = undefined
   loading.value = true
   try {
     const result = await listFiles({...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
@@ -324,8 +324,9 @@ async function getFiles(keepSelection = false): Promise<void> {
     selection.value = keepSelection ? result.rows.filter((file: FileResource) => checked.value.has(file.fileId)) : []
     rows.value = result.rows
     total.value = result.total
-  } catch {
+  } catch (error) {
     if (revision === requestId) {
+      failure.value = queryFailure(error)
       rows.value = []
       selection.value = []
       total.value = 0
@@ -477,8 +478,6 @@ async function showMenu(event: MouseEvent, file: FileResource) {
 const selectedFile = ref<FileResource>()
 const renameOpen = ref(false)
 const newName = ref('')
-const nameInput = ref<HTMLInputElement>()
-const saving = ref(false)
 function command(action: string) {
   const file = context.value?.file
   if (!file) return
@@ -495,30 +494,23 @@ function command(action: string) {
 }
 async function rename() {
   const file = selectedFile.value
-  if (!file || saving.value) return
+  if (!file) return
   const name = newName.value.trim()
   if (!name || name.lastIndexOf('.') < 1 || !name.toLowerCase().endsWith('.' + file.extension)) {
     return ElMessage.warning('请输入文件名称并保留原扩展名')
   }
-  saving.value = true
-  try {
-    await renameFile(file, name)
-    renameOpen.value = false
-    await getFiles()
-  } catch {
-    // 请求层已提示错误，保留输入值供用户修正。
-  } finally {
-    saving.value = false
-  }
+  await renameFile(file, name)
+  renameOpen.value = false
+  await getFiles()
 }
 async function move(files: FileResource[], restore = false) {
-  if (!restore && !await ElMessageBox.confirm('将选中的 ' + files.length + ' 个文件移入回收站？', '移入回收站', {
+  if (!restore && !await confirmAction('将选中的 ' + files.length + ' 个文件移入回收站？', '移入回收站', {
     confirmButtonText: '移入回收站', cancelButtonText: '取消', type: 'warning'
   }).catch(() => false)) return
   await changeFileTrash(files.map(file => file.fileId), restore).finally(getFiles).catch(() => undefined)
 }
 async function purge(file: FileResource) {
-  if (!await ElMessageBox.confirm('彻底删除“' + file.fileName + '”？删除后无法恢复。', '彻底删除', {
+  if (!await confirmAction('彻底删除“' + file.fileName + '”？删除后无法恢复。', '彻底删除', {
     confirmButtonText: '彻底删除', cancelButtonText: '取消', type: 'warning', confirmButtonClass: 'el-button--danger'
   }).catch(() => false)) return
   await purgeFile(file.fileId).finally(getFiles).catch(() => undefined)

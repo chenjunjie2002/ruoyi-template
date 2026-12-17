@@ -1,3 +1,4 @@
+import {onBeforeRouteLeave, onBeforeRouteUpdate} from 'vue-router'
 import {ElLoading, ElMessage, ElMessageBox, ElNotification} from 'element-plus'
 
 let loadingInstance: ReturnType<typeof ElLoading.service> | undefined
@@ -9,7 +10,7 @@ export default {
     },
     // 错误消息
     msgError(content: string) {
-        ElMessage.error(content)
+        reportError(content)
     },
     // 成功消息
     msgSuccess(content: string) {
@@ -53,7 +54,7 @@ export default {
     },
     // 确认窗体
     confirm(content: string) {
-        return ElMessageBox.confirm(content, "系统提示", {
+        return confirmAction(content, "系统提示", {
             confirmButtonText: '确定',
             cancelButtonText: '取消',
             type: "warning",
@@ -80,4 +81,81 @@ export default {
         loadingInstance?.close()
         loadingInstance = undefined
     }
+}
+
+
+let pendingDiscard: Promise<boolean> | undefined
+
+export function allowDiscard(): Promise<boolean> {
+    if (!pendingDiscard) {
+        pendingDiscard = confirmAction('当前修改尚未保存，是否放弃修改？', '系统提示', {
+            confirmButtonText: '放弃修改', cancelButtonText: '取消', type: 'warning'
+        }, true).then(() => true, () => false).finally(() => { pendingDiscard = undefined })
+    }
+    return pendingDiscard!
+}
+
+export function confirmAction(content: string, title: string, options: Record<string, any>, danger = /删除|清空|移除|移入回收站|停用|强退|强制退出|注销|取消授权|重置密码/.test(content)) {
+    if (!danger) return ElMessageBox.confirm(content, title, options)
+    const decision = ElMessageBox.confirm(content, title, {
+        ...options, customClass: 'danger-confirm', confirmButtonClass: 'confirm-danger',
+        cancelButtonClass: 'cancel-danger', autofocus: false
+    })
+    nextTick(() => requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>('.danger-confirm .cancel-danger')?.focus()
+    }))
+    return decision
+}
+
+// 一个编辑会话只有一处离开检查。保持登录失效和强制版本重载的原路径。
+export function protectEditor(changed: () => boolean, busy: () => boolean, discard: () => void) {
+    const guard = async (to: {path: string}) => {
+        if (to.path === '/login') return true
+        if (busy()) return false
+        if (changed() && !await allowDiscard()) return false
+        discard()
+        return true
+    }
+    onBeforeRouteLeave(guard)
+    onBeforeRouteUpdate(guard)
+}
+
+export function submitOnEnter(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.key !== 'Enter' || event.repeat || event.isComposing || event.keyCode === 229) return false
+    const target = event.target
+    if (!(target instanceof HTMLInputElement) || target.readOnly || target.disabled
+        || !['text', 'email', 'password', 'number', 'tel', 'url'].includes(target.type)
+        || target.closest('.el-select, .el-cascader, .el-date-editor, .el-autocomplete, [role="combobox"], [contenteditable]')) return false
+    event.preventDefault()
+    return true
+}
+
+export async function validForm(form: {validate: () => Promise<boolean>, $el: HTMLElement}) {
+    try {
+        return await form.validate()
+    } catch {
+        await nextTick()
+        const first = form.$el.querySelector<HTMLElement>('.el-form-item.is-error')
+        const panel = first?.closest<HTMLElement>('[role="tabpanel"]')
+        if (panel?.getAttribute('aria-hidden') === 'true') {
+            document.getElementById(panel.getAttribute('aria-labelledby') || '')?.click()
+            await nextTick()
+        }
+        // 等待提交按钮结束等待，表单解除 inert 后再定位。
+        requestAnimationFrame(() => {
+            first?.scrollIntoView({block: 'nearest'})
+            first?.querySelector<HTMLElement>('input:not(:disabled),textarea,button,[tabindex="0"]')?.focus({preventScroll: true})
+        })
+        return false
+    }
+}
+
+const recentErrors = new Map<string, number>()
+const ERROR_WINDOW = 2500
+export function reportError(message: string) {
+    const now = Date.now()
+    for (const [text, time] of recentErrors) if (now - time >= ERROR_WINDOW) recentErrors.delete(text)
+    if (!message || recentErrors.has(message)) return
+    recentErrors.set(message, now)
+    ElMessage.error(message)
 }

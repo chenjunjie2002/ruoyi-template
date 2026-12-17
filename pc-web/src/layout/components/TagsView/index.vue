@@ -125,7 +125,7 @@
 <script setup lang="ts">
 import ScrollPane from './ScrollPane.vue'
 import {getNormalPath} from '@/utils/ruoyi'
-import useTagsViewStore from '@/store/modules/tagsView'
+import useTagsViewStore, {type View} from '@/store/modules/tagsView'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
@@ -364,57 +364,36 @@ function refreshSelectedTag(view: any): void {
 }
 
 function closeSelectedTag(view: any): void {
-  proxy.$tab.closePage(view).then(({visitedViews}: any) => {
-    if (isActive(view)) {
-      toLastView(visitedViews, view)
-    }
-  })
+  proxy.$tab.closePage(view)
 }
 
-function closeRightTags(): void {
-  proxy.$tab.closeRightPage(selectedTag.value).then((visitedViews: any) => {
-    if (!visitedViews.find((i: any) => i.fullPath === route.fullPath)) {
-      toLastView(visitedViews)
-    }
-  })
+async function closeRange(right: boolean) {
+  const tags: View[] = useTagsViewStore().visitedViews
+  const index = tags.findIndex(tag => tag.path === selectedTag.value.path)
+  if (index < 0) return
+  const remaining = tags.filter((tag, i) => tag.meta?.affix || (right ? i <= index : i >= index))
+  if (!remaining.some(tag => tag.path === route.path) && await router.push(remaining[remaining.length - 1].fullPath)) return
+  if (right) proxy.$tab.closeRightPage(selectedTag.value)
+  else proxy.$tab.closeLeftPage(selectedTag.value)
 }
 
-function closeLeftTags(): void {
-  proxy.$tab.closeLeftPage(selectedTag.value).then((visitedViews: any) => {
-    if (!visitedViews.find((i: any) => i.fullPath === route.fullPath)) {
-      toLastView(visitedViews)
-    }
-  })
+function closeRightTags() {
+  return closeRange(true)
 }
 
-function closeOthersTags(): void {
-  router.push(selectedTag.value).catch(() => {
-  })
-  proxy.$tab.closeOtherPage(selectedTag.value).then(() => {
-    moveToCurrentTag()
-  })
+function closeLeftTags() {
+  return closeRange(false)
 }
 
-function closeAllTags(view: any): void {
-  proxy.$tab.closeAllPage().then(({visitedViews}: any) => {
-    if (affixTags.value.some((tag: any) => tag.path === route.path)) {
-      return
-    }
-    toLastView(visitedViews, view)
-  })
+async function closeOthersTags() {
+  if (!isActive(selectedTag.value) && await router.push(selectedTag.value)) return
+  await proxy.$tab.closeOtherPage(selectedTag.value)
+  moveToCurrentTag()
 }
 
-function toLastView(visitedViews: any[], view?: any): void {
-  const latestView = visitedViews.slice(-1)[0]
-  if (latestView) {
-    router.push(latestView.fullPath)
-  } else {
-    if (view && view.name === 'Dashboard') {
-      router.replace({path: '/redirect' + view.fullPath})
-    } else {
-      router.push('/')
-    }
-  }
+async function closeAllTags(_view: any) {
+  if (!affixTags.value.some((tag: any) => tag.path === route.path) && await router.push('/')) return
+  await proxy.$tab.closeAllPage()
 }
 
 function openMenu(tag: any, e: MouseEvent): void {

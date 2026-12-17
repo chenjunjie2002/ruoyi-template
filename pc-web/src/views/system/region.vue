@@ -1,0 +1,233 @@
+<template>
+  <div class="app-container">
+    <table-filters ref="filters" v-show="showSearch" resource="region" :model="query" :loading="loading"
+                   :dicts="{sys_normal_disable, regionLevel: levels}" @search="search" @reset="reset"/>
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button v-hasPermi="['system:region:add']" type="primary" plain icon="Plus" @click="add()">新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button type="info" plain icon="Sort" @click="expanded = !expanded">展开/折叠</el-button>
+      </el-col>
+      <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" @queryTable="getList"/>
+    </el-row>
+
+    <virtual-table ref="grid" table-id="system-region" row-key="regionCode" tree-column="regionName"
+                   :expand-all="expanded" :data="tree" :columns="columns" external-tools v-loading="loading"
+                   :keywords="applied" :failure="failure" @retry="getList">
+      <template #regionLevel="{row}">{{ levelName.get(row.regionLevel) }}</template>
+      <template #parentCode="{row}">{{ index.byCode.get(row.parentCode)?.regionName || '—' }}</template>
+      <template #status="{row}">
+        <el-switch v-if="canChange" :model-value="row.status" active-value="0" inactive-value="1"
+                   :aria-label="row.regionName + '状态'" :loading="changing === row.regionCode"
+                   :disabled="!!changing || loading" @change="changeStatus(row, $event)"/>
+        <dict-tag v-else :options="sys_normal_disable" :value="row.status"/>
+      </template>
+      <template #actions="{row}">
+        <async-button v-if="canEdit || canQuery" link type="primary" :icon="canEdit ? 'Edit' : 'View'"
+                      :action="() => edit(row)">{{ canEdit ? '修改' : '详情' }}</async-button>
+        <el-button v-if="row.regionLevel < COUNTY" v-hasPermi="['system:region:add']"
+                   link type="success" icon="Plus" @click="add(row)">新增</el-button>
+      </template>
+    </virtual-table>
+
+    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form" :submit="save">
+      <el-form ref="editor" :model="form" :rules="rules" label-position="top" @submit.prevent>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="地区名称" prop="regionName">
+              <el-input v-model="form.regionName" maxlength="100" placeholder="请输入地区名称"/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="行政区划代码" prop="regionCode">
+              <el-input v-model="form.regionCode" inputmode="numeric" maxlength="6" :disabled="editing" placeholder="请输入行政区划代码"/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="行政级别" prop="regionLevel">
+              <el-radio-group v-model="form.regionLevel" @change="resetParent">
+                <el-radio v-for="item in regionLevels" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col v-if="form.regionLevel !== PROVINCE" :xs="24" :sm="12">
+            <el-form-item label="上级地区" prop="parentCode">
+              <el-select-v2 v-model="form.parentCode" filterable :options="parents" placeholder="请选择上级地区"/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="显示顺序" prop="orderNum">
+              <el-input-number v-model="form.orderNum" :min="0" :precision="0" controls-position="right"/>
+            </el-form-item>
+          </el-col>
+          <el-col v-if="!editing" :xs="24" :sm="12">
+            <el-form-item label="状态" prop="status">
+              <el-radio-group v-model="form.status">
+                <el-radio v-for="item in sys_normal_disable" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" maxlength="500"/></el-form-item>
+      </el-form>
+    </edit-dialog>
+    <el-dialog v-model="showDetail" append-to-body title="地区详情">
+      <el-descriptions :column="1" border>
+        <el-descriptions-item v-for="col in columns.slice(0, -1)" :key="col.key" :label="col.title">
+          {{ detailValue(col.key) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts" name="Region">
+import {checkPermi} from '@/utils/permission'
+import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '@/api/system/region'
+import {useTableQuery} from '@/utils/ruoyi'
+import modal, {validForm} from '@/plugins/modal'
+import {regionIndex, regionLevels, rootRegion} from '@shared/ui-fields.js'
+import {filterFields, filterValue} from '@shared/table-filters.js'
+
+const PROVINCE = regionLevels[0].value
+const COUNTY = regionLevels[2].value
+const {sys_normal_disable} = useDict('sys_normal_disable')
+const levels = regionLevels.map(item => ({value: String(item.value), label: item.label}))
+const levelName = new Map(regionLevels.map(item => [item.value, item.label]))
+const canEdit = computed(() => checkPermi(['system:region:edit']))
+const canQuery = computed(() => checkPermi(['system:region:query']))
+const canChange = computed(() => checkPermi(['system:region:status']))
+const columns = [
+  {key: 'regionName', title: '地区名称', icon: 'region', weight: 2.1, align: 'left'},
+  {key: 'regionCode', title: '行政区划代码', weight: 1.58},
+  {key: 'regionLevel', title: '行政级别'},
+  {key: 'parentCode', title: '上级地区', weight: 1.18},
+  {key: 'orderNum', title: '显示顺序'},
+  {key: 'status', title: '状态', weight: .86},
+  {key: 'remark', title: '备注', weight: .8},
+  {key: 'actions', title: '操作', weight: 2.28}
+]
+const {loading, failure, loadTable} = useTableQuery()
+const filters = ref()
+const grid = ref()
+const showSearch = ref(true)
+const expanded = ref(false)
+const query = reactive<Record<string, string>>({})
+const applied = ref<Record<string, string>>({})
+const rows = shallowRef<Region[]>([])
+const index = computed(() => regionIndex(rows.value))
+const fields = filterFields('region')
+
+function getList() {
+  return loadTable({}, listRegions, result => { rows.value = result.data ?? [] }, () => { rows.value = [] })
+}
+function search() {
+  applied.value = {...query}
+  expanded.value = Object.keys(applied.value).length > 0
+}
+function reset() {
+  filters.value.resetFields()
+  search()
+}
+
+function matches(row: Region) {
+  return fields.every(field => {
+    const filter = filterValue(applied.value, field)
+    const actual = row[field.key as keyof Region]
+    if (field.end) {
+      const end = filterValue(applied.value, field, true)
+      return (!filter || String(actual) >= filter) && (!end || String(actual) <= end)
+    }
+    if (filter === '') return true
+    return field.kind === 'text' ? String(actual ?? '').includes(filter) : String(actual) === filter
+  })
+}
+const tree = computed(() => {
+  const visible = new Set<string>()
+  for (const row of rows.value) {
+    if (matches(row)) for (const part of index.value.path(row.regionCode)) visible.add(part.regionCode)
+  }
+  function children(parent: string): Region[] {
+    const result: Region[] = []
+    for (const row of index.value.children.get(parent) ?? []) {
+      if (!visible.has(row.regionCode)) continue
+      const items = children(row.regionCode)
+      result.push(items.length ? {...row, children: items} : row)
+    }
+    return result
+  }
+  return children(rootRegion)
+})
+
+const open = ref(false)
+const showDetail = ref(false)
+const editing = ref(false)
+const changing = ref('')
+const editor = ref()
+function blank(parent?: Region): Region {
+  return {regionCode: '', regionName: '', parentCode: parent?.regionCode ?? rootRegion,
+    regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: '0', remark: ''}
+}
+const form = ref<Region>(blank())
+const rules = {
+  regionName: [{required: true, whitespace: true, message: '请输入地区名称'}],
+  regionCode: [{required: true, pattern: /^[1-9]\d{5}$/, message: '行政区划代码应为六位数字'}],
+  parentCode: [{required: true, message: '请选择上级地区'}],
+  regionLevel: [{required: true, message: '请选择行政级别'}],
+  orderNum: [{required: true, message: '请输入显示顺序'}],
+  status: [{required: true, message: '请选择状态'}]
+}
+const parents = computed(() => rows.value
+  .filter((row: Region) => row.regionLevel < form.value.regionLevel &&
+    !index.value.path(row.regionCode).some((item: Region) => item.regionCode === form.value.regionCode))
+  .map((row: Region) => ({value: row.regionCode, label: index.value.label(row.regionCode) + ' · ' + row.regionCode})))
+function resetParent() {
+  form.value.parentCode = form.value.regionLevel === PROVINCE ? rootRegion : ''
+}
+function add(parent?: Region) {
+  form.value = blank(parent)
+  editing.value = false
+  open.value = true
+  nextTick(() => editor.value?.clearValidate())
+}
+async function edit(row: Region) {
+  const data = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
+  form.value = {...data, children: undefined}
+  editing.value = true
+  if (canEdit.value) {
+    open.value = true
+    nextTick(() => editor.value?.clearValidate())
+  } else showDetail.value = true
+}
+function detailValue(key: string) {
+  const data = form.value
+  if (key === 'regionLevel') return levelName.get(data.regionLevel)
+  if (key === 'parentCode') return index.value.byCode.get(data.parentCode)?.regionName || '—'
+  if (key === 'status') return data.status === '0' ? '正常' : '停用'
+  return data[key as keyof Region] || (key === 'orderNum' ? 0 : '—')
+}
+async function save() {
+  if (!await validForm(editor.value)) return
+  await saveRegion(form.value, editing.value)
+  open.value = false
+  modal.msgSuccess(editing.value ? '修改成功' : '新增成功')
+  await getList()
+}
+async function changeStatus(row: Region, state: string) {
+  if (changing.value) return
+  changing.value = row.regionCode
+  try {
+    const verb = state === '0' ? '启用' : '停用'
+    if (!await modal.confirm('是否确认' + verb + '“' + row.regionName + '”？').then(() => true, () => false)) return
+    await toggleRegion(row, state)
+    modal.msgSuccess(verb + '成功')
+    await getList()
+  } catch (error: any) {
+    if (!error?.notified) throw error
+  } finally {
+    changing.value = ''
+  }
+}
+getList()
+</script>

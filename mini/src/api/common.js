@@ -11,3 +11,7 @@ export async function uploadFile(filePath, fileName, avatar) {
     await upload(token, filePath)
     return {key: token.key, url: token.url}
 }
+
+export function regionOptions() {
+    return request({url: '/system/region/options'})
+}

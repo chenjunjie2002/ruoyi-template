@@ -8,7 +8,7 @@ import {transferFile} from '@/api/common'
 import {getToken} from '@/utils/auth'
 import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
-export {uploadSources, uploadStatuses} from '../../../../table-filters.js'
+export {uploadSources, uploadStatuses} from '@shared/table-filters.js'
 export const uploadLimit = 10 * 1024 * 1024
 export const allowedExtensions = ['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
     'txt', 'rar', 'zip', 'gz', 'bz2', 'mp4', 'avi', 'rmvb', 'pdf']
@@ -25,12 +25,8 @@ export function uploadPercent(task: UploadTask) {
     return task.status === 'done' ? 100 : Math.min(99, Math.floor(100 * task.loaded / task.size))
 }
 
-export function fileSizeLabel(value: number | null) {
-    if (value == null) return '—'
-    if (value < 1024) return value + ' B'
-    if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB'
-    return (value / 1024 / 1024).toFixed(2) + ' MB'
-}
+import {fileSizeLabel} from '@shared/ui-fields.js'
+export {fileSizeLabel}
 
 export function uploadTimeLeft(task: UploadTask) {
     if (task.status !== 'uploading' || !task.speed) return '—'

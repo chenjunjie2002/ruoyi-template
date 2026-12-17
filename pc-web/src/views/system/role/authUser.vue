@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -15,15 +15,15 @@
         </el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="CircleClose"
             :disabled="multiple"
-            @click="cancelAuthUserAll"
+            :action="cancelAuthUserAll"
             v-hasPermi="['system:role:remove']"
         >批量取消授权
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -37,7 +37,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="system-role-authUser" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-role-authUser" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -46,9 +47,9 @@
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
       <template #actions="{ row }">
-        <el-button aria-label="取消授权" title="取消授权" link type="primary" icon="CircleClose" @click="cancelAuthUser(row)"
+        <async-button aria-label="取消授权" title="取消授权" link type="primary" icon="CircleClose" :action="() => cancelAuthUser(row)"
                    v-hasPermi="['system:role:remove']">取消授权
-        </el-button>
+        </async-button>
       </template>
     </virtual-table>
 
@@ -64,6 +65,7 @@
 </template>
 
 <script setup lang="ts" name="AuthUser">
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import selectUser from "./selectUser.vue"
 import {allocatedUserList, authUserCancel, authUserCancelAll} from "@/api/system/role"
@@ -86,7 +88,7 @@ const {proxy} = getCurrentInstance()
 const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
 
 const userList = ref<SysUser[]>([])
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
@@ -102,11 +104,12 @@ const queryParams = reactive<AuthUserQueryParams>({
 
 /** 查询授权用户列表 */
 function getList() {
-  loading.value = true
-  allocatedUserList(queryParams).then(response => {
+  return loadTable(queryParams, () => allocatedUserList(queryParams), response => {
     userList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    userList.value = []
+    total.value = 0
   })
 }
 
@@ -141,7 +144,7 @@ function openSelectUser() {
 
 /** 取消授权按钮操作 */
 function cancelAuthUser(row: SysUser) {
-  proxy.$modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？').then(function () {
+  return proxy.$modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？').then(function () {
     return authUserCancel({userId: row.userId!, roleId: queryParams.roleId})
   }).then(() => {
     getList()
@@ -154,7 +157,7 @@ function cancelAuthUser(row: SysUser) {
 function cancelAuthUserAll() {
   const roleId = queryParams.roleId
   const uIds = userIds.value.join(",")
-  proxy.$modal.confirm("是否取消选中用户授权数据项?").then(function () {
+  return proxy.$modal.confirm("是否取消选中用户授权数据项?").then(function () {
     return authUserCancelAll({roleId: roleId, userIds: uIds})
   }).then(() => {
     getList()

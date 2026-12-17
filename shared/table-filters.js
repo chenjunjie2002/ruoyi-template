@@ -20,6 +20,17 @@ const schema = {
     "genType": {"0":"zip压缩包","1":"自定义路径"}
   },
   "tables": {
+    "region": {
+      "quick": ["regionName","regionCode","status"],
+      "direct": ["regionName","regionCode","regionLevel","parentCode","orderNum","status","remark","createBy","createTime","updateBy","updateTime"],
+      "fields": [
+        ["regionName","地区名称","text"], ["regionCode","地区代码","text"],
+        ["regionLevel","行政级别","regionLevel"], ["parentCode","上级代码","text"],
+        ["orderNum","显示顺序","integer"], ["status","状态","sys_normal_disable"],
+        ["remark","备注","text"], ["createBy","创建者","text"], ["createTime","创建时间","time"],
+        ["updateBy","更新者","text"], ["updateTime","更新时间","time"]
+      ]
+    },
     "files": {
       "quick": ["fileName","ownerName","sourceKey"],
       "direct": ["fileName","extension","fileSize","ownerName","sourceKey","referenceCount","uploadTime","trashTime","fileId","ownerId"],

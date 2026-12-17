@@ -5,7 +5,7 @@
   </page-meta>
   <!-- #endif -->
   <view class="work-list">
-    <view v-if="!page" class="page-state">{{ errorCode[403] }}</view>
+    <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
     <template v-else>
       <view v-if="logs.length > 1" class="log-tabs">
         <button v-for="key in logs" :key="key" :class="{ selected: type === key }"
@@ -78,6 +78,7 @@
         </checkbox-group>
       </view>
       <view v-if="loading" class="page-state">加载中</view>
+      <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry" @click="loadRows">重新加载</button>
       <view v-else-if="!rows.length" class="page-state">暂无数据</view>
       <view v-else class="result-list">
@@ -85,7 +86,9 @@
           <button class="summary" :aria-expanded="expanded === row[page.id]" @click="toggle(row)">
             <view class="record-info">
               <view class="record-heading">
-                <text class="record-title">{{ row[primary.key] }}</text>
+                <text class="record-title">
+                  <text v-for="(part, i) in parts(row, primary)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
+                </text>
                 <text v-if="type === 'changes' && visibleKeys.actionName" class="record-status audit-action"
                       :class="row.actionTone">{{ row.actionName }}</text>
                 <text v-else-if="status" class="record-status"
@@ -97,7 +100,9 @@
                 <text v-if="visibleKeys.createTime">{{ row.createTime }}</text>
               </view>
               <view v-else class="record-description">
-                <text v-for="column in summary" :key="column.key">{{ valueOf(row, column) }}</text>
+                <text v-for="column in summary" :key="column.key">
+                  <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
+                </text>
               </view>
             </view>
             <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row[page.id] ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
@@ -105,11 +110,18 @@
           <view v-if="expanded === row[page.id]" class="detail">
             <view v-for="column in detailColumns" :key="column.key" class="detail-row">
               <text class="detail-label">{{ column.label }}</text>
-              <text selectable>{{ valueOf(row, column) }}</text>
+              <view class="detail-value">
+                <text selectable>
+                  <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
+                </text>
+                <button v-if="canCopy(row, column)" class="copy-value" :aria-label="'复制' + column.label"
+                        @click="copyValue(row, column)">复制</button>
+              </view>
             </view>
             <rich-text v-if="type === 'notice'" class="article" :nodes="row.noticeContent || ''"/>
             <view v-if="type === 'changes' && row.eventId" class="audit-detail">
               <view v-if="detailLoading" class="page-state">加载中</view>
+              <view v-else-if="detailFailed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
               <button v-else-if="detailFailed" class="page-retry" @click="loadDetail(row, detailPage)">重新加载</button>
               <template v-else-if="detail">
                 <view v-if="row.recordCount > 1" class="audit-person">
@@ -156,18 +168,22 @@
     </template>
     <button v-if="standalone" class="page-retry" @click="tab.switchTab('/pages/work/index')">工作台</button>
   </view>
+  <page-feedback :show-top="showTop"/>
 </template>
 
 <script setup>
+import {loadFailure, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
+import PageFeedback from '@/components/PageFeedback.vue'
+import {onPageScroll} from '@dcloudio/uni-app'
+import {textParts} from '@shared/ui-fields.js'
 import {computed, ref} from 'vue'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
-import {filterFields, filterValue, invalidInteger, updateFilter} from '../../../../table-filters.js'
+import {filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters.js'
 import {useUserStore} from '@/store'
 import {workApi} from '@/api/system/work'
 import {changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
-import {showConfirm} from '@/utils/common'
 import {useDict} from '@/utils/dict'
-import errorCode from '@/utils/errorCode'
+import {forbiddenMessage} from '@shared/error-code.js'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
@@ -259,8 +275,8 @@ async function loadDetail(row, number) {
         fields: item.fields.map(field => ({...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)}))
       }
     }
-  } catch {
-    if (request === detailRequest) detailFailed.value = true
+  } catch (error) {
+    if (request === detailRequest) detailFailed.value = loadFailure(error)
   } finally {
     if (request === detailRequest) detailLoading.value = false
   }
@@ -369,11 +385,35 @@ const canEdit = computed(() => api.value.update && auth.hasPermiAnd([
 ]))
 const canRemove = computed(() => auth.hasPermi(page.value.permission + ':remove'))
 
+const keywords = computed(() => Object.fromEntries(definitions.value
+    .filter(field => field.kind === 'text')
+    .map(field => [field.key, filterValue(applied.value, field)])))
+
+function parts(row, column) {
+  const term = keywords.value[column.key]
+  const value = term && column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
+  return textParts(value, term)
+}
+
+function canCopy(row, column) {
+  const value = valueOf(row, column)
+  return value !== '-' && (String(value).length > 12 || ['phonenumber', 'email', 'userName'].includes(column.key))
+}
+function copyValue(row, column) {
+  const value = column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
+  uni.setClipboardData({
+    data: String(value), showToast: false,
+    success: () => modal.msgSuccess('复制成功'), fail: () => modal.msgError('复制失败')
+  })
+}
+
 function valueOf(row, column) {
   const value = row[column.key]
   if (column.key === 'dept') return value?.deptName || '-'
   if (column.key === 'menuType') return menuLabels[value] || '-'
   if (value == null || value === '') return '-'
+  if (column.key === 'phonenumber') return formatPhone(value)
+  if (column.key === 'createTime') return parseTime(value) || value
   if (!column.dict) return value
   return dictionaries.value[column.dict]?.find(item => item.value === String(value))?.text || value
 }
@@ -441,10 +481,10 @@ async function loadRows() {
       rows.value = result.rows
       total.value = result.total
     }
-  } catch {
+  } catch (error) {
     rows.value = []
     total.value = 0
-    failed.value = true
+    failed.value = loadFailure(error)
   } finally {
     loading.value = false
   }
@@ -496,6 +536,7 @@ function removeOperation() {
 }
 
 function resetSearch() {
+  if (loading.value) return
   draft.value = {}
   search()
 }
@@ -580,6 +621,9 @@ onLoad(options => {
 })
 onShow(loadRows)
 onPullDownRefresh(() => loadRows().finally(() => uni.stopPullDownRefresh()))
+
+const {visible: showTop, scroll} = pageTop()
+onPageScroll(scroll)
 </script>
 
 <style scoped>
@@ -945,6 +989,28 @@ button::after {
   overflow-wrap: anywhere;
 }
 
+.detail-value {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.detail-value text { min-width: 0; }
+.detail-value .copy-value {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--admin-primary);
+  border-radius: 8px;
+  margin: 0;
+  line-height: 2;
+}
+.search-hit {
+  color: var(--mac-orange);
+  background: var(--glass-dense);
+  font-weight: 650;
+}
 .detail-label {
   color: var(--admin-muted);
 }

@@ -1,44 +1,45 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="operlog" :model="queryParams" :dicts="{sys_oper_type, sys_common_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="operlog" :model="queryParams" :dicts="{sys_oper_type, sys_common_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
             :disabled="multiple"
-            @click="handleDelete"
+            :action="handleDelete"
             v-hasPermi="['monitor:operlog:remove']"
         >删除
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
-            @click="handleClean"
+            :action="handleClean"
             v-hasPermi="['monitor:operlog:remove']"
         >清空
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="warning"
             plain
             icon="Download"
-            @click="handleExport"
+            :action="handleExport"
             v-hasPermi="['monitor:operlog:export']"
         >导出
-        </el-button>
+        </async-button>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
       <template #businessType="{ row }">
@@ -73,6 +74,7 @@
 </template>
 
 <script setup lang="ts" name="Operlog">
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
@@ -98,7 +100,7 @@ const {sys_oper_type, sys_common_status} = useDict("sys_oper_type", "sys_common_
 const operlogList = ref<SysOperLog[]>([])
 const detailVisible = ref<boolean>(false)
 const detailRow = ref<SysOperLog>({})
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const single = ref<boolean>(true)
@@ -124,11 +126,12 @@ const {queryParams, form} = toRefs(data)
 
 /** 查询登录日志 */
 function getList() {
-  loading.value = true
-  list(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => list(queryParams.value), response => {
     operlogList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    operlogList.value = []
+    total.value = 0
   })
 }
 
@@ -167,7 +170,7 @@ function handleDetail(row: SysOperLog) {
 /** 删除按钮操作 */
 function handleDelete(row?: SysOperLog) {
   const operIds = row?.operId || ids.value
-  proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?').then(function () {
     return delOperlog(operIds)
   }).then(() => {
     getList()
@@ -178,7 +181,7 @@ function handleDelete(row?: SysOperLog) {
 
 /** 清空按钮操作 */
 function handleClean() {
-  proxy.$modal.confirm("是否确认清空所有操作日志数据项?").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有操作日志数据项?").then(function () {
     return cleanOperlog()
   }).then(() => {
     getList()
@@ -189,7 +192,7 @@ function handleClean() {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("monitor/operlog/export", {
+  return proxy.download("monitor/operlog/export", {
     ...queryParams.value,
   }, `config_${new Date().getTime()}.xlsx`)
 }

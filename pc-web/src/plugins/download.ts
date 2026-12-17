@@ -2,7 +2,8 @@ import axios from 'axios'
 import {ElLoading, ElMessage} from 'element-plus'
 import {saveAs} from 'file-saver'
 import {getToken} from '@/utils/auth'
-import errorCode from '@/utils/errorCode'
+import {errorMessage} from '@shared/error-code.js'
+import {reportError} from '@/plugins/modal'
 import {blobValidate} from '@/utils/ruoyi'
 
 const baseURL = import.meta.env.VITE_APP_BASE_API
@@ -72,7 +73,6 @@ export default {
     async printErrMsg(data: any) {
         const resText = await data.text()
         const rspObj = JSON.parse(resText)
-        const errMsg = errorCode[rspObj.code] || rspObj.msg || errorCode['default']
-        ElMessage.error(errMsg)
+        reportError(errorMessage(rspObj?.code, rspObj?.msg))
     }
 }

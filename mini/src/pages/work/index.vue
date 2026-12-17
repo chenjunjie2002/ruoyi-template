@@ -5,7 +5,9 @@
   </page-meta>
   <!-- #endif -->
   <view class="work-page">
+    <text v-if="environment" class="environment-label">{{ environment }}</text>
     <view v-if="loading && !entries.length" class="page-state">加载中</view>
+    <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
     <button v-else-if="failed" class="page-retry" @click="loadMenus">重新加载</button>
     <view v-else-if="!entries.length" class="page-state">暂无数据</view>
     <view v-else class="work-grid">
@@ -18,9 +20,14 @@
       </button>
     </view>
   </view>
+  <page-feedback :show-top="showTop"/>
 </template>
 
 <script setup>
+import {loadFailure, pageTop, environment} from '@/utils/common'
+import {forbiddenMessage} from '@shared/error-code.js'
+import PageFeedback from '@/components/PageFeedback.vue'
+import {onPageScroll} from '@dcloudio/uni-app'
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getRouters} from '@/api/login'
@@ -64,9 +71,9 @@ async function loadMenus() {
 
     visit(data)
     entries.value = result
-  } catch {
+  } catch (error) {
     entries.value = []
-    failed.value = true
+    failed.value = loadFailure(error)
   } finally {
     loading.value = false
   }
@@ -79,6 +86,9 @@ function openPage(type) {
 onShow(loadMenus)
 onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
 onShow(() => useConfigStore().updateTabBar())
+
+const {visible: showTop, scroll} = pageTop()
+onPageScroll(scroll)
 </script>
 
 <style scoped>

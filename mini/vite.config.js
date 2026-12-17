@@ -14,8 +14,12 @@ export default defineConfig(({mode, command}) => {
     console.log('[mini]', process.env.UNI_PLATFORM, environment)
     return {
         envDir: __dirname,
+        resolve: {
+            alias: {'@shared': fileURLToPath(new URL('../shared', import.meta.url))}
+        },
         server: {port: 9090},
         define: {
+            'import.meta.env.VITE_APP_ENV': JSON.stringify(environment),
             'import.meta.env.VITE_APP_BASE_API': JSON.stringify(VITE_APP_BASE_API),
             'import.meta.env.VITE_RESOURCE_VERSION': JSON.stringify(version)
         },

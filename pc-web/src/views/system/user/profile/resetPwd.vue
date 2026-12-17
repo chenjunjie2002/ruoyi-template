@@ -1,5 +1,5 @@
 <template>
-  <el-form ref="pwdRef" :model="user" :rules="rules" label-width="80px">
+  <el-form ref="pwdRef" :model="user" :rules="rules" label-width="80px" :inert="saving || undefined" @keydown.enter="enter" @submit.prevent>
     <el-form-item label="旧密码" prop="oldPassword">
       <el-input v-model="user.oldPassword" placeholder="请输入旧密码" type="password" prefix-icon="Lock" show-password/>
     </el-form-item>
@@ -10,15 +10,23 @@
       <el-input v-model="user.confirmPassword" placeholder="请确认新密码" type="password" prefix-icon="Lock" show-password/>
     </el-form-item>
     <el-form-item>
-      <el-button type="primary" icon="Check" @click="submit">保存</el-button>
+      <async-button ref="confirm" v-model:busy="saving" type="primary" icon="Check" :action="submit">保存</async-button>
       <el-button icon="Close" @click="close">关闭</el-button>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup lang="ts">
+import {submitOnEnter, validForm} from '@/plugins/modal'
+
 import {usePasswordRule} from "@/utils/passwordRule"
 import {updateUserPwd} from "@/api/system/user"
+
+const confirm = ref<{run: () => Promise<void>}>()
+const saving = ref(false)
+function enter(event: KeyboardEvent) {
+  if (submitOnEnter(event)) confirm.value?.run()
+}
 
 const {proxy} = getCurrentInstance()
 const {infoPwdValidator} = usePasswordRule()
@@ -55,16 +63,19 @@ const rules = {
   }]
 }
 
-/** 提交按钮 */
-function submit() {
-  proxy.$refs.pwdRef.validate((valid: boolean) => {
-    if (valid) {
-      updateUserPwd(user.oldPassword!, user.newPassword!).then(() => {
-        proxy.$modal.msgSuccess("修改成功")
-      })
-    }
-  })
+function changed() {
+  return !!(user.oldPassword || user.newPassword || user.confirmPassword)
 }
+function reset() {
+  proxy.$refs.pwdRef?.resetFields()
+}
+async function submit() {
+  if (!await validForm(proxy.$refs.pwdRef)) return
+  await updateUserPwd(user.oldPassword!, user.newPassword!)
+  reset()
+  proxy.$modal.msgSuccess("修改成功")
+}
+defineExpose({saving, changed, reset})
 
 /** 关闭按钮 */
 function close() {

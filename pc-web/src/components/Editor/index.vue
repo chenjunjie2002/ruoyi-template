@@ -6,7 +6,7 @@
         ref="quillEditorRef"
         v-model:content="content"
         contentType="html"
-        @textChange="() => $emit('update:modelValue', content)"
+        @textChange="contentChanged"
         @ready="onQuillReady"
         :toolbar="showToolbar ? toolbarOptions : false"
         :options="options"
@@ -121,8 +121,19 @@ function chooseImages(event: Event) {
   input.value = ''
 }
 
+// 初始化时 Quill 会重排服务端 HTML，只有用户编辑才回写表单。
+let initialHtml = ''
+let initialValue: string | undefined
+function contentChanged({source}: {source: string}) {
+  if (!quillInstance || source !== 'user') return
+  emit('update:modelValue', content.value === initialHtml ? initialValue : content.value)
+}
+
 function onQuillReady(quill: any) {
   if (!quill) return
+  quill.update('silent')
+  initialHtml = quill.root.innerHTML
+  initialValue = props.modelValue
   quillInstance = quill
   if (!props.readOnly && props.type === 'url') {
     const toolbar = quill.getModule('toolbar')

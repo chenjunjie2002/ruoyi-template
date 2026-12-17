@@ -1,6 +1,9 @@
 <template>
   <div class="app-container">
-    <el-tabs>
+    <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
+      <template #extra><el-button icon="Refresh" @click="getList">重新加载</el-button></template>
+    </el-result>
+    <el-tabs v-show="!failure">
       <el-tab-pane label="CPU">
         <virtual-table table-id="monitor-server-cpuRows" :data="cpuRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
@@ -32,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import {queryFailure} from '@/utils/ruoyi'
 import {getServer} from '@/api/monitor/server'
 
 const server = ref<any>({})
@@ -102,10 +106,14 @@ const javaRows = computed(() => {
 
 const {proxy} = getCurrentInstance()
 
+const failure = ref<'forbidden' | 'failed'>()
 function getList() {
+  failure.value = undefined
   proxy.$modal.loading("正在加载服务监控数据，请稍候！")
   getServer().then(response => {
     server.value = response.data
+  }).catch(error => {
+    failure.value = queryFailure(error)
   }).finally(() => {
     proxy.$modal.closeLoading()
   })

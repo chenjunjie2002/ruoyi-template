@@ -1,39 +1,39 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="jobLog" :model="queryParams" :dicts="{sys_job_group, sys_common_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="jobLog" :model="queryParams" :dicts="{sys_job_group, sys_common_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
             :disabled="multiple"
-            @click="handleDelete"
+            :action="handleDelete"
             v-hasPermi="['monitor:job:remove']"
         >删除
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
-            @click="handleClean"
+            :action="handleClean"
             v-hasPermi="['monitor:job:remove']"
         >清空
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="warning"
             plain
             icon="Download"
-            @click="handleExport"
+            :action="handleExport"
             v-hasPermi="['monitor:job:export']"
         >导出
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -47,7 +47,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="monitor-job-log" ref="grid" external-tools v-loading="loading" :data="jobLogList" row-key="jobLogId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="monitor-job-log" ref="grid" external-tools v-loading="loading" :data="jobLogList" row-key="jobLogId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #jobGroup="{ row }">
         <dict-tag :options="sys_job_group" :value="row.jobGroup"/>
@@ -79,6 +80,7 @@
 </template>
 
 <script setup lang="ts" name="JobLog">
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import JobDetail from './detail.vue'
 import {getJob} from "@/api/monitor/job"
@@ -103,7 +105,7 @@ const {sys_common_status, sys_job_group} = useDict("sys_common_status", "sys_job
 
 const jobLogList = ref<SysJobLog[]>([])
 const open = ref<boolean>(false)
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const multiple = ref<boolean>(true)
@@ -125,11 +127,12 @@ const {queryParams, form} = toRefs(data)
 
 /** 查询调度日志列表 */
 function getList() {
-  loading.value = true
-  listJobLog(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => listJobLog(queryParams.value), response => {
     jobLogList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    jobLogList.value = []
+    total.value = 0
   })
 }
 
@@ -165,7 +168,7 @@ function handleView(row: SysJobLog) {
 
 /** 删除按钮操作 */
 function handleDelete() {
-  proxy.$modal.confirm('是否确认删除调度日志编号为"' + ids.value + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除调度日志编号为"' + ids.value + '"的数据项?').then(function () {
     return delJobLog(ids.value)
   }).then(() => {
     getList()
@@ -176,7 +179,7 @@ function handleDelete() {
 
 /** 清空按钮操作 */
 function handleClean() {
-  proxy.$modal.confirm("是否确认清空所有调度日志数据项?").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有调度日志数据项?").then(function () {
     return cleanJobLog()
   }).then(() => {
     getList()
@@ -187,7 +190,7 @@ function handleClean() {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("monitor/jobLog/export", {
+  return proxy.download("monitor/jobLog/export", {
     ...queryParams.value,
   }, `job_log_${new Date().getTime()}.xlsx`)
 }

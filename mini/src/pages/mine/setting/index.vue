@@ -29,9 +29,11 @@
       <view class="list-cell logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
     </view>
   </view>
+  <page-feedback/>
 </template>
 
 <script setup>
+import PageFeedback from '@/components/PageFeedback.vue'
 import {ref} from 'vue'
 import {useUserStore} from '@/store'
 import useDictStore from '@/store/modules/dict'

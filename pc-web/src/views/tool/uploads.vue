@@ -4,21 +4,21 @@
     <el-row class="mb8">
       <div class="transfer-counts">
         <el-icon><UploadFilled/></el-icon>
-        <span>上传中 <strong>{{ app.activeUploads.length - waiting }}</strong></span>
-        <span v-if="waiting">等待 <strong>{{ waiting }}</strong></span>
-        <span>已完成 <strong>{{ completed }}</strong></span>
+        <span>上传中 <count-value :value="app.activeUploads.length - waiting"/></span>
+        <span v-if="waiting">等待 <count-value :value="waiting"/></span>
+        <span>已完成 <count-value :value="completed"/></span>
       </div>
       <el-button type="danger" plain icon="Close" :disabled="!selected.some(isUploading)" @click="cancelSelected">取消上传</el-button>
       <el-button type="info" plain icon="Delete" :disabled="!completed" @click="clearCompleted">清空已完成</el-button>
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" :refresh="false"/>
     </el-row>
 
-    <virtual-table ref="grid" table-id="tool-uploads" row-key="id" external-tools :data="paged"
+    <virtual-table ref="grid" table-id="tool-uploads" :keywords="applied" row-key="id" external-tools :data="paged"
                    :columns="columns" v-model:selection="selected" :selectable="isUploading">
       <template #name="{row}">
         <div class="file-identity">
           <span class="format-tile" :data-ext="extension(row.name)">{{ extension(row.name) }}</span>
-          <span :title="row.name">{{ row.name }}</span>
+          <span :title="row.name"><match-text :text="row.name" :keyword="applied.name"/></span>
         </div>
       </template>
       <template #size="{row}">{{ fileSizeLabel(row.size) }}</template>
@@ -26,7 +26,7 @@
       <template #status="{row}">
         <div class="transfer-progress" v-if="isUploading(row)">
           <el-progress :percentage="uploadPercent(row)" :show-text="false" :stroke-width="5"/>
-          <span>{{ uploadStatuses[row.status as UploadStatus] }} · {{ uploadPercent(row) }}%</span>
+          <span>{{ uploadStatuses[row.status as UploadStatus] }} · {{ formatPercent(uploadPercent(row)) }}</span>
         </div>
         <el-tooltip v-else-if="row.error" :content="row.error" placement="top">
           <el-tag type="danger"><el-icon><WarningFilled/></el-icon> {{ uploadStatuses.failed }}</el-tag>
@@ -55,9 +55,11 @@
 </template>
 
 <script setup lang="ts" name="UploadTasks">
+import {confirmAction} from '@/plugins/modal'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import axios from 'axios'
-import {parseTime} from '@/utils/ruoyi'
+import CountValue from '@/components/CountValue.vue'
+import {formatPercent, parseTime} from '@/utils/ruoyi'
 import useAppStore, {fileSizeLabel, isUploading, uploadPercent, uploadSources, uploadStatuses, uploadTimeLeft} from '@/store/modules/app'
 import type {TableColumnMenu, UploadSource, UploadStatus, UploadTask} from '@/types/api/common'
 
@@ -117,7 +119,7 @@ function reset() {
 }
 
 async function clearCompleted() {
-  const confirmed = await ElMessageBox.confirm('清空已完成的上传记录？', '清空已完成', {
+  const confirmed = await confirmAction('清空已完成的上传记录？', '清空已完成', {
     confirmButtonText: '清空', cancelButtonText: '取消', type: 'warning'
   }).catch(() => false)
   if (confirmed) app.clearCompletedUploads()

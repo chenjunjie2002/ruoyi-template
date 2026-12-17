@@ -50,8 +50,8 @@
                  :icon="expanded ? 'ArrowUp' : 'Filter'" @click="expanded = !expanded">
         {{ expanded ? '收起' : '更多筛选' }}<span v-if="hiddenCount && !expanded">{{ hiddenCount }}</span>
       </el-button>
-      <el-button type="primary" icon="Search" @click="search">搜索</el-button>
-      <el-button icon="Refresh" @click="emit('reset')">重置</el-button>
+      <el-button type="primary" icon="Search" :disabled="loading" @click="search">搜索</el-button>
+      <el-button icon="Refresh" :disabled="loading" @click="emit('reset')">重置</el-button>
     </div>
   </el-form>
 </template>
@@ -59,10 +59,11 @@
 <script setup lang="ts">
 import {useId} from 'vue'
 import {useElementSize, useMediaQuery} from '@vueuse/core'
-import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '../../../table-filters.js'
+import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters.js'
 
 type Filter = ReturnType<typeof filterFields>[number]
 interface Props {
+  loading?: boolean
   resource: Parameters<typeof filterFields>[0]
   model: Record<string, any>
   dicts?: Record<string, {value: string, label: string}[]>
@@ -126,6 +127,7 @@ function onEnter(event: KeyboardEvent) {
 }
 
 function search() {
+  if (props.loading) return
   window.clearTimeout(enterTimer)
   for (const field of fields.value) {
     if (invalidInteger(props.model, field)) {

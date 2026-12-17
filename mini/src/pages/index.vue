@@ -5,6 +5,7 @@
   </page-meta>
   <!-- #endif -->
   <view class="home-page">
+    <text v-if="environment" class="environment-label">{{ environment }}</text>
     <view class="notices menu-list">
       <view class="notice-heading">
         <view class="module-icon symbol-notification"><uni-icons type="notification" color="#fff" size="19"/></view>
@@ -12,6 +13,7 @@
         <uni-badge v-if="unreadCount" :text="unreadCount" type="error"/>
       </view>
       <view v-if="loading" class="page-state">加载中</view>
+      <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry" @click="loadNotices">重新加载</button>
       <view v-else-if="!notices.length" class="page-state">暂无数据</view>
       <view v-for="item in notices" :key="item.noticeId" class="notice" :class="{ expanded: selectedId === item.noticeId }">
@@ -33,9 +35,14 @@
       </view>
     </view>
   </view>
+  <page-feedback :show-top="showTop"/>
 </template>
 
 <script setup>
+import {loadFailure, pageTop, environment} from '@/utils/common'
+import {forbiddenMessage} from '@shared/error-code.js'
+import PageFeedback from '@/components/PageFeedback.vue'
+import {onPageScroll} from '@dcloudio/uni-app'
 import {useConfigStore} from '@/store'
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
@@ -59,10 +66,10 @@ async function loadNotices() {
     const result = await listNoticeTop()
     notices.value = result.data
     unreadCount.value = result.unreadCount
-  } catch {
+  } catch (error) {
     notices.value = []
     unreadCount.value = 0
-    failed.value = true
+    failed.value = loadFailure(error)
   } finally {
     loading.value = false
   }
@@ -96,6 +103,9 @@ async function openNotice(item) {
 onShow(loadNotices)
 onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
 onShow(() => useConfigStore().updateTabBar())
+
+const {visible: showTop, scroll} = pageTop()
+onPageScroll(scroll)
 </script>
 
 <style scoped>

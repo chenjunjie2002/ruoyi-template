@@ -7,23 +7,22 @@
   <view class="mobile-panel">
     <text class="view-content">{{ content }}</text>
   </view>
+  <page-feedback :show-top="showTop"/>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      title: '',
-      content: ''
-    }
-  },
-  onLoad(options) {
-    this.content = options.content
-    uni.setNavigationBarTitle({
-      title: options.title
-    })
-  }
-}
+<script setup>
+import {ref} from 'vue'
+import {onLoad, onPageScroll} from '@dcloudio/uni-app'
+import {pageTop} from '@/utils/common'
+import PageFeedback from '@/components/PageFeedback.vue'
+
+const content = ref('')
+const {visible: showTop, scroll} = pageTop()
+onPageScroll(scroll)
+onLoad(options => {
+  content.value = options.content
+  uni.setNavigationBarTitle({title: options.title})
+})
 </script>
 
 <style scoped>

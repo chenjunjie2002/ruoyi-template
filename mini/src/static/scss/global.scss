@@ -602,3 +602,34 @@ body {
   }
 }
 /* #endif */
+
+.environment-label {
+  display: block;
+  width: fit-content;
+  line-height: 1.65;
+  padding: 1px 9px;
+  margin: 0 auto 10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 9px;
+  color: var(--admin-primary);
+  background: var(--glass-dense);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@keyframes page-arrive {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+.home-page, .work-page, .work-list, .mine-container, .edit-page, .avatar-page,
+.mobile-panel, .auth-page, .help-container, .setting-container, .about-container, .feedback-glass {
+  animation: page-arrive .18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page, .work-page, .work-list, .mine-container, .edit-page, .avatar-page,
+  .mobile-panel, .auth-page, .help-container, .setting-container, .about-container, .feedback-glass {
+    animation: none;
+  }
+}

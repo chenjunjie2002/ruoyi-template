@@ -1,28 +1,28 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="menu" :model="queryParams" :dicts="{sys_normal_disable, sys_show_hide}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="menu" :model="queryParams" :dicts="{sys_normal_disable, sys_show_hide}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="primary"
             plain
             icon="Plus"
-            @click="handleAdd"
+            :action="handleAdd"
             v-hasPermi="['system:menu:add']"
         >新增
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="success"
             plain
             icon="Check"
-            @click="handleSaveSort"
+            :action="handleSaveSort"
             v-hasPermi="['system:menu:edit']"
         >保存排序
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -39,11 +39,12 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="system-menu" ref="grid" external-tools v-loading="loading" :data="menuList" row-key="menuId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-menu" ref="grid" external-tools v-loading="loading" :data="menuList" row-key="menuId" :columns="tableColumns"
                    tree-column="menuName" :expand-all="isExpandAll">
       <template #menuName="{ row }">
         <svg-icon :icon-class="row.icon"/>
-        <span class="ml5">{{ row.menuName }}</span>
+        <span class="ml5"><match-text :text="row.menuName" :keyword="keywords.menuName"/></span>
       </template>
       <template #menuType="{ row }">
         <el-tag v-if="row.menuType === 'M' && row.isFrame === '0'" type="danger" size="small">外链
@@ -61,15 +62,15 @@
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
       </template>
       <template #actions="{ row }">
-        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:menu:edit']">
+        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)" v-hasPermi="['system:menu:edit']">
           修改
-        </el-button>
-        <el-button aria-label="新增" title="新增" link type="success" icon="Plus" @click="handleAdd(row)" v-hasPermi="['system:menu:add']">
+        </async-button>
+        <async-button aria-label="新增" title="新增" link type="success" icon="Plus" :action="() => handleAdd(row)" v-hasPermi="['system:menu:add']">
           新增
-        </el-button>
-        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+        </async-button>
+        <async-button aria-label="删除" title="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                    v-hasPermi="['system:menu:remove']">删除
-        </el-button>
+        </async-button>
         <el-tooltip content="变更历史" placement="top">
           <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:menu:query']"
                      @click="router.push('/system/menu-changes/index/' + row.menuId)"/>
@@ -78,7 +79,7 @@
     </virtual-table>
 
     <!-- 添加或修改菜单对话框 -->
-    <el-dialog :title="title" v-model="open" append-to-body>
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="menuRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="16">
           <el-col :span="24">
@@ -283,17 +284,13 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </edit-dialog>
   </div>
 </template>
 
 <script setup lang="ts" name="Menu">
+import {validForm} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort,} from "@/api/system/menu"
 import SvgIcon from "@/components/SvgIcon/index.vue"
@@ -317,7 +314,7 @@ const {sys_show_hide, sys_normal_disable} = useDict("sys_show_hide", "sys_normal
 
 const menuList = ref<any[]>([])
 const open = ref<boolean>(false)
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const title = ref<string>("")
 const menuOptions = ref<any[]>([])
@@ -342,18 +339,18 @@ const {queryParams, form, rules} = toRefs(data)
 
 /** 查询菜单列表 */
 function getList() {
-  loading.value = true
-  listMenu(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => listMenu(queryParams.value), response => {
     menuList.value = proxy.handleTree(response.data, "menuId")
     recordOriginalOrders(menuList.value)
-    loading.value = false
+  }, () => {
+    menuList.value = []
   })
 }
 
 /** 查询菜单下拉树结构 */
 function getTreeselect() {
   menuOptions.value = []
-  listMenu().then(response => {
+  return listMenu().then(response => {
     const menu = {menuId: 0, menuName: "主类目", children: []}
     menu.children = proxy.handleTree(response.data, "menuId")
     menuOptions.value.push(menu)
@@ -405,9 +402,9 @@ function resetQuery() {
 }
 
 /** 新增按钮操作 */
-function handleAdd(row?: SysMenu) {
+async function handleAdd(row?: SysMenu) {
   reset()
-  getTreeselect()
+  await getTreeselect()
   if (row != null && row.menuId) {
     form.value.parentId = row.menuId
   } else {
@@ -426,7 +423,7 @@ function toggleExpandAll() {
 async function handleUpdate(row: SysMenu) {
   reset()
   await getTreeselect()
-  getMenu(row.menuId!).then(response => {
+  return getMenu(row.menuId!).then(response => {
     form.value = response.data!
     open.value = true
     title.value = "修改菜单"
@@ -434,24 +431,13 @@ async function handleUpdate(row: SysMenu) {
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["menuRef"].validate((valid: boolean) => {
-    if (valid) {
-      if (form.value.menuId != undefined) {
-        updateMenu(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addMenu(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+async function submitForm() {
+  if (!await validForm(proxy.$refs.menuRef)) return
+  const editing = form.value.menuId != null
+  await (editing ? updateMenu : addMenu)(form.value)
+  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  open.value = false
+  getList()
 }
 
 /** 递归记录原始排序 */
@@ -484,7 +470,7 @@ function handleSaveSort() {
     proxy.$modal.msgWarning("未检测到排序修改")
     return
   }
-  updateMenuSort({menuIds: changedMenuIds.join(","), orderNums: changedOrderNums.join(",")}).then(() => {
+  return updateMenuSort({menuIds: changedMenuIds.join(","), orderNums: changedOrderNums.join(",")}).then(() => {
     proxy.$modal.msgSuccess("排序保存成功")
     recordOriginalOrders(menuList.value)
   })
@@ -492,7 +478,7 @@ function handleSaveSort() {
 
 /** 删除按钮操作 */
 function handleDelete(row: SysMenu) {
-  proxy.$modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?').then(function () {
     return delMenu(row.menuId!)
   }).then(() => {
     getList()

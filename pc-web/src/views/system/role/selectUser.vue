@@ -1,11 +1,12 @@
 <template>
   <!-- 授权用户 -->
-  <el-dialog title="选择用户" v-model="visible" append-to-body>
-    <table-filters ref="queryRef" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
+  <edit-dialog title="选择用户" v-model="visible" :record="userIds" :submit="handleSelectUser" destroy-on-close>
+    <table-filters :loading="loading" ref="queryRef" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                    @search="handleQuery" @reset="resetQuery"/>
     <el-row>
-      <virtual-table table-id="system-role-selectUser" :data="userList" row-key="userId" :columns="tableColumns"
-                     @update:selection="handleSelectionChange" select-on-click>
+      <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   v-loading="loading" table-id="system-role-selectUser" :data="userList" row-key="userId" :columns="tableColumns"
+                     v-model:selection="selected" reserve-selection select-on-click>
         <template #status="{ row }">
           <dict-tag :options="sys_normal_disable" :value="row.status"/>
         </template>
@@ -21,16 +22,13 @@
           @pagination="getList"
       />
     </el-row>
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button type="primary" @click="handleSelectUser">确 定</el-button>
-        <el-button @click="visible = false">取 消</el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </edit-dialog>
 </template>
 
 <script setup lang="ts" name="SelectUser">
+import {useTableQuery} from '@/utils/ruoyi'
+
+const {loading, failure, keywords, loadTable} = useTableQuery()
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
 
@@ -56,7 +54,8 @@ const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_us
 const userList = ref<SysUser[]>([])
 const visible = ref<boolean>(false)
 const total = ref<number>(0)
-const userIds = ref<number[]>([])
+const selected = ref<SysUser[]>([])
+const userIds = computed(() => selected.value.map((item: SysUser) => item.userId!))
 
 const queryParams = reactive<UserQueryParams>({
   pageNum: 1,
@@ -68,21 +67,20 @@ const queryParams = reactive<UserQueryParams>({
 
 // 显示弹框
 function show() {
+  selected.value = []
   queryParams.roleId = props.roleId
   getList()
   visible.value = true
 }
 
-// 多选框选中数据
-function handleSelectionChange(selection: SysUser[]) {
-  userIds.value = selection.map(item => item.userId!)
-}
-
 // 查询表数据
 function getList() {
-  unallocatedUserList(queryParams).then(res => {
+  return loadTable(queryParams, () => unallocatedUserList(queryParams), res => {
     userList.value = res.rows
     total.value = res.total
+  }, () => {
+    userList.value = []
+    total.value = 0
   })
 }
 
@@ -108,7 +106,7 @@ function handleSelectUser() {
     proxy.$modal.msgError("请选择要分配的用户")
     return
   }
-  authUserSelectAll({roleId: roleId!, userIds: uIds}).then(res => {
+  return authUserSelectAll({roleId: roleId!, userIds: uIds}).then(res => {
     proxy.$modal.msgSuccess(res.msg)
     visible.value = false
     emit("ok")

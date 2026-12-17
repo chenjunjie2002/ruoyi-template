@@ -1,5 +1,7 @@
 package com.ruoyi.common.exception;
 
+import com.ruoyi.common.enums.ErrorCodeEnums;
+
 /**
  * 业务异常
  *
@@ -20,8 +22,6 @@ public final class ServiceException extends RuntimeException {
 
     /**
      * 错误明细，内部调试错误
-     * <p>
-     * 和 {@link CommonResult#getDetailMessage()} 一致的设计
      */
     private String detailMessage;
 
@@ -29,6 +29,10 @@ public final class ServiceException extends RuntimeException {
      * 空构造方法，避免反序列化问题
      */
     public ServiceException() {
+    }
+
+    public ServiceException(ErrorCodeEnums error) {
+        this(error.getLabel(), error.getValue());
     }
 
     public ServiceException(String message) {

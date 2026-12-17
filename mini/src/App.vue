@@ -1,7 +1,6 @@
 <script setup>
-// #ifdef H5
 import {onBeforeUnmount} from 'vue'
-// #endif
+import modal from '@/plugins/modal'
 import config from './config'
 import {useConfigStore} from '@/store'
 import {checkLogin} from './permission'
@@ -37,10 +36,42 @@ function showRipple(event) {
 onBeforeUnmount(() => document.removeEventListener('pointerdown', showRipple, true))
 // #endif
 
+let online
+let dismissNetworkMessage
+function networkStatus({isConnected}) {
+  if (online === isConnected) return
+  dismissNetworkMessage?.()
+  if (!isConnected) dismissNetworkMessage = modal.msgWarning('网络连接已断开')
+  else if (online === false) dismissNetworkMessage = modal.msgSuccess('网络连接已恢复')
+  online = isConnected
+}
+// #ifdef H5
+function browserNetworkStatus() {
+  networkStatus({isConnected: navigator.onLine})
+}
+onBeforeUnmount(() => {
+  window.removeEventListener('offline', browserNetworkStatus)
+  window.removeEventListener('online', browserNetworkStatus)
+})
+// #endif
+// #ifndef H5
+onBeforeUnmount(() => uni.offNetworkStatusChange?.(networkStatus))
+// #endif
 onShow(resumeVersionCheck)
 onHide(pauseVersionCheck)
 
 onLaunch(({path}) => {
+  // #ifdef H5
+  window.addEventListener('offline', browserNetworkStatus)
+  window.addEventListener('online', browserNetworkStatus)
+  browserNetworkStatus()
+  // #endif
+  // #ifndef H5
+  uni.onNetworkStatusChange(networkStatus)
+  uni.getNetworkType({success: ({networkType}) => {
+    if (online === undefined) networkStatus({isConnected: networkType !== 'none'})
+  }})
+  // #endif
   const settings = useConfigStore()
   startVersionCheck(() => {
     settings.setConfig(config)

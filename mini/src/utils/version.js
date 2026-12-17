@@ -91,6 +91,7 @@ async function requireUpdate() {
             location.replace(url.href)
             // #endif
             // #ifdef MP-WEIXIN
+            wx.disableAlertBeforeUnload?.()
             if (packageReady) return manager.applyUpdate()
             if (packageFailed) {
                 return wx.exitMiniProgram({fail: retry, success: () => { prompting = false }})

@@ -3,48 +3,9 @@
  * Copyright (c) 2019 ruoyi
  */
 
-// 日期格式化
-export function parseTime(time: any, pattern?: string): string | null {
-    if (arguments.length === 0 || !time) {
-        return null
-    }
-    const format = pattern || '{y}-{m}-{d} {h}:{i}:{s}'
-    let date: Date
-    if (typeof time === 'object') {
-        date = time
-    } else {
-        if ((typeof time === 'string') && (/^[0-9]+$/.test(time))) {
-            time = parseInt(time)
-        } else if (typeof time === 'string') {
-            time = time.replace(new RegExp(/-/gm), '/').replace('T', ' ').replace(new RegExp(/\.[\d]{3}/gm), '')
-        }
-        if ((typeof time === 'number') && (time.toString().length === 10)) {
-            time = time * 1000
-        }
-        date = new Date(time)
-    }
-    const formatObj: Record<string, any> = {
-        y: date.getFullYear(),
-        m: date.getMonth() + 1,
-        d: date.getDate(),
-        h: date.getHours(),
-        i: date.getMinutes(),
-        s: date.getSeconds(),
-        a: date.getDay()
-    }
-    const time_str = format.replace(/{(y|m|d|h|i|s|a)+}/g, (result, key) => {
-        let value = formatObj[key]
-        // Note: getDay() returns 0 on Sunday
-        if (key === 'a') {
-            return ['日', '一', '二', '三', '四', '五', '六'][value]
-        }
-        if (result.length > 0 && value < 10) {
-            value = '0' + value
-        }
-        return value || 0
-    })
-    return time_str
-}
+import {parseTime} from '@shared/ui-fields.js'
+import {FORBIDDEN_CODE} from '@shared/error-code.js'
+export {parseTime, formatAmount, formatPhone, formatPercent, fileSizeLabel} from '@shared/ui-fields.js'
 
 // 表单重置
 export function resetForm(refName: string): void {
@@ -228,5 +189,42 @@ export function getNormalPath(p: string): string {
 
 // 验证是否为blob格式
 export function blobValidate(data: Blob): boolean {
-    return data.type !== 'application/json'
+    return data.type.split(';')[0].trim().toLowerCase() !== 'application/json'
+}
+
+
+export function queryFailure(error: any): 'forbidden' | 'failed' {
+    return Number(error?.response?.status ?? error?.code) === FORBIDDEN_CODE ? 'forbidden' : 'failed'
+}
+
+// 仅在一次查询完成后更新关键词，输入过程不改变当前结果的高亮。
+export function useTableQuery() {
+    const loading = ref(false)
+    const failure = ref<'forbidden' | 'failed'>()
+    const keywords = shallowRef<Record<string, unknown>>({})
+    let last = 0
+
+    async function loadTable<T>(params: any, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void) {
+        const request = ++last
+        const applied = {...params}
+        for (const [key, value] of Object.entries(params?.params ?? {})) {
+            if (key.startsWith('filter')) applied[key.charAt(6).toLowerCase() + key.slice(7)] = value
+        }
+        loading.value = true
+        failure.value = undefined
+        try {
+            const result = await fetchRows()
+            if (request !== last) return
+            render(result)
+            keywords.value = applied
+        } catch (error) {
+            if (request !== last) return
+            clear()
+            failure.value = queryFailure(error)
+        } finally {
+            if (request === last) loading.value = false
+        }
+    }
+
+    return {loading, failure, keywords, loadTable}
 }

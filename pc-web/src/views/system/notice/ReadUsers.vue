@@ -1,10 +1,11 @@
 <template>
   <el-dialog v-model="visible" :title="`「${noticeTitle}」已读用户`" append-to-body @close="handleClose">
-    <table-filters ref="queryRef" resource="read" :model="queryParams"
+    <table-filters :loading="loading" ref="queryRef" resource="read" :model="queryParams"
                    @search="handleQuery" @reset="resetQuery">
       <span class="read-stat">共 <strong>{{ total }}</strong> 人已读</span>
     </table-filters>
-    <virtual-table table-id="system-notice-ReadUsers" v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-notice-ReadUsers" v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
       <template #readTime="{ row }">
         <span>{{ parseTime(row.readTime) }}</span>
       </template>
@@ -21,6 +22,7 @@
 </template>
 
 <script setup lang="ts" name="ReadUsers">
+import {useTableQuery} from '@/utils/ruoyi'
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 
@@ -36,7 +38,7 @@ const tableColumns = [
 const {proxy} = getCurrentInstance()
 
 const visible = ref(false)
-const loading = ref(false)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const noticeTitle = ref("")
 const total = ref(0)
 const userList = ref<NoticeReadUser[]>([])
@@ -58,12 +60,12 @@ function open(row: SysNotice) {
 }
 
 function getList() {
-  loading.value = true
-  listNoticeReadUsers(queryParams).then(res => {
+  return loadTable(queryParams, () => listNoticeReadUsers(queryParams), res => {
     userList.value = res.rows
     total.value = res.total
-  }).finally(() => {
-    loading.value = false
+  }, () => {
+    userList.value = []
+    total.value = 0
   })
 }
 

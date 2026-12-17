@@ -1,6 +1,6 @@
 <template>
   <div class="app-container changes-page">
-    <table-filters ref="filters" v-show="showSearch" resource="changes" :model="query"
+    <table-filters :loading="loading" ref="filters" v-show="showSearch" resource="changes" :model="query"
                    :dicts="dicts" :exclude="Object.keys(context)" @search="search" @reset="reset"/>
 
     <el-row :gutter="10" class="mb8">
@@ -20,13 +20,13 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"/>
     </el-row>
 
-    <virtual-table ref="grid" table-id="monitor-changes" external-tools v-loading="loading"
+    <virtual-table ref="grid" table-id="monitor-changes" :failure="failure" :keywords="applied" @retry="getList" external-tools v-loading="loading"
                    :data="rows" row-key="rowKey" :columns="columns">
       <template #actorName="{ row }">
         <el-button v-if="row.actorId" link type="primary" :title="'操作人编号 ' + row.actorId" @click="byActor(row)">
-          {{ row.actorName }}
+          <match-text :text="row.actorName" :keyword="applied.actorName"/>
         </el-button>
-        <span v-else>{{ row.actorName }}</span>
+        <span v-else><match-text :text="row.actorName" :keyword="applied.actorName"/></span>
       </template>
       <template #actionName="{ row }">
         <el-tag round :type="actionTone(row.actionName)">{{ row.actionName }}</el-tag>
@@ -84,6 +84,7 @@
 </template>
 
 <script setup lang="ts" name="ChangeLog">
+import {queryFailure} from '@/utils/ruoyi'
 import {Lock} from '@element-plus/icons-vue'
 import {changeOptions, listChanges} from '@/api/monitor/operlog'
 import type {ChangeLog, ChangeLogQuery, ChangeOptions, TableColumnMenu} from '@/types'
@@ -110,6 +111,7 @@ const dicts = computed(() => {
 })
 const showSearch = ref(true)
 const loading = ref(false)
+const failure = ref<'forbidden' | 'failed'>()
 const rows = ref<(ChangeLog & {rowKey: string})[]>([])
 const total = ref(0)
 const columns = [
@@ -180,6 +182,7 @@ function reset() {
 
 async function getList() {
   const request = ++listRequest
+  failure.value = undefined
   loading.value = true
   try {
     if (!options.value) {
@@ -191,8 +194,9 @@ async function getList() {
     if (request !== listRequest) return
     rows.value = result.rows.map((row, i) => ({...row, rowKey: row.eventId || 'deleted-' + i}))
     total.value = result.total
-  } catch {
+  } catch (error) {
     if (request !== listRequest) return
+    failure.value = queryFailure(error)
     rows.value = []
     total.value = 0
   } finally {

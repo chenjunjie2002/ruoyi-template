@@ -8,8 +8,7 @@ import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.html.EscapeUtil;
 import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
@@ -26,9 +25,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  *
  * @author ruoyi
  */
+@Log4j2
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
      * 权限校验异常
@@ -56,10 +55,14 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(ServiceException.class)
     public R<?> handleServiceException(ServiceException e, HttpServletRequest request) {
-        log.error(e.getMessage(), e);
         Integer code = e.getCode();
+        if (code == null) {
+            log.error(e.getMessage(), e);
+            return R.no(e.getMessage());
+        }
+        log.warn("请求地址'{}',业务错误码'{}'", request.getRequestURI(), code);
         // 显式拆箱，避免命中 R.no(T data, String msg) 把业务码作为响应数据。
-        return code != null ? R.no(code.intValue(), e.getMessage()) : R.no(e.getMessage());
+        return R.no(code.intValue(), e.getMessage());
     }
 
     /**

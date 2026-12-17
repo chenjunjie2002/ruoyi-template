@@ -1,7 +1,8 @@
 <template>
   <div class="auth-page">
     <div class="auth-content">
-      <el-form ref="registerRef" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form">
+      <el-form ref="registerRef" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form"
+               @keydown.enter="onEnter" @submit.prevent>
         <header class="auth-header">
           <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>
           <button class="auth-theme" type="button" aria-label="主题模式" :aria-pressed="settings.isDark"
@@ -29,7 +30,6 @@
               size="large"
               auto-complete="off"
               placeholder="密码"
-              @keyup.enter="handleRegister"
           >
             <template #prefix>
               <svg-icon icon-class="password" class="input-icon"/>
@@ -43,7 +43,6 @@
               size="large"
               auto-complete="off"
               placeholder="确认密码"
-              @keyup.enter="handleRegister"
           >
             <template #prefix>
               <svg-icon icon-class="password" class="input-icon"/>
@@ -57,7 +56,6 @@
               auto-complete="off"
               placeholder="验证码"
               class="auth-captcha-input"
-              @keyup.enter="handleRegister"
           >
             <template #prefix>
               <svg-icon icon-class="validCode" class="input-icon"/>
@@ -94,7 +92,9 @@
 </template>
 
 <script setup lang="ts">
+import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
+import {accountLength} from '@shared/ui-fields.js'
 import {ElMessageBox} from "element-plus"
 import {getCodeImg, register} from "@/api/login"
 import useSettingsStore from '@/store/modules/settings'
@@ -128,7 +128,7 @@ const equalToPassword = (rule: any, value: string, callback: (error?: Error) => 
 const registerRules = {
   username: [
     {required: true, trigger: "blur", message: "请输入您的账号"},
-    {min: 2, max: 20, message: "用户账号长度必须介于 2 和 20 之间", trigger: "blur"}
+    {...accountLength, message: "用户账号长度必须介于 2 和 20 之间", trigger: "blur"}
   ],
   confirmPassword: [
     {required: true, trigger: "blur", message: "请再次输入您的密码"},
@@ -141,27 +141,27 @@ const codeUrl = ref<string>("")
 const loading = ref<boolean>(false)
 const captchaEnabled = ref<boolean>(true)
 
-function handleRegister(): void {
-  proxy.$refs.registerRef.validate((valid: boolean) => {
-    if (valid) {
-      loading.value = true
-      register(registerForm.value).then(() => {
-        const username = registerForm.value.username
-        ElMessageBox.alert("<font color='red'>恭喜你，您的账号 " + username + " 注册成功！</font>", "系统提示", {
-          dangerouslyUseHTMLString: true,
-          type: "success",
-        }).then(() => {
-          router.push("/login")
-        }).catch(() => {
-        })
-      }).catch(() => {
-        loading.value = false
-        if (captchaEnabled) {
-          getCode()
-        }
-      })
-    }
-  })
+function onEnter(event: KeyboardEvent) {
+  if (submitOnEnter(event)) void handleRegister()
+}
+
+async function handleRegister() {
+  if (loading.value) return
+  loading.value = true
+  try {
+    if (!await validForm(proxy.$refs.registerRef)) return
+    const username = registerForm.value.username
+    await register(registerForm.value)
+    const confirmed = await ElMessageBox.alert('恭喜你，您的账号 ' + username + ' 注册成功！', '系统提示', {
+      type: 'success'
+    }).then(() => true, () => false)
+    if (confirmed) await router.push('/login')
+  } catch (error: any) {
+    if (captchaEnabled.value) getCode()
+    if (!error?.notified) throw error
+  } finally {
+    loading.value = false
+  }
 }
 
 function getCode(): void {

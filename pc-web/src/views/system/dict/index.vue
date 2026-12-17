@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="dict" :model="queryParams" :dicts="{sys_normal_disable}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="dict" :model="queryParams" :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -15,46 +15,46 @@
         </el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="success"
             plain
             icon="Edit"
             :disabled="single"
-            @click="handleUpdate"
+            :action="handleUpdate"
             v-hasPermi="['system:dict:edit']"
         >修改
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
             :disabled="multiple"
-            @click="handleDelete"
+            :action="handleDelete"
             v-hasPermi="['system:dict:remove']"
         >删除
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="warning"
             plain
             icon="Download"
-            @click="handleExport"
+            :action="handleExport"
             v-hasPermi="['system:dict:export']"
         >导出
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Refresh"
-            @click="handleRefreshCache"
+            :action="handleRefreshCache"
             v-hasPermi="['system:dict:remove']"
         >刷新缓存
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dict:query']">
         <el-button type="primary" plain icon="Clock" @click="router.push('/system/dict-changes/index')">变更日志</el-button>
@@ -62,10 +62,11 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="system-dict" ref="grid" external-tools v-loading="loading" :data="typeList" row-key="dictId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-dict" ref="grid" external-tools v-loading="loading" :data="typeList" row-key="dictId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictType="{ row }">
-        <el-button link type="primary" @click="handleViewData(row)">{{ row.dictType }}</el-button>
+        <el-button link type="primary" @click="handleViewData(row)"><match-text :text="row.dictType" :keyword="keywords.dictType"/></el-button>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -74,15 +75,15 @@
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
       <template #actions="{ row }">
-        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)" v-hasPermi="['system:dict:edit']">
+        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)" v-hasPermi="['system:dict:edit']">
           修改
-        </el-button>
+        </async-button>
         <el-button aria-label="列表" title="列表" link type="info" icon="Operation" @click="handleDataList(row)"
                    v-hasPermi="['system:dict:edit']">列表
         </el-button>
-        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+        <async-button aria-label="删除" title="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                    v-hasPermi="['system:dict:remove']">删除
-        </el-button>
+        </async-button>
         <el-tooltip content="变更历史" placement="top">
           <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:dict:query']"
                      @click="router.push('/system/dict-changes/index/' + row.dictId)"/>
@@ -99,7 +100,7 @@
     />
 
     <!-- 添加或修改参数配置对话框 -->
-    <el-dialog :title="title" v-model="open" append-to-body>
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="dictRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="字典名称" prop="dictName">
           <el-input v-model="form.dictName" placeholder="请输入字典名称"/>
@@ -129,19 +130,15 @@
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </edit-dialog>
 
     <dict-data-drawer v-model:visible="drawerVisible" :row="drawerRow"/>
   </div>
 </template>
 
 <script setup lang="ts" name="Dict">
+import {validForm} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import DictDataDrawer from './detail.vue'
 import useDictStore from '@/store/modules/dict'
@@ -166,7 +163,7 @@ const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const typeList = ref<SysDictType[]>([])
 const open = ref<boolean>(false)
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const single = ref<boolean>(true)
@@ -195,11 +192,12 @@ const {queryParams, form, rules} = toRefs(data)
 
 /** 查询字典类型列表 */
 function getList() {
-  loading.value = true
-  listType(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => listType(queryParams.value), response => {
     typeList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    typeList.value = []
+    total.value = 0
   })
 }
 
@@ -262,7 +260,7 @@ function handleDataList(row: SysDictType) {
 function handleUpdate(row?: SysDictType) {
   reset()
   const dictId = row?.dictId || ids.value[0]
-  getType(dictId).then(response => {
+  return getType(dictId).then(response => {
     form.value = response.data!
     open.value = true
     title.value = "修改字典类型"
@@ -270,30 +268,19 @@ function handleUpdate(row?: SysDictType) {
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["dictRef"].validate((valid: boolean) => {
-    if (valid) {
-      if (form.value.dictId != undefined) {
-        updateType(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addType(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+async function submitForm() {
+  if (!await validForm(proxy.$refs.dictRef)) return
+  const editing = form.value.dictId != null
+  await (editing ? updateType : addType)(form.value)
+  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  open.value = false
+  getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(row?: SysDictType) {
   const dictIds = row?.dictId || ids.value
-  proxy.$modal.confirm('是否确认删除字典编号为"' + dictIds + '"的数据项？').then(function () {
+  return proxy.$modal.confirm('是否确认删除字典编号为"' + dictIds + '"的数据项？').then(function () {
     return delType(dictIds)
   }).then(() => {
     getList()
@@ -304,14 +291,14 @@ function handleDelete(row?: SysDictType) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/dict/type/export", {
+  return proxy.download("system/dict/type/export", {
     ...queryParams.value
   }, `dict_${new Date().getTime()}.xlsx`)
 }
 
 /** 刷新缓存按钮操作 */
 function handleRefreshCache() {
-  refreshCache().then(() => {
+  return refreshCache().then(() => {
     proxy.$modal.msgSuccess("刷新成功")
     useDictStore().cleanDict()
   })

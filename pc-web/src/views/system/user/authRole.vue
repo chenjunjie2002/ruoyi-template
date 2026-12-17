@@ -17,7 +17,7 @@
     </el-form>
 
     <h4 class="form-header"><el-icon aria-hidden="true"><UserFilled/></el-icon>角色信息</h4>
-    <virtual-table table-id="system-user-authRole" v-loading="loading" :data="pageRoles"
+    <virtual-table table-id="system-user-authRole" v-loading="loading || saving" :failure="failure" @retry="getList" :data="pageRoles"
                    row-key="roleId" :columns="tableColumns" v-model:selection="selectedRoles" reserve-selection
                    :selectable="checkSelectable" select-on-click>
       <template #index="{ index }">
@@ -31,13 +31,15 @@
     <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
 
     <el-row class="table-footer" justify="center">
-      <el-button type="primary" icon="Check" @click="submitForm()">提交</el-button>
+      <async-button v-model:busy="saving" type="primary" icon="Check" :disabled="loading || !!failure" :action="submitForm">提交</async-button>
       <el-button icon="ArrowLeft" @click="close()">返回</el-button>
     </el-row>
   </div>
 </template>
 
 <script setup lang="ts" name="AuthRole">
+import {protectEditor} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import {getAuthRole, updateAuthRole} from "@/api/system/user"
 import type {SysRole} from '@/types/api/system/role'
 import type {SysUser} from '@/types/api/system/user'
@@ -59,7 +61,8 @@ interface SysRoleWithFlag extends SysRole {
   flag: boolean;
 }
 
-const loading = ref<boolean>(true)
+const {loading, failure, loadTable} = useTableQuery()
+const saving = ref(false)
 const total = ref<number>(0)
 const pageNum = ref<number>(1)
 const pageSize = ref<number>(10)
@@ -84,29 +87,36 @@ function close() {
   proxy.$tab.closeOpenPage(obj)
 }
 
-/** 提交按钮 */
-function submitForm() {
-  const userId = form.value.userId
-  const rIds = roleIds.value.join(",")
-  updateAuthRole({userId: userId!, roleIds: rIds}).then(() => {
-    proxy.$modal.msgSuccess("授权成功")
-    close()
-  })
+const currentIds = () => [...roleIds.value].sort().join(',')
+let original = ''
+protectEditor(() => currentIds() !== original, () => saving.value && currentIds() !== original, () => {
+  selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
+})
+
+async function submitForm() {
+  if (!form.value.userId || loading.value || failure.value) return
+  await updateAuthRole({userId: form.value.userId, roleIds: roleIds.value.join(',')})
+  original = currentIds()
+  proxy.$modal.msgSuccess("授权成功")
+  close()
 }
 
-(() => {
-  const userId = route.params && Number(route.params.userId)
-  if (userId) {
-    loading.value = true
-    getAuthRole(userId).then(response => {
-      form.value = response.user
-      roles.value = response.roles
-      total.value = roles.value.length
-      selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
-      loading.value = false
-    })
-  }
-})()
+function getList() {
+  const userId = Number(route.params.userId)
+  return loadTable({}, () => getAuthRole(userId), response => {
+    form.value = response.user
+    roles.value = response.roles
+    total.value = roles.value.length
+    selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
+    original = currentIds()
+  }, () => {
+    total.value = 0
+    roles.value = []
+    selectedRoles.value = []
+    original = ''
+  })
+}
+getList()
 </script>
 
 <style scoped lang="scss">

@@ -1,11 +1,14 @@
 <template>
   <div class="app-container profile-page">
-    <el-tabs v-model="selectedTab" class="profile-tabs">
+    <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
+      <template #extra><el-button icon="Refresh" @click="getUser">重新加载</el-button></template>
+    </el-result>
+    <el-tabs v-else v-loading="loading" v-model="selectedTab" class="profile-tabs">
       <el-tab-pane name="profile">
         <template #label><svg-icon icon-class="user"/>个人信息</template>
         <div>
           <div class="text-center">
-            <userAvatar/>
+            <userAvatar ref="avatar"/>
           </div>
           <ul class="profile-details">
             <li>
@@ -16,7 +19,7 @@
             <li>
               <svg-icon icon-class="phone"/>
               手机号码
-              <span>{{ state.user.phonenumber }}</span>
+              <span>{{ formatPhone(state.user.phonenumber) }}</span>
             </li>
             <li>
               <svg-icon icon-class="email"/>
@@ -46,17 +49,20 @@
       </el-tab-pane>
       <el-tab-pane name="userinfo">
         <template #label><svg-icon icon-class="edit"/>基本资料</template>
-        <userInfo :user="state.user"/>
+        <userInfo ref="info" :user="state.user"/>
       </el-tab-pane>
       <el-tab-pane name="resetPwd">
         <template #label><svg-icon icon-class="password"/>修改密码</template>
-        <resetPwd/>
+        <resetPwd ref="password"/>
       </el-tab-pane>
     </el-tabs>
   </div>
 </template>
 
 <script setup lang="ts" name="Profile">
+import {formatPhone} from '@shared/ui-fields.js'
+import {protectEditor} from '@/plugins/modal'
+import {queryFailure} from '@/utils/ruoyi'
 import userAvatar from "./userAvatar.vue"
 import userInfo from "./userInfo.vue"
 import resetPwd from "./resetPwd.vue"
@@ -78,12 +84,29 @@ const state = reactive<UserProfileState>({
   postGroup: ''
 })
 
-function getUser() {
-  getUserProfile().then(response => {
+const info = ref()
+const password = ref()
+const avatar = ref()
+const editors = () => [info.value, password.value, avatar.value]
+protectEditor(() => editors().some(editor => editor?.changed()), () => editors().some(editor => editor?.saving),
+  () => editors().forEach(editor => editor?.reset()))
+
+const loading = ref(false)
+const failure = ref<'forbidden' | 'failed'>()
+async function getUser() {
+  if (loading.value) return
+  loading.value = true
+  failure.value = undefined
+  try {
+    const response = await getUserProfile()
     state.user = response.data
     state.roleGroup = response.roleGroup
     state.postGroup = response.postGroup
-  })
+  } catch (error) {
+    failure.value = queryFailure(error)
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(() => {

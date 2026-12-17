@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters ref="queryRef" v-show="showSearch" resource="notice" :model="queryParams" :dicts="{sys_notice_type, sys_notice_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="notice" :model="queryParams" :dicts="{sys_notice_type, sys_notice_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -15,26 +15,26 @@
         </el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="success"
             plain
             icon="Edit"
             :disabled="single"
-            @click="handleUpdate"
+            :action="handleUpdate"
             v-hasPermi="['system:notice:edit']"
         >修改
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
+        <async-button
             type="danger"
             plain
             icon="Delete"
             :disabled="multiple"
-            @click="handleDelete"
+            :action="handleDelete"
             v-hasPermi="['system:notice:remove']"
         >删除
-        </el-button>
+        </async-button>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:notice:query']">
         <el-button type="primary" plain icon="Clock" @click="router.push('/system/notice-changes/index')">变更日志</el-button>
@@ -42,10 +42,11 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
+    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #noticeTitle="{ row }">
-        <el-button link type="primary" @click="handleViewData(row)">{{ row.noticeTitle }}</el-button>
+        <el-button link type="primary" @click="handleViewData(row)"><match-text :text="row.noticeTitle" :keyword="keywords.noticeTitle"/></el-button>
       </template>
       <template #noticeType="{ row }">
         <dict-tag :options="sys_notice_type" :value="row.noticeType"/>
@@ -60,12 +61,12 @@
         <el-button aria-label="阅读用户" title="阅读用户" link type="success" icon="User" @click="handleReadUsers(row)"
                    v-hasPermi="['system:notice:list']">阅读用户
         </el-button>
-        <el-button aria-label="修改" title="修改" link type="primary" icon="Edit" @click="handleUpdate(row)"
+        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
                    v-hasPermi="['system:notice:edit']">修改
-        </el-button>
-        <el-button aria-label="删除" title="删除" link type="danger" icon="Delete" @click="handleDelete(row)"
+        </async-button>
+        <async-button aria-label="删除" title="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                    v-hasPermi="['system:notice:remove']">删除
-        </el-button>
+        </async-button>
         <el-tooltip content="变更历史" placement="top">
           <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:notice:query']"
                      @click="router.push('/system/notice-changes/index/' + row.noticeId)"/>
@@ -82,7 +83,7 @@
     />
 
     <!-- 添加或修改公告对话框 -->
-    <el-dialog :title="title" v-model="open" append-to-body>
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" :busy="uploading" @cancel="cancel">
       <el-form ref="noticeRef" :model="form" :rules="rules" label-width="80px">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
@@ -128,19 +129,15 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :loading="uploading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </edit-dialog>
     <notice-detail-view ref="noticeViewRef"/>
     <read-users-dialog ref="readUsersRef"/>
   </div>
 </template>
 
 <script setup lang="ts" name="Notice">
+import {validForm} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import NoticeDetailView from "@/layout/components/HeaderNotice/DetailView.vue"
 import ReadUsersDialog from "./ReadUsers.vue"
@@ -167,7 +164,7 @@ const noticeList = ref<SysNotice[]>([])
 const open = ref<boolean>(false)
 const uploading = ref(false)
 watch(open, () => { uploading.value = false })
-const loading = ref<boolean>(true)
+const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
 const single = ref<boolean>(true)
@@ -194,11 +191,12 @@ const {queryParams, form, rules} = toRefs(data)
 
 /** 查询公告列表 */
 function getList() {
-  loading.value = true
-  listNotice(queryParams.value).then(response => {
+  return loadTable(queryParams.value, () => listNotice(queryParams.value), response => {
     noticeList.value = response.rows
     total.value = response.total
-    loading.value = false
+  }, () => {
+    noticeList.value = []
+    total.value = 0
   })
 }
 
@@ -250,7 +248,7 @@ function handleAdd() {
 function handleUpdate(row?: SysNotice) {
   reset()
   const noticeId = row?.noticeId || ids.value[0]
-  getNotice(noticeId).then(response => {
+  return getNotice(noticeId).then(response => {
     form.value = response.data!
     open.value = true
     title.value = "修改公告"
@@ -258,25 +256,13 @@ function handleUpdate(row?: SysNotice) {
 }
 
 /** 提交按钮 */
-function submitForm() {
-  if (uploading.value) return
-  proxy.$refs["noticeRef"].validate((valid: boolean) => {
-    if (valid) {
-      if (form.value.noticeId != undefined) {
-        updateNotice(form.value).then(() => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addNotice(form.value).then(() => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+async function submitForm() {
+  if (!await validForm(proxy.$refs.noticeRef)) return
+  const editing = form.value.noticeId != null
+  await (editing ? updateNotice : addNotice)(form.value)
+  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  open.value = false
+  getList()
 }
 
 /** 查看公告详情 */
@@ -292,7 +278,7 @@ function handleReadUsers(row: SysNotice) {
 /** 删除按钮操作 */
 function handleDelete(row?: SysNotice) {
   const noticeIds = row?.noticeId || ids.value
-  proxy.$modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？').then(function () {
+  return proxy.$modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？').then(function () {
     return delNotice(noticeIds)
   }).then(() => {
     getList()
