@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysLogininfor;
 import com.ruoyi.system.mapper.SysLogininforMapper;
@@ -27,6 +28,7 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
      */
     @Override
     public void insertLogininfor(SysLogininfor logininfor) {
+        logininfor.setInfoId(IdWorker.getIdStr());
         logininforMapper.insertLogininfor(logininfor);
     }
 
@@ -48,7 +50,7 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
      * @return 结果
      */
     @Override
-    public int deleteLogininforByIds(Long[] infoIds) {
+    public int deleteLogininforByIds(String[] infoIds) {
         return logininforMapper.deleteLogininforByIds(infoIds);
     }
 
@@ -66,7 +68,7 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Long> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 

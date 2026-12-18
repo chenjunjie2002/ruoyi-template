@@ -39,8 +39,8 @@ public class SysNotice extends BaseEntity {
     /**
      * 公告ID
      */
-    @TableId(value = "notice_id", type = IdType.AUTO)
-    private Long noticeId;
+    @TableId(value = "notice_id", type = IdType.ASSIGN_ID)
+    private String noticeId;
 
     /**
      * 公告标题

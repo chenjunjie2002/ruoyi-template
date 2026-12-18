@@ -102,7 +102,7 @@ async function submitForm() {
 }
 
 function getList() {
-  const userId = Number(route.params.userId)
+  const userId = String(route.params.userId)
   return loadTable({}, () => getAuthRole(userId), response => {
     form.value = response.user
     roles.value = response.roles

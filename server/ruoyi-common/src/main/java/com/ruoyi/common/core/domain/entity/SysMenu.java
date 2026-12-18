@@ -39,8 +39,8 @@ public class SysMenu extends BaseEntity {
     /**
      * 菜单ID
      */
-    @TableId(value = "menu_id", type = IdType.AUTO)
-    private Long menuId;
+    @TableId(value = "menu_id", type = IdType.ASSIGN_ID)
+    private String menuId;
 
     /**
      * 菜单名称
@@ -58,7 +58,7 @@ public class SysMenu extends BaseEntity {
      * 父菜单ID
      */
     @TableField(value = "`parent_id`")
-    private Long parentId;
+    private String parentId;
 
     /**
      * 显示顺序
@@ -138,11 +138,11 @@ public class SysMenu extends BaseEntity {
     @TableField(exist = false)
     private List<SysMenu> children = new ArrayList<SysMenu>();
 
-    public Long getMenuId() {
+    public String getMenuId() {
         return menuId;
     }
 
-    public void setMenuId(Long menuId) {
+    public void setMenuId(String menuId) {
         this.menuId = menuId;
     }
 
@@ -164,11 +164,11 @@ public class SysMenu extends BaseEntity {
         this.parentName = parentName;
     }
 
-    public Long getParentId() {
+    public String getParentId() {
         return parentId;
     }
 
-    public void setParentId(Long parentId) {
+    public void setParentId(String parentId) {
         this.parentId = parentId;
     }
 

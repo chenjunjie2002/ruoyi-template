@@ -59,7 +59,10 @@ public class UserConstants {
     /**
      * SysUserMapper.updateUser 使用此值跳过部门字段。
      */
-    public static final long KEEP_DEPT_ID = 0L;
+    public static final String KEEP_DEPT_ID = "0";
+
+    public static final String ADMIN_USER_ID = "1";
+    public static final String ADMIN_ROLE_ID = "1";
 
     /**
      * 字典正常状态

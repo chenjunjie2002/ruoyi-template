@@ -44,7 +44,7 @@ const tableColumns = [
 
 const props = defineProps({
   roleId: {
-    type: [Number, String]
+    type: String
   }
 })
 

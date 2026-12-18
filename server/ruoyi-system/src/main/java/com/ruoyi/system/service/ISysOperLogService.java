@@ -2,6 +2,7 @@ package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
+import org.apache.ibatis.session.ResultHandler;
 
 import java.util.List;
 
@@ -32,7 +33,7 @@ public interface ISysOperLogService extends IService<SysOperLog> {
      * @param operIds 需要删除的操作日志ID
      * @return 结果
      */
-    public int deleteOperLogByIds(Long[] operIds);
+    public int deleteOperLogByIds(String[] operIds);
 
     /**
      * 查询操作日志详细
@@ -40,16 +41,20 @@ public interface ISysOperLogService extends IService<SysOperLog> {
      * @param operId 操作ID
      * @return 操作日志对象
      */
-    public SysOperLog selectOperLogById(Long operId);
+    public SysOperLog selectOperLogById(String operId);
 
     /**
      * 清空操作日志
      */
-    public void cleanOperLog();
+    int cleanOperLog();
+
+    List<SysOperLog> selectTrace(String traceId);
+
+    void exportOperLogs(SysOperLog filter, ResultHandler<SysOperLog> rows);
 
     int batchInsertOrUpdate(List<SysOperLog> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(List<SysOperLog> list);
 
@@ -58,4 +63,6 @@ public interface ISysOperLogService extends IService<SysOperLog> {
     int insertOnDuplicateUpdate(SysOperLog record);
 
     int insertOnDuplicateUpdateSelective(SysOperLog record);
+
+    int insertOrUpdateWithBLOBs(SysOperLog record);
 }

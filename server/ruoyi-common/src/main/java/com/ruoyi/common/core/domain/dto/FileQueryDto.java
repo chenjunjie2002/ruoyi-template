@@ -35,7 +35,7 @@ public class FileQueryDto {
     private String extension;
     @PositiveOrZero
     private Long fileSize;
-    private Long ownerId;
+    private String ownerId;
     @Size(max = 64)
     private String ownerName;
     @Pattern(regexp = FileConstants.SOURCE_PATTERN)

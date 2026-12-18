@@ -50,7 +50,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param userId 用户ID
      * @return 用户对象信息
      */
-    public SysUser selectUserById(Long userId);
+    public SysUser selectUserById(String userId);
 
     /**
      * 根据用户ID查询用户所属角色组
@@ -104,7 +104,7 @@ public interface ISysUserService extends IService<SysUser> {
      *
      * @param userId 用户id
      */
-    public void checkUserDataScope(Long userId);
+    public void checkUserDataScope(String userId);
 
     /**
      * 新增用户信息
@@ -136,7 +136,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param userId  用户ID
      * @param roleIds 角色组
      */
-    public void insertUserAuth(Long userId, Long[] roleIds);
+    public void insertUserAuth(String userId, String[] roleIds);
 
     /**
      * 修改用户状态
@@ -161,7 +161,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param avatar 头像地址
      * @return 结果
      */
-    public boolean updateUserAvatar(Long userId, String avatar);
+    public boolean updateUserAvatar(String userId, String avatar);
 
     /**
      * 更新用户登录信息（IP和登录时间）
@@ -171,7 +171,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param loginDate 登录时间
      * @return 结果
      */
-    public void updateLoginInfo(Long userId, String loginIp, Date loginDate);
+    public void updateLoginInfo(String userId, String loginIp, Date loginDate);
 
     /**
      * 重置用户密码
@@ -188,7 +188,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param password 密码
      * @return 结果
      */
-    public int resetUserPwd(Long userId, String password);
+    public int resetUserPwd(String userId, String password);
 
     /**
      * 通过用户ID删除用户
@@ -196,7 +196,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param userId 用户ID
      * @return 结果
      */
-    public int deleteUserById(Long userId);
+    public int deleteUserById(String userId);
 
     /**
      * 批量删除用户信息
@@ -204,7 +204,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param userIds 需要删除的用户ID
      * @return 结果
      */
-    public int deleteUserByIds(Long[] userIds);
+    public int deleteUserByIds(String[] userIds);
 
     /**
      * 导入用户数据
@@ -217,7 +217,7 @@ public interface ISysUserService extends IService<SysUser> {
 
     int batchInsertOrUpdate(List<SysUser> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(List<SysUser> list);
 

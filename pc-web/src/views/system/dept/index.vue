@@ -58,7 +58,7 @@
         <async-button aria-label="新增" title="新增" link type="success" icon="Plus" :action="() => handleAdd(row)" v-hasPermi="['system:dept:add']">
           新增
         </async-button>
-        <async-button aria-label="删除" title="删除" v-if="row.parentId != 0" link type="danger" icon="Delete" :action="() => handleDelete(row)"
+        <async-button aria-label="删除" title="删除" v-if="row.parentId !== rootId" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                    v-hasPermi="['system:dept:remove']">删除
         </async-button>
         <el-tooltip content="变更历史" placement="top">
@@ -72,7 +72,7 @@
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="deptRef" :model="form" :rules="rules" label-width="80px">
         <el-row :gutter="16">
-          <el-col :span="24" v-if="form.parentId !== 0">
+          <el-col :span="24" v-if="form.parentId !== rootId">
             <el-form-item label="上级部门" prop="parentId">
               <el-tree-select
                   v-model="form.parentId"
@@ -128,7 +128,7 @@
 </template>
 
 <script setup lang="ts" name="Dept">
-import {mobilePattern, emailPattern} from '@shared/ui-fields.js'
+import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -263,7 +263,7 @@ function recordOriginalOrders(list: SysDept[]) {
 
 /** 保存排序 */
 function handleSaveSort() {
-  const changedDeptIds: number[] = []
+  const changedDeptIds: string[] = []
   const changedOrderNums: number[] = []
   const collectChanged = (list: SysDept[]) => {
     list.forEach(item => {

@@ -5,6 +5,9 @@ export const accountLength = {min: 2, max: 20}
 export const passwordPattern = /^[^<>"'|\\]+$/
 export const passwordLength = {min: 6, max: 20}
 export const amountPrecision = 2
+export const rootId = '0'
+export const adminUserId = '1'
+export const adminRoleId = '1'
 export const rootRegion = '0'
 export const regionLevels = [
   {value: 1, label: '省级'}, {value: 2, label: '地级'}, {value: 3, label: '县级'}

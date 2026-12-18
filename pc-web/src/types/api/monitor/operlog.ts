@@ -2,6 +2,9 @@ import type {BaseEntity, PageDomain} from "../common";
 
 /** 操作日志分页查询参数 */
 export interface OperlogQueryParams extends PageDomain {
+    traceId?: string;
+    logSource?: 'CONTROLLER' | 'FEIGN';
+    clearable?: '0' | '1';
     changeEventId?: string;
     /** 操作地址 */
     operIp?: string;
@@ -13,8 +16,9 @@ export interface OperlogQueryParams extends PageDomain {
     businessType?: number;
     /** 状态 */
     status?: string;
-    /** 登录时间 */
+    /** 扩展筛选条件 */
     params?: {
+        [key: string]: string | number | undefined;
         beginTime?: string;
         endTime?: string;
     };
@@ -23,7 +27,18 @@ export interface OperlogQueryParams extends PageDomain {
 /** 操作日志信息 */
 export interface SysOperLog extends BaseEntity {
     /** 操作日志编号 */
-    operId?: number;
+    operId?: string;
+    traceId?: string;
+    parentOperId?: string;
+    previousOperId?: string;
+    logSource?: 'CONTROLLER' | 'FEIGN';
+    serviceName?: string;
+    clearable?: boolean;
+    httpStatus?: number;
+    businessCode?: number;
+    requestHeaders?: string;
+    requestBody?: string;
+    responseHeaders?: string;
     changeEventId?: string;
     /** 操作模块 */
     title?: string;
@@ -34,7 +49,7 @@ export interface SysOperLog extends BaseEntity {
     /** 请求方式 */
     requestMethod?: string;
     /** 操作类别 */
-    operatorType?: string;
+    operatorType?: number;
     /** 操作人员 */
     operName?: string;
     /** 部门名称 */
@@ -52,11 +67,11 @@ export interface SysOperLog extends BaseEntity {
     /** 错误消息 */
     errorMsg?: string;
     /** 操作时间 */
-    operTime?: Date;
+    operTime?: string;
     /** 消耗时间 */
     costTime?: number;
     /** 状态（0正常 1异常） */
-    status?: '0' | '1';
+    status?: 0 | 1;
 }
 
 export interface ChangeLogQuery extends PageDomain {

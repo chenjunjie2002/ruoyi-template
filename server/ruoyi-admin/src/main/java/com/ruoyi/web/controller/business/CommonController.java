@@ -111,7 +111,7 @@ public class CommonController {
                 || FileConstants.NOTICE.equals(source) && !ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)) {
             throw new ServiceException("文件名称或格式不正确");
         }
-        Long userId = SecurityUtils.getUserId();
+        String userId = SecurityUtils.getUserId();
         // 浏览器重试只获得同一对象的签名，客户端不能直接指定对象键。移动端每次选择独立签名。
         String uploadId = ossUploadDto.getUploadId();
         String id = uploadId == null ? IdUtil.fastSimpleUUID() : DigestUtil.sha256Hex(userId + "/" + source

@@ -73,19 +73,19 @@
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
       <template #actions="{ row }">
-        <el-tooltip content="修改" placement="top" v-if="row.roleId !== 1">
+        <el-tooltip content="修改" placement="top" v-if="row.roleId !== adminRoleId">
           <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
                      v-hasPermi="['system:role:edit']"></async-button>
         </el-tooltip>
-        <el-tooltip content="删除" placement="top" v-if="row.roleId !== 1">
+        <el-tooltip content="删除" placement="top" v-if="row.roleId !== adminRoleId">
           <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                      v-hasPermi="['system:role:remove']"></async-button>
         </el-tooltip>
-        <el-tooltip content="数据权限" placement="top" v-if="row.roleId !== 1">
+        <el-tooltip content="数据权限" placement="top" v-if="row.roleId !== adminRoleId">
           <async-button aria-label="数据权限" link type="info" icon="CircleCheck" :action="() => handleDataScope(row)"
                      v-hasPermi="['system:role:edit']"></async-button>
         </el-tooltip>
-        <el-tooltip content="分配用户" placement="top" v-if="row.roleId !== 1">
+        <el-tooltip content="分配用户" placement="top" v-if="row.roleId !== adminRoleId">
           <el-button aria-label="分配用户" link type="success" icon="User" @click="handleAuthUser(row)"
                      v-hasPermi="['system:role:edit']"></el-button>
         </el-tooltip>
@@ -201,6 +201,7 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import {adminRoleId} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -239,7 +240,7 @@ const roleList = ref<SysRole[]>([])
 const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
-const ids = ref<number[]>([])
+const ids = ref<string[]>([])
 const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
@@ -369,7 +370,7 @@ function getMenuTreeselect() {
 }
 
 /** 所有部门节点数据 */
-function getDeptAllCheckedKeys(): number[] {
+function getDeptAllCheckedKeys(): string[] {
   // 目前被选中的部门节点
   let checkedKeys = deptRef.value.getCheckedKeys()
   // 半选中的部门节点
@@ -426,7 +427,7 @@ function handleUpdate(row?: SysRole) {
 }
 
 /** 根据角色ID查询菜单树结构 */
-function getRoleMenuTreeselect(roleId: number): Promise<RoleMenuTreeselectResult> {
+function getRoleMenuTreeselect(roleId: string): Promise<RoleMenuTreeselectResult> {
   return roleMenuTreeselect(roleId).then(response => {
     menuOptions.value = response.menus
     return response
@@ -434,7 +435,7 @@ function getRoleMenuTreeselect(roleId: number): Promise<RoleMenuTreeselectResult
 }
 
 /** 根据角色ID查询部门树结构 */
-function getDeptTree(roleId: number) {
+function getDeptTree(roleId: string) {
   Promise<RoleDeptTreeResult>
   return deptTreeSelect(roleId).then(response => {
     deptOptions.value = response.depts
@@ -476,7 +477,7 @@ function handleCheckedTreeConnect(value: boolean, type: string) {
 }
 
 /** 所有菜单节点数据 */
-function getMenuAllCheckedKeys(): number[] {
+function getMenuAllCheckedKeys(): string[] {
   // 目前被选中的菜单节点
   let checkedKeys = menuRef.value.getCheckedKeys()
   // 半选中的菜单节点

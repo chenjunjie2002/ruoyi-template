@@ -57,9 +57,8 @@ export const logPages = ['operlog', 'logininfor', 'changes']
 export const changePages = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'data', 'config', 'notice']
 export const changePermissions = [...new Set(changePages.map(key => workPages[key].permission + ':query'))]
 export const menuType = {directory: 'M', page: 'C', button: 'F'}
-export const rootId = 0
 export const normalStatus = '0'
 export const yesNo = {yes: 'Y', no: 'N'}
 export const menuSwitch = {yes: '0', no: '1'}
-export {passwordLength} from '@shared/ui-fields.js'
+export {passwordLength, rootId} from '@shared/ui-fields.js'
 export const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

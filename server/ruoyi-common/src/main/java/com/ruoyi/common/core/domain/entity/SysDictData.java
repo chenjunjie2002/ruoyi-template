@@ -37,9 +37,9 @@ public class SysDictData extends BaseEntity {
     /**
      * 字典编码
      */
-    @Excel(name = "字典编码", cellType = ColumnType.NUMERIC)
-    @TableId(value = "dict_code", type = IdType.AUTO)
-    private Long dictCode;
+    @Excel(name = "字典编码")
+    @TableId(value = "dict_code", type = IdType.ASSIGN_ID)
+    private String dictCode;
 
     /**
      * 字典排序
@@ -95,11 +95,11 @@ public class SysDictData extends BaseEntity {
     @TableField(value = "`status`")
     private String status;
 
-    public Long getDictCode() {
+    public String getDictCode() {
         return dictCode;
     }
 
-    public void setDictCode(Long dictCode) {
+    public void setDictCode(String dictCode) {
         this.dictCode = dictCode;
     }
 

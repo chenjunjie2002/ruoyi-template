@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
@@ -94,7 +95,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      * @return 字典类型
      */
     @Override
-    public SysDictType selectDictTypeById(Long dictId) {
+    public SysDictType selectDictTypeById(String dictId) {
         return dictTypeMapper.selectDictTypeById(dictId);
     }
 
@@ -117,7 +118,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, action = DELETE)
-    public void deleteDictTypeByIds(Long[] dictIds) {
+    public void deleteDictTypeByIds(String[] dictIds) {
         List<SysDictType> types = lambdaQuery().select(SysDictType::getDictName, SysDictType::getDictType)
                 .in(SysDictType::getDictId, dictIds).list();
         if (types.isEmpty()) {
@@ -176,6 +177,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, action = CREATE, idField = SysDictType.Fields.dictId)
     public int insertDictType(SysDictType dict) {
+        dict.setDictId(IdWorker.getIdStr());
         int row = dictTypeMapper.insertDictType(dict);
         if (row > 0) {
             SpringUtils.afterCommit(() -> DictUtils.setDictCache(dict.getDictType(), null));
@@ -218,9 +220,9 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      */
     @Override
     public boolean checkDictTypeUnique(SysDictType dict) {
-        Long dictId = StringUtils.isNull(dict.getDictId()) ? -1L : dict.getDictId();
+        String dictId = dict.getDictId();
         SysDictType dictType = dictTypeMapper.checkDictTypeUnique(dict.getDictType());
-        if (StringUtils.isNotNull(dictType) && dictType.getDictId().longValue() != dictId.longValue()) {
+        if (StringUtils.isNotNull(dictType) && !dictType.getDictId().equals(dictId)) {
             return UserConstants.NOT_UNIQUE;
         }
         return UserConstants.UNIQUE;
@@ -232,7 +234,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Long> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 

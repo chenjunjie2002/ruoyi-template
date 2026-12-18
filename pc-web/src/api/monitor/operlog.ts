@@ -2,7 +2,7 @@ import request from '@/utils/request'
 import type {AjaxResult, ChangeLog, ChangeLogQuery, ChangeOptions, OperlogQueryParams, SysOperLog, TableDataInfo} from '@/types'
 
 // 查询操作日志列表
-export function list(query: OperlogQueryParams): Promise<TableDataInfo<SysOperLog[]>> {
+export function list(query: OperlogQueryParams): Promise<TableDataInfo<SysOperLog>> {
     return request({
         url: '/monitor/operlog/list',
         method: 'get',
@@ -10,8 +10,16 @@ export function list(query: OperlogQueryParams): Promise<TableDataInfo<SysOperLo
     })
 }
 
+export function getOperlog(operId: string): Promise<AjaxResult<SysOperLog>> {
+    return request({url: '/monitor/operlog/detail/' + encodeURIComponent(operId), method: 'get'})
+}
+
+export function getTrace(traceId: string): Promise<AjaxResult<SysOperLog[]>> {
+    return request({url: '/monitor/operlog/trace/' + encodeURIComponent(traceId), method: 'get'})
+}
+
 // 删除操作日志
-export function delOperlog(operId: number | number[]): Promise<AjaxResult> {
+export function delOperlog(operId: string | string[]): Promise<AjaxResult<number>> {
     return request({
         url: '/monitor/operlog/' + operId,
         method: 'delete'
@@ -19,7 +27,7 @@ export function delOperlog(operId: number | number[]): Promise<AjaxResult> {
 }
 
 // 清空操作日志
-export function cleanOperlog(): Promise<AjaxResult> {
+export function cleanOperlog(): Promise<AjaxResult<number>> {
     return request({
         url: '/monitor/operlog/clean',
         method: 'delete'

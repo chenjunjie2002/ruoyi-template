@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysDictTypeMapper">
 
-	<resultMap type="SysDictType" id="SysDictTypeResult">
+	<resultMap type="com.ruoyi.common.core.domain.entity.SysDictType" id="SysDictTypeResult">
 		<id     property="dictId"     column="dict_id"     />
 		<result property="dictName"   column="dict_name"   />
 		<result property="dictType"   column="dict_type"   />
@@ -39,7 +39,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
 			</if>
 			<if test="params.filterDictId != null and params.filterDictId.toString() != ''">
-			    AND dict_id = CAST(#{params.filterDictId} AS DECIMAL(20,0))
+			    AND dict_id = #{params.filterDictId}
 			</if>
 			<if test="params.filterRemark != null and params.filterRemark.toString() != ''">
 			    AND LOCATE(#{params.filterRemark}, remark) > 0
@@ -69,7 +69,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectDictTypeVo"/>
 	</select>
 	
-	<select id="selectDictTypeById" parameterType="Long" resultMap="SysDictTypeResult">
+	<select id="selectDictTypeById" parameterType="String" resultMap="SysDictTypeResult">
 		<include refid="selectDictTypeVo"/>
 		where dict_id = #{dictId}
 	</select>
@@ -84,11 +84,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		where dict_type = #{dictType} limit 1
 	</select>
 	
-	<delete id="deleteDictTypeById" parameterType="Long">
+	<delete id="deleteDictTypeById" parameterType="String">
  		delete from sys_dict_type where dict_id = #{dictId}
  	</delete>
  	
- 	<delete id="deleteDictTypeByIds" parameterType="Long">
+    <delete id="deleteDictTypeByIds" parameterType="String">
  		delete from sys_dict_type where dict_id in
  		<foreach collection="array" item="dictId" open="(" separator="," close=")">
  			#{dictId}
@@ -108,8 +108,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		where dict_id = #{dictId}
 	</update>
  	
-	<insert id="insertDictType" parameterType="SysDictType" useGeneratedKeys="true" keyProperty="dictId">
+	<insert id="insertDictType" parameterType="SysDictType">
  		insert into sys_dict_type(
+            dict_id,
  			<if test="dictName != null and dictName != ''">dict_name,</if>
  			<if test="dictType != null and dictType != ''">dict_type,</if>
  			<if test="status != null">status,</if>
@@ -117,6 +118,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             create_by,
             create_time, update_by, update_time
  		)values(
+            #{dictId},
  			<if test="dictName != null and dictName != ''">#{dictName},</if>
  			<if test="dictType != null and dictType != ''">#{dictType},</if>
  			<if test="status != null">#{status},</if>
@@ -129,7 +131,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysDictType">
     <!--@mbg.generated-->
     <!--@Table `sys_dict_type`-->
-    <id column="dict_id" jdbcType="BIGINT" property="dictId" />
+    <id column="dict_id" jdbcType="VARCHAR" property="dictId" />
     <result column="dict_name" jdbcType="VARCHAR" property="dictName" />
     <result column="dict_type" jdbcType="VARCHAR" property="dictType" />
     <result column="status" jdbcType="CHAR" property="status" />
@@ -144,19 +146,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `dict_id`, `dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`, 
     `update_time`, `remark`
   </sql>
-  <insert id="batchInsertOrUpdate" keyColumn="dict_id" keyProperty="dictId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_dict_type`
-    (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, 
-      `remark`)
+    (`dict_id`, `dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`,
+      `update_time`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.dictName,jdbcType=VARCHAR}, #{item.dictType,jdbcType=VARCHAR}, #{item.status,jdbcType=CHAR}, 
-        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, 
-        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
+      (#{item.dictId,jdbcType=VARCHAR}, #{item.dictName,jdbcType=VARCHAR}, #{item.dictType,jdbcType=VARCHAR},
+        #{item.status,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP},
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}
+        )
     </foreach>
     on duplicate key update 
+    `dict_id`=values(`dict_id`),
     `dict_name`=values(`dict_name`),
     `dict_type`=values(`dict_type`),
     `status`=values(`status`),
@@ -171,53 +175,78 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     delete from `sys_dict_type` where `dict_id` in 
     <foreach close=")" collection="list" item="dictId" open="(" separator=", ">
-      #{dictId,jdbcType=BIGINT}
+      #{dictId,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.dictName != null and item.dictName != '') or (item.dictType != null and item.dictType != '') or (item.status != null and item.status != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_dict_type`
-      <set>
-        <if test="item.dictName != null and item.dictName != ''">
-          `dict_name` = #{item.dictName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.dictType != null and item.dictType != ''">
-          `dict_type` = #{item.dictType,jdbcType=VARCHAR},
-        </if>
-        <if test="item.status != null and item.status != ''">
-          `status` = #{item.status,jdbcType=CHAR},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `dict_id` = #{item.dictId,jdbcType=BIGINT}
+    update `sys_dict_type`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`dict_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.dictName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`dict_type` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.dictType,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`status` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dict_id` = #{item.dictId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `dict_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.dictId,jdbcType=VARCHAR}
     </foreach>
   </update>
-  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="dict_id" keyProperty="dictId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_dict_type`
-    (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, 
-      `remark`)
+    (`dict_id`, `dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`,
+      `update_time`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
+      <choose>
+        <when test="item.dictId != null">
+          #{item.dictId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
       <choose>
         <when test="item.dictName != null">
           #{item.dictName,jdbcType=VARCHAR},
@@ -293,56 +322,32 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="dict_id" keyProperty="dictId" parameterType="com.ruoyi.common.core.domain.entity.SysDictType" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysDictType">
     <!--@mbg.generated-->
     insert into `sys_dict_type`
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="dictId != null">
-        `dict_id`,
-      </if>
-      `dict_name`,
-      `dict_type`,
-      `status`,
-      `create_by`,
-      `create_time`,
-      `update_by`,
-      `update_time`,
-      `remark`,
-    </trim>
+    (`dict_id`, `dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`,
+      `update_time`, `remark`)
     values
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="dictId != null">
-        #{dictId,jdbcType=BIGINT},
-      </if>
-      #{dictName,jdbcType=VARCHAR},
-      #{dictType,jdbcType=VARCHAR},
-      #{status,jdbcType=CHAR},
-      #{createBy,jdbcType=VARCHAR},
-      #{createTime,jdbcType=TIMESTAMP},
-      #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP},
-      #{remark,jdbcType=VARCHAR},
-    </trim>
+    (#{dictId,jdbcType=VARCHAR}, #{dictName,jdbcType=VARCHAR}, #{dictType,jdbcType=VARCHAR},
+      #{status,jdbcType=CHAR}, #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR}
+      )
     on duplicate key update 
-    <trim suffixOverrides=",">
-      <if test="dictId != null">
-        `dict_id` = #{dictId,jdbcType=BIGINT},
-      </if>
-      `dict_name` = #{dictName,jdbcType=VARCHAR},
-      `dict_type` = #{dictType,jdbcType=VARCHAR},
-      `status` = #{status,jdbcType=CHAR},
-      `create_by` = #{createBy,jdbcType=VARCHAR},
-      `create_time` = #{createTime,jdbcType=TIMESTAMP},
-      `update_by` = #{updateBy,jdbcType=VARCHAR},
-      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-      `remark` = #{remark,jdbcType=VARCHAR},
-    </trim>
+    `dict_id` = #{dictId,jdbcType=VARCHAR},
+    `dict_name` = #{dictName,jdbcType=VARCHAR},
+    `dict_type` = #{dictType,jdbcType=VARCHAR},
+    `status` = #{status,jdbcType=CHAR},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="dict_id" keyProperty="dictId" parameterType="com.ruoyi.common.core.domain.entity.SysDictType" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysDictType">
     <!--@mbg.generated-->
     insert into `sys_dict_type`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="dictId != null">
+      <if test="dictId != null and dictId != ''">
         `dict_id`,
       </if>
       <if test="dictName != null and dictName != ''">
@@ -372,8 +377,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="dictId != null">
-        #{dictId,jdbcType=BIGINT},
+      <if test="dictId != null and dictId != ''">
+        #{dictId,jdbcType=VARCHAR},
       </if>
       <if test="dictName != null and dictName != ''">
         #{dictName,jdbcType=VARCHAR},
@@ -402,8 +407,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     on duplicate key update 
     <trim suffixOverrides=",">
-      <if test="dictId != null">
-        `dict_id` = #{dictId,jdbcType=BIGINT},
+      <if test="dictId != null and dictId != ''">
+        `dict_id` = #{dictId,jdbcType=VARCHAR},
       </if>
       <if test="dictName != null and dictName != ''">
         `dict_name` = #{dictName,jdbcType=VARCHAR},

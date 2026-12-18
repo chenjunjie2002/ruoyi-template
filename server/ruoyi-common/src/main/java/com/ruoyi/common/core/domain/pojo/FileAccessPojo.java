@@ -12,7 +12,7 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class FileAccessPojo {
-    private Long userId;
+    private String userId;
     private boolean manage;
     private boolean readUser;
     private boolean readNotice;

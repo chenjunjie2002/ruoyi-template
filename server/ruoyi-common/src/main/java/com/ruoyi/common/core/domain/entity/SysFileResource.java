@@ -86,7 +86,7 @@ public class SysFileResource extends BaseEntity implements Serializable {
     @TableField(value = "`owner_id`")
     @JsonSerialize(using = ToStringSerializer.class)
     @NotNull(message = "上传人编号不能为null")
-    private Long ownerId;
+    private String ownerId;
 
     /**
      * 来源功能

@@ -234,7 +234,7 @@ public class TokenService {
      * @param roleId            变更的角色ID
      * @param permissionService 权限服务
      */
-    public void refreshPermissionByRoleId(Long roleId, SysPermissionService permissionService) {
+    public void refreshPermissionByRoleId(String roleId, SysPermissionService permissionService) {
         // 扫描所有在线 token
         String pattern = CacheConstants.LOGIN_TOKEN_KEY + "*";
         Collection<String> keys = redisCache.keys(pattern);

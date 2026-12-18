@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
@@ -60,7 +61,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 角色对象信息
      */
     @Override
-    public SysPost selectPostById(Long postId) {
+    public SysPost selectPostById(String postId) {
         return postMapper.selectPostById(postId);
     }
 
@@ -71,7 +72,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 选中岗位ID列表
      */
     @Override
-    public List<Long> selectPostListByUserId(Long userId) {
+    public List<String> selectPostListByUserId(String userId) {
         return postMapper.selectPostListByUserId(userId);
     }
 
@@ -83,9 +84,9 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public boolean checkPostNameUnique(SysPost post) {
-        Long postId = StringUtils.isNull(post.getPostId()) ? -1L : post.getPostId();
+        String postId = post.getPostId();
         SysPost info = postMapper.checkPostNameUnique(post.getPostName());
-        if (StringUtils.isNotNull(info) && info.getPostId().longValue() != postId.longValue()) {
+        if (StringUtils.isNotNull(info) && !info.getPostId().equals(postId)) {
             return UserConstants.NOT_UNIQUE;
         }
         return UserConstants.UNIQUE;
@@ -99,9 +100,9 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public boolean checkPostCodeUnique(SysPost post) {
-        Long postId = StringUtils.isNull(post.getPostId()) ? -1L : post.getPostId();
+        String postId = post.getPostId();
         SysPost info = postMapper.checkPostCodeUnique(post.getPostCode());
-        if (StringUtils.isNotNull(info) && info.getPostId().longValue() != postId.longValue()) {
+        if (StringUtils.isNotNull(info) && !info.getPostId().equals(postId)) {
             return UserConstants.NOT_UNIQUE;
         }
         return UserConstants.UNIQUE;
@@ -114,7 +115,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 结果
      */
     @Override
-    public int countUserPostById(Long postId) {
+    public int countUserPostById(String postId) {
         return userPostMapper.countUserPostById(postId);
     }
 
@@ -127,7 +128,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = DELETE)
-    public int deletePostById(Long postId) {
+    public int deletePostById(String postId) {
         return postMapper.deletePostById(postId);
     }
 
@@ -140,7 +141,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = DELETE)
-    public int deletePostByIds(Long[] postIds) {
+    public int deletePostByIds(String[] postIds) {
         List<SysUserPost> used = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getPostId)
                 .in(SysUserPost::getPostId, postIds).groupBy(SysUserPost::getPostId).list();
         if (!used.isEmpty()) {
@@ -160,6 +161,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = CREATE, idField = SysPost.Fields.postId)
     public int insertPost(SysPost post) {
+        post.setPostId(IdWorker.getIdStr());
         return postMapper.insertPost(post);
     }
 
@@ -182,7 +184,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Long> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 

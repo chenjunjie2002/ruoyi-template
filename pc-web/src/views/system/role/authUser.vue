@@ -92,12 +92,12 @@ const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
-const userIds = ref<number[]>([])
+const userIds = ref<string[]>([])
 
 const queryParams = reactive<AuthUserQueryParams>({
   pageNum: 1,
   pageSize: 10,
-  roleId: route.params.roleId,
+  roleId: String(route.params.roleId),
   userName: undefined,
   phonenumber: undefined,
 })

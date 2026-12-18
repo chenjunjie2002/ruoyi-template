@@ -2,6 +2,8 @@ package com.ruoyi.framework.config;
 
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.constant.OperLogConstants;
+import com.ruoyi.framework.aspectj.LogAspect;
 import com.ruoyi.framework.interceptor.RepeatSubmitInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +27,8 @@ import java.util.concurrent.TimeUnit;
 public class ResourcesConfig implements WebMvcConfigurer {
     @Autowired
     private RepeatSubmitInterceptor repeatSubmitInterceptor;
+    @Autowired
+    private LogAspect logAspect;
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
@@ -43,6 +47,7 @@ public class ResourcesConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(logAspect).addPathPatterns("/**");
         registry.addInterceptor(repeatSubmitInterceptor).addPathPatterns("/**");
     }
 
@@ -56,6 +61,7 @@ public class ResourcesConfig implements WebMvcConfigurer {
         config.addAllowedOriginPattern("*");
         // 设置访问源请求头
         config.addAllowedHeader("*");
+        config.addExposedHeader(OperLogConstants.TRACE_HEADER);
         // 设置访问源请求方法
         config.addAllowedMethod("*");
         // 有效期 1800秒

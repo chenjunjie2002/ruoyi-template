@@ -26,7 +26,7 @@ public interface SysFileReferenceMapper extends BaseMapper<SysFileReference> {
 
     List<FileReferenceVo> selectReferences(@Param("fileId") String fileId, @Param("access") FileAccessPojo access);
 
-    List<SysUser> selectAvatarPage(@Param("after") long after, @Param("limit") int limit);
+    List<SysUser> selectAvatarPage(@Param("after") String after, @Param("limit") int limit);
 
-    List<SysNotice> selectNoticePage(@Param("after") long after, @Param("limit") int limit);
+    List<SysNotice> selectNoticePage(@Param("after") String after, @Param("limit") int limit);
 }

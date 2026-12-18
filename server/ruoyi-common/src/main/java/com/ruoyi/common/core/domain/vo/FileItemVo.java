@@ -18,7 +18,7 @@ public class FileItemVo {
     private String fileName;
     private String extension;
     private Long fileSize;
-    private Long ownerId;
+    private String ownerId;
     private String ownerName;
     private String sourceKey;
     private int referenceCount;

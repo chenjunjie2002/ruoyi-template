@@ -65,19 +65,19 @@
             <span>{{ parseTime(row.createTime) }}</span>
           </template>
           <template #actions="{ row }">
-            <el-tooltip content="修改" placement="top" v-if="row.userId !== 1">
+            <el-tooltip content="修改" placement="top" v-if="row.userId !== adminUserId">
               <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
                          v-hasPermi="['system:user:edit']"></async-button>
             </el-tooltip>
-            <el-tooltip content="删除" placement="top" v-if="row.userId !== 1">
+            <el-tooltip content="删除" placement="top" v-if="row.userId !== adminUserId">
               <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
                          v-hasPermi="['system:user:remove']"></async-button>
             </el-tooltip>
-            <el-tooltip content="重置密码" placement="top" v-if="row.userId !== 1">
+            <el-tooltip content="重置密码" placement="top" v-if="row.userId !== adminUserId">
               <async-button aria-label="重置密码" link type="warning" icon="Key" :action="() => handleResetPwd(row)"
                          v-hasPermi="['system:user:resetPwd']"></async-button>
             </el-tooltip>
-            <el-tooltip content="分配角色" placement="top" v-if="row.userId !== 1">
+            <el-tooltip content="分配角色" placement="top" v-if="row.userId !== adminUserId">
               <el-button aria-label="分配角色" link type="info" icon="CircleCheck"
                          @click="handleAuthRole(row)" v-hasPermi="['system:user:edit']"></el-button>
             </el-tooltip>
@@ -187,6 +187,7 @@
 </template>
 
 <script setup lang="ts" name="User">
+import {adminUserId} from '@shared/ui-fields.js'
 import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
@@ -220,7 +221,7 @@ const userList = ref<SysUser[]>([])
 const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
-const ids = ref<number[]>([])
+const ids = ref<string[]>([])
 const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)

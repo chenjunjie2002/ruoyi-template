@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -35,13 +34,55 @@ public class SysOperLog extends BaseEntity {
     /**
      * 日志主键
      */
-    @Excel(name = "操作序号", cellType = ColumnType.NUMERIC)
-    @TableId(value = "oper_id", type = IdType.AUTO)
-    private Long operId;
+    @Excel(name = "操作序号")
+    @TableId(value = "oper_id", type = IdType.ASSIGN_ID)
+    private String operId;
 
     /** 仅在对应变更审计成功提交后填写。 */
+    @Excel(name = "变更操作编号")
     @TableField(value = "change_event_id")
     private String changeEventId;
+
+    @Excel(name = "调用链编号")
+    @TableField(value = "`trace_id`")
+    private String traceId;
+
+    @Excel(name = "实际父节点")
+    @TableField(value = "`parent_oper_id`")
+    private String parentOperId;
+
+    @Excel(name = "前序节点")
+    @TableField(value = "`previous_oper_id`")
+    private String previousOperId;
+
+    @Excel(name = "日志来源")
+    @TableField(value = "`log_source`")
+    private String logSource;
+
+    @Excel(name = "服务名称")
+    @TableField(value = "`service_name`")
+    private String serviceName;
+
+    @Excel(name = "HTTP 状态码")
+    @TableField(value = "`http_status`")
+    private Integer httpStatus;
+
+    @Excel(name = "业务返回码")
+    @TableField(value = "`business_code`")
+    private Integer businessCode;
+
+    @Excel(name = "清除类型", readConverterExp = "true=可清除,false=不可清除")
+    @TableField(value = "`clearable`")
+    private Boolean clearable;
+
+    @TableField(value = "`request_headers`")
+    private String requestHeaders;
+
+    @TableField(value = "`request_body`")
+    private String requestBody;
+
+    @TableField(value = "`response_headers`")
+    private String responseHeaders;
 
     /**
      * 操作模块
@@ -101,7 +142,6 @@ public class SysOperLog extends BaseEntity {
     /**
      * 请求url
      */
-    @Excel(name = "请求地址")
     @TableField(value = "`oper_url`")
     private String operUrl;
 
@@ -122,14 +162,12 @@ public class SysOperLog extends BaseEntity {
     /**
      * 请求参数
      */
-    @Excel(name = "请求参数")
     @TableField(value = "`oper_param`")
     private String operParam;
 
     /**
      * 返回参数
      */
-    @Excel(name = "返回参数")
     @TableField(value = "`json_result`")
     private String jsonResult;
 
@@ -143,15 +181,14 @@ public class SysOperLog extends BaseEntity {
     /**
      * 错误消息
      */
-    @Excel(name = "错误消息")
     @TableField(value = "`error_msg`")
     private String errorMsg;
 
     /**
      * 操作时间
      */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Excel(name = "操作时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss.SSS")
+    @Excel(name = "操作时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss.SSS")
     @TableField(value = "`oper_time`")
     private Date operTime;
 
@@ -162,6 +199,18 @@ public class SysOperLog extends BaseEntity {
     @TableField(value = "`cost_time`")
     private Long costTime;
 
+    public static final String COL_CHANGE_EVENT_ID = "change_event_id";
+    public static final String COL_TRACE_ID = "trace_id";
+    public static final String COL_PARENT_OPER_ID = "parent_oper_id";
+    public static final String COL_PREVIOUS_OPER_ID = "previous_oper_id";
+    public static final String COL_LOG_SOURCE = "log_source";
+    public static final String COL_SERVICE_NAME = "service_name";
+    public static final String COL_HTTP_STATUS = "http_status";
+    public static final String COL_BUSINESS_CODE = "business_code";
+    public static final String COL_CLEARABLE = "clearable";
+    public static final String COL_REQUEST_HEADERS = "request_headers";
+    public static final String COL_REQUEST_BODY = "request_body";
+    public static final String COL_RESPONSE_HEADERS = "response_headers";
     public static final String COL_OPER_ID = "oper_id";
     public static final String COL_TITLE = "title";
     public static final String COL_BUSINESS_TYPE = "business_type";

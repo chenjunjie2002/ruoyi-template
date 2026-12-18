@@ -1,178 +1,398 @@
 <template>
-  <el-dialog title="操作日志详细" v-model="dialogVisible" append-to-body @close="$emit('update:visible', false)">
-    <el-tabs class="detail-wrap">
-      <el-tab-pane label="基本信息">
-        <el-row class="detail-row">
-          <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">操作模块</span><span class="detail-value">{{
-                form.title
-              }}</span></div>
-          </el-col>
-          <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">业务类型</span><span class="detail-value">{{
-                typeLabel
-              }}</span></div>
-          </el-col>
-        </el-row>
-        <el-row class="detail-row">
-          <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">操作时间</span><span
-                class="detail-value">{{ form.operTime }}</span></div>
-          </el-col>
-          <el-col :xs="24" :sm="12">
-            <div class="detail-item">
-              <span class="detail-label">执行状态</span>
-              <el-tag v-if="form.status === 0" type="success" size="small">正常</el-tag>
-              <el-tag v-else type="danger" size="small">异常</el-tag>
-            </div>
-          </el-col>
-        </el-row>
-        <div v-if="form.changeEventId" class="detail-item">
-          <span class="detail-label">变更操作编号</span>
-          <el-button v-if="canOpenChanges" type="primary" link icon="Clock" @click="openChanges">
-            {{ form.changeEventId }}
-          </el-button>
-          <span v-else class="detail-value">{{ form.changeEventId }}</span>
+  <el-dialog title="操作日志详细" v-model="dialogVisible" append-to-body destroy-on-close @open="open">
+    <div class="detail-wrap">
+      <div class="trace-header">
+        <span class="trace-key">Trace ID</span>
+        <code>{{ row.traceId }}</code>
+        <el-button v-if="row.traceId" link type="primary" title="复制 Trace ID" aria-label="复制 Trace ID"
+                   icon="CopyDocument" @click="copyText(row.traceId)"/>
+      </div>
+      <el-tabs v-model="tab">
+        <el-tab-pane label="基本信息" name="overview"/>
+        <el-tab-pane label="调用拓扑" name="topology"/>
+        <el-tab-pane label="请求信息" name="request"/>
+        <el-tab-pane label="响应信息" name="response"/>
+        <el-tab-pane v-if="form.errorMsg" label="异常信息" name="error"/>
+      </el-tabs>
+      <section v-if="tab === 'topology'" class="topology" v-loading="traceLoading">
+        <div class="trace-tools">
+          <span>{{ nodes.length }} 个调用</span>
+          <el-button type="primary" plain icon="Refresh" :loading="traceLoading" @click="refreshTrace">刷新</el-button>
         </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="操作人员">
-        <el-row class="detail-row">
-          <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">操作人员</span><span
-                class="detail-value">{{ form.operName }}</span></div>
-          </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.deptName">
-            <div class="detail-item"><span class="detail-label">所属部门</span><span
-                class="detail-value">{{ form.deptName }}</span></div>
-          </el-col>
-        </el-row>
-        <el-row class="detail-row">
-          <el-col :span="24">
-            <div class="detail-item">
-              <span class="detail-label">操作地址</span>
-              <span class="detail-value">{{ form.operIp }}&nbsp;&nbsp;<span class="detail-location">{{
-                  form.operLocation
-                }}</span></span>
-            </div>
-          </el-col>
-        </el-row>
-      </el-tab-pane>
-
-      <el-tab-pane label="请求信息">
-        <el-row class="detail-row">
-          <el-col :span="24">
-            <div class="detail-item">
-              <span class="detail-label">请求地址</span>
-              <span class="detail-value">
-                <span :class="'method-tag method-' + form.requestMethod">{{ form.requestMethod }}</span>
-                {{ form.operUrl }}
-              </span>
-            </div>
-          </el-col>
-        </el-row>
-        <el-row class="detail-row">
-          <el-col :span="24">
-            <div class="detail-item"><span class="detail-label">操作方法</span><span
-                class="detail-value mono">{{ form.method }}</span></div>
-          </el-col>
-        </el-row>
-        <el-row class="detail-row">
-          <el-col :xs="24" :sm="12">
-            <div class="detail-item"><span class="detail-label">消耗时间</span><span
-                class="detail-value">{{ form.costTime }} 毫秒</span></div>
-          </el-col>
-        </el-row>
-      </el-tab-pane>
-
-      <el-tab-pane label="请求参数">
-        <div class="code-body">
-          <div class="code-wrap">
-            <div class="code-action">
-              <el-button size="small" icon="CopyDocument" @click="copyText(form.operParam)">复制</el-button>
-            </div>
-            <pre class="code-pre">{{ formatJson(form.operParam) }}</pre>
+        <el-scrollbar class="graph" max-height="41dvh" v-if="nodes.length">
+          <svg :viewBox="'0 0 ' + graph.width + ' ' + graph.height"
+               :style="{width: graph.width / 16 + 'rem', minWidth: graph.width * .82 / 16 + 'rem'}"
+               role="group" aria-label="调用拓扑">
+            <defs>
+              <marker id="operlog-arrow" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                      viewBox="0 0 10 10" orient="auto-start-reverse">
+                <path class="arrow" d="M0 0L10 5L0 10L2 5Z"/>
+              </marker>
+            </defs>
+            <path v-for="line in graph.edges" :key="line.id" :d="line.d" class="edge"
+                  marker-end="url(#operlog-arrow)"/>
+            <g v-for="node in graph.vertices" :key="node.id" :transform="'translate(' + node.x + ' ' + node.y + ')'"
+               :class="['node', {selected: node.id === selectedId, missing: !node.log,
+                         feign: node.log?.logSource === 'FEIGN', failed: node.log?.status === 1}]"
+               :tabindex="node.log ? 0 : undefined" :role="node.log ? 'button' : 'img'"
+               :aria-label="nodeLabel(node)" :aria-pressed="node.log && node.id === selectedId"
+               @click="choose(node)" @keydown.enter.prevent="choose(node)" @keydown.space.prevent="choose(node)">
+              <title>{{ nodeLabel(node) }}</title>
+              <rect :width="box.width" :height="box.height" rx="14"/>
+              <template v-if="node.log">
+                <path v-if="node.log.status === 1" class="error-mark" d="M13 13L21 21M21 13L13 21"/>
+                <circle v-else cx="17" cy="17" r="4"/>
+                <text x="28" y="21" class="source">{{ source(node.log) }}</text>
+                <text :x="box.width - 12" y="21" text-anchor="end" class="duration">{{ duration(node.log) }}</text>
+                <text x="13" y="45" class="node-name">{{ compact(node.log.title || node.log.serviceName) }}</text>
+                <text x="13" y="65">{{ compact(methodName(node.log)) }}</text>
+              </template>
+              <template v-else>
+                <text x="13" y="32">上游日志缺失</text>
+                <text x="13" y="55">{{ node.id }}</text>
+              </template>
+            </g>
+          </svg>
+        </el-scrollbar>
+        <el-empty v-else-if="!traceLoading" description="暂无数据"/>
+        <div v-if="selected" class="node-detail">
+          <el-tag :type="selected.status === 0 ? 'success' : 'danger'">{{ selected.status === 0 ? '正常' : '异常' }}</el-tag>
+          <span>{{ selected.serviceName }} · {{ selected.method }}</span>
+          <el-button type="primary" plain icon="View" @click="tab = 'overview'">详细</el-button>
+        </div>
+      </section>
+      <section v-else v-loading="loading" class="log-detail">
+        <el-button v-if="!loading && !form.operId" type="primary" icon="Refresh" @click="loadDetail">刷新</el-button>
+        <template v-else-if="form.operId">
+          <div class="node-detail">
+            <el-tag :type="form.status === 0 ? 'success' : 'danger'">{{ form.status === 0 ? '正常' : '异常' }}</el-tag>
+            <strong>{{ form.title }}</strong>
+            <span>{{ source(form) }} · {{ form.serviceName }}</span>
+            <span>{{ duration(form) }}</span>
+            <el-tag v-if="!form.clearable" type="warning">不可清除</el-tag>
           </div>
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="返回参数">
-        <div class="code-body">
-          <div class="code-wrap">
-            <div class="code-action">
-              <el-button size="small" icon="CopyDocument" @click="copyText(form.jsonResult)">复制</el-button>
+          <dl v-if="tab === 'overview'" class="overview">
+            <div v-for="item in fields" :key="item[0]" :class="{wide: item[2]}">
+              <dt>{{ item[0] }}</dt>
+              <dd>{{ item[1] ?? '—' }}</dd>
             </div>
-            <pre class="code-pre">{{ formatJson(form.jsonResult) }}</pre>
-          </div>
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="异常信息" v-if="form.status !== 0">
-        <div class="error-body">
-          <div class="error-msg">{{ form.errorMsg }}</div>
-        </div>
-      </el-tab-pane>
-
-    </el-tabs>
+            <div v-if="form.changeEventId" class="wide">
+              <dt>变更操作编号</dt>
+              <dd>
+                <el-button v-if="canOpenChanges" type="primary" link icon="Clock" @click="openChanges">
+                  {{ form.changeEventId }}
+                </el-button>
+                <template v-else>{{ form.changeEventId }}</template>
+              </dd>
+            </div>
+          </dl>
+          <template v-else>
+            <div class="payload-tools">
+              <el-radio-group v-if="tab !== 'error'" v-model="part" :aria-label="tab === 'request' ? '请求信息' : '响应信息'">
+                <el-radio-button v-for="[key, label] in options" :key="key" :value="key">{{ label }}</el-radio-button>
+              </el-radio-group>
+              <el-button plain icon="CopyDocument" :disabled="!content" @click="copyText(content)">复制</el-button>
+            </div>
+            <el-scrollbar max-height="42dvh" class="payload">
+              <pre>{{ content || '（无数据）' }}</pre>
+            </el-scrollbar>
+          </template>
+        </template>
+      </section>
+    </div>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import {operLogSources, operLogClearable} from '@shared/table-filters.js'
+import {useClipboard} from '@vueuse/core'
+import {getOperlog, getTrace} from '@/api/monitor/operlog'
 import {changePermissions} from '@/router'
-const {proxy} = getCurrentInstance()
 import type {SysOperLog} from '@/types/api/monitor/operlog'
 import {checkPermi} from '@/utils/permission'
 
-const props = defineProps<{
-  visible: boolean
-  row: SysOperLog
-}>()
-
+const props = defineProps<{visible: boolean, row: SysOperLog, initialTab: 'overview' | 'topology'}>()
 const emit = defineEmits<{ (e: 'update:visible', val: boolean): void }>()
-
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val: boolean) => emit('update:visible', val)
 })
-
+const {proxy} = getCurrentInstance()
 const {sys_oper_type} = useDict('sys_oper_type')
-
-const form = computed<SysOperLog>(() => props.row || {})
-const typeLabel = computed<string>(() => selectDictLabel(sys_oper_type.value, form.value.businessType) || '-')
-
 const router = useRouter()
 const canOpenChanges = computed(() => router.hasRoute('ChangeLog') && checkPermi(changePermissions))
+const {copy} = useClipboard({legacy: true})
+const tab = ref('overview')
+const selectedId = ref('')
+const form = ref<SysOperLog>({})
+const nodes = ref<SysOperLog[]>([])
+const selected = computed(() => nodes.value.find((item: SysOperLog) => item.operId === selectedId.value))
+const loading = ref(false)
+const traceLoading = ref(false)
+const requestParts = [['operParam', '请求参数'], ['requestHeaders', '请求头'], ['requestBody', '请求体']] as const
+const responseParts = [['responseHeaders', '响应头'], ['jsonResult', '响应体']] as const
+const options = computed(() => tab.value === 'request' ? requestParts : responseParts)
+const part = ref<typeof requestParts[number][0] | typeof responseParts[number][0]>('operParam')
+const content = computed(() => (tab.value === 'error' ? form.value.errorMsg : form.value[part.value]) || '')
+const fields = computed(() => {
+  const item = form.value
+  return [
+    ['日志编号', item.operId], ['操作类型', selectDictLabel(sys_oper_type.value, item.businessType)],
+    ['操作人员', item.operName], ['所属部门', item.deptName], ['操作地址', item.operIp],
+    ['操作地点', item.operLocation], ['操作时间', item.operTime], ['清除类型', operLogClearable[item.clearable ? 1 : 0]],
+    ['HTTP 状态码', item.httpStatus], ['业务码', item.businessCode],
+    ['父日志编号', item.parentOperId], ['前序日志编号', item.previousOperId],
+    ['操作方法', item.method, true], ['请求地址', [item.requestMethod, item.operUrl].filter(Boolean).join(' '), true]
+  ] as const
+})
 
 function openChanges() {
   dialogVisible.value = false
   router.push({name: 'ChangeLog', query: {operationId: form.value.changeEventId}})
 }
 
-function formatJson(str?: string): string {
-  if (!str) return '（无数据）'
+async function copyText(text: string) {
   try {
-    return JSON.stringify(JSON.parse(str), null, 2)
+    await copy(text)
+    proxy.$modal.msgSuccess('已复制')
   } catch {
-    return str
+    proxy.$modal.msgError('复制失败')
   }
 }
 
-function copyText(str?: string): void {
-  const text = formatJson(str)
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => proxy.$modal.msgSuccess({
-      message: '已复制',
-      type: 'success',
-      duration: 1500
-    }))
-  } else {
-    const ta = document.createElement('textarea')
-    ta.value = text
-    document.body.appendChild(ta)
-    ta.select()
-    document.execCommand('copy')
-    document.body.removeChild(ta)
-    proxy.$modal.msgSuccess({message: '已复制', type: 'success', duration: 1500})
+function open() {
+  selectedId.value = props.row.operId!
+  tab.value = props.initialTab
+  displayTab()
+}
+
+watch(dialogVisible, (visible: boolean) => {
+  if (!visible) {
+    nodes.value = []
+    form.value = {}
+    selectedId.value = ''
+    traceLoading.value = loading.value = false
+  }
+})
+watch(tab, displayTab)
+watch(selectedId, () => {
+  loading.value = false
+  if (selectedId.value !== form.value.operId) form.value = {}
+}, {flush: 'sync'})
+
+function displayTab() {
+  if (!dialogVisible.value) return
+  if (tab.value === 'topology') {
+    if (!nodes.value.length && !traceLoading.value) refreshTrace()
+    return
+  }
+  part.value = tab.value === 'response' ? 'jsonResult' : 'operParam'
+  if (selectedId.value !== form.value.operId && !loading.value) loadDetail()
+}
+
+async function loadDetail() {
+  const id = selectedId.value
+  loading.value = true
+  form.value = {}
+  try {
+    const {data} = await getOperlog(id)
+    if (selectedId.value === id) form.value = data || {}
+  } catch {
+    if (selectedId.value === id) form.value = {}
+  } finally {
+    if (selectedId.value === id) loading.value = false
   }
 }
+
+async function refreshTrace() {
+  const trace = props.row.traceId
+  if (!trace) return
+  traceLoading.value = true
+  try {
+    const {data} = await getTrace(trace)
+    if (!dialogVisible.value || props.row.traceId !== trace) return
+    nodes.value = data || []
+    if (!selected.value && nodes.value.length) selectedId.value = nodes.value[0].operId!
+  } catch {
+    if (props.row.traceId === trace) nodes.value = []
+  } finally {
+    if (props.row.traceId === trace) traceLoading.value = false
+  }
+}
+
+// 位置按前序关系计算，不根据完成时间猜测并发顺序。被独立清理的上游节点保留断点。
+interface Vertex {
+  id: string
+  log?: SysOperLog
+  children: Vertex[]
+  x: number
+  y: number
+}
+const box = {width: 172, height: 80, gap: 46, rowGap: 22, padding: 17}
+const graph = computed(() => {
+  const vertices = new Map<string, Vertex>()
+  function ensure(id: string): Vertex {
+    if (!vertices.has(id)) vertices.set(id, {id, children: [], x: 0, y: 0})
+    return vertices.get(id)!
+  }
+  const children = new Set<string>()
+  for (const entry of nodes.value) {
+    if (!entry.operId) continue
+    const vertex = ensure(entry.operId)
+    vertex.log = entry
+    const before = entry.previousOperId || entry.parentOperId
+    if (before && before !== vertex.id) {
+      ensure(before).children.push(vertex)
+      children.add(vertex.id)
+    }
+  }
+  // 非递归遍历，长串行调用也无需占用 JS 调用栈。
+  const roots = [...vertices.values()].filter(node => !children.has(node.id))
+  const stack = roots.reverse()
+  const order: Vertex[] = []
+  let width = 0
+  let height = box.padding
+  while (stack.length) {
+    const node = stack.pop()!
+    if (!node.x) node.x = box.padding
+    width = Math.max(width, node.x + box.width + box.padding)
+    order.push(node)
+    if (!node.children.length) {
+      node.y = height
+      height += box.height + box.rowGap
+    }
+    for (const child of [...node.children].reverse()) {
+      child.x = node.x + box.width + box.gap
+      stack.push(child)
+    }
+  }
+  const edges: {id: string, d: string}[] = []
+  for (let i = order.length - 1; i >= 0; i--) {
+    const node = order[i]
+    if (!node.children.length) continue
+    node.y = (node.children[0].y + node.children[node.children.length - 1].y) / 2
+    const x = node.x + box.width
+    const y = node.y + box.height / 2
+    const mid = x + box.gap / 2
+    for (const child of node.children) {
+      const end = child.y + box.height / 2
+      edges.push({id: child.id, d: ['M', x, y, 'C', mid, y, mid, end, child.x - 4, end].join(' ')})
+    }
+  }
+  return {vertices: order, edges, width, height: height + box.padding - box.rowGap}
+})
+
+const source = (item: SysOperLog) => item.logSource ? operLogSources[item.logSource] : '—'
+const duration = (item: SysOperLog) => item.costTime == null ? '—' : item.costTime + ' ms'
+const methodName = (item: SysOperLog) => item.method?.split('.').pop()
+function compact(value = '') {
+  let result = ''
+  let units = 0
+  for (const c of value) {
+    units += c.charCodeAt(0) > 255 ? 2 : 1
+    if (units > 17) return result + '…'
+    result += c
+  }
+  return result
+}
+function nodeLabel(node: Vertex) {
+  const item = node.log
+  if (!item) return '上游日志缺失 ' + node.id
+  return [source(item), item.serviceName, item.title, item.method, duration(item),
+    item.status === 0 ? '正常' : '异常', node.id].join(' ')
+}
+function choose(node: Vertex) {
+  if (!node.log) return
+  selectedId.value = node.id
+  tab.value = 'overview'
+}
 </script>
+
+<style scoped lang="scss">
+.trace-header, .trace-tools, .node-detail, .payload-tools {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+  color: var(--admin-fg);
+  overflow-wrap: anywhere;
+}
+
+.trace-header {
+  padding-block-end: .4rem;
+  code { color: var(--mac-blue); }
+}
+.trace-key, .trace-tools, .overview dt { color: var(--admin-muted); }
+.trace-tools, .payload-tools { justify-content: space-between; margin-block-end: .75rem; }
+.node-detail {
+  padding-block: .75rem;
+  span:first-of-type:not(.el-tag), span:nth-child(2) { flex: 1; min-width: 0; }
+}
+.log-detail, .topology { min-block-size: 9rem; }
+.overview, .payload, .graph {
+  border: 1px solid var(--admin-border);
+  border-radius: 1rem;
+  background: var(--glass-inset);
+}
+.overview {
+  margin: .25rem 0 0;
+  padding-inline: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  column-gap: 1.25rem;
+  > div {
+    display: grid;
+    align-items: baseline;
+    grid-template-columns: 7em minmax(0, 1fr);
+    gap: .5rem;
+    padding-block: .72rem;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--admin-border);
+    &:last-child { border: none; }
+  }
+  .wide { grid-column: 1 / -1; }
+  dd { margin: 0; color: var(--admin-fg); }
+}
+.payload pre {
+  margin: 0;
+  padding: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .85rem;
+  line-height: 1.72;
+  color: var(--admin-fg);
+}
+.graph {
+  background-image: radial-gradient(var(--admin-border) .8px, transparent 1px);
+  background-size: 1rem 1rem;
+  svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+  .edge { fill: none; stroke: var(--mac-blue); stroke-width: 1.7; }
+  .arrow { fill: var(--mac-blue); }
+  .node {
+    --tone: var(--mac-blue);
+    outline: none;
+    cursor: pointer;
+    rect { fill: var(--glass-dense); stroke: var(--admin-control-edge); stroke-width: 1.4; }
+    circle { fill: var(--admin-success); }
+    text { fill: var(--admin-muted); font-size: 12px; }
+    .source { fill: var(--tone); font-weight: 600; }
+    .node-name { fill: var(--admin-fg); font-size: 14px; font-weight: 600; }
+    &.feign { --tone: var(--mac-violet); }
+    &.failed {
+      --tone: var(--admin-danger);
+      .duration { fill: var(--tone); }
+      .error-mark { stroke: var(--tone); stroke-width: 2.4; stroke-linecap: round; }
+    }
+    &.missing {
+      cursor: default;
+      rect { stroke-dasharray: 4 3; }
+    }
+    &.selected rect, &:focus-visible rect, &:not(.missing):hover rect {
+      stroke: var(--tone);
+      stroke-width: 2;
+      fill: color-mix(in srgb, var(--tone) 8%, var(--glass-dense));
+    }
+    &:focus-visible rect { stroke-width: 4; }
+  }
+}
+</style>

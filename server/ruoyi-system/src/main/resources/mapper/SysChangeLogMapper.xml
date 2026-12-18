@@ -8,13 +8,13 @@
     <result column="event_id" jdbcType="VARCHAR" property="eventId" />
     <result column="source_key" jdbcType="VARCHAR" property="sourceKey" />
     <result column="action_key" jdbcType="VARCHAR" property="actionKey" />
-    <result column="actor_id" jdbcType="BIGINT" property="actorId" />
+    <result column="actor_id" jdbcType="VARCHAR" property="actorId" />
     <result column="actor_name" jdbcType="VARCHAR" property="actorName" />
     <result column="object_type" jdbcType="VARCHAR" property="objectType" />
-    <result column="object_id" jdbcType="BIGINT" property="objectId" />
+    <result column="object_id" jdbcType="VARCHAR" property="objectId" />
     <result column="object_name" jdbcType="VARCHAR" property="objectName" />
-    <result column="dept_id" jdbcType="BIGINT" property="deptId" />
-    <result column="linked_role_id" jdbcType="BIGINT" property="linkedRoleId" />
+    <result column="dept_id" jdbcType="VARCHAR" property="deptId" />
+    <result column="linked_role_id" jdbcType="VARCHAR" property="linkedRoleId" />
     <result column="create_by" jdbcType="VARCHAR" property="createBy" />
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
@@ -47,9 +47,9 @@
     values
     <foreach collection="list" item="item" separator=",">
       (#{item.changeId,jdbcType=VARCHAR}, #{item.eventId,jdbcType=VARCHAR}, #{item.sourceKey,jdbcType=VARCHAR}, 
-        #{item.actionKey,jdbcType=VARCHAR}, #{item.actorId,jdbcType=BIGINT}, #{item.actorName,jdbcType=VARCHAR}, 
-        #{item.objectType,jdbcType=VARCHAR}, #{item.objectId,jdbcType=BIGINT}, #{item.objectName,jdbcType=VARCHAR}, 
-        #{item.deptId,jdbcType=BIGINT}, #{item.linkedRoleId,jdbcType=BIGINT}, #{item.createBy,jdbcType=VARCHAR}, 
+        #{item.actionKey,jdbcType=VARCHAR}, #{item.actorId,jdbcType=VARCHAR}, #{item.actorName,jdbcType=VARCHAR},
+        #{item.objectType,jdbcType=VARCHAR}, #{item.objectId,jdbcType=VARCHAR}, #{item.objectName,jdbcType=VARCHAR},
+        #{item.deptId,jdbcType=VARCHAR}, #{item.linkedRoleId,jdbcType=VARCHAR}, #{item.createBy,jdbcType=VARCHAR},
         #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, 
         #{item.remark,jdbcType=VARCHAR}, #{item.delFlag,jdbcType=CHAR}, #{item.changes,jdbcType=LONGVARCHAR}
         )
@@ -85,63 +85,97 @@
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.eventId != null and item.eventId != '') or (item.sourceKey != null and item.sourceKey != '') or (item.actionKey != null and item.actionKey != '') or (item.actorId != null) or (item.actorName != null and item.actorName != '') or (item.objectType != null and item.objectType != '') or (item.objectId != null) or (item.objectName != null and item.objectName != '') or (item.deptId != null) or (item.linkedRoleId != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '') or (item.delFlag != null and item.delFlag != '') or (item.changes != null and item.changes != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_change_log`
-      <set>
-        <if test="item.eventId != null and item.eventId != ''">
-          `event_id` = #{item.eventId,jdbcType=VARCHAR},
-        </if>
-        <if test="item.sourceKey != null and item.sourceKey != ''">
-          `source_key` = #{item.sourceKey,jdbcType=VARCHAR},
-        </if>
-        <if test="item.actionKey != null and item.actionKey != ''">
-          `action_key` = #{item.actionKey,jdbcType=VARCHAR},
-        </if>
-        <if test="item.actorId != null">
-          `actor_id` = #{item.actorId,jdbcType=BIGINT},
-        </if>
-        <if test="item.actorName != null and item.actorName != ''">
-          `actor_name` = #{item.actorName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.objectType != null and item.objectType != ''">
-          `object_type` = #{item.objectType,jdbcType=VARCHAR},
-        </if>
-        <if test="item.objectId != null">
-          `object_id` = #{item.objectId,jdbcType=BIGINT},
-        </if>
-        <if test="item.objectName != null and item.objectName != ''">
-          `object_name` = #{item.objectName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.deptId != null">
-          `dept_id` = #{item.deptId,jdbcType=BIGINT},
-        </if>
-        <if test="item.linkedRoleId != null">
-          `linked_role_id` = #{item.linkedRoleId,jdbcType=BIGINT},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.changes != null and item.changes != ''">
-          `changes` = #{item.changes,jdbcType=LONGVARCHAR},
-        </if>
-      </set>
-      where `change_id` = #{item.changeId,jdbcType=VARCHAR}
+    update `sys_change_log`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`event_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.eventId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`source_key` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.sourceKey,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`action_key` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.actionKey,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`actor_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.actorId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`actor_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.actorName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`object_type` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.objectType,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`object_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.objectId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`object_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.objectName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`dept_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.deptId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`linked_role_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.linkedRoleId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`changes` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `change_id` = #{item.changeId,jdbcType=VARCHAR} then #{item.changes,jdbcType=LONGVARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `change_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.changeId,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
@@ -192,7 +226,7 @@
       </choose>
       <choose>
         <when test="item.actorId != null">
-          #{item.actorId,jdbcType=BIGINT},
+          #{item.actorId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -219,7 +253,7 @@
       </choose>
       <choose>
         <when test="item.objectId != null">
-          #{item.objectId,jdbcType=BIGINT},
+          #{item.objectId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -237,7 +271,7 @@
       </choose>
       <choose>
         <when test="item.deptId != null">
-          #{item.deptId,jdbcType=BIGINT},
+          #{item.deptId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -246,7 +280,7 @@
       </choose>
       <choose>
         <when test="item.linkedRoleId != null">
-          #{item.linkedRoleId,jdbcType=BIGINT},
+          #{item.linkedRoleId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -327,9 +361,9 @@
       `update_by`, `update_time`, `remark`, `del_flag`)
     values
     (#{changeId,jdbcType=VARCHAR}, #{eventId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, 
-      #{actionKey,jdbcType=VARCHAR}, #{actorId,jdbcType=BIGINT}, #{actorName,jdbcType=VARCHAR}, 
-      #{objectType,jdbcType=VARCHAR}, #{objectId,jdbcType=BIGINT}, #{objectName,jdbcType=VARCHAR}, 
-      #{deptId,jdbcType=BIGINT}, #{linkedRoleId,jdbcType=BIGINT}, #{createBy,jdbcType=VARCHAR}, 
+      #{actionKey,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, #{actorName,jdbcType=VARCHAR},
+      #{objectType,jdbcType=VARCHAR}, #{objectId,jdbcType=VARCHAR}, #{objectName,jdbcType=VARCHAR},
+      #{deptId,jdbcType=VARCHAR}, #{linkedRoleId,jdbcType=VARCHAR}, #{createBy,jdbcType=VARCHAR},
       #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
       #{remark,jdbcType=VARCHAR}, #{delFlag,jdbcType=CHAR})
     on duplicate key update 
@@ -337,13 +371,13 @@
     `event_id` = #{eventId,jdbcType=VARCHAR}, 
     `source_key` = #{sourceKey,jdbcType=VARCHAR}, 
     `action_key` = #{actionKey,jdbcType=VARCHAR}, 
-    `actor_id` = #{actorId,jdbcType=BIGINT}, 
+    `actor_id` = #{actorId,jdbcType=VARCHAR},
     `actor_name` = #{actorName,jdbcType=VARCHAR}, 
     `object_type` = #{objectType,jdbcType=VARCHAR}, 
-    `object_id` = #{objectId,jdbcType=BIGINT}, 
+    `object_id` = #{objectId,jdbcType=VARCHAR},
     `object_name` = #{objectName,jdbcType=VARCHAR}, 
-    `dept_id` = #{deptId,jdbcType=BIGINT}, 
-    `linked_role_id` = #{linkedRoleId,jdbcType=BIGINT}, 
+    `dept_id` = #{deptId,jdbcType=VARCHAR},
+    `linked_role_id` = #{linkedRoleId,jdbcType=VARCHAR},
     `create_by` = #{createBy,jdbcType=VARCHAR}, 
     `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
     `update_by` = #{updateBy,jdbcType=VARCHAR}, 
@@ -359,9 +393,9 @@
       `update_by`, `update_time`, `remark`, `del_flag`, `changes`)
     values
     (#{changeId,jdbcType=VARCHAR}, #{eventId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, 
-      #{actionKey,jdbcType=VARCHAR}, #{actorId,jdbcType=BIGINT}, #{actorName,jdbcType=VARCHAR}, 
-      #{objectType,jdbcType=VARCHAR}, #{objectId,jdbcType=BIGINT}, #{objectName,jdbcType=VARCHAR}, 
-      #{deptId,jdbcType=BIGINT}, #{linkedRoleId,jdbcType=BIGINT}, #{createBy,jdbcType=VARCHAR}, 
+      #{actionKey,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, #{actorName,jdbcType=VARCHAR},
+      #{objectType,jdbcType=VARCHAR}, #{objectId,jdbcType=VARCHAR}, #{objectName,jdbcType=VARCHAR},
+      #{deptId,jdbcType=VARCHAR}, #{linkedRoleId,jdbcType=VARCHAR}, #{createBy,jdbcType=VARCHAR},
       #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
       #{remark,jdbcType=VARCHAR}, #{delFlag,jdbcType=CHAR}, #{changes,jdbcType=LONGVARCHAR}
       )
@@ -370,13 +404,13 @@
     `event_id` = #{eventId,jdbcType=VARCHAR}, 
     `source_key` = #{sourceKey,jdbcType=VARCHAR}, 
     `action_key` = #{actionKey,jdbcType=VARCHAR}, 
-    `actor_id` = #{actorId,jdbcType=BIGINT}, 
+    `actor_id` = #{actorId,jdbcType=VARCHAR},
     `actor_name` = #{actorName,jdbcType=VARCHAR}, 
     `object_type` = #{objectType,jdbcType=VARCHAR}, 
-    `object_id` = #{objectId,jdbcType=BIGINT}, 
+    `object_id` = #{objectId,jdbcType=VARCHAR},
     `object_name` = #{objectName,jdbcType=VARCHAR}, 
-    `dept_id` = #{deptId,jdbcType=BIGINT}, 
-    `linked_role_id` = #{linkedRoleId,jdbcType=BIGINT}, 
+    `dept_id` = #{deptId,jdbcType=VARCHAR},
+    `linked_role_id` = #{linkedRoleId,jdbcType=VARCHAR},
     `create_by` = #{createBy,jdbcType=VARCHAR}, 
     `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
     `update_by` = #{updateBy,jdbcType=VARCHAR}, 
@@ -401,7 +435,7 @@
       <if test="actionKey != null and actionKey != ''">
         `action_key`,
       </if>
-      <if test="actorId != null">
+      <if test="actorId != null and actorId != ''">
         `actor_id`,
       </if>
       <if test="actorName != null and actorName != ''">
@@ -410,16 +444,16 @@
       <if test="objectType != null and objectType != ''">
         `object_type`,
       </if>
-      <if test="objectId != null">
+      <if test="objectId != null and objectId != ''">
         `object_id`,
       </if>
       <if test="objectName != null and objectName != ''">
         `object_name`,
       </if>
-      <if test="deptId != null">
+      <if test="deptId != null and deptId != ''">
         `dept_id`,
       </if>
-      <if test="linkedRoleId != null">
+      <if test="linkedRoleId != null and linkedRoleId != ''">
         `linked_role_id`,
       </if>
       <if test="createBy != null and createBy != ''">
@@ -458,8 +492,8 @@
       <if test="actionKey != null and actionKey != ''">
         #{actionKey,jdbcType=VARCHAR},
       </if>
-      <if test="actorId != null">
-        #{actorId,jdbcType=BIGINT},
+      <if test="actorId != null and actorId != ''">
+        #{actorId,jdbcType=VARCHAR},
       </if>
       <if test="actorName != null and actorName != ''">
         #{actorName,jdbcType=VARCHAR},
@@ -467,17 +501,17 @@
       <if test="objectType != null and objectType != ''">
         #{objectType,jdbcType=VARCHAR},
       </if>
-      <if test="objectId != null">
-        #{objectId,jdbcType=BIGINT},
+      <if test="objectId != null and objectId != ''">
+        #{objectId,jdbcType=VARCHAR},
       </if>
       <if test="objectName != null and objectName != ''">
         #{objectName,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null">
-        #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        #{deptId,jdbcType=VARCHAR},
       </if>
-      <if test="linkedRoleId != null">
-        #{linkedRoleId,jdbcType=BIGINT},
+      <if test="linkedRoleId != null and linkedRoleId != ''">
+        #{linkedRoleId,jdbcType=VARCHAR},
       </if>
       <if test="createBy != null and createBy != ''">
         #{createBy,jdbcType=VARCHAR},
@@ -515,8 +549,8 @@
       <if test="actionKey != null and actionKey != ''">
         `action_key` = #{actionKey,jdbcType=VARCHAR},
       </if>
-      <if test="actorId != null">
-        `actor_id` = #{actorId,jdbcType=BIGINT},
+      <if test="actorId != null and actorId != ''">
+        `actor_id` = #{actorId,jdbcType=VARCHAR},
       </if>
       <if test="actorName != null and actorName != ''">
         `actor_name` = #{actorName,jdbcType=VARCHAR},
@@ -524,17 +558,17 @@
       <if test="objectType != null and objectType != ''">
         `object_type` = #{objectType,jdbcType=VARCHAR},
       </if>
-      <if test="objectId != null">
-        `object_id` = #{objectId,jdbcType=BIGINT},
+      <if test="objectId != null and objectId != ''">
+        `object_id` = #{objectId,jdbcType=VARCHAR},
       </if>
       <if test="objectName != null and objectName != ''">
         `object_name` = #{objectName,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null">
-        `dept_id` = #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        `dept_id` = #{deptId,jdbcType=VARCHAR},
       </if>
-      <if test="linkedRoleId != null">
-        `linked_role_id` = #{linkedRoleId,jdbcType=BIGINT},
+      <if test="linkedRoleId != null and linkedRoleId != ''">
+        `linked_role_id` = #{linkedRoleId,jdbcType=VARCHAR},
       </if>
       <if test="createBy != null and createBy != ''">
         `create_by` = #{createBy,jdbcType=VARCHAR},
@@ -566,7 +600,7 @@
   </sql>
 
   <!-- 部门迁移会重写子部门祖级列表，启用部门也可能启用上级。 -->
-  <select id="selectAffectedDeptIds" resultType="java.lang.Long">
+  <select id="selectAffectedDeptIds" resultType="java.lang.String">
     <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
     SELECT d.dept_id FROM sys_dept d
     WHERE d.del_flag = #{active} AND (d.dept_id = #{deptId} OR FIND_IN_SET(#{deptId}, d.ancestors)
@@ -575,7 +609,7 @@
     ORDER BY d.dept_id FOR UPDATE
   </select>
 
-  <select id="selectDictCodes" resultType="java.lang.Long">
+  <select id="selectDictCodes" resultType="java.lang.String">
     SELECT dict_code FROM sys_dict_data WHERE dict_type = #{dictType} ORDER BY dict_code FOR UPDATE
   </select>
 

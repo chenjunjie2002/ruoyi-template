@@ -12,6 +12,11 @@ ruoyi:
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证
   captchaType: math
+  # async 本地异步，rocketmq 单向发送和消费，修改后重启。
+  oper-log:
+    mode: ${OPER_LOG_MODE:async}
+    name-server: ${OPER_LOG_NAME_SERVER:}
+    topic: ${OPER_LOG_TOPIC:ruoyi-oper-log}
 
 # 开发环境配置
 server:
@@ -37,6 +42,8 @@ logging:
     com.ruoyi: debug
     # 审计快照含管理员可查的原值，禁止记录 SQL 参数。
     com.ruoyi.system.mapper.SysChangeLogMapper: info
+    # 操作日志按权限读取原文，避免调试日志再次输出完整报文。
+    com.ruoyi.system.mapper.SysOperLogMapper: info
     com.ruoyi.system.mapper.SysUserMapper: info
     com.ruoyi.system.mapper.SysConfigMapper: info
     com.ruoyi.system.mapper.SysDeptMapper: info

@@ -29,19 +29,19 @@ public class SysRoleMenu extends BaseEntity {
      * 角色ID
      */
     @TableField(value = "`role_id`")
-    private Long roleId;
+    private String roleId;
 
     /**
      * 菜单ID
      */
     @TableField(value = "`menu_id`")
-    private Long menuId;
+    private String menuId;
 
-    public void setRoleId(Long roleId) {
+    public void setRoleId(String roleId) {
         this.roleId = roleId;
     }
 
-    public void setMenuId(Long menuId) {
+    public void setMenuId(String menuId) {
         this.menuId = menuId;
     }
 

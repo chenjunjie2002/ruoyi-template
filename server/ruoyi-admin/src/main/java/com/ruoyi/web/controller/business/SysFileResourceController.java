@@ -51,7 +51,7 @@ public class SysFileResourceController {
 
     @PostMapping("/links")
     @PreAuthorize("@ss.hasPermi('" + LIST + "') and @ss.hasPermi('" + DOWNLOAD + "')")
-    @Log(title = "文件访问", businessType = BusinessType.OTHER, isSaveResponseData = false)
+    @Log(title = "文件访问", businessType = BusinessType.OTHER)
     public R<List<FileLinkVo>> links(@Valid @RequestBody FileLinkDto fileLinkDto) {
         return R.ok(sysFileResourceService.links(fileLinkDto));
     }

@@ -13,7 +13,7 @@ export interface NoticeQueryParams extends PageDomain {
 /** 通知公告信息 */
 export interface SysNotice extends BaseEntity {
     /** 公告编号 */
-    noticeId?: number;
+    noticeId?: string;
     /** 公告标题 */
     noticeTitle?: string;
     /** 公告类型（1通知 2公告） */
@@ -33,14 +33,15 @@ export interface SysNoticeTopResult extends AjaxResult<SysNotice[]> {
 /** 公告已读用户查询参数 */
 export interface NoticeReadUserQueryParams extends PageDomain {
     /** 公告编号 */
-    noticeId?: number
+    noticeId?: string
     /** 关键字（登录名/用户名） */
     searchValue?: string
 }
 
 /** 公告已读用户 */
 export interface NoticeReadUser {
-    userId?: number
+    readId?: string
+    userId?: string
     userName?: string
     nickName?: string
     deptName?: string

@@ -34,7 +34,7 @@ public interface ISysDictDataService extends IService<SysDictData> {
      * @param dictCode 字典数据ID
      * @return 字典数据
      */
-    public SysDictData selectDictDataById(Long dictCode);
+    public SysDictData selectDictDataById(String dictCode);
 
     /**
      * 校验字典数据在同类型内是否唯一（字典值类型内唯一）
@@ -49,7 +49,7 @@ public interface ISysDictDataService extends IService<SysDictData> {
      *
      * @param dictCodes 需要删除的字典数据ID
      */
-    public void deleteDictDataByIds(Long[] dictCodes);
+    public void deleteDictDataByIds(String[] dictCodes);
 
     /**
      * 新增保存字典数据信息
@@ -69,7 +69,7 @@ public interface ISysDictDataService extends IService<SysDictData> {
 
     int batchInsertOrUpdate(List<SysDictData> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(List<SysDictData> list);
 

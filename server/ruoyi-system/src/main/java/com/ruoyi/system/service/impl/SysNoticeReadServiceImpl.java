@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysNoticeRead;
@@ -8,6 +9,7 @@ import com.ruoyi.system.service.ISysNoticeReadService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -25,10 +27,11 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 标记已读
      */
     @Override
-    public void markRead(Long noticeId, Long userId) {
+    public void markRead(String noticeId, String userId) {
         SysNoticeRead record = new SysNoticeRead();
         record.setNoticeId(noticeId);
         record.setUserId(userId);
+        record.setReadId(IdWorker.getIdStr());
         noticeReadMapper.insertNoticeRead(record);
     }
 
@@ -36,7 +39,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 查询某用户未读公告数量
      */
     @Override
-    public int selectUnreadCount(Long userId) {
+    public int selectUnreadCount(String userId) {
         return noticeReadMapper.selectUnreadCount(userId);
     }
 
@@ -44,7 +47,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 查询公告列表并标记当前用户已读状态
      */
     @Override
-    public List<SysNotice> selectNoticeListWithReadStatus(Long userId, int limit) {
+    public List<SysNotice> selectNoticeListWithReadStatus(String userId, int limit) {
         return noticeReadMapper.selectNoticeListWithReadStatus(userId, limit);
     }
 
@@ -52,11 +55,18 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 批量标记已读
      */
     @Override
-    public void markReadBatch(Long userId, Long[] noticeIds) {
+    public void markReadBatch(String userId, String[] noticeIds) {
         if (noticeIds == null || noticeIds.length == 0) {
             return;
         }
-        noticeReadMapper.insertNoticeReadBatch(userId, noticeIds);
+        List<SysNoticeRead> records = Arrays.stream(noticeIds).distinct().map(noticeId -> {
+            SysNoticeRead record = new SysNoticeRead();
+            record.setReadId(IdWorker.getIdStr());
+            record.setNoticeId(noticeId);
+            record.setUserId(userId);
+            return record;
+        }).toList();
+        noticeReadMapper.insertNoticeReadBatch(records);
     }
 
     /**
@@ -71,7 +81,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 删除公告时清理对应已读记录
      */
     @Override
-    public void deleteByNoticeIds(Long[] noticeIds) {
+    public void deleteByNoticeIds(String[] noticeIds) {
         noticeReadMapper.deleteByNoticeIds(noticeIds);
     }
 
@@ -81,7 +91,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Long> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 

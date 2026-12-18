@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -37,9 +36,9 @@ public class SysLogininfor extends BaseEntity {
     /**
      * ID
      */
-    @Excel(name = "序号", cellType = ColumnType.NUMERIC)
-    @TableId(value = "info_id", type = IdType.AUTO)
-    private Long infoId;
+    @Excel(name = "序号")
+    @TableId(value = "info_id", type = IdType.ASSIGN_ID)
+    private String infoId;
 
     /**
      * 用户账号

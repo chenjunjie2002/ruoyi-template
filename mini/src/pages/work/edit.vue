@@ -282,7 +282,7 @@ async function loadOptions(data) {
         path.add(parent.menuId)
         parent = byId.get(parent.parentId)
       }
-      if (!path.has(Number(id.value))) {
+      if (!path.has(id.value)) {
         choices.parentId.push({value: menu.menuId, text: menu.menuName})
       }
     }

@@ -6,7 +6,7 @@
     <property name="log.path" value="/home/ruoyi/logs"/>
     <!-- 日志输出格式 -->
     <property name="log.pattern"
-              value="%clr(%d{yyyy/mm/dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %levelClr(%-5level) %clr(%logger{20}){cyan} %clr(-){faint} %clr([%method,%line]){faint} %clr(-){faint} %msg%n"/>
+              value="%clr(%d{yyyy/MM/dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %levelClr(%-5level) %clr(%logger{20}){cyan} %clr(-){faint} %clr([%method,%line]){faint} %clr(-){faint} %msg%n"/>
 
     <!-- 控制台输出 -->
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">

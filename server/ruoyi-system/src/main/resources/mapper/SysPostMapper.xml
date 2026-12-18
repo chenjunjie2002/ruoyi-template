@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysPostMapper">
 
-	<resultMap type="SysPost" id="SysPostResult">
+	<resultMap type="com.ruoyi.common.core.domain.entity.SysPost" id="SysPostResult">
 		<id     property="postId"        column="post_id"       />
 		<result property="postCode"      column="post_code"     />
 		<result property="postName"      column="post_name"     />
@@ -35,7 +35,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND LOCATE(#{postName}, post_name) > 0
 			</if>
 			<if test="params.filterPostId != null and params.filterPostId.toString() != ''">
-			    AND post_id = CAST(#{params.filterPostId} AS DECIMAL(20,0))
+			    AND post_id = #{params.filterPostId}
 			</if>
 			<if test="params.filterPostSort != null and params.filterPostSort.toString() != ''">
 			    AND post_sort = CAST(#{params.filterPostSort} AS DECIMAL(20,0))
@@ -68,12 +68,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectPostVo"/>
 	</select>
 	
-	<select id="selectPostById" parameterType="Long" resultMap="SysPostResult">
+	<select id="selectPostById" parameterType="String" resultMap="SysPostResult">
 		<include refid="selectPostVo"/>
 		where post_id = #{postId}
 	</select>
 	
-	<select id="selectPostListByUserId" parameterType="Long" resultType="Long">
+	<select id="selectPostListByUserId" parameterType="String" resultType="String">
 		select p.post_id
         from sys_post p
 	        left join sys_user_post up on up.post_id = p.post_id
@@ -113,9 +113,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		where post_id = #{postId}
 	</update>
  	
- 	<insert id="insertPost" parameterType="SysPost" useGeneratedKeys="true" keyProperty="postId">
+    <insert id="insertPost" parameterType="SysPost">
  		insert into sys_post(
- 			<if test="postId != null and postId != 0">post_id,</if>
+            post_id,
  			<if test="postCode != null and postCode != ''">post_code,</if>
  			<if test="postName != null and postName != ''">post_name,</if>
  			<if test="postSort != null">post_sort,</if>
@@ -124,7 +124,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             create_by,
             create_time, update_by, update_time
  		)values(
- 			<if test="postId != null and postId != 0">#{postId},</if>
+            #{postId},
  			<if test="postCode != null and postCode != ''">#{postCode},</if>
  			<if test="postName != null and postName != ''">#{postName},</if>
  			<if test="postSort != null">#{postSort},</if>
@@ -135,11 +135,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		)
 	</insert>
 	
-	<delete id="deletePostById" parameterType="Long">
+	<delete id="deletePostById" parameterType="String">
 		delete from sys_post where post_id = #{postId}
 	</delete>
 	
-	<delete id="deletePostByIds" parameterType="Long">
+	<delete id="deletePostByIds" parameterType="String">
  		delete from sys_post where post_id in
  		<foreach collection="array" item="postId" open="(" separator="," close=")">
  			#{postId}
@@ -149,7 +149,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysPost">
     <!--@mbg.generated-->
     <!--@Table `sys_post`-->
-    <id column="post_id" jdbcType="BIGINT" property="postId" />
+    <id column="post_id" jdbcType="VARCHAR" property="postId" />
     <result column="post_code" jdbcType="VARCHAR" property="postCode" />
     <result column="post_name" jdbcType="VARCHAR" property="postName" />
     <result column="post_sort" jdbcType="INTEGER" property="postSort" />
@@ -165,20 +165,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `post_id`, `post_code`, `post_name`, `post_sort`, `status`, `create_by`, `create_time`, 
     `update_by`, `update_time`, `remark`
   </sql>
-  <insert id="batchInsertOrUpdate" keyColumn="post_id" keyProperty="postId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_post`
-    (`post_code`, `post_name`, `post_sort`, `status`, `create_by`, `create_time`, `update_by`, 
-      `update_time`, `remark`)
+    (`post_id`, `post_code`, `post_name`, `post_sort`, `status`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.postCode,jdbcType=VARCHAR}, #{item.postName,jdbcType=VARCHAR}, #{item.postSort,jdbcType=INTEGER}, 
-        #{item.status,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, 
-        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}
-        )
+      (#{item.postId,jdbcType=VARCHAR}, #{item.postCode,jdbcType=VARCHAR}, #{item.postName,jdbcType=VARCHAR},
+        #{item.postSort,jdbcType=INTEGER}, #{item.status,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR},
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP},
+        #{item.remark,jdbcType=VARCHAR})
     </foreach>
     on duplicate key update 
+    `post_id`=values(`post_id`),
     `post_code`=values(`post_code`),
     `post_name`=values(`post_name`),
     `post_sort`=values(`post_sort`),
@@ -194,56 +195,83 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     delete from `sys_post` where `post_id` in 
     <foreach close=")" collection="list" item="postId" open="(" separator=", ">
-      #{postId,jdbcType=BIGINT}
+      #{postId,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.postCode != null and item.postCode != '') or (item.postName != null and item.postName != '') or (item.postSort != null) or (item.status != null and item.status != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_post`
-      <set>
-        <if test="item.postCode != null and item.postCode != ''">
-          `post_code` = #{item.postCode,jdbcType=VARCHAR},
-        </if>
-        <if test="item.postName != null and item.postName != ''">
-          `post_name` = #{item.postName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.postSort != null">
-          `post_sort` = #{item.postSort,jdbcType=INTEGER},
-        </if>
-        <if test="item.status != null and item.status != ''">
-          `status` = #{item.status,jdbcType=CHAR},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `post_id` = #{item.postId,jdbcType=BIGINT}
+    update `sys_post`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`post_code` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.postCode,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`post_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.postName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`post_sort` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.postSort,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`status` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `post_id` = #{item.postId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `post_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.postId,jdbcType=VARCHAR}
     </foreach>
   </update>
-  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="post_id" keyProperty="postId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_post`
-    (`post_code`, `post_name`, `post_sort`, `status`, `create_by`, `create_time`, `update_by`, 
-      `update_time`, `remark`)
+    (`post_id`, `post_code`, `post_name`, `post_sort`, `status`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
+      <choose>
+        <when test="item.postId != null">
+          #{item.postId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
       <choose>
         <when test="item.postCode != null">
           #{item.postCode,jdbcType=VARCHAR},
@@ -328,59 +356,33 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="post_id" keyProperty="postId" parameterType="com.ruoyi.common.core.domain.entity.SysPost" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysPost">
     <!--@mbg.generated-->
     insert into `sys_post`
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="postId != null">
-        `post_id`,
-      </if>
-      `post_code`,
-      `post_name`,
-      `post_sort`,
-      `status`,
-      `create_by`,
-      `create_time`,
-      `update_by`,
-      `update_time`,
-      `remark`,
-    </trim>
+    (`post_id`, `post_code`, `post_name`, `post_sort`, `status`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `remark`)
     values
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="postId != null">
-        #{postId,jdbcType=BIGINT},
-      </if>
-      #{postCode,jdbcType=VARCHAR},
-      #{postName,jdbcType=VARCHAR},
-      #{postSort,jdbcType=INTEGER},
-      #{status,jdbcType=CHAR},
-      #{createBy,jdbcType=VARCHAR},
-      #{createTime,jdbcType=TIMESTAMP},
-      #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP},
-      #{remark,jdbcType=VARCHAR},
-    </trim>
+    (#{postId,jdbcType=VARCHAR}, #{postCode,jdbcType=VARCHAR}, #{postName,jdbcType=VARCHAR},
+      #{postSort,jdbcType=INTEGER}, #{status,jdbcType=CHAR}, #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR})
     on duplicate key update 
-    <trim suffixOverrides=",">
-      <if test="postId != null">
-        `post_id` = #{postId,jdbcType=BIGINT},
-      </if>
-      `post_code` = #{postCode,jdbcType=VARCHAR},
-      `post_name` = #{postName,jdbcType=VARCHAR},
-      `post_sort` = #{postSort,jdbcType=INTEGER},
-      `status` = #{status,jdbcType=CHAR},
-      `create_by` = #{createBy,jdbcType=VARCHAR},
-      `create_time` = #{createTime,jdbcType=TIMESTAMP},
-      `update_by` = #{updateBy,jdbcType=VARCHAR},
-      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-      `remark` = #{remark,jdbcType=VARCHAR},
-    </trim>
+    `post_id` = #{postId,jdbcType=VARCHAR},
+    `post_code` = #{postCode,jdbcType=VARCHAR},
+    `post_name` = #{postName,jdbcType=VARCHAR},
+    `post_sort` = #{postSort,jdbcType=INTEGER},
+    `status` = #{status,jdbcType=CHAR},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="post_id" keyProperty="postId" parameterType="com.ruoyi.common.core.domain.entity.SysPost" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysPost">
     <!--@mbg.generated-->
     insert into `sys_post`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="postId != null">
+      <if test="postId != null and postId != ''">
         `post_id`,
       </if>
       <if test="postCode != null and postCode != ''">
@@ -413,8 +415,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="postId != null">
-        #{postId,jdbcType=BIGINT},
+      <if test="postId != null and postId != ''">
+        #{postId,jdbcType=VARCHAR},
       </if>
       <if test="postCode != null and postCode != ''">
         #{postCode,jdbcType=VARCHAR},
@@ -446,8 +448,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     on duplicate key update 
     <trim suffixOverrides=",">
-      <if test="postId != null">
-        `post_id` = #{postId,jdbcType=BIGINT},
+      <if test="postId != null and postId != ''">
+        `post_id` = #{postId,jdbcType=VARCHAR},
       </if>
       <if test="postCode != null and postCode != ''">
         `post_code` = #{postCode,jdbcType=VARCHAR},

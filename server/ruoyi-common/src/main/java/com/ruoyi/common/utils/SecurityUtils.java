@@ -1,5 +1,6 @@
 package com.ruoyi.common.utils;
 
+import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.entity.SysRole;
@@ -24,7 +25,7 @@ public class SecurityUtils {
     /**
      * 用户ID
      **/
-    public static Long getUserId() {
+    public static String getUserId() {
         try {
             return getLoginUser().getUserId();
         } catch (Exception e) {
@@ -35,7 +36,7 @@ public class SecurityUtils {
     /**
      * 获取部门ID
      **/
-    public static Long getDeptId() {
+    public static String getDeptId() {
         try {
             return getLoginUser().getDeptId();
         } catch (Exception e) {
@@ -110,8 +111,8 @@ public class SecurityUtils {
      * @param userId 用户ID
      * @return 结果
      */
-    public static boolean isAdmin(Long userId) {
-        return userId != null && 1L == userId;
+    public static boolean isAdmin(String userId) {
+        return UserConstants.ADMIN_USER_ID.equals(userId);
     }
 
     /**

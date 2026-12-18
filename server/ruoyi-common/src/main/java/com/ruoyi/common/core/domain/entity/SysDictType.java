@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -37,9 +36,9 @@ public class SysDictType extends BaseEntity {
     /**
      * 字典主键
      */
-    @Excel(name = "字典主键", cellType = ColumnType.NUMERIC)
-    @TableId(value = "dict_id", type = IdType.AUTO)
-    private Long dictId;
+    @Excel(name = "字典主键")
+    @TableId(value = "dict_id", type = IdType.ASSIGN_ID)
+    private String dictId;
 
     /**
      * 字典名称
@@ -62,11 +61,11 @@ public class SysDictType extends BaseEntity {
     @TableField(value = "`status`")
     private String status;
 
-    public Long getDictId() {
+    public String getDictId() {
         return dictId;
     }
 
-    public void setDictId(Long dictId) {
+    public void setDictId(String dictId) {
         this.dictId = dictId;
     }
 

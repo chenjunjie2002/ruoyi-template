@@ -17,7 +17,7 @@ public interface ISysConfigService extends IService<SysConfig> {
      * @param configId 参数配置ID
      * @return 参数配置信息
      */
-    public SysConfig selectConfigById(Long configId);
+    public SysConfig selectConfigById(String configId);
 
     /**
      * 根据键名查询参数配置信息
@@ -63,7 +63,7 @@ public interface ISysConfigService extends IService<SysConfig> {
      *
      * @param configIds 需要删除的参数ID
      */
-    public void deleteConfigByIds(Long[] configIds);
+    public void deleteConfigByIds(String[] configIds);
 
     /**
      * 加载参数缓存数据
@@ -90,7 +90,7 @@ public interface ISysConfigService extends IService<SysConfig> {
 
     int batchInsertOrUpdate(List<SysConfig> list);
 
-    int deleteByPrimaryKeyIn(List<Integer> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(List<SysConfig> list);
 

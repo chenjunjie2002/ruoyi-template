@@ -29,25 +29,25 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
 
     int insertOrUpdateWithBLOBs(SysChangeLog record);
 
-    List<Long> selectAffectedDeptIds(@Param(SysDept.Fields.deptId) Long deptId, @Param(SysDept.Fields.parentId) Long parentId);
+    List<String> selectAffectedDeptIds(@Param(SysDept.Fields.deptId) String deptId, @Param(SysDept.Fields.parentId) String parentId);
 
-    List<Long> selectDictCodes(@Param(SysDictType.Fields.dictType) String dictType);
+    List<String> selectDictCodes(@Param(SysDictType.Fields.dictType) String dictType);
 
     List<Map<String, Object>> selectAuditObjects(@Param(SysChangeLog.Fields.objectType) String objectType,
-                                                 @Param("ids") Collection<Long> ids);
+                                                 @Param("ids") Collection<String> ids);
 
     List<Map<String, Object>> selectAuditLinks(@Param("relation") String relation,
-                                              @Param("ids") Collection<Long> ids);
+                                              @Param("ids") Collection<String> ids);
 
     List<SysChangeLogVo> selectChanges(@Param("query") SysChangeLogQueryDto query,
                                        @Param("objectTypes") Collection<String> objectTypes,
-                                       @Param("menuRoles") Collection<Long> menuRoles,
+                                       @Param("menuRoles") Collection<String> menuRoles,
                                        @Param("deptScope") String deptScope,
                                        @Param("userScope") String userScope,
                                        @Param("roleScope") String roleScope,
                                        @Param("deletedDetail") boolean deletedDetail);
 
-    List<SysRole> selectViewerRoles(@Param(SysUser.Fields.userId) Long userId);
+    List<SysRole> selectViewerRoles(@Param(SysUser.Fields.userId) String userId);
 
-    List<Map<String, Object>> selectViewerPermissions(@Param("ids") Collection<Long> ids);
+    List<Map<String, Object>> selectViewerPermissions(@Param("ids") Collection<String> ids);
 }

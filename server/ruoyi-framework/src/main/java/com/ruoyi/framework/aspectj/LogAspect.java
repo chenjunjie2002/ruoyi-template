@@ -1,236 +1,447 @@
 package com.ruoyi.framework.aspectj;
 
-import com.alibaba.fastjson2.JSON;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.core.text.Convert;
-import com.ruoyi.common.enums.BusinessStatus;
-import com.ruoyi.common.enums.HttpMethod;
-import com.ruoyi.common.filter.PropertyPreExcludeFilter;
-import com.ruoyi.common.utils.ExceptionUtil;
-import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.common.constant.ChangeLogConstants;
-import com.ruoyi.common.utils.ServletUtils;
-import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.ip.IpUtils;
-import com.ruoyi.framework.manager.AsyncManager;
-import com.ruoyi.framework.manager.factory.AsyncFactory;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.enums.BusinessStatus;
+import com.ruoyi.common.utils.ip.IpUtils;
+import com.ruoyi.framework.manager.factory.AsyncFactory;
+import feign.Capability;
+import feign.Client;
+import feign.InvocationHandlerFactory;
+import feign.Request;
+import feign.Response;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.apache.commons.lang3.ArrayUtils;
-import org.aspectj.lang.JoinPoint;
-import org.aspectj.lang.annotation.AfterReturning;
-import org.aspectj.lang.annotation.AfterThrowing;
-import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.annotation.Before;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.core.NamedThreadLocal;
+import jakarta.servlet.http.Part;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
+import org.apache.skywalking.apm.toolkit.trace.TraceContext;
+import org.slf4j.MDC;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.validation.BindingResult;
+import org.springframework.stereotype.Controller;
+import org.springframework.util.ClassUtils;
+import org.springframework.util.ReflectionUtils;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.Collection;
-import java.util.Map;
+import java.io.File;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
-/**
- * 操作日志记录处理
- *
- * @author ruoyi
- */
-@Aspect
+import static com.ruoyi.common.constant.OperLogConstants.*;
+
+/** MVC 和 OpenFeign 共享调用节点。只有显式标注的方法产生记录。 */
 @Component
-public class LogAspect {
-    private static final Logger log = LoggerFactory.getLogger(LogAspect.class);
+@Log4j2
+@RequiredArgsConstructor
+public class LogAspect implements HandlerInterceptor, Capability, SmartInitializingSingleton {
+    public static final String REQUEST_LOG = LogAspect.class.getName() + ".entry";
+    private static final ThreadLocal<CallContext> CALL = new ThreadLocal<>();
+    private static final ThreadLocal<SysOperLog> OUTBOUND = new ThreadLocal<>();
+    private final AsyncFactory delivery;
+    private final ObjectMapper mapper;
+    private final ConfigurableListableBeanFactory beans;
 
-    /**
-     * 排除敏感属性字段
-     */
-    public static final String[] EXCLUDE_PROPERTIES = {SysUser.Fields.password, "oldPassword", "newPassword", "confirmPassword"};
+    @Value("${spring.application.name:${ruoyi.name}}")
+    private String serviceName;
 
-    /**
-     * 计算操作消耗时间
-     */
-    private static final ThreadLocal<Long> TIME_THREADLOCAL = new NamedThreadLocal<Long>("Cost Time");
+    /** 只保存不可变值。子任务继承提交瞬间的前序节点，完成后仅推进本分支。 */
+    public record CallContext(String traceId, String parentId, String previousId,
+                              String ip, String userName, String deptName) {
+        CallContext enter(String nodeId) {
+            return new CallContext(traceId, nodeId, nodeId, ip, userName, deptName);
+        }
 
-    /**
-     * 参数最大长度限制
-     */
-    private static final int PARAM_MAX_LENGTH = 2000;
-
-    /**
-     * 处理请求前执行
-     */
-    @Before(value = "@annotation(controllerLog)")
-    public void doBefore(JoinPoint joinPoint, Log controllerLog) {
-        TIME_THREADLOCAL.set(System.currentTimeMillis());
-    }
-
-    /**
-     * 处理完请求后执行
-     *
-     * @param joinPoint 切点
-     */
-    @AfterReturning(pointcut = "@annotation(controllerLog)", returning = "jsonResult")
-    public void doAfterReturning(JoinPoint joinPoint, Log controllerLog, Object jsonResult) {
-        handleLog(joinPoint, controllerLog, null, jsonResult);
-    }
-
-    /**
-     * 拦截异常操作
-     *
-     * @param joinPoint 切点
-     * @param e         异常
-     */
-    @AfterThrowing(value = "@annotation(controllerLog)", throwing = "e")
-    public void doAfterThrowing(JoinPoint joinPoint, Log controllerLog, Exception e) {
-        handleLog(joinPoint, controllerLog, e, null);
-    }
-
-    protected void handleLog(final JoinPoint joinPoint, Log controllerLog, final Exception e, Object jsonResult) {
-        try {
-            // 获取当前的用户
-            LoginUser loginUser = SecurityUtils.getLoginUser();
-
-            // *========数据库日志=========*//
-            SysOperLog operLog = new SysOperLog();
-            operLog.setChangeEventId((String) ServletUtils.getRequest().getAttribute(ChangeLogConstants.EVENT_ATTRIBUTE));
-            operLog.setStatus(BusinessStatus.SUCCESS.ordinal());
-            // 请求的地址
-            String ip = IpUtils.getIpAddr();
-            operLog.setOperIp(ip);
-            operLog.setOperUrl(StringUtils.substring(ServletUtils.getRequest().getRequestURI(), 0, 255));
-            if (loginUser != null) {
-                operLog.setOperName(loginUser.getUsername());
-                SysUser currentUser = loginUser.getUser();
-                if (StringUtils.isNotNull(currentUser) && StringUtils.isNotNull(currentUser.getDept())) {
-                    operLog.setDeptName(currentUser.getDept().getDeptName());
-                }
-            }
-
-            if (e != null) {
-                operLog.setStatus(BusinessStatus.FAIL.ordinal());
-                operLog.setErrorMsg(StringUtils.substring(Convert.toStr(e.getMessage(), ExceptionUtil.getExceptionMessage(e)), 0, 2000));
-            }
-            // 设置方法名称
-            String className = joinPoint.getTarget().getClass().getName();
-            String methodName = joinPoint.getSignature().getName();
-            operLog.setMethod(className + "." + methodName + "()");
-            // 设置请求方式
-            operLog.setRequestMethod(ServletUtils.getRequest().getMethod());
-            // 处理设置注解上的参数
-            getControllerMethodDescription(joinPoint, controllerLog, operLog, jsonResult);
-            // 设置消耗时间
-            operLog.setCostTime(System.currentTimeMillis() - TIME_THREADLOCAL.get());
-            // 保存数据库
-            AsyncManager.me().execute(AsyncFactory.recordOper(operLog));
-        } catch (Exception exp) {
-            // 记录本地异常日志
-            log.error("异常信息:{}", exp.getMessage());
-            exp.printStackTrace();
-        } finally {
-            TIME_THREADLOCAL.remove();
+        CallContext advance(String nodeId) {
+            return new CallContext(traceId, parentId, nodeId, ip, userName, deptName);
         }
     }
 
-    /**
-     * 获取注解中对方法的描述信息 用于Controller层注解
-     *
-     * @param log     日志
-     * @param operLog 操作日志
-     * @throws Exception
-     */
-    public void getControllerMethodDescription(JoinPoint joinPoint, Log log, SysOperLog operLog, Object jsonResult) throws Exception {
-        // 设置action动作
-        operLog.setBusinessType(log.businessType().ordinal());
-        // 设置标题
-        operLog.setTitle(log.title());
-        // 设置操作人类别
-        operLog.setOperatorType(log.operatorType().ordinal());
-        // 是否需要保存request，参数和值
-        if (log.isSaveRequestData()) {
-            // 获取参数的信息，传入到数据库中。
-            setRequestValue(joinPoint, operLog, log.excludeParamNames());
-        }
-        // 是否需要保存response，参数和值
-        if (log.isSaveResponseData() && StringUtils.isNotNull(jsonResult)) {
-            operLog.setJsonResult(StringUtils.substring(JSON.toJSONString(jsonResult), 0, 2000));
-        }
+    public static CallContext currentCall() {
+        return CALL.get();
     }
 
-    /**
-     * 获取请求的参数，放到log中
-     *
-     * @param operLog 操作日志
-     * @throws Exception 异常
-     */
-    private void setRequestValue(JoinPoint joinPoint, SysOperLog operLog, String[] excludeParamNames) throws Exception {
-        String requestMethod = operLog.getRequestMethod();
-        Map<?, ?> paramsMap = ServletUtils.getParamMap(ServletUtils.getRequest());
-        if (StringUtils.isEmpty(paramsMap) && StringUtils.equalsAny(requestMethod, HttpMethod.PUT.name(), HttpMethod.POST.name(), HttpMethod.DELETE.name())) {
-            String params = argsArrayToString(joinPoint.getArgs(), excludeParamNames);
-            operLog.setOperParam(params);
+    public static void setCall(CallContext context) {
+        if (context == null) {
+            CALL.remove();
         } else {
-            operLog.setOperParam(StringUtils.substring(JSON.toJSONString(paramsMap, excludePropertyPreFilter(excludeParamNames)), 0, PARAM_MAX_LENGTH));
+            CALL.set(context);
         }
     }
 
-    /**
-     * 参数拼装
-     */
-    private String argsArrayToString(Object[] paramsArray, String[] excludeParamNames) {
-        StringBuilder params = new StringBuilder();
-        if (paramsArray != null && paramsArray.length > 0) {
-            for (Object o : paramsArray) {
-                if (StringUtils.isNotNull(o) && !isFilterObject(o)) {
-                    try {
-                        String jsonObj = JSON.toJSONString(o, excludePropertyPreFilter(excludeParamNames));
-                        params.append(jsonObj).append(" ");
-                        if (params.length() >= PARAM_MAX_LENGTH) {
-                            return StringUtils.substring(params.toString(), 0, PARAM_MAX_LENGTH);
-                        }
-                    } catch (Exception e) {
-                        log.error("请求参数拼装异常 msg:{}, 参数:{}", e.getMessage(), paramsArray, e);
+    @Override
+    public void afterSingletonsInstantiated() {
+        Set<String> names = new LinkedHashSet<>(Arrays.asList(beans.getBeanDefinitionNames()));
+        names.addAll(Arrays.asList(beans.getSingletonNames()));
+        for (String name : names) {
+            Class<?> type = beans.getType(name, false);
+            // 按接口代理的业务对象只暴露 JDK 代理类型。检查已创建的目标，不触发懒加载。
+            Object singleton = beans.getSingleton(name);
+            if (AopUtils.isJdkDynamicProxy(singleton)) {
+                type = AopUtils.getTargetClass(singleton);
+            }
+            if (type == null || !type.getName().startsWith("com.ruoyi.")) {
+                continue;
+            }
+            Class<?> userClass = ClassUtils.getUserClass(type);
+            boolean controller = AnnotatedElementUtils.hasAnnotation(userClass, Controller.class);
+            boolean feign = userClass.isInterface() && AnnotatedElementUtils.hasAnnotation(userClass, FeignClient.class);
+            ReflectionUtils.doWithMethods(userClass, method -> {
+                if (!AnnotatedElementUtils.hasAnnotation(method, Log.class)) {
+                    return;
+                }
+                if ((!controller && !feign) || !AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) {
+                    throw new IllegalStateException("@Log 只能标注控制层或 Feign 接口方法 " + method);
+                }
+            }, ReflectionUtils.USER_DECLARED_METHODS);
+        }
+    }
+
+    private CallContext root(String ip) {
+        String traceId = TraceContext.traceId();
+        if (StrUtil.isBlank(traceId) || StrUtil.equalsAnyIgnoreCase(traceId, "N/A", "Ignored_Trace")) {
+            traceId = IdWorker.getIdStr();
+        }
+        String userName = null;
+        String deptName = null;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof LoginUser user && user.getUser() != null) {
+            userName = user.getUsername();
+            if (user.getUser().getDept() != null) {
+                deptName = user.getUser().getDept().getDeptName();
+            }
+        }
+        return new CallContext(traceId, null, null, StrUtil.subPre(ip, 128), userName, deptName);
+    }
+
+    private SysOperLog start(CallContext context, Method method, Log annotation, String source, String service) {
+        SysOperLog entry = new SysOperLog();
+        entry.setOperId(IdWorker.getIdStr());
+        entry.setOperTime(new Date());
+        entry.setTraceId(context.traceId());
+        entry.setParentOperId(context.parentId());
+        entry.setPreviousOperId(context.previousId());
+        entry.setLogSource(source);
+        entry.setServiceName(service);
+        entry.setOperIp(context.ip());
+        entry.setOperName(context.userName());
+        entry.setDeptName(context.deptName());
+        entry.setTitle(annotation.title());
+        entry.setMethod(method.getDeclaringClass().getName() + "." + method.getName() + "()");
+        entry.setBusinessType(annotation.businessType().ordinal());
+        entry.setOperatorType(annotation.operatorType().ordinal());
+        entry.setClearable(annotation.clearable());
+        return entry;
+    }
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // 错误或异步二次分派不会再次经过入口过滤器，不能在分派线程上新建上下文。
+        if (request.getDispatcherType() != DispatcherType.REQUEST
+                || !(handler instanceof HandlerMethod method) || request.getAttribute(REQUEST_LOG) != null) {
+            return true;
+        }
+        try {
+            CallContext context = root(IpUtils.getIpAddr(request));
+            MDC.put(TRACE_ID, context.traceId());
+            response.setHeader(TRACE_HEADER, context.traceId());
+            setCall(context);
+            Log annotation = method.getMethodAnnotation(Log.class);
+            if (annotation == null) {
+                return true;
+            }
+            SysOperLog entry = start(context, method.getMethod(), annotation, CONTROLLER, serviceName);
+            request.setAttribute(REQUEST_LOG, entry);
+            setCall(context.enter(entry.getOperId()));
+            entry.setOperUrl(request.getRequestURI());
+            entry.setRequestMethod(request.getMethod());
+            Map<String, List<String>> headers = new LinkedHashMap<>();
+            Collections.list(request.getHeaderNames()).forEach(key ->
+                    headers.put(key, Collections.list(request.getHeaders(key))));
+            entry.setRequestHeaders(json(headers));
+            Map<String, Object> parameters = new LinkedHashMap<>();
+            parameters.put("path", request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE));
+            parameters.put("params", request.getParameterMap());
+            entry.setOperParam(json(parameters));
+            if (StrUtil.startWithIgnoreCase(request.getContentType(), "multipart/")) {
+                List<Map<String, Object>> files = new ArrayList<>();
+                for (Part part : request.getParts()) {
+                    if (part.getSubmittedFileName() != null) {
+                        files.add(file(part.getSubmittedFileName(), part.getContentType(), part.getSize()));
                     }
                 }
+                entry.setRequestBody(json(files));
+            } else if (!isText(request.getContentType()) && request.getContentLengthLong() > 0) {
+                entry.setRequestBody(fileInfo(request.getHeader("Content-Disposition"),
+                        request.getContentType(), request.getContentLengthLong()));
             }
+        } catch (Exception e) {
+            log.warn("操作日志请求采集失败", e);
         }
-        return params.toString();
+        return true;
     }
 
-    /**
-     * 忽略敏感属性
-     */
-    public PropertyPreExcludeFilter excludePropertyPreFilter(String[] excludeParamNames) {
-        return new PropertyPreExcludeFilter().addExcludes(ArrayUtils.addAll(EXCLUDE_PROPERTIES, excludeParamNames));
+    public void finish(SysOperLog entry, Throwable error) {
+        try {
+            entry.setCostTime(Math.max(0L, System.currentTimeMillis() - entry.getOperTime().getTime()));
+            boolean failed = error != null || entry.getHttpStatus() != null && entry.getHttpStatus() >= 400;
+            if (error != null) {
+                entry.setErrorMsg(error.toString());
+            }
+            String body = entry.getJsonResult();
+            if (StrUtil.isNotBlank(body) && body.stripLeading().startsWith("{")) {
+                try {
+                    JsonNode result = mapper.readTree(body);
+                    JsonNode code = result.path("code");
+                    if (code.canConvertToInt() || code.isTextual() && StrUtil.isNumeric(code.textValue())) {
+                        entry.setBusinessCode(code.asInt());
+                        failed |= entry.getBusinessCode() != R.SUCCESS;
+                    }
+                    if (failed && StrUtil.isBlank(entry.getErrorMsg())) {
+                        entry.setErrorMsg(result.path("msg").asText(null));
+                    }
+                } catch (JsonProcessingException ignored) {
+                    // 第三方纯文本可能以左花括号开头，保留原文，沿用 HTTP 结果。
+                }
+            }
+            entry.setStatus((failed ? BusinessStatus.FAIL : BusinessStatus.SUCCESS).ordinal());
+            delivery.recordOper(entry);
+        } catch (RuntimeException e) {
+            log.error("操作日志处理失败，编号 {}", entry.getOperId(), e);
+        }
     }
 
-    /**
-     * 判断是否需要过滤的对象。
-     *
-     * @param o 对象信息。
-     * @return 如果是需要过滤的对象，则返回true；否则返回false。
-     */
-    @SuppressWarnings("rawtypes")
-    public boolean isFilterObject(final Object o) {
-        Class<?> clazz = o.getClass();
-        if (clazz.isArray()) {
-            return clazz.getComponentType().isAssignableFrom(MultipartFile.class);
-        } else if (Collection.class.isAssignableFrom(clazz)) {
-            Collection collection = (Collection) o;
-            for (Object value : collection) {
-                return value instanceof MultipartFile;
-            }
-        } else if (Map.class.isAssignableFrom(clazz)) {
-            Map map = (Map) o;
-            for (Object value : map.entrySet()) {
-                Map.Entry entry = (Map.Entry) value;
-                return entry.getValue() instanceof MultipartFile;
+    public String json(Object value) {
+        try {
+            return mapper.writeValueAsString(value);
+        } catch (JsonProcessingException e) {
+            log.warn("操作日志序列化失败", e);
+            return null;
+        }
+    }
+
+    private Map<String, Object> file(String name, String type, long size) {
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("name", name);
+        info.put("contentType", type);
+        info.put("size", size);
+        return info;
+    }
+
+    public String fileInfo(String disposition, String type, long size) {
+        String name = null;
+        if (StrUtil.isNotBlank(disposition)) {
+            try {
+                name = ContentDisposition.parse(disposition).getFilename();
+            } catch (IllegalArgumentException e) {
+                // 非标准头仍保存在原始响应头中，不能影响文件下载。
+                log.debug("无法解析文件名", e);
             }
         }
-        return o instanceof MultipartFile || o instanceof HttpServletRequest || o instanceof HttpServletResponse
-                || o instanceof BindingResult;
+        return json(file(name, type, size));
+    }
+
+    public static boolean isText(String type) {
+        if (StrUtil.isBlank(type)) {
+            return false;
+        }
+        String mime = StrUtil.subBefore(type, ';', false).trim().toLowerCase(Locale.ROOT);
+        return mime.startsWith("text/") && !MediaType.TEXT_EVENT_STREAM_VALUE.equals(mime)
+                || mime.endsWith("json") || mime.endsWith("xml") || mime.endsWith("javascript")
+                || MediaType.APPLICATION_FORM_URLENCODED_VALUE.equals(mime);
+    }
+
+    /** 包住整个 Feign 方法，编码、连接及解码异常均记入同一个节点。 */
+    @Override
+    public InvocationHandlerFactory enrich(InvocationHandlerFactory factory) {
+        return (target, dispatch) -> {
+            var delegate = factory.create(target, dispatch);
+            return (proxy, method, args) -> {
+                Log annotation = method.getAnnotation(Log.class);
+                if (annotation == null) {
+                    SysOperLog parent = OUTBOUND.get();
+                    if (parent == null) {
+                        return delegate.invoke(proxy, method, args);
+                    }
+                    // 在编码器或拦截器内触发的未标注请求不能覆盖外层报文。
+                    OUTBOUND.remove();
+                    try {
+                        return delegate.invoke(proxy, method, args);
+                    } finally {
+                        OUTBOUND.set(parent);
+                    }
+                }
+                CallContext outer = currentCall();
+                CallContext context = outer == null ? root(null) : outer;
+                SysOperLog previous = OUTBOUND.get();
+                String oldTrace = MDC.get(TRACE_ID);
+                SysOperLog entry = start(context, method, annotation, FEIGN, target.name());
+                OUTBOUND.set(entry);
+                setCall(context.enter(entry.getOperId()));
+                MDC.put(TRACE_ID, context.traceId());
+                Throwable failure = null;
+                try {
+                    captureArguments(entry, method, args);
+                    return delegate.invoke(proxy, method, args);
+                } catch (Throwable e) {
+                    failure = e;
+                    throw e;
+                } finally {
+                    if (previous == null) {
+                        OUTBOUND.remove();
+                    } else {
+                        OUTBOUND.set(previous);
+                    }
+                    setCall(outer == null ? null : outer.advance(entry.getOperId()));
+                    if (oldTrace == null) {
+                        MDC.remove(TRACE_ID);
+                    } else {
+                        MDC.put(TRACE_ID, oldTrace);
+                    }
+                    finish(entry, failure);
+                }
+            };
+        };
+    }
+
+    private void captureArguments(SysOperLog entry, Method method, Object[] args) {
+        if (args == null) {
+            return;
+        }
+        try {
+            Map<String, Object> path = new LinkedHashMap<>();
+            Map<String, Object> parts = new LinkedHashMap<>();
+            var params = method.getParameters();
+            for (int i = 0; i < params.length; i++) {
+                PathVariable variable = params[i].getAnnotation(PathVariable.class);
+                if (variable != null) {
+                    path.put(StrUtil.firstNonBlank(variable.name(), variable.value(), params[i].getName()), args[i]);
+                }
+                RequestPart part = params[i].getAnnotation(RequestPart.class);
+                if (part != null) {
+                    String name = StrUtil.firstNonBlank(part.name(), part.value(), params[i].getName());
+                    parts.put(name, partInfo(name, args[i]));
+                }
+            }
+            if (!path.isEmpty()) {
+                entry.setOperParam(json(Map.of("path", path)));
+            }
+            if (!parts.isEmpty()) {
+                entry.setRequestBody(json(parts));
+            }
+        } catch (RuntimeException e) {
+            log.warn("Feign 参数采集失败，编号 {}", entry.getOperId(), e);
+        }
+    }
+
+    private Object partInfo(String name, Object value) {
+        if (value instanceof MultipartFile upload) {
+            return file(upload.getOriginalFilename(), upload.getContentType(), upload.getSize());
+        }
+        if (value instanceof byte[] data) {
+            return file(name, MediaType.APPLICATION_OCTET_STREAM_VALUE, data.length);
+        }
+        if (value instanceof File upload) {
+            return file(upload.getName(), MediaType.APPLICATION_OCTET_STREAM_VALUE, upload.length());
+        }
+        if (value instanceof Object[] items) {
+            return Arrays.stream(items).map(item -> partInfo(name, item)).toList();
+        }
+        if (value instanceof Collection<?> items) {
+            return items.stream().map(item -> partInfo(name, item)).toList();
+        }
+        return value;
+    }
+
+    /** 装饰实际 HTTP 传输，保留已有编码器、解码器、超时和重试策略。 */
+    @Override
+    public Client enrich(Client client) {
+        return (request, options) -> {
+            CallContext context = currentCall();
+            SysOperLog entry = OUTBOUND.get();
+            if (context == null || entry == null) {
+                return client.execute(request, options);
+            }
+            Map<String, Collection<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            headers.putAll(request.headers());
+            headers.put(TRACE_HEADER, List.of(context.traceId()));
+            Request outgoing = Request.create(request.httpMethod(), request.url(), headers,
+                    request.body(), request.charset(), request.requestTemplate());
+            try {
+                entry.setRequestMethod(request.httpMethod().name());
+                entry.setOperUrl(StrUtil.subBefore(request.url(), '?', false));
+                entry.setRequestHeaders(json(headers));
+                Map<String, Object> parameters = new LinkedHashMap<>();
+                if (entry.getOperParam() != null) {
+                    JsonNode path = mapper.readTree(entry.getOperParam()).get("path");
+                    if (path != null) {
+                        parameters.put("path", path);
+                    }
+                }
+                var uri = UriComponentsBuilder.fromUriString(request.url()).build(true);
+                parameters.put("params", uri.getQueryParams());
+                entry.setOperParam(json(parameters));
+                String type = header(headers, "Content-Type");
+                if (request.body() != null && entry.getRequestBody() == null) {
+                    entry.setRequestBody(isText(type) || request.charset() != null && StrUtil.isBlank(type)
+                            ? new String(request.body(), Objects.requireNonNullElse(request.charset(), StandardCharsets.UTF_8))
+                            : fileInfo(header(headers, "Content-Disposition"), type, request.length()));
+                }
+            } catch (Exception e) {
+                log.warn("Feign 请求采集失败，编号 {}", entry.getOperId(), e);
+            }
+            Response response = client.execute(outgoing, options);
+            entry.setHttpStatus(response.status());
+            entry.setResponseHeaders(json(response.headers()));
+            if (response.body() == null) {
+                return response;
+            }
+            String type = header(response.headers(), "Content-Type");
+            String disposition = header(response.headers(), "Content-Disposition");
+            if (!isText(type) || StrUtil.isNotBlank(disposition)) {
+                entry.setJsonResult(fileInfo(disposition, type, Objects.requireNonNullElse(response.body().length(), -1)));
+                return response;
+            }
+            // Feign 的响应流只能读取一次。交给原解码器的是相同字节，文件、SSE 不进入此分支。
+            try (Response.Body body = response.body()) {
+                byte[] data = body.asInputStream().readAllBytes();
+                try {
+                    entry.setJsonResult(new String(data, response.charset()));
+                } catch (RuntimeException e) {
+                    entry.setJsonResult(new String(data, StandardCharsets.UTF_8));
+                }
+                return response.toBuilder().body(data).build();
+            }
+        };
+    }
+
+    private static String header(Map<String, Collection<String>> headers, String name) {
+        return headers.entrySet().stream().filter(e -> name.equalsIgnoreCase(e.getKey()))
+                .flatMap(e -> e.getValue().stream()).findFirst().orElse(null);
     }
 }

@@ -39,11 +39,20 @@
     </el-row>
 
     <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :columns="tableColumns"
+                   table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :selectable="canDelete" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
+      <template #operId="{ row }">
+        <span class="log-id" :title="row.operId">{{ row.operId }}</span>
+      </template>
       <template #businessType="{ row }">
         <dict-tag :options="sys_oper_type" :value="row.businessType"/>
+      </template>
+      <template #logSource="{ row }">
+        <span class="log-source" :class="{ feign: row.logSource === 'FEIGN' }" :title="row.serviceName">
+          {{ operLogSources[row.logSource as keyof typeof operLogSources] }}
+          <el-icon v-if="!row.clearable" title="不可清除" aria-label="不可清除"><Lock/></el-icon>
+        </span>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_common_status" :value="row.status"/>
@@ -55,6 +64,9 @@
         <span>{{ row.costTime }}毫秒</span>
       </template>
       <template #actions="{ row }">
+        <el-button aria-label="调用拓扑" title="调用拓扑" link type="success" icon="Share" @click="handleDetail(row, 'topology')"
+                   v-hasPermi="['monitor:operlog:query']">调用拓扑
+        </el-button>
         <el-button aria-label="详细" title="详细" link type="primary" icon="View" @click="handleDetail(row)"
                    v-hasPermi="['monitor:operlog:query']">详细
         </el-button>
@@ -69,13 +81,14 @@
         @pagination="getList"
     />
 
-    <operlog-detail v-model:visible="detailVisible" :row="detailRow"/>
+    <operlog-detail v-model:visible="detailVisible" :row="detailRow" :initial-tab="detailTab"/>
   </div>
 </template>
 
 <script setup lang="ts" name="Operlog">
+import {operLogSources} from '@shared/table-filters.js'
 import {useTableQuery} from '@/utils/ruoyi'
-import type {TableColumnMenu} from '@/types/api/common'
+import type {AjaxResult, TableColumnMenu} from '@/types/api/common'
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
@@ -83,15 +96,16 @@ import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'selection', weight: 0.46},
-  {key: 'operId', title: '日志编号'},
+  {key: 'operId', title: '日志编号', weight: 1.3},
   {key: 'title', icon: 'form', title: '系统模块'},
-  {key: 'businessType', title: '操作类型'},
+  {key: 'businessType', title: '操作类型', weight: .8},
+  {key: 'logSource', title: '日志来源', weight: 1.1},
   {key: 'operName', title: '操作人员', sortable: true},
   {key: 'operIp', title: '操作地址'},
   {key: 'status', title: '操作状态', weight: 0.78},
   {key: 'operTime', title: '操作日期', weight: 1.65, sortable: true},
   {key: 'costTime', title: '消耗时间', sortable: true},
-  {key: 'actions', title: '操作', weight: 0.83}
+  {key: 'actions', title: '操作', weight: .95}
 ]
 
 const {proxy} = getCurrentInstance()
@@ -102,15 +116,13 @@ const detailVisible = ref<boolean>(false)
 const detailRow = ref<SysOperLog>({})
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
-const ids = ref<number[]>([])
-const single = ref<boolean>(true)
+const ids = ref<string[]>([])
+const detailTab = ref<'overview' | 'topology'>('overview')
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
-const title = ref<string>("")
 const defaultSort = ref({prop: "operTime", order: "descending"})
 
 const data = reactive({
-  form: {} as SysOperLog,
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -122,9 +134,9 @@ const data = reactive({
   } as OperlogQueryParams
 })
 
-const {queryParams, form} = toRefs(data)
+const {queryParams} = toRefs(data)
 
-/** 查询登录日志 */
+/** 查询操作日志 */
 function getList() {
   return loadTable(queryParams.value, () => list(queryParams.value), response => {
     operlogList.value = response.rows
@@ -148,10 +160,12 @@ function resetQuery() {
   handleSortChange(defaultSort.value)
 }
 
+const canDelete = (row: SysOperLog) => row.clearable === true
+
 /** 多选框选中数据 */
 function handleSelectionChange(selection: SysOperLog[]) {
-  ids.value = selection.map(item => item.operId!)
-  multiple.value = !selection.length
+  ids.value = selection.filter(item => item.clearable).map(item => item.operId!)
+  multiple.value = !ids.value.length
 }
 
 /** 排序触发事件 */
@@ -162,30 +176,31 @@ function handleSortChange(column: any) {
 }
 
 /** 详细按钮操作 */
-function handleDetail(row: SysOperLog) {
+function handleDetail(row: SysOperLog, tab: 'overview' | 'topology' = 'overview') {
+  detailTab.value = tab
   detailRow.value = row
   detailVisible.value = true
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysOperLog) {
-  const operIds = row?.operId || ids.value
+function handleDelete() {
+  const operIds = ids.value
   return proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?').then(function () {
     return delOperlog(operIds)
-  }).then(() => {
+  }).then(({data}: AjaxResult<number>) => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    proxy.$modal.msgSuccess(`已删除 ${data} 条操作日志`)
   }).catch(() => {
   })
 }
 
 /** 清空按钮操作 */
 function handleClean() {
-  return proxy.$modal.confirm("是否确认清空所有操作日志数据项?").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有可清除的操作日志？").then(function () {
     return cleanOperlog()
-  }).then(() => {
+  }).then(({data}: AjaxResult<number>) => {
     getList()
-    proxy.$modal.msgSuccess("清空成功")
+    proxy.$modal.msgSuccess(`已清除 ${data} 条操作日志`)
   }).catch(() => {
   })
 }
@@ -194,8 +209,27 @@ function handleClean() {
 function handleExport() {
   return proxy.download("monitor/operlog/export", {
     ...queryParams.value,
-  }, `config_${new Date().getTime()}.xlsx`)
+  }, `operlog_${new Date().getTime()}.xlsx`)
 }
 
 getList()
 </script>
+
+<style scoped>
+.log-id {
+  display: block;
+  direction: rtl;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.log-source {
+  display: inline-flex;
+  align-items: center;
+  gap: .28em;
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--mac-blue);
+}
+.log-source.feign { color: var(--mac-violet); }
+.log-source .el-icon { color: var(--mac-orange); }
+</style>

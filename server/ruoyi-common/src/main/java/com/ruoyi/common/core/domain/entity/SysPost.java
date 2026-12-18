@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -37,9 +36,9 @@ public class SysPost extends BaseEntity {
     /**
      * 岗位序号
      */
-    @Excel(name = "岗位序号", cellType = ColumnType.NUMERIC)
-    @TableId(value = "post_id", type = IdType.AUTO)
-    private Long postId;
+    @Excel(name = "岗位序号")
+    @TableId(value = "post_id", type = IdType.ASSIGN_ID)
+    private String postId;
 
     /**
      * 岗位编码
@@ -75,7 +74,7 @@ public class SysPost extends BaseEntity {
     @TableField(exist = false)
     private boolean flag = false;
 
-    public Long getPostId() {
+    public String getPostId() {
         return postId;
     }
 

@@ -51,7 +51,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @param userId 用户ID
      * @return 用户对象信息
      */
-    public SysUser selectUserById(Long userId);
+    public SysUser selectUserById(String userId);
 
     /**
      * 新增用户信息
@@ -107,7 +107,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @param userId 用户ID
      * @return 结果
      */
-    default int deleteUserById(Long userId) {
+    default int deleteUserById(String userId) {
         return deleteById(userId);
     }
 
@@ -117,7 +117,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @param userIds 需要删除的用户ID
      * @return 结果
      */
-    default int deleteUserByIds(Long[] userIds) {
+    default int deleteUserByIds(String[] userIds) {
         return deleteByIds(Arrays.asList(userIds));
     }
 
@@ -147,7 +147,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
 
     int batchInsertOrUpdate(@Param("list") List<SysUser> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(@Param("list") List<SysUser> list);
 

@@ -28,7 +28,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptCheckStrictly 部门树选择项是否关联显示
      * @return 选中部门列表
      */
-    public List<Long> selectDeptListByRoleId(@Param("roleId") Long roleId, @Param("deptCheckStrictly") boolean deptCheckStrictly);
+    public List<String> selectDeptListByRoleId(@Param("roleId") String roleId, @Param("deptCheckStrictly") boolean deptCheckStrictly);
 
     /**
      * 根据部门ID查询信息
@@ -36,7 +36,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptId 部门ID
      * @return 部门信息
      */
-    public SysDept selectDeptById(Long deptId);
+    public SysDept selectDeptById(String deptId);
 
     /**
      * 根据ID查询所有子部门
@@ -44,7 +44,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptId 部门ID
      * @return 部门列表
      */
-    public List<SysDept> selectChildrenDeptById(Long deptId);
+    public List<SysDept> selectChildrenDeptById(String deptId);
 
     /**
      * 根据ID查询所有子部门（正常状态）
@@ -52,7 +52,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptId 部门ID
      * @return 子部门数
      */
-    public int selectNormalChildrenDeptById(Long deptId);
+    public int selectNormalChildrenDeptById(String deptId);
 
     /**
      * 是否存在子节点
@@ -60,7 +60,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptId 部门ID
      * @return 结果
      */
-    public int hasChildByDeptId(Long deptId);
+    public int hasChildByDeptId(String deptId);
 
     /**
      * 查询部门是否存在用户
@@ -68,7 +68,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptId 部门ID
      * @return 结果
      */
-    public int checkDeptExistUser(Long deptId);
+    public int checkDeptExistUser(String deptId);
 
     /**
      * 校验部门名称是否唯一
@@ -77,7 +77,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param parentId 父部门ID
      * @return 结果
      */
-    public SysDept checkDeptNameUnique(@Param("deptName") String deptName, @Param("parentId") Long parentId);
+    public SysDept checkDeptNameUnique(@Param("deptName") String deptName, @Param("parentId") String parentId);
 
     /**
      * 新增部门信息
@@ -101,7 +101,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptIds 部门ID组
      * @param dept    当前部门
      */
-    public void updateDeptStatusNormal(@Param("deptIds") Long[] deptIds, @Param(Constants.ENTITY) SysDept dept);
+    public void updateDeptStatusNormal(@Param("deptIds") String[] deptIds, @Param(Constants.ENTITY) SysDept dept);
 
     /**
      * 修改子元素关系
@@ -124,13 +124,13 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @param deptId 部门ID
      * @return 结果
      */
-    default int deleteDeptById(Long deptId) {
+    default int deleteDeptById(String deptId) {
         return deleteById(deptId);
     }
 
     int batchInsertOrUpdate(@Param("list") List<SysDept> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(@Param("list") List<SysDept> list);
 

@@ -28,7 +28,7 @@ public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead> {
      * @param userId 用户ID
      * @return 未读数量
      */
-    public int selectUnreadCount(@Param("userId") Long userId);
+    public int selectUnreadCount(@Param("userId") String userId);
 
     /**
      * 查询某用户是否已读某公告
@@ -37,16 +37,15 @@ public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead> {
      * @param userId   用户ID
      * @return 已读记录数（0未读 1已读）
      */
-    public int selectIsRead(@Param("noticeId") Long noticeId, @Param("userId") Long userId);
+    public int selectIsRead(@Param("noticeId") String noticeId, @Param("userId") String userId);
 
     /**
      * 批量标记已读
      *
-     * @param userId    用户ID
-     * @param noticeIds 公告ID数组
+     * @param records 已分配编号的已读记录
      * @return 结果
      */
-    public int insertNoticeReadBatch(@Param("userId") Long userId, @Param("noticeIds") Long[] noticeIds);
+    public int insertNoticeReadBatch(@Param("records") List<SysNoticeRead> records);
 
     /**
      * 查询带已读状态的公告列表（SQL层限制条数，一次查询完成）
@@ -55,7 +54,7 @@ public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead> {
      * @param limit  最多返回条数
      * @return 带 isRead 标记的公告列表
      */
-    public List<SysNotice> selectNoticeListWithReadStatus(@Param("userId") Long userId, @Param("limit") int limit);
+    public List<SysNotice> selectNoticeListWithReadStatus(@Param("userId") String userId, @Param("limit") int limit);
 
     /**
      * 查询已阅读某公告的用户列表
@@ -71,11 +70,11 @@ public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead> {
      * @param noticeIds 公告ID数组
      * @return 结果
      */
-    public int deleteByNoticeIds(@Param("noticeIds") Long[] noticeIds);
+    public int deleteByNoticeIds(@Param("noticeIds") String[] noticeIds);
 
     int batchInsertOrUpdate(@Param("list") List<SysNoticeRead> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(@Param("list") List<SysNoticeRead> list);
 

@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -39,9 +38,9 @@ public class SysConfig extends BaseEntity {
     /**
      * 参数主键
      */
-    @Excel(name = "参数主键", cellType = ColumnType.NUMERIC)
-    @TableId(value = "config_id", type = IdType.AUTO)
-    private Long configId;
+    @Excel(name = "参数主键")
+    @TableId(value = "config_id", type = IdType.ASSIGN_ID)
+    private String configId;
 
     /**
      * 参数名称

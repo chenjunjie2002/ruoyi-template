@@ -24,10 +24,10 @@ public class SysChangeLogQueryDto {
     private String actionKey;
     @Size(max = 64)
     private String actorName;
-    private Long actorId;
+    private String actorId;
     @Size(max = 32)
     private String objectType;
-    private Long objectId;
+    private String objectId;
     @Size(max = 128)
     private String objectName;
     @Pattern(regexp = "[a-zA-Z][a-zA-Z0-9]{0,63}")

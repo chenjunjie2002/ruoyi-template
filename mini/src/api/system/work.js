@@ -65,6 +65,7 @@ export const workApi = {
     },
     operlog: {
         list: params => request({url: '/monitor/operlog/list', method: 'get', params}),
+        detail: id => request({url: '/monitor/operlog/detail/' + id, method: 'get'}),
         remove: id => request({url: '/monitor/operlog/' + id, method: 'delete'})
     },
     logininfor: {

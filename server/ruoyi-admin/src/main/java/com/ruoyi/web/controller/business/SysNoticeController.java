@@ -47,7 +47,7 @@ public class SysNoticeController extends BaseController {
      * 根据通知公告编号获取详细信息
      */
     @GetMapping(value = "/{noticeId}")
-    public AjaxResult getInfo(@PathVariable Long noticeId) {
+    public AjaxResult getInfo(@PathVariable String noticeId) {
         return success(noticeService.selectNoticeById(noticeId));
     }
 
@@ -77,7 +77,7 @@ public class SysNoticeController extends BaseController {
     @GetMapping("/listTop")
     @ResponseBody
     public AjaxResult listTop() {
-        Long userId = getUserId();
+        String userId = getUserId();
         List<SysNotice> list = noticeReadService.selectNoticeListWithReadStatus(userId, 5);
         long unreadCount = list.stream().filter(n -> !n.getIsRead()).count();
         AjaxResult result = AjaxResult.success(list);
@@ -90,8 +90,8 @@ public class SysNoticeController extends BaseController {
      */
     @PostMapping("/markRead")
     @ResponseBody
-    public AjaxResult markRead(Long noticeId) {
-        Long userId = getUserId();
+    public AjaxResult markRead(String noticeId) {
+        String userId = getUserId();
         noticeReadService.markRead(noticeId, userId);
         return success();
     }
@@ -102,8 +102,8 @@ public class SysNoticeController extends BaseController {
     @PostMapping("/markReadAll")
     @ResponseBody
     public AjaxResult markReadAll(String ids) {
-        Long userId = getUserId();
-        Long[] noticeIds = Convert.toLongArray(ids);
+        String userId = getUserId();
+        String[] noticeIds = Convert.toStrArray(ids);
         noticeReadService.markReadBatch(userId, noticeIds);
         return success();
     }
@@ -126,7 +126,7 @@ public class SysNoticeController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:notice:remove')")
     @Log(title = "通知公告", businessType = BusinessType.DELETE)
     @DeleteMapping("/{noticeIds}")
-    public AjaxResult remove(@PathVariable Long[] noticeIds) {
+    public AjaxResult remove(@PathVariable String[] noticeIds) {
         return toAjax(noticeService.deleteNoticeByIds(noticeIds));
     }
 }

@@ -178,7 +178,7 @@ import {onPageScroll} from '@dcloudio/uni-app'
 import {textParts} from '@shared/ui-fields.js'
 import {computed, ref} from 'vue'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
-import {filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters.js'
+import {filterFields, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters.js'
 import {useUserStore} from '@/store'
 import {workApi} from '@/api/system/work'
 import {changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
@@ -332,7 +332,8 @@ const fields = {
     ['title', '系统模块'], ['operName', '操作人员'], ['operTime', '操作时间'], ['changeEventId', '变更操作编号'],
     ['businessType', '操作类型', 'sys_oper_type'], ['operIp', '操作地址'], ['operLocation', '操作地点'],
     ['requestMethod', '请求方式'], ['operUrl', '请求地址'], ['method', '操作方法'],
-    ['status', '操作状态', 'sys_common_status'], ['costTime', '消耗时间'], ['errorMsg', '错误消息']
+    ['status', '操作状态', 'sys_common_status'], ['costTime', '消耗时间'], ['traceId', 'Trace ID'],
+    ['logSource', '日志来源'], ['clearable', '清除类型'], ['errorMsg', '错误消息']
   ],
   logininfor: [
     ['userName', '用户名称'], ['ipaddr', '登录地址'], ['loginTime', '登录时间'],
@@ -410,6 +411,8 @@ function copyValue(row, column) {
 function valueOf(row, column) {
   const value = row[column.key]
   if (column.key === 'dept') return value?.deptName || '-'
+  if (column.key === 'clearable') return operLogClearable[Number(value)]
+  if (column.key === 'logSource') return operLogSources[value] || '-'
   if (column.key === 'menuType') return menuLabels[value] || '-'
   if (value == null || value === '') return '-'
   if (column.key === 'phonenumber') return formatPhone(value)
@@ -565,6 +568,15 @@ function toggle(row) {
   if (type.value === 'changes' && !row.eventId) return
   const id = row[page.value.id]
   expanded.value = expanded.value === id ? undefined : id
+  if (type.value === 'operlog' && expanded.value && String(row.status) !== normalStatus
+      && visibleKeys.value.errorMsg && row.errorMsg === undefined && auth.hasPermi(page.value.permission + ':query')) {
+    // 列表只返回摘要，展开失败记录时仅把错误消息同步到页面。
+    workApi.operlog.detail(id).then(result => {
+      row.errorMsg = result.data?.errorMsg || null
+    }).catch(() => {
+      row.errorMsg = undefined
+    })
+  }
   if (type.value === 'changes') {
     ++detailRequest
     detail.value = undefined
@@ -585,6 +597,7 @@ function edit(row) {
 
 function allowRemove(row) {
   if (!canRemove.value || row.admin) return false
+  if (type.value === 'operlog' && !row.clearable) return false
   if (type.value === 'user' && row.userId === user.id) return false
   return type.value !== 'config' || row.configType !== yesNo.yes
 }

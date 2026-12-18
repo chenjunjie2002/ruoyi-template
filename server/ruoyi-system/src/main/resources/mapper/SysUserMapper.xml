@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysUserMapper">
 
-    <resultMap type="SysUser" id="SysUserResult">
+    <resultMap type="com.ruoyi.common.core.domain.entity.SysUser" id="SysUserResult">
         <id     property="userId"        column="user_id"         />
         <result property="deptId"        column="dept_id"         />
         <result property="userName"      column="user_name"       />
@@ -28,7 +28,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <collection  property="roles"    javaType="java.util.List"  resultMap="RoleResult" />
     </resultMap>
 	
-    <resultMap id="deptResult" type="SysDept">
+    <resultMap id="deptResult" type="com.ruoyi.common.core.domain.entity.SysDept">
         <id     property="deptId"    column="dept_id"     />
         <result property="parentId"  column="parent_id"   />
         <result property="deptName"  column="dept_name"   />
@@ -38,7 +38,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="status"    column="dept_status" />
     </resultMap>
 	
-    <resultMap id="RoleResult" type="SysRole">
+    <resultMap id="RoleResult" type="com.ruoyi.common.core.domain.entity.SysRole">
         <id     property="roleId"       column="role_id"        />
         <result property="roleName"     column="role_name"      />
         <result property="roleKey"      column="role_key"       />
@@ -59,13 +59,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     
     <sql id="userListFilters">
         <if test="params.filterUserId != null and params.filterUserId.toString() != ''">
-            AND u.user_id = CAST(#{params.filterUserId} AS DECIMAL(20,0))
+            AND u.user_id = #{params.filterUserId}
         </if>
         <if test="params.filterNickName != null and params.filterNickName.toString() != ''">
             AND LOCATE(#{params.filterNickName}, u.nick_name) > 0
         </if>
         <if test="params.filterDeptId != null and params.filterDeptId.toString() != ''">
-            AND u.dept_id = CAST(#{params.filterDeptId} AS DECIMAL(20,0))
+            AND u.dept_id = #{params.filterDeptId}
         </if>
         <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
             AND u.create_time &gt;= #{params.beginCreateTime}
@@ -127,7 +127,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select u.user_id, u.dept_id, u.nick_name, u.user_name, u.email, u.avatar, u.phonenumber, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.create_by, u.create_time, u.remark, d.dept_name, d.leader from sys_user u
 		left join sys_dept d on u.dept_id = d.dept_id
 		where u.del_flag = '0'
-		<if test="userId != null and userId != 0">
+		<if test='userId != null and userId != "0"'>
 			AND u.user_id = #{userId}
 		</if>
 		<if test="userName != null and userName != ''">
@@ -145,7 +145,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
 			AND date_format(u.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
 		</if>
-		<if test="deptId != null and deptId != 0">
+		<if test='deptId != null and deptId != "0"'>
 			AND (u.dept_id = #{deptId} OR u.dept_id IN ( SELECT t.dept_id FROM sys_dept t WHERE find_in_set(#{deptId}, ancestors) ))
 		</if>
         <include refid="userListFilters"/>
@@ -201,7 +201,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		where u.user_name = #{userName} and u.del_flag = '0'
 	</select>
 	
-	<select id="selectUserById" parameterType="Long" resultMap="SysUserResult">
+	<select id="selectUserById" parameterType="String" resultMap="SysUserResult">
 		<include refid="selectUserVo"/>
 		where u.user_id = #{userId} and u.del_flag = '0'
 	</select>
@@ -218,10 +218,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select user_id, email from sys_user where email = #{email} and del_flag = '0' limit 1
 	</select>
 	
-	<insert id="insertUser" parameterType="SysUser" useGeneratedKeys="true" keyProperty="userId">
+	<insert id="insertUser" parameterType="SysUser">
  		insert into sys_user(
- 			<if test="userId != null and userId != 0">user_id,</if>
- 			<if test="deptId != null and deptId != 0">dept_id,</if>
+            user_id,
+            <if test='deptId != null and deptId != "0" and deptId != ""'>dept_id,</if>
  			<if test="userName != null and userName != ''">user_name,</if>
  			<if test="nickName != null and nickName != ''">nick_name,</if>
  			<if test="email != null and email != ''">email,</if>
@@ -235,8 +235,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="remark != null and remark != ''">remark,</if>
             create_time, update_by, update_time
  		)values(
- 			<if test="userId != null and userId != ''">#{userId},</if>
- 			<if test="deptId != null and deptId != ''">#{deptId},</if>
+            #{userId},
+            <if test='deptId != null and deptId != "0" and deptId != ""'>#{deptId},</if>
  			<if test="userName != null and userName != ''">#{userName},</if>
  			<if test="nickName != null and nickName != ''">#{nickName},</if>
  			<if test="email != null and email != ''">#{email},</if>
@@ -255,7 +255,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="updateUser" parameterType="SysUser">
  		update sys_user
  		<set>
- 			<if test="deptId != 0">dept_id = #{deptId},</if>
+            <if test='deptId != "0"'>dept_id = #{deptId},</if>
  			<if test="nickName != null and nickName != ''">nick_name = #{nickName},</if>
  			<if test="email != null ">email = #{email},</if>
  			<if test="phonenumber != null ">phonenumber = #{phonenumber},</if>
@@ -293,8 +293,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUser">
     <!--@mbg.generated-->
     <!--@Table `sys_user`-->
-    <id column="user_id" jdbcType="BIGINT" property="userId" />
-    <result column="dept_id" jdbcType="BIGINT" property="deptId" />
+    <id column="user_id" jdbcType="VARCHAR" property="userId" />
+    <result column="dept_id" jdbcType="VARCHAR" property="deptId" />
     <result column="user_name" jdbcType="VARCHAR" property="userName" />
     <result column="nick_name" jdbcType="VARCHAR" property="nickName" />
     <result column="user_type" jdbcType="VARCHAR" property="userType" />
@@ -320,24 +320,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
     `create_by`, `create_time`, `update_by`, `update_time`, `remark`
   </sql>
-  <insert id="batchInsertOrUpdate" keyColumn="user_id" keyProperty="userId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_user`
-    (`dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, `sex`, 
-      `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
+    (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+      `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
       `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.deptId,jdbcType=BIGINT}, #{item.userName,jdbcType=VARCHAR}, #{item.nickName,jdbcType=VARCHAR}, 
-        #{item.userType,jdbcType=VARCHAR}, #{item.email,jdbcType=VARCHAR}, #{item.phonenumber,jdbcType=VARCHAR}, 
-        #{item.sex,jdbcType=CHAR}, #{item.avatar,jdbcType=VARCHAR}, #{item.password,jdbcType=VARCHAR}, 
-        #{item.status,jdbcType=CHAR}, #{item.delFlag,jdbcType=CHAR}, #{item.loginIp,jdbcType=VARCHAR}, 
-        #{item.loginDate,jdbcType=TIMESTAMP}, #{item.pwdUpdateDate,jdbcType=TIMESTAMP}, 
+      (#{item.userId,jdbcType=VARCHAR}, #{item.deptId,jdbcType=VARCHAR}, #{item.userName,jdbcType=VARCHAR},
+        #{item.nickName,jdbcType=VARCHAR}, #{item.userType,jdbcType=VARCHAR}, #{item.email,jdbcType=VARCHAR},
+        #{item.phonenumber,jdbcType=VARCHAR}, #{item.sex,jdbcType=CHAR}, #{item.avatar,jdbcType=VARCHAR},
+        #{item.password,jdbcType=VARCHAR}, #{item.status,jdbcType=CHAR}, #{item.delFlag,jdbcType=CHAR},
+        #{item.loginIp,jdbcType=VARCHAR}, #{item.loginDate,jdbcType=TIMESTAMP}, #{item.pwdUpdateDate,jdbcType=TIMESTAMP},
         #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, 
         #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
     </foreach>
     on duplicate key update 
+    `user_id`=values(`user_id`),
     `dept_id`=values(`dept_id`),
     `user_name`=values(`user_name`),
     `nick_name`=values(`nick_name`),
@@ -363,90 +364,137 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     delete from `sys_user` where `user_id` in 
     <foreach close=")" collection="list" item="userId" open="(" separator=", ">
-      #{userId,jdbcType=BIGINT}
+      #{userId,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.deptId != null) or (item.userName != null and item.userName != '') or (item.nickName != null and item.nickName != '') or (item.userType != null and item.userType != '') or (item.email != null and item.email != '') or (item.phonenumber != null and item.phonenumber != '') or (item.sex != null and item.sex != '') or (item.avatar != null and item.avatar != '') or (item.password != null and item.password != '') or (item.status != null and item.status != '') or (item.delFlag != null and item.delFlag != '') or (item.loginIp != null and item.loginIp != '') or (item.loginDate != null) or (item.pwdUpdateDate != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_user`
-      <set>
-        <if test="item.deptId != null">
-          `dept_id` = #{item.deptId,jdbcType=BIGINT},
-        </if>
-        <if test="item.userName != null and item.userName != ''">
-          `user_name` = #{item.userName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.nickName != null and item.nickName != ''">
-          `nick_name` = #{item.nickName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.userType != null and item.userType != ''">
-          `user_type` = #{item.userType,jdbcType=VARCHAR},
-        </if>
-        <if test="item.email != null and item.email != ''">
-          `email` = #{item.email,jdbcType=VARCHAR},
-        </if>
-        <if test="item.phonenumber != null and item.phonenumber != ''">
-          `phonenumber` = #{item.phonenumber,jdbcType=VARCHAR},
-        </if>
-        <if test="item.sex != null and item.sex != ''">
-          `sex` = #{item.sex,jdbcType=CHAR},
-        </if>
-        <if test="item.avatar != null and item.avatar != ''">
-          `avatar` = #{item.avatar,jdbcType=VARCHAR},
-        </if>
-        <if test="item.password != null and item.password != ''">
-          `password` = #{item.password,jdbcType=VARCHAR},
-        </if>
-        <if test="item.status != null and item.status != ''">
-          `status` = #{item.status,jdbcType=CHAR},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.loginIp != null and item.loginIp != ''">
-          `login_ip` = #{item.loginIp,jdbcType=VARCHAR},
-        </if>
-        <if test="item.loginDate != null">
-          `login_date` = #{item.loginDate,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.pwdUpdateDate != null">
-          `pwd_update_date` = #{item.pwdUpdateDate,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `user_id` = #{item.userId,jdbcType=BIGINT}
+    update `sys_user`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`dept_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.deptId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`user_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.userName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`nick_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.nickName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`user_type` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.userType,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`email` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.email,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`phonenumber` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.phonenumber,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`sex` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.sex,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`avatar` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.avatar,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`password` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.password,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`status` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`login_ip` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.loginIp,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`login_date` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.loginDate,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`pwd_update_date` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.pwdUpdateDate,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `user_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.userId,jdbcType=VARCHAR}
     </foreach>
   </update>
-  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="user_id" keyProperty="userId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_user`
-    (`dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, `sex`, 
-      `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
+    (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+      `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
       `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
+        <when test="item.userId != null">
+          #{item.userId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
         <when test="item.deptId != null">
-          #{item.deptId,jdbcType=BIGINT},
+          #{item.deptId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -618,92 +666,50 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="user_id" keyProperty="userId" parameterType="com.ruoyi.common.core.domain.entity.SysUser" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysUser">
     <!--@mbg.generated-->
     insert into `sys_user`
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null">
-        `user_id`,
-      </if>
-      `dept_id`,
-      `user_name`,
-      `nick_name`,
-      `user_type`,
-      `email`,
-      `phonenumber`,
-      `sex`,
-      `avatar`,
-      `password`,
-      `status`,
-      `del_flag`,
-      `login_ip`,
-      `login_date`,
-      `pwd_update_date`,
-      `create_by`,
-      `create_time`,
-      `update_by`,
-      `update_time`,
-      `remark`,
-    </trim>
+    (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+      `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
+      `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
     values
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null">
-        #{userId,jdbcType=BIGINT},
-      </if>
-      #{deptId,jdbcType=BIGINT},
-      #{userName,jdbcType=VARCHAR},
-      #{nickName,jdbcType=VARCHAR},
-      #{userType,jdbcType=VARCHAR},
-      #{email,jdbcType=VARCHAR},
-      #{phonenumber,jdbcType=VARCHAR},
-      #{sex,jdbcType=CHAR},
-      #{avatar,jdbcType=VARCHAR},
-      #{password,jdbcType=VARCHAR},
-      #{status,jdbcType=CHAR},
-      #{delFlag,jdbcType=CHAR},
-      #{loginIp,jdbcType=VARCHAR},
-      #{loginDate,jdbcType=TIMESTAMP},
-      #{pwdUpdateDate,jdbcType=TIMESTAMP},
-      #{createBy,jdbcType=VARCHAR},
-      #{createTime,jdbcType=TIMESTAMP},
-      #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP},
-      #{remark,jdbcType=VARCHAR},
-    </trim>
+    (#{userId,jdbcType=VARCHAR}, #{deptId,jdbcType=VARCHAR}, #{userName,jdbcType=VARCHAR},
+      #{nickName,jdbcType=VARCHAR}, #{userType,jdbcType=VARCHAR}, #{email,jdbcType=VARCHAR},
+      #{phonenumber,jdbcType=VARCHAR}, #{sex,jdbcType=CHAR}, #{avatar,jdbcType=VARCHAR},
+      #{password,jdbcType=VARCHAR}, #{status,jdbcType=CHAR}, #{delFlag,jdbcType=CHAR},
+      #{loginIp,jdbcType=VARCHAR}, #{loginDate,jdbcType=TIMESTAMP}, #{pwdUpdateDate,jdbcType=TIMESTAMP},
+      #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR})
     on duplicate key update 
-    <trim suffixOverrides=",">
-      <if test="userId != null">
-        `user_id` = #{userId,jdbcType=BIGINT},
-      </if>
-      `dept_id` = #{deptId,jdbcType=BIGINT},
-      `user_name` = #{userName,jdbcType=VARCHAR},
-      `nick_name` = #{nickName,jdbcType=VARCHAR},
-      `user_type` = #{userType,jdbcType=VARCHAR},
-      `email` = #{email,jdbcType=VARCHAR},
-      `phonenumber` = #{phonenumber,jdbcType=VARCHAR},
-      `sex` = #{sex,jdbcType=CHAR},
-      `avatar` = #{avatar,jdbcType=VARCHAR},
-      `password` = #{password,jdbcType=VARCHAR},
-      `status` = #{status,jdbcType=CHAR},
-      `del_flag` = #{delFlag,jdbcType=CHAR},
-      `login_ip` = #{loginIp,jdbcType=VARCHAR},
-      `login_date` = #{loginDate,jdbcType=TIMESTAMP},
-      `pwd_update_date` = #{pwdUpdateDate,jdbcType=TIMESTAMP},
-      `create_by` = #{createBy,jdbcType=VARCHAR},
-      `create_time` = #{createTime,jdbcType=TIMESTAMP},
-      `update_by` = #{updateBy,jdbcType=VARCHAR},
-      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-      `remark` = #{remark,jdbcType=VARCHAR},
-    </trim>
+    `user_id` = #{userId,jdbcType=VARCHAR},
+    `dept_id` = #{deptId,jdbcType=VARCHAR},
+    `user_name` = #{userName,jdbcType=VARCHAR},
+    `nick_name` = #{nickName,jdbcType=VARCHAR},
+    `user_type` = #{userType,jdbcType=VARCHAR},
+    `email` = #{email,jdbcType=VARCHAR},
+    `phonenumber` = #{phonenumber,jdbcType=VARCHAR},
+    `sex` = #{sex,jdbcType=CHAR},
+    `avatar` = #{avatar,jdbcType=VARCHAR},
+    `password` = #{password,jdbcType=VARCHAR},
+    `status` = #{status,jdbcType=CHAR},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
+    `login_ip` = #{loginIp,jdbcType=VARCHAR},
+    `login_date` = #{loginDate,jdbcType=TIMESTAMP},
+    `pwd_update_date` = #{pwdUpdateDate,jdbcType=TIMESTAMP},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="user_id" keyProperty="userId" parameterType="com.ruoyi.common.core.domain.entity.SysUser" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysUser">
     <!--@mbg.generated-->
     insert into `sys_user`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null">
+      <if test="userId != null and userId != ''">
         `user_id`,
       </if>
-      <if test="deptId != null">
+      <if test="deptId != null and deptId != ''">
         `dept_id`,
       </if>
       <if test="userName != null and userName != ''">
@@ -763,11 +769,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null">
-        #{userId,jdbcType=BIGINT},
+      <if test="userId != null and userId != ''">
+        #{userId,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null">
-        #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        #{deptId,jdbcType=VARCHAR},
       </if>
       <if test="userName != null and userName != ''">
         #{userName,jdbcType=VARCHAR},
@@ -826,11 +832,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     on duplicate key update 
     <trim suffixOverrides=",">
-      <if test="userId != null">
-        `user_id` = #{userId,jdbcType=BIGINT},
+      <if test="userId != null and userId != ''">
+        `user_id` = #{userId,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null">
-        `dept_id` = #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        `dept_id` = #{deptId,jdbcType=VARCHAR},
       </if>
       <if test="userName != null and userName != ''">
         `user_name` = #{userName,jdbcType=VARCHAR},

@@ -33,7 +33,7 @@ public interface SysLogininforMapper extends BaseMapper<SysLogininfor> {
      * @param infoIds 需要删除的登录日志ID
      * @return 结果
      */
-    public int deleteLogininforByIds(Long[] infoIds);
+    public int deleteLogininforByIds(String[] infoIds);
 
     /**
      * 清空系统登录日志
@@ -44,7 +44,7 @@ public interface SysLogininforMapper extends BaseMapper<SysLogininfor> {
 
     int batchInsertOrUpdate(@Param("list") List<SysLogininfor> list);
 
-    int deleteByPrimaryKeyIn(List<Long> list);
+    int deleteByPrimaryKeyIn(List<String> list);
 
     int updateBatch(@Param("list") List<SysLogininfor> list);
 

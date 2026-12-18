@@ -84,7 +84,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
             throw new ServiceException("没有权限访问该记录", HttpStatus.FORBIDDEN);
         }
         List<SysRole> roles = baseMapper.selectViewerRoles(user.getUserId());
-        Map<Long, Set<String>> grants = new HashMap<>();
+        Map<String, Set<String>> grants = new HashMap<>();
         for (SysRole role : roles) {
             role.setPermissions(new HashSet<>());
             if (!role.isAdmin()) {
@@ -94,7 +94,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
         Set<String> permissions = new HashSet<>();
         if (!grants.isEmpty()) {
             for (Map<String, Object> row : baseMapper.selectViewerPermissions(grants.keySet())) {
-                Set<String> rolePermissions = grants.get(MapUtil.getLong(row, SysRole.Fields.roleId));
+                Set<String> rolePermissions = grants.get(MapUtil.getStr(row, SysRole.Fields.roleId));
                 for (String permission : StrUtil.splitTrim(MapUtil.getStr(row, SysMenu.Fields.perms), ',')) {
                     if (QUERY_PERMISSIONS.containsValue(permission) || DELETED_DETAIL.equals(permission)) {
                         rolePermissions.add(permission);
@@ -138,7 +138,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
                 || (StrUtil.isNotEmpty(source) && (!SOURCES.containsKey(source) || !allowed.contains(source)))) {
             throw new ServiceException("没有权限访问该记录", HttpStatus.FORBIDDEN);
         }
-        List<Long> menuRoles = !admin && allowed.contains(MENU)
+        List<String> menuRoles = !admin && allowed.contains(MENU)
                 ? viewer.getUser().getRoles().stream().filter(role -> !role.isAdmin()).map(SysRole::getRoleId).toList()
                 : null;
         List<SysChangeLogVo> rows = baseMapper.selectChanges(changeLogQueryDto, allowed, menuRoles, deptScope,

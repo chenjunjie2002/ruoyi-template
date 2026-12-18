@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.constant.FileConstants;
@@ -39,7 +40,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
      * @return 公告信息
      */
     @Override
-    public SysNotice selectNoticeById(Long noticeId) {
+    public SysNotice selectNoticeById(String noticeId) {
         return noticeMapper.selectNoticeById(noticeId);
     }
 
@@ -64,6 +65,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = NOTICE, action = CREATE, idField = SysNotice.Fields.noticeId)
     public int insertNotice(SysNotice notice) {
+        notice.setNoticeId(IdWorker.getIdStr());
         int rows = noticeMapper.insertNotice(notice);
         if (rows > 0) {
             fileReferences.replace(FileConstants.NOTICE, notice.getNoticeId(), notice.getNoticeContent());
@@ -97,8 +99,8 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = NOTICE, action = DELETE)
-    public int deleteNoticeById(Long noticeId) {
-        noticeReadMapper.deleteByNoticeIds(new Long[]{noticeId});
+    public int deleteNoticeById(String noticeId) {
+        noticeReadMapper.deleteByNoticeIds(new String[]{noticeId});
         int rows = noticeMapper.deleteNoticeById(noticeId);
         if (rows > 0) {
             fileReferences.release(FileConstants.NOTICE, List.of(noticeId));
@@ -115,7 +117,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = NOTICE, action = DELETE)
-    public int deleteNoticeByIds(Long[] noticeIds) {
+    public int deleteNoticeByIds(String[] noticeIds) {
         noticeReadMapper.deleteByNoticeIds(noticeIds);
         int rows = noticeMapper.deleteNoticeByIds(noticeIds);
         if (rows > 0) {
@@ -130,7 +132,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Integer> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 

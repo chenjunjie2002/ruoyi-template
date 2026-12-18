@@ -29,13 +29,13 @@ public class SysUserRole extends BaseEntity {
      * 用户ID
      */
     @TableField(value = "`user_id`")
-    private Long userId;
+    private String userId;
 
     /**
      * 角色ID
      */
     @TableField(value = "`role_id`")
-    private Long roleId;
+    private String roleId;
 
     @Override
     public String toString() {

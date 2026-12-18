@@ -32,20 +32,20 @@ public class SysNoticeRead extends BaseEntity {
     /**
      * 主键
      */
-    @TableId(value = "read_id", type = IdType.AUTO)
-    private Long readId;
+    @TableId(value = "read_id", type = IdType.ASSIGN_ID)
+    private String readId;
 
     /**
      * 公告ID
      */
     @TableField(value = "`notice_id`")
-    private Long noticeId;
+    private String noticeId;
 
     /**
      * 用户ID
      */
     @TableField(value = "`user_id`")
-    private Long userId;
+    private String userId;
 
     /**
      * 阅读时间

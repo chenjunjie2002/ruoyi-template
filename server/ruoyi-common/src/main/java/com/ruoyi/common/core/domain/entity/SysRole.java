@@ -1,11 +1,11 @@
 package com.ruoyi.common.core.domain.entity;
 
+import com.ruoyi.common.constant.UserConstants;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -40,9 +40,9 @@ public class SysRole extends BaseEntity {
     /**
      * 角色ID
      */
-    @Excel(name = "角色序号", cellType = ColumnType.NUMERIC)
-    @TableId(value = "role_id", type = IdType.AUTO)
-    private Long roleId;
+    @Excel(name = "角色序号")
+    @TableId(value = "role_id", type = IdType.ASSIGN_ID)
+    private String roleId;
 
     /**
      * 角色名称
@@ -101,13 +101,13 @@ public class SysRole extends BaseEntity {
      * 菜单组
      */
     @TableField(exist = false)
-    private Long[] menuIds;
+    private String[] menuIds;
 
     /**
      * 部门组（数据权限）
      */
     @TableField(exist = false)
-    private Long[] deptIds;
+    private String[] deptIds;
 
     /**
      * 角色菜单权限
@@ -115,15 +115,15 @@ public class SysRole extends BaseEntity {
     @TableField(exist = false)
     private Set<String> permissions;
 
-    public SysRole(Long roleId) {
+    public SysRole(String roleId) {
         this.roleId = roleId;
     }
 
-    public Long getRoleId() {
+    public String getRoleId() {
         return roleId;
     }
 
-    public void setRoleId(Long roleId) {
+    public void setRoleId(String roleId) {
         this.roleId = roleId;
     }
 
@@ -131,8 +131,8 @@ public class SysRole extends BaseEntity {
         return isAdmin(this.roleId);
     }
 
-    public static boolean isAdmin(Long roleId) {
-        return roleId != null && 1L == roleId;
+    public static boolean isAdmin(String roleId) {
+        return UserConstants.ADMIN_ROLE_ID.equals(roleId);
     }
 
     @NotBlank(message = "角色名称不能为空")
@@ -205,19 +205,19 @@ public class SysRole extends BaseEntity {
         this.flag = flag;
     }
 
-    public Long[] getMenuIds() {
+    public String[] getMenuIds() {
         return menuIds;
     }
 
-    public void setMenuIds(Long[] menuIds) {
+    public void setMenuIds(String[] menuIds) {
         this.menuIds = menuIds;
     }
 
-    public Long[] getDeptIds() {
+    public String[] getDeptIds() {
         return deptIds;
     }
 
-    public void setDeptIds(Long[] deptIds) {
+    public void setDeptIds(String[] deptIds) {
         this.deptIds = deptIds;
     }
 

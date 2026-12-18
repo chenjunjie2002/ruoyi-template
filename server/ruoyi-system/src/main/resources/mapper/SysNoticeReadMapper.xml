@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysNoticeReadMapper">
 
-    <resultMap type="SysNoticeRead" id="SysNoticeReadResult">
+    <resultMap type="com.ruoyi.common.core.domain.entity.SysNoticeRead" id="SysNoticeReadResult">
         <id     property="readId"   column="read_id"     />
         <result property="noticeId" column="notice_id"   />
         <result property="userId"   column="user_id"     />
@@ -13,8 +13,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 新增已读记录 -->
     <insert id="insertNoticeRead" parameterType="SysNoticeRead">
-        insert ignore into sys_notice_read (notice_id, user_id, read_time)
-        values (#{noticeId}, #{userId}, sysdate())
+        insert ignore into sys_notice_read (read_id, notice_id, user_id, read_time)
+        values (#{readId}, #{noticeId}, #{userId}, sysdate())
     </insert>
 
     <!-- 查询未读数量：正常状态公告 减去 当前用户已读数 -->
@@ -29,7 +29,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <!-- 查询带已读状态的公告列表（直接在SQL中限制条数） -->
-    <select id="selectNoticeListWithReadStatus" resultType="SysNotice">
+    <select id="selectNoticeListWithReadStatus" resultType="com.ruoyi.common.core.domain.entity.SysNotice">
         select
             n.notice_id    as noticeId,
             n.notice_title as noticeTitle,
@@ -42,16 +42,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         left join sys_notice_read r
             on r.notice_id = n.notice_id and r.user_id = #{userId}
         where n.status = '0'
-        order by n.notice_id desc
+        order by n.create_time desc, n.notice_id desc
         limit #{limit}
     </select>
 
     <!-- 批量标记已读 -->
     <insert id="insertNoticeReadBatch">
-        insert ignore into sys_notice_read (notice_id, user_id, read_time)
+        insert ignore into sys_notice_read (read_id, notice_id, user_id, read_time)
         values
-        <foreach collection="noticeIds" item="noticeId" separator=",">
-            (#{noticeId}, #{userId}, sysdate())
+        <foreach collection="records" item="record" separator=",">
+            (#{record.readId}, #{record.noticeId}, #{record.userId}, sysdate())
         </foreach>
     </insert>
 
@@ -66,6 +66,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <!-- 查询已阅读某公告的用户列表，支持按登录名/用户名模糊筛选 -->
     <select id="selectReadUsersByNoticeId" resultType="java.util.Map">
         select
+            r.read_id      as readId,
             u.user_id      as userId,
             u.user_name    as userName,
             u.nick_name    as nickName,
@@ -101,10 +102,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             AND r.read_time &lt;= #{params.endReadTime}
         </if>
         <if test="params.filterReadId != null and params.filterReadId.toString() != ''">
-            AND r.read_id = CAST(#{params.filterReadId} AS DECIMAL(20,0))
+            AND r.read_id = #{params.filterReadId}
         </if>
         <if test="params.filterUserId != null and params.filterUserId.toString() != ''">
-            AND r.user_id = CAST(#{params.filterUserId} AS DECIMAL(20,0))
+            AND r.user_id = #{params.filterUserId}
         </if>
         order by r.read_time desc
     </select>
@@ -112,26 +113,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysNoticeRead">
     <!--@mbg.generated-->
     <!--@Table `sys_notice_read`-->
-    <id column="read_id" jdbcType="BIGINT" property="readId" />
-    <result column="notice_id" jdbcType="INTEGER" property="noticeId" />
-    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <id column="read_id" jdbcType="VARCHAR" property="readId" />
+    <result column="notice_id" jdbcType="VARCHAR" property="noticeId" />
+    <result column="user_id" jdbcType="VARCHAR" property="userId" />
     <result column="read_time" jdbcType="TIMESTAMP" property="readTime" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
     `read_id`, `notice_id`, `user_id`, `read_time`
   </sql>
-  <insert id="batchInsertOrUpdate" keyColumn="read_id" keyProperty="readId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_notice_read`
-    (`notice_id`, `user_id`, `read_time`)
+    (`read_id`, `notice_id`, `user_id`, `read_time`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.noticeId,jdbcType=INTEGER}, #{item.userId,jdbcType=BIGINT}, #{item.readTime,jdbcType=TIMESTAMP}
-        )
+      (#{item.readId,jdbcType=VARCHAR}, #{item.noticeId,jdbcType=VARCHAR}, #{item.userId,jdbcType=VARCHAR},
+        #{item.readTime,jdbcType=TIMESTAMP})
     </foreach>
     on duplicate key update 
+    `read_id`=values(`read_id`),
     `notice_id`=values(`notice_id`),
     `user_id`=values(`user_id`),
     `read_time`=values(`read_time`)
@@ -141,40 +143,55 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     delete from `sys_notice_read` where `read_id` in 
     <foreach close=")" collection="list" item="readId" open="(" separator=", ">
-      #{readId,jdbcType=BIGINT}
+      #{readId,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.noticeId != null) or (item.userId != null) or (item.readTime != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_notice_read`
-      <set>
-        <if test="item.noticeId != null">
-          `notice_id` = #{item.noticeId,jdbcType=INTEGER},
-        </if>
-        <if test="item.userId != null">
-          `user_id` = #{item.userId,jdbcType=BIGINT},
-        </if>
-        <if test="item.readTime != null">
-          `read_time` = #{item.readTime,jdbcType=TIMESTAMP},
-        </if>
-      </set>
-      where `read_id` = #{item.readId,jdbcType=BIGINT}
+    update `sys_notice_read`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`notice_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `read_id` = #{item.readId,jdbcType=VARCHAR} then #{item.noticeId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`user_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `read_id` = #{item.readId,jdbcType=VARCHAR} then #{item.userId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`read_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `read_id` = #{item.readId,jdbcType=VARCHAR} then #{item.readTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+    </trim>
+    where `read_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.readId,jdbcType=VARCHAR}
     </foreach>
   </update>
-  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="read_id" keyProperty="readId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_notice_read`
-    (`notice_id`, `user_id`, `read_time`)
+    (`read_id`, `notice_id`, `user_id`, `read_time`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
+        <when test="item.readId != null">
+          #{item.readId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
         <when test="item.noticeId != null">
-          #{item.noticeId,jdbcType=INTEGER},
+          #{item.noticeId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -183,7 +200,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.userId != null">
-          #{item.userId,jdbcType=BIGINT},
+          #{item.userId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -202,47 +219,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.common.core.domain.entity.SysNoticeRead" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysNoticeRead">
     <!--@mbg.generated-->
     insert into `sys_notice_read`
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="readId != null">
-        `read_id`,
-      </if>
-      `notice_id`,
-      `user_id`,
-      `read_time`,
-    </trim>
+    (`read_id`, `notice_id`, `user_id`, `read_time`)
     values
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="readId != null">
-        #{readId,jdbcType=BIGINT},
-      </if>
-      #{noticeId,jdbcType=INTEGER},
-      #{userId,jdbcType=BIGINT},
-      #{readTime,jdbcType=TIMESTAMP},
-    </trim>
+    (#{readId,jdbcType=VARCHAR}, #{noticeId,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR},
+      #{readTime,jdbcType=TIMESTAMP})
     on duplicate key update 
-    <trim suffixOverrides=",">
-      <if test="readId != null">
-        `read_id` = #{readId,jdbcType=BIGINT},
-      </if>
-      `notice_id` = #{noticeId,jdbcType=INTEGER},
-      `user_id` = #{userId,jdbcType=BIGINT},
-      `read_time` = #{readTime,jdbcType=TIMESTAMP},
-    </trim>
+    `read_id` = #{readId,jdbcType=VARCHAR},
+    `notice_id` = #{noticeId,jdbcType=VARCHAR},
+    `user_id` = #{userId,jdbcType=VARCHAR},
+    `read_time` = #{readTime,jdbcType=TIMESTAMP}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="read_id" keyProperty="readId" parameterType="com.ruoyi.common.core.domain.entity.SysNoticeRead" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysNoticeRead">
     <!--@mbg.generated-->
     insert into `sys_notice_read`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="readId != null">
+      <if test="readId != null and readId != ''">
         `read_id`,
       </if>
-      <if test="noticeId != null">
+      <if test="noticeId != null and noticeId != ''">
         `notice_id`,
       </if>
-      <if test="userId != null">
+      <if test="userId != null and userId != ''">
         `user_id`,
       </if>
       <if test="readTime != null">
@@ -251,14 +251,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="readId != null">
-        #{readId,jdbcType=BIGINT},
+      <if test="readId != null and readId != ''">
+        #{readId,jdbcType=VARCHAR},
       </if>
-      <if test="noticeId != null">
-        #{noticeId,jdbcType=INTEGER},
+      <if test="noticeId != null and noticeId != ''">
+        #{noticeId,jdbcType=VARCHAR},
       </if>
-      <if test="userId != null">
-        #{userId,jdbcType=BIGINT},
+      <if test="userId != null and userId != ''">
+        #{userId,jdbcType=VARCHAR},
       </if>
       <if test="readTime != null">
         #{readTime,jdbcType=TIMESTAMP},
@@ -266,14 +266,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     on duplicate key update 
     <trim suffixOverrides=",">
-      <if test="readId != null">
-        `read_id` = #{readId,jdbcType=BIGINT},
+      <if test="readId != null and readId != ''">
+        `read_id` = #{readId,jdbcType=VARCHAR},
       </if>
-      <if test="noticeId != null">
-        `notice_id` = #{noticeId,jdbcType=INTEGER},
+      <if test="noticeId != null and noticeId != ''">
+        `notice_id` = #{noticeId,jdbcType=VARCHAR},
       </if>
-      <if test="userId != null">
-        `user_id` = #{userId,jdbcType=BIGINT},
+      <if test="userId != null and userId != ''">
+        `user_id` = #{userId,jdbcType=VARCHAR},
       </if>
       <if test="readTime != null">
         `read_time` = #{readTime,jdbcType=TIMESTAMP},

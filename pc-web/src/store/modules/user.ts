@@ -8,7 +8,7 @@ import defAva from '@/assets/images/profile.jpg'
 
 interface UserState {
     token: string | undefined
-    id: string | number
+    id: string
     name: string
     nickName: string
     avatar: string

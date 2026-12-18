@@ -70,7 +70,7 @@ public class SysChangeLog extends BaseEntity implements Serializable {
     @TableField(value = "`actor_id`")
     @JsonSerialize(using = ToStringSerializer.class)
     @NotNull(message = "操作人编号不能为null")
-    private Long actorId;
+    private String actorId;
 
     /**
      * 操作账号
@@ -94,7 +94,7 @@ public class SysChangeLog extends BaseEntity implements Serializable {
     @TableField(value = "`object_id`")
     @JsonSerialize(using = ToStringSerializer.class)
     @NotNull(message = "记录编号不能为null")
-    private Long objectId;
+    private String objectId;
 
     /**
      * 操作时的记录名称
@@ -109,14 +109,14 @@ public class SysChangeLog extends BaseEntity implements Serializable {
      */
     @TableField(value = "`dept_id`")
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long deptId;
+    private String deptId;
 
     /**
      * 授权关系涉及的角色编号
      */
     @TableField(value = "`linked_role_id`")
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long linkedRoleId;
+    private String linkedRoleId;
 
     /**
      * 字段差异，按字段标识保存变更前后的值

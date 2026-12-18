@@ -26,12 +26,12 @@ public interface ISysFileReferenceService extends IService<SysFileReference>{
 
     List<FileReferenceVo> references(SysFileResource scope, String fileId);
 
-    void replace(String businessType, Long businessId, String content);
+    void replace(String businessType, String businessId, String content);
 
-    void release(String businessType, List<Long> businessIds);
+    void release(String businessType, List<String> businessIds);
 
     void register(List<SysFileResource> files);
 
-    long registerHistoryPage(String type, long after);
+    String registerHistoryPage(String type, String after);
 }
 

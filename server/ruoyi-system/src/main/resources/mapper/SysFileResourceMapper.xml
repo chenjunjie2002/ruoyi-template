@@ -10,7 +10,7 @@
     <result column="file_name" jdbcType="VARCHAR" property="fileName" />
     <result column="extension" jdbcType="VARCHAR" property="extension" />
     <result column="file_size" jdbcType="BIGINT" property="fileSize" />
-    <result column="owner_id" jdbcType="BIGINT" property="ownerId" />
+    <result column="owner_id" jdbcType="VARCHAR" property="ownerId" />
     <result column="source_key" jdbcType="VARCHAR" property="sourceKey" />
     <result column="upload_time" jdbcType="TIMESTAMP" property="uploadTime" />
     <result column="trash_time" jdbcType="TIMESTAMP" property="trashTime" />
@@ -39,7 +39,7 @@
     <foreach collection="list" item="item" separator=",">
       (#{item.fileId,jdbcType=VARCHAR}, #{item.bucketName,jdbcType=VARCHAR}, #{item.objectKey,jdbcType=VARCHAR}, 
         #{item.fileName,jdbcType=VARCHAR}, #{item.extension,jdbcType=VARCHAR}, #{item.fileSize,jdbcType=BIGINT}, 
-        #{item.ownerId,jdbcType=BIGINT}, #{item.sourceKey,jdbcType=VARCHAR}, #{item.uploadTime,jdbcType=TIMESTAMP}, 
+        #{item.ownerId,jdbcType=VARCHAR}, #{item.sourceKey,jdbcType=VARCHAR}, #{item.uploadTime,jdbcType=TIMESTAMP},
         #{item.trashTime,jdbcType=TIMESTAMP}, #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR}, 
         #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, 
         #{item.delFlag,jdbcType=CHAR}, #{item.remark,jdbcType=VARCHAR})
@@ -74,60 +74,92 @@
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.bucketName != null and item.bucketName != '') or (item.objectKey != null and item.objectKey != '') or (item.fileName != null and item.fileName != '') or (item.extension != null and item.extension != '') or (item.fileSize != null) or (item.ownerId != null) or (item.sourceKey != null and item.sourceKey != '') or (item.uploadTime != null) or (item.trashTime != null) or (item.version != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_file_resource`
-      <set>
-        <if test="item.bucketName != null and item.bucketName != ''">
-          `bucket_name` = #{item.bucketName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.objectKey != null and item.objectKey != ''">
-          `object_key` = #{item.objectKey,jdbcType=VARCHAR},
-        </if>
-        <if test="item.fileName != null and item.fileName != ''">
-          `file_name` = #{item.fileName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.extension != null and item.extension != ''">
-          `extension` = #{item.extension,jdbcType=VARCHAR},
-        </if>
-        <if test="item.fileSize != null">
-          `file_size` = #{item.fileSize,jdbcType=BIGINT},
-        </if>
-        <if test="item.ownerId != null">
-          `owner_id` = #{item.ownerId,jdbcType=BIGINT},
-        </if>
-        <if test="item.sourceKey != null and item.sourceKey != ''">
-          `source_key` = #{item.sourceKey,jdbcType=VARCHAR},
-        </if>
-        <if test="item.uploadTime != null">
-          `upload_time` = #{item.uploadTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.trashTime != null">
-          `trash_time` = #{item.trashTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.version != null">
-          `version` = #{item.version,jdbcType=INTEGER},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `file_id` = #{item.fileId,jdbcType=VARCHAR}
+    update `sys_file_resource`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`bucket_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.bucketName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`object_key` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.objectKey,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`file_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.fileName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`extension` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.extension,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`file_size` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.fileSize,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="`owner_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.ownerId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`source_key` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.sourceKey,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`upload_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.uploadTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`trash_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.trashTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `file_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.fileId,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
@@ -196,7 +228,7 @@
       </choose>
       <choose>
         <when test="item.ownerId != null">
-          #{item.ownerId,jdbcType=BIGINT},
+          #{item.ownerId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -305,7 +337,7 @@
     values
     (#{fileId,jdbcType=VARCHAR}, #{bucketName,jdbcType=VARCHAR}, #{objectKey,jdbcType=VARCHAR}, 
       #{fileName,jdbcType=VARCHAR}, #{extension,jdbcType=VARCHAR}, #{fileSize,jdbcType=BIGINT}, 
-      #{ownerId,jdbcType=BIGINT}, #{sourceKey,jdbcType=VARCHAR}, #{uploadTime,jdbcType=TIMESTAMP}, 
+      #{ownerId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, #{uploadTime,jdbcType=TIMESTAMP},
       #{trashTime,jdbcType=TIMESTAMP}, #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR}, 
       #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
       #{delFlag,jdbcType=CHAR}, #{remark,jdbcType=VARCHAR})
@@ -316,7 +348,7 @@
     `file_name` = #{fileName,jdbcType=VARCHAR}, 
     `extension` = #{extension,jdbcType=VARCHAR}, 
     `file_size` = #{fileSize,jdbcType=BIGINT}, 
-    `owner_id` = #{ownerId,jdbcType=BIGINT}, 
+    `owner_id` = #{ownerId,jdbcType=VARCHAR},
     `source_key` = #{sourceKey,jdbcType=VARCHAR}, 
     `upload_time` = #{uploadTime,jdbcType=TIMESTAMP}, 
     `trash_time` = #{trashTime,jdbcType=TIMESTAMP}, 
@@ -350,7 +382,7 @@
       <if test="fileSize != null">
         `file_size`,
       </if>
-      <if test="ownerId != null">
+      <if test="ownerId != null and ownerId != ''">
         `owner_id`,
       </if>
       <if test="sourceKey != null and sourceKey != ''">
@@ -404,8 +436,8 @@
       <if test="fileSize != null">
         #{fileSize,jdbcType=BIGINT},
       </if>
-      <if test="ownerId != null">
-        #{ownerId,jdbcType=BIGINT},
+      <if test="ownerId != null and ownerId != ''">
+        #{ownerId,jdbcType=VARCHAR},
       </if>
       <if test="sourceKey != null and sourceKey != ''">
         #{sourceKey,jdbcType=VARCHAR},
@@ -458,8 +490,8 @@
       <if test="fileSize != null">
         `file_size` = #{fileSize,jdbcType=BIGINT},
       </if>
-      <if test="ownerId != null">
-        `owner_id` = #{ownerId,jdbcType=BIGINT},
+      <if test="ownerId != null and ownerId != ''">
+        `owner_id` = #{ownerId,jdbcType=VARCHAR},
       </if>
       <if test="sourceKey != null and sourceKey != ''">
         `source_key` = #{sourceKey,jdbcType=VARCHAR},

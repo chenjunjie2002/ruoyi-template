@@ -29,27 +29,27 @@ public class SysRoleDept extends BaseEntity {
      * 角色ID
      */
     @TableField(value = "`role_id`")
-    private Long roleId;
+    private String roleId;
 
     /**
      * 部门ID
      */
     @TableField(value = "`dept_id`")
-    private Long deptId;
+    private String deptId;
 
-    public Long getRoleId() {
+    public String getRoleId() {
         return roleId;
     }
 
-    public void setRoleId(Long roleId) {
+    public void setRoleId(String roleId) {
         this.roleId = roleId;
     }
 
-    public Long getDeptId() {
+    public String getDeptId() {
         return deptId;
     }
 
-    public void setDeptId(Long deptId) {
+    public void setDeptId(String deptId) {
         this.deptId = deptId;
     }
 

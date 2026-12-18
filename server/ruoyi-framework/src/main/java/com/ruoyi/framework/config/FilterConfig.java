@@ -40,7 +40,7 @@ public class FilterConfig {
         registration.setFilter(new XssFilter());
         registration.addUrlPatterns(StringUtils.split(urlPatterns, ","));
         registration.setName("xssFilter");
-        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE);
+        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE + 2);
         Map<String, String> initParameters = new HashMap<String, String>();
         initParameters.put("excludes", excludes);
         registration.setInitParameters(initParameters);
@@ -56,7 +56,7 @@ public class FilterConfig {
         registration.setFilter(new RefererFilter());
         registration.addUrlPatterns(Constants.RESOURCE_PREFIX + "/*");
         registration.setName("refererFilter");
-        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE);
+        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE + 2);
         Map<String, String> initParameters = new HashMap<String, String>();
         initParameters.put("allowedDomains", allowedDomains);
         registration.setInitParameters(initParameters);

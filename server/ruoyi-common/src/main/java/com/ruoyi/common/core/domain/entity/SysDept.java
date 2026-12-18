@@ -39,14 +39,14 @@ public class SysDept extends BaseEntity {
     /**
      * 部门ID
      */
-    @TableId(value = "dept_id", type = IdType.AUTO)
-    private Long deptId;
+    @TableId(value = "dept_id", type = IdType.ASSIGN_ID)
+    private String deptId;
 
     /**
      * 父部门ID
      */
     @TableField(value = "`parent_id`")
-    private Long parentId;
+    private String parentId;
 
     /**
      * 祖级列表
@@ -102,19 +102,19 @@ public class SysDept extends BaseEntity {
     @TableField(exist = false)
     private List<SysDept> children = new ArrayList<SysDept>();
 
-    public Long getDeptId() {
+    public String getDeptId() {
         return deptId;
     }
 
-    public void setDeptId(Long deptId) {
+    public void setDeptId(String deptId) {
         this.deptId = deptId;
     }
 
-    public Long getParentId() {
+    public String getParentId() {
         return parentId;
     }
 
-    public void setParentId(Long parentId) {
+    public void setParentId(String parentId) {
         this.parentId = parentId;
     }
 

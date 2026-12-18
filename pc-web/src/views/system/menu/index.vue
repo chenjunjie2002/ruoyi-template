@@ -289,6 +289,7 @@
 </template>
 
 <script setup lang="ts" name="Menu">
+import {rootId} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -351,7 +352,7 @@ function getList() {
 function getTreeselect() {
   menuOptions.value = []
   return listMenu().then(response => {
-    const menu = {menuId: 0, menuName: "主类目", children: []}
+    const menu = {menuId: rootId, menuName: "主类目", children: []}
     menu.children = proxy.handleTree(response.data, "menuId")
     menuOptions.value.push(menu)
   })
@@ -367,7 +368,7 @@ function cancel() {
 function reset() {
   form.value = {
     menuId: undefined,
-    parentId: 0,
+    parentId: rootId,
     menuName: undefined,
     icon: undefined,
     menuType: "M",
@@ -408,7 +409,7 @@ async function handleAdd(row?: SysMenu) {
   if (row != null && row.menuId) {
     form.value.parentId = row.menuId
   } else {
-    form.value.parentId = 0
+    form.value.parentId = rootId
   }
   open.value = true
   title.value = "添加菜单"
@@ -452,7 +453,7 @@ function recordOriginalOrders(list: SysMenu[]) {
 
 /** 保存排序 */
 function handleSaveSort() {
-  const changedMenuIds: number[] = []
+  const changedMenuIds: string[] = []
   const changedOrderNums: number[] = []
   const collectChanged = (list: SysMenu[]) => {
     list.forEach(item => {

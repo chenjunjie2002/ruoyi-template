@@ -131,7 +131,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void replace(String businessType, Long businessId, String content) {
+    public void replace(String businessType, String businessId, String content) {
         if (content == null) {
             return;
         }
@@ -141,7 +141,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void release(String businessType, List<Long> businessIds) {
+    public void release(String businessType, List<String> businessIds) {
         if (businessIds.isEmpty()) {
             return;
         }
@@ -152,29 +152,29 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public long registerHistoryPage(String type, long after) {
+    public String registerHistoryPage(String type, String after) {
         if (AVATAR.equals(type)) {
             List<SysUser> users = baseMapper.selectAvatarPage(after, LIST_BATCH);
             if (!users.isEmpty()) {
                 link(AVATAR, users.stream().collect(Collectors.toMap(SysUser::getUserId, SysUser::getAvatar)), true);
             }
-            return users.size() == LIST_BATCH ? users.get(users.size() - 1).getUserId() : 0;
+            return users.size() == LIST_BATCH ? users.get(users.size() - 1).getUserId() : null;
         }
         List<SysNotice> notices = baseMapper.selectNoticePage(after, LIST_BATCH);
         if (!notices.isEmpty()) {
             link(NOTICE, notices.stream().collect(Collectors.toMap(SysNotice::getNoticeId, SysNotice::getNoticeContent)), true);
         }
-        return notices.size() == LIST_BATCH ? notices.get(notices.size() - 1).getNoticeId() : 0;
+        return notices.size() == LIST_BATCH ? notices.get(notices.size() - 1).getNoticeId() : null;
     }
 
-    private void link(String type, Map<Long, String> records, boolean history) {
+    private void link(String type, Map<String, String> records, boolean history) {
         if (!config.isConfigured()) {
             return;
         }
         String host = config.getResourceHost() + "/";
         String uploadHost = config.getUploadHost() + "/";
         Map<String, SysFileResource> files = new TreeMap<>();
-        Map<String, Set<Long>> references = new HashMap<>();
+        Map<String, Set<String>> references = new HashMap<>();
         records.forEach((id, text) -> {
             List<String> urls = AVATAR.equals(type) ? List.of(text) : ReUtil.findAllGroup1(IMAGE_URL, text);
             for (String url : urls) {
@@ -188,9 +188,9 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                 if (!match.matches() || !NumberUtil.isLong(match.group(2))) {
                     continue;
                 }
-                long owner = Long.parseLong(match.group(2));
+                String owner = match.group(2);
                 boolean avatar = key.startsWith(Constants.OSS_AVATAR_PREFIX);
-                if (AVATAR.equals(type) && (!avatar || owner != id)) {
+                if (AVATAR.equals(type) && (!avatar || !owner.equals(id))) {
                     continue;
                 }
                 String name = match.group(4) != null ? match.group(4) : FileUtil.getName(key);
@@ -219,7 +219,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         }
         List<SysFileReference> links = new ArrayList<>();
         for (SysFileResource file : stored) {
-            for (Long id : references.get(file.getObjectKey())) {
+            for (String id : references.get(file.getObjectKey())) {
                 links.add(new SysFileReference().setFileId(file.getFileId()).setBusinessType(type)
                         .setBusinessId(String.valueOf(id)));
             }

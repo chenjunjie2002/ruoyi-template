@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.utils.spring.SpringUtils;
@@ -59,7 +60,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      * @return 字典数据
      */
     @Override
-    public SysDictData selectDictDataById(Long dictCode) {
+    public SysDictData selectDictDataById(String dictCode) {
         return dictDataMapper.selectDictDataById(dictCode);
     }
 
@@ -71,9 +72,9 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      */
     @Override
     public boolean checkDictDataUnique(SysDictData dictData) {
-        Long dictCode = StringUtils.isNull(dictData.getDictCode()) ? -1L : dictData.getDictCode();
+        String dictCode = dictData.getDictCode();
         SysDictData data = dictDataMapper.checkDictDataUnique(dictData);
-        if (StringUtils.isNotNull(data) && data.getDictCode().longValue() != dictCode.longValue()) {
+        if (StringUtils.isNotNull(data) && !data.getDictCode().equals(dictCode)) {
             return UserConstants.NOT_UNIQUE;
         }
         return UserConstants.UNIQUE;
@@ -87,7 +88,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, objectType = DATA, action = DELETE)
-    public void deleteDictDataByIds(Long[] dictCodes) {
+    public void deleteDictDataByIds(String[] dictCodes) {
         List<String> types = lambdaQuery().select(SysDictData::getDictType).in(SysDictData::getDictCode, dictCodes)
                 .groupBy(SysDictData::getDictType).list().stream().map(SysDictData::getDictType).toList();
         dictDataMapper.deleteDictDataByIds(dictCodes);
@@ -104,6 +105,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, objectType = DATA, action = CREATE, idField = SysDictData.Fields.dictCode)
     public int insertDictData(SysDictData data) {
+        data.setDictCode(IdWorker.getIdStr());
         int row = dictDataMapper.insertDictData(data);
         if (row > 0) {
             refreshDictCache(List.of(data.getDictType()));
@@ -153,7 +155,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Long> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 

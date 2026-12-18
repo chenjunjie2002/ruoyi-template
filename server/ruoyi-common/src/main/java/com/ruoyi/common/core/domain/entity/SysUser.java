@@ -49,16 +49,16 @@ public class SysUser extends BaseEntity {
     /**
      * 用户ID
      */
-    @Excel(name = "用户序号", type = Type.EXPORT, cellType = ColumnType.NUMERIC, prompt = "用户编号")
-    @TableId(value = "user_id", type = IdType.AUTO)
-    private Long userId;
+    @Excel(name = "用户序号", type = Type.EXPORT, prompt = "用户编号")
+    @TableId(value = "user_id", type = IdType.ASSIGN_ID)
+    private String userId;
 
     /**
      * 部门ID
      */
     @Excel(name = "部门编号", type = Type.IMPORT)
     @TableField(value = "`dept_id`")
-    private Long deptId;
+    private String deptId;
 
     /**
      * 用户账号
@@ -155,29 +155,29 @@ public class SysUser extends BaseEntity {
      * 角色组
      */
     @TableField(exist = false)
-    private Long[] roleIds;
+    private String[] roleIds;
 
     /**
      * 岗位组
      */
     @TableField(exist = false)
-    private Long[] postIds;
+    private String[] postIds;
 
     /**
      * 角色ID
      */
     @TableField(exist = false)
-    private Long roleId;
+    private String roleId;
 
-    public SysUser(Long userId) {
+    public SysUser(String userId) {
         this.userId = userId;
     }
 
-    public Long getUserId() {
+    public String getUserId() {
         return userId;
     }
 
-    public void setUserId(Long userId) {
+    public void setUserId(String userId) {
         this.userId = userId;
     }
 
@@ -185,11 +185,11 @@ public class SysUser extends BaseEntity {
         return SecurityUtils.isAdmin(this.userId);
     }
 
-    public Long getDeptId() {
+    public String getDeptId() {
         return deptId;
     }
 
-    public void setDeptId(Long deptId) {
+    public void setDeptId(String deptId) {
         this.deptId = deptId;
     }
 
@@ -306,27 +306,27 @@ public class SysUser extends BaseEntity {
         this.roles = roles;
     }
 
-    public Long[] getRoleIds() {
+    public String[] getRoleIds() {
         return roleIds;
     }
 
-    public void setRoleIds(Long[] roleIds) {
+    public void setRoleIds(String[] roleIds) {
         this.roleIds = roleIds;
     }
 
-    public Long[] getPostIds() {
+    public String[] getPostIds() {
         return postIds;
     }
 
-    public void setPostIds(Long[] postIds) {
+    public void setPostIds(String[] postIds) {
         this.postIds = postIds;
     }
 
-    public Long getRoleId() {
+    public String getRoleId() {
         return roleId;
     }
 
-    public void setRoleId(Long roleId) {
+    public void setRoleId(String roleId) {
         this.roleId = roleId;
     }
 

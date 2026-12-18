@@ -1,10 +1,16 @@
 package com.ruoyi.system.service.impl;
 
+import cn.hutool.core.util.ArrayUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysOperLogMapper;
 import com.ruoyi.system.service.ISysOperLogService;
+import lombok.extern.log4j.Log4j2;
+import org.apache.ibatis.session.ResultHandler;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,6 +21,7 @@ import java.util.List;
  * @author ruoyi
  */
 @Service
+@Log4j2
 public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOperLog> implements ISysOperLogService {
     @Autowired
     private SysOperLogMapper operLogMapper;
@@ -26,7 +33,12 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
      */
     @Override
     public void insertOperlog(SysOperLog operLog) {
-        operLogMapper.insertOperlog(operLog);
+        try {
+            baseMapper.insert(operLog);
+        } catch (DuplicateKeyException duplicate) {
+            // 唯一键只有预分配的 oper_id。重投不得覆盖原记录，尤其不能改变清除标记。
+            log.debug("忽略重复操作日志 {}", operLog.getOperId());
+        }
     }
 
     /**
@@ -47,8 +59,12 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
      * @return 结果
      */
     @Override
-    public int deleteOperLogByIds(Long[] operIds) {
-        return operLogMapper.deleteOperLogByIds(operIds);
+    public int deleteOperLogByIds(String[] operIds) {
+        if (ArrayUtil.isEmpty(operIds)) {
+            return 0;
+        }
+        return baseMapper.delete(Wrappers.<SysOperLog>lambdaQuery()
+                .eq(SysOperLog::getClearable, true).in(SysOperLog::getOperId, (Object[]) operIds));
     }
 
     /**
@@ -58,16 +74,36 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
      * @return 操作日志对象
      */
     @Override
-    public SysOperLog selectOperLogById(Long operId) {
-        return operLogMapper.selectOperLogById(operId);
+    public SysOperLog selectOperLogById(String operId) {
+        SysOperLog record = getById(operId);
+        if (record == null) {
+            throw new ServiceException("操作日志不存在");
+        }
+        return record;
     }
 
     /**
      * 清空操作日志
      */
     @Override
-    public void cleanOperLog() {
-        operLogMapper.cleanOperLog();
+    public int cleanOperLog() {
+        return baseMapper.delete(Wrappers.<SysOperLog>lambdaQuery().eq(SysOperLog::getClearable, true));
+    }
+
+    @Override
+    public List<SysOperLog> selectTrace(String traceId) {
+        return lambdaQuery().select(SysOperLog::getOperId, SysOperLog::getTraceId, SysOperLog::getParentOperId,
+                        SysOperLog::getPreviousOperId, SysOperLog::getLogSource, SysOperLog::getTitle,
+                        SysOperLog::getServiceName, SysOperLog::getMethod, SysOperLog::getStatus,
+                        SysOperLog::getOperTime, SysOperLog::getCostTime, SysOperLog::getHttpStatus,
+                        SysOperLog::getBusinessCode, SysOperLog::getClearable)
+                .eq(SysOperLog::getTraceId, traceId)
+                .orderByAsc(SysOperLog::getOperTime, SysOperLog::getOperId).list();
+    }
+
+    @Override
+    public void exportOperLogs(SysOperLog filter, ResultHandler<SysOperLog> rows) {
+        baseMapper.exportOperLogs(filter, rows);
     }
 
     @Override
@@ -76,7 +112,7 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Long> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 
@@ -98,5 +134,10 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
     @Override
     public int insertOnDuplicateUpdateSelective(SysOperLog record) {
         return baseMapper.insertOnDuplicateUpdateSelective(record);
+    }
+
+    @Override
+    public int insertOrUpdateWithBLOBs(SysOperLog record) {
+        return baseMapper.insertOrUpdateWithBLOBs(record);
     }
 }

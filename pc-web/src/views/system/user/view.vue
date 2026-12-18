@@ -157,7 +157,7 @@ const roleNames = computed<string>(() => {
   return roleOptions.value.filter((r: SysRole) => info.roleIds?.includes(r.roleId)).map((r: SysRole) => r.roleName).join('、') || ''
 })
 
-const open = async (userId: number): Promise<void> => {
+const open = async (userId: string): Promise<void> => {
   visible.value = true
   loading.value = true
   try {

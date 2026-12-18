@@ -109,10 +109,10 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         }
         // 只分页读取本站已有业务记录。每批在引用服务的独立事务中完成，避免全程持有业务行锁。
         for (String type : List.of(AVATAR, NOTICE)) {
-            long after = 0;
+            String after = "";
             do {
                 after = references.registerHistoryPage(type, after);
-            } while (after > 0);
+            } while (after != null);
         }
     }
 
@@ -149,7 +149,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                 continue;
             }
             files.add(new SysFileResource().setBucketName(config.getBucket())
-                    .setObjectKey(item.getKey()).setOwnerId(Long.valueOf(match.group(1))).setSourceKey(RESOURCE)
+                    .setObjectKey(item.getKey()).setOwnerId(match.group(1)).setSourceKey(RESOURCE)
                     .setFileName(name).setExtension(ext).setFileSize(item.getSize())
                     .setUploadTime(LocalDateTime.ofInstant(item.getLastModified().toInstant(), ZoneId.systemDefault())));
         }

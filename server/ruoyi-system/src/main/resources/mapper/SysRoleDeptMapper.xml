@@ -4,12 +4,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysRoleDeptMapper">
 
-	<resultMap type="SysRoleDept" id="SysRoleDeptResult">
+	<resultMap type="com.ruoyi.common.core.domain.entity.SysRoleDept" id="SysRoleDeptResult">
 		<result property="roleId"     column="role_id"      />
 		<result property="deptId"     column="dept_id"      />
 	</resultMap>
 
-	<delete id="deleteRoleDeptByRoleId" parameterType="Long">
+	<delete id="deleteRoleDeptByRoleId" parameterType="String">
 		delete from sys_role_dept where role_id=#{roleId}
 	</delete>
 	
@@ -17,7 +17,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	    select count(1) from sys_role_dept where dept_id=#{deptId}
 	</select>
 	
-	<delete id="deleteRoleDept" parameterType="Long">
+	<delete id="deleteRoleDept" parameterType="String">
  		delete from sys_role_dept where role_id in
  		<foreach collection="array" item="roleId" open="(" separator="," close=")">
  			#{roleId}
@@ -34,8 +34,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysRoleDept">
     <!--@mbg.generated-->
     <!--@Table `sys_role_dept`-->
-    <id column="role_id" jdbcType="BIGINT" property="roleId" />
-    <id column="dept_id" jdbcType="BIGINT" property="deptId" />
+    <id column="role_id" jdbcType="VARCHAR" property="roleId" />
+    <id column="dept_id" jdbcType="VARCHAR" property="deptId" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
@@ -48,7 +48,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     (`role_id`, `dept_id`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.roleId,jdbcType=BIGINT}, #{item.deptId,jdbcType=BIGINT})
+      (#{item.roleId,jdbcType=VARCHAR}, #{item.deptId,jdbcType=VARCHAR})
     </foreach>
     on duplicate key update 
     `role_id`=values(`role_id`),
@@ -64,7 +64,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       (
       <choose>
         <when test="item.roleId != null">
-          #{item.roleId,jdbcType=BIGINT},
+          #{item.roleId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -73,7 +73,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.deptId != null">
-          #{item.deptId,jdbcType=BIGINT}
+          #{item.deptId,jdbcType=VARCHAR}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -88,38 +88,38 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     insert into `sys_role_dept`
     (`role_id`, `dept_id`)
     values
-    (#{roleId,jdbcType=BIGINT}, #{deptId,jdbcType=BIGINT})
+    (#{roleId,jdbcType=VARCHAR}, #{deptId,jdbcType=VARCHAR})
     on duplicate key update 
-    `role_id` = #{roleId,jdbcType=BIGINT}, 
-    `dept_id` = #{deptId,jdbcType=BIGINT}
+    `role_id` = #{roleId,jdbcType=VARCHAR},
+    `dept_id` = #{deptId,jdbcType=VARCHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysRoleDept">
     <!--@mbg.generated-->
     insert into `sys_role_dept`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="roleId != null">
+      <if test="roleId != null and roleId != ''">
         `role_id`,
       </if>
-      <if test="deptId != null">
+      <if test="deptId != null and deptId != ''">
         `dept_id`,
       </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="roleId != null">
-        #{roleId,jdbcType=BIGINT},
+      <if test="roleId != null and roleId != ''">
+        #{roleId,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null">
-        #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        #{deptId,jdbcType=VARCHAR},
       </if>
     </trim>
     on duplicate key update 
     <trim suffixOverrides=",">
-      <if test="roleId != null">
-        `role_id` = #{roleId,jdbcType=BIGINT},
+      <if test="roleId != null and roleId != ''">
+        `role_id` = #{roleId,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null">
-        `dept_id` = #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        `dept_id` = #{deptId,jdbcType=VARCHAR},
       </if>
     </trim>
   </insert>

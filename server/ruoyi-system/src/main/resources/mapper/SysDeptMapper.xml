@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysDeptMapper">
 
-	<resultMap type="SysDept" id="SysDeptResult">
+	<resultMap type="com.ruoyi.common.core.domain.entity.SysDept" id="SysDeptResult">
 		<id     property="deptId"     column="dept_id"     />
 		<result property="parentId"   column="parent_id"   />
 		<result property="ancestors"  column="ancestors"   />
@@ -30,10 +30,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="selectDeptList" parameterType="SysDept" resultMap="SysDeptResult">
         <include refid="selectDeptVo"/>
         where d.del_flag = '0'
-		<if test="deptId != null and deptId != 0">
+		<if test='deptId != null and deptId != "0"'>
 			AND dept_id = #{deptId}
 		</if>
-        <if test="parentId != null and parentId != 0">
+        <if test='parentId != null and parentId != "0"'>
 			AND parent_id = #{parentId}
 		</if>
 		<if test="deptName != null and deptName != ''">
@@ -43,7 +43,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND status = #{status}
 		</if>
 		<if test="params.filterDeptId != null and params.filterDeptId.toString() != ''">
-		    AND d.dept_id = CAST(#{params.filterDeptId} AS DECIMAL(20,0))
+		    AND d.dept_id = #{params.filterDeptId}
 		</if>
 		<if test="params.filterOrderNum != null and params.filterOrderNum.toString() != ''">
 		    AND d.order_num = CAST(#{params.filterOrderNum} AS DECIMAL(20,0))
@@ -55,7 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		    AND d.create_time &lt;= #{params.endCreateTime}
 		</if>
 		<if test="params.filterParentId != null and params.filterParentId.toString() != ''">
-		    AND d.parent_id = CAST(#{params.filterParentId} AS DECIMAL(20,0))
+		    AND d.parent_id = #{params.filterParentId}
 		</if>
 		<if test="params.filterAncestors != null and params.filterAncestors.toString() != ''">
 		    AND LOCATE(#{params.filterAncestors}, d.ancestors) > 0
@@ -86,7 +86,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		order by d.parent_id, d.order_num
     </select>
     
-    <select id="selectDeptListByRoleId" resultType="Long">
+    <select id="selectDeptListByRoleId" resultType="String">
 		select d.dept_id
 		from sys_dept d
             left join sys_role_dept rd on d.dept_id = rd.dept_id
@@ -97,27 +97,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		order by d.parent_id, d.order_num
 	</select>
     
-    <select id="selectDeptById" parameterType="Long" resultMap="SysDeptResult">
+    <select id="selectDeptById" parameterType="String" resultMap="SysDeptResult">
 		select d.dept_id, d.parent_id, d.ancestors, d.dept_name, d.order_num, d.leader, d.phone, d.email, d.status,
 			(select dept_name from sys_dept where dept_id = d.parent_id) parent_name
 		from sys_dept d
 		where d.dept_id = #{deptId} and d.del_flag = '0'
 	</select>
     
-    <select id="checkDeptExistUser" parameterType="Long" resultType="int">
+    <select id="checkDeptExistUser" parameterType="String" resultType="int">
 		select count(1) from sys_user where dept_id = #{deptId} and del_flag = '0'
 	</select>
 	
-	<select id="hasChildByDeptId" parameterType="Long" resultType="int">
+	<select id="hasChildByDeptId" parameterType="String" resultType="int">
 		select count(1) from sys_dept
 		where del_flag = '0' and parent_id = #{deptId} limit 1
 	</select>
 	
-	<select id="selectChildrenDeptById" parameterType="Long" resultMap="SysDeptResult">
+	<select id="selectChildrenDeptById" parameterType="String" resultMap="SysDeptResult">
 		select * from sys_dept where find_in_set(#{deptId}, ancestors)
 	</select>
 	
-	<select id="selectNormalChildrenDeptById" parameterType="Long" resultType="int">
+	<select id="selectNormalChildrenDeptById" parameterType="String" resultType="int">
 		select count(*) from sys_dept where status = 0 and del_flag = '0' and find_in_set(#{deptId}, ancestors)
 	</select>
 	
@@ -126,10 +126,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		where dept_name=#{deptName} and parent_id = #{parentId} and del_flag = '0' limit 1
 	</select>
     
-    <insert id="insertDept" parameterType="SysDept" useGeneratedKeys="true" keyProperty="deptId">
+    <insert id="insertDept" parameterType="SysDept">
  		insert into sys_dept(
- 			<if test="deptId != null and deptId != 0">dept_id,</if>
- 			<if test="parentId != null and parentId != 0">parent_id,</if>
+            dept_id,
+            <if test='parentId != null and parentId != "0"'>parent_id,</if>
  			<if test="deptName != null and deptName != ''">dept_name,</if>
  			<if test="ancestors != null and ancestors != ''">ancestors,</if>
  			<if test="orderNum != null">order_num,</if>
@@ -140,8 +140,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             create_by,
             create_time, update_by, update_time
  		)values(
- 			<if test="deptId != null and deptId != 0">#{deptId},</if>
- 			<if test="parentId != null and parentId != 0">#{parentId},</if>
+            #{deptId},
+            <if test='parentId != null and parentId != "0"'>#{parentId},</if>
  			<if test="deptName != null and deptName != ''">#{deptName},</if>
  			<if test="ancestors != null and ancestors != ''">#{ancestors},</if>
  			<if test="orderNum != null">#{orderNum},</if>
@@ -157,7 +157,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="updateDept" parameterType="SysDept">
  		update sys_dept
  		<set>
- 			<if test="parentId != null and parentId != 0">parent_id = #{parentId},</if>
+            <if test='parentId != null and parentId != "0"'>parent_id = #{parentId},</if>
  			<if test="deptName != null and deptName != ''">dept_name = #{deptName},</if>
  			<if test="ancestors != null and ancestors != ''">ancestors = #{ancestors},</if>
  			<if test="orderNum != null">order_num = #{orderNum},</if>
@@ -199,8 +199,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysDept">
     <!--@mbg.generated-->
     <!--@Table `sys_dept`-->
-    <id column="dept_id" jdbcType="BIGINT" property="deptId" />
-    <result column="parent_id" jdbcType="BIGINT" property="parentId" />
+    <id column="dept_id" jdbcType="VARCHAR" property="deptId" />
+    <result column="parent_id" jdbcType="VARCHAR" property="parentId" />
     <result column="ancestors" jdbcType="VARCHAR" property="ancestors" />
     <result column="dept_name" jdbcType="VARCHAR" property="deptName" />
     <result column="order_num" jdbcType="INTEGER" property="orderNum" />
@@ -219,21 +219,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `dept_id`, `parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`, 
     `email`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`
   </sql>
-  <insert id="batchInsertOrUpdate" keyColumn="dept_id" keyProperty="deptId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_dept`
-    (`parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`, `email`, 
-      `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`)
+    (`dept_id`, `parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`,
+      `email`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`
+      )
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.parentId,jdbcType=BIGINT}, #{item.ancestors,jdbcType=VARCHAR}, #{item.deptName,jdbcType=VARCHAR}, 
-        #{item.orderNum,jdbcType=INTEGER}, #{item.leader,jdbcType=VARCHAR}, #{item.phone,jdbcType=VARCHAR}, 
-        #{item.email,jdbcType=VARCHAR}, #{item.status,jdbcType=CHAR}, #{item.delFlag,jdbcType=CHAR}, 
-        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, 
-        #{item.updateTime,jdbcType=TIMESTAMP})
+      (#{item.deptId,jdbcType=VARCHAR}, #{item.parentId,jdbcType=VARCHAR}, #{item.ancestors,jdbcType=VARCHAR},
+        #{item.deptName,jdbcType=VARCHAR}, #{item.orderNum,jdbcType=INTEGER}, #{item.leader,jdbcType=VARCHAR},
+        #{item.phone,jdbcType=VARCHAR}, #{item.email,jdbcType=VARCHAR}, #{item.status,jdbcType=CHAR},
+        #{item.delFlag,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP},
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP})
     </foreach>
     on duplicate key update 
+    `dept_id`=values(`dept_id`),
     `parent_id`=values(`parent_id`),
     `ancestors`=values(`ancestors`),
     `dept_name`=values(`dept_name`),
@@ -253,71 +255,107 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     delete from `sys_dept` where `dept_id` in 
     <foreach close=")" collection="list" item="deptId" open="(" separator=", ">
-      #{deptId,jdbcType=BIGINT}
+      #{deptId,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.parentId != null) or (item.ancestors != null and item.ancestors != '') or (item.deptName != null and item.deptName != '') or (item.orderNum != null) or (item.leader != null and item.leader != '') or (item.phone != null and item.phone != '') or (item.email != null and item.email != '') or (item.status != null and item.status != '') or (item.delFlag != null and item.delFlag != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_dept`
-      <set>
-        <if test="item.parentId != null">
-          `parent_id` = #{item.parentId,jdbcType=BIGINT},
-        </if>
-        <if test="item.ancestors != null and item.ancestors != ''">
-          `ancestors` = #{item.ancestors,jdbcType=VARCHAR},
-        </if>
-        <if test="item.deptName != null and item.deptName != ''">
-          `dept_name` = #{item.deptName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.orderNum != null">
-          `order_num` = #{item.orderNum,jdbcType=INTEGER},
-        </if>
-        <if test="item.leader != null and item.leader != ''">
-          `leader` = #{item.leader,jdbcType=VARCHAR},
-        </if>
-        <if test="item.phone != null and item.phone != ''">
-          `phone` = #{item.phone,jdbcType=VARCHAR},
-        </if>
-        <if test="item.email != null and item.email != ''">
-          `email` = #{item.email,jdbcType=VARCHAR},
-        </if>
-        <if test="item.status != null and item.status != ''">
-          `status` = #{item.status,jdbcType=CHAR},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-      </set>
-      where `dept_id` = #{item.deptId,jdbcType=BIGINT}
+    update `sys_dept`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`parent_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.parentId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`ancestors` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.ancestors,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`dept_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.deptName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`order_num` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.orderNum,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`leader` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.leader,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`phone` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.phone,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`email` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.email,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`status` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `dept_id` = #{item.deptId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+    </trim>
+    where `dept_id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.deptId,jdbcType=VARCHAR}
     </foreach>
   </update>
-  <insert id="batchInsertSelectiveUseDefaultForNull" keyColumn="dept_id" keyProperty="deptId" parameterType="map" useGeneratedKeys="true">
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_dept`
-    (`parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`, `email`, 
-      `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`)
+    (`dept_id`, `parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`,
+      `email`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`
+      )
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
+        <when test="item.deptId != null">
+          #{item.deptId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
         <when test="item.parentId != null">
-          #{item.parentId,jdbcType=BIGINT},
+          #{item.parentId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -435,74 +473,42 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       )
     </foreach>
   </insert>
-  <insert id="insertOnDuplicateUpdate" keyColumn="dept_id" keyProperty="deptId" parameterType="com.ruoyi.common.core.domain.entity.SysDept" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysDept">
     <!--@mbg.generated-->
     insert into `sys_dept`
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="deptId != null">
-        `dept_id`,
-      </if>
-      `parent_id`,
-      `ancestors`,
-      `dept_name`,
-      `order_num`,
-      `leader`,
-      `phone`,
-      `email`,
-      `status`,
-      `del_flag`,
-      `create_by`,
-      `create_time`,
-      `update_by`,
-      `update_time`,
-    </trim>
+    (`dept_id`, `parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`,
+      `email`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`
+      )
     values
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="deptId != null">
-        #{deptId,jdbcType=BIGINT},
-      </if>
-      #{parentId,jdbcType=BIGINT},
-      #{ancestors,jdbcType=VARCHAR},
-      #{deptName,jdbcType=VARCHAR},
-      #{orderNum,jdbcType=INTEGER},
-      #{leader,jdbcType=VARCHAR},
-      #{phone,jdbcType=VARCHAR},
-      #{email,jdbcType=VARCHAR},
-      #{status,jdbcType=CHAR},
-      #{delFlag,jdbcType=CHAR},
-      #{createBy,jdbcType=VARCHAR},
-      #{createTime,jdbcType=TIMESTAMP},
-      #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP},
-    </trim>
+    (#{deptId,jdbcType=VARCHAR}, #{parentId,jdbcType=VARCHAR}, #{ancestors,jdbcType=VARCHAR},
+      #{deptName,jdbcType=VARCHAR}, #{orderNum,jdbcType=INTEGER}, #{leader,jdbcType=VARCHAR},
+      #{phone,jdbcType=VARCHAR}, #{email,jdbcType=VARCHAR}, #{status,jdbcType=CHAR},
+      #{delFlag,jdbcType=CHAR}, #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP})
     on duplicate key update 
-    <trim suffixOverrides=",">
-      <if test="deptId != null">
-        `dept_id` = #{deptId,jdbcType=BIGINT},
-      </if>
-      `parent_id` = #{parentId,jdbcType=BIGINT},
-      `ancestors` = #{ancestors,jdbcType=VARCHAR},
-      `dept_name` = #{deptName,jdbcType=VARCHAR},
-      `order_num` = #{orderNum,jdbcType=INTEGER},
-      `leader` = #{leader,jdbcType=VARCHAR},
-      `phone` = #{phone,jdbcType=VARCHAR},
-      `email` = #{email,jdbcType=VARCHAR},
-      `status` = #{status,jdbcType=CHAR},
-      `del_flag` = #{delFlag,jdbcType=CHAR},
-      `create_by` = #{createBy,jdbcType=VARCHAR},
-      `create_time` = #{createTime,jdbcType=TIMESTAMP},
-      `update_by` = #{updateBy,jdbcType=VARCHAR},
-      `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-    </trim>
+    `dept_id` = #{deptId,jdbcType=VARCHAR},
+    `parent_id` = #{parentId,jdbcType=VARCHAR},
+    `ancestors` = #{ancestors,jdbcType=VARCHAR},
+    `dept_name` = #{deptName,jdbcType=VARCHAR},
+    `order_num` = #{orderNum,jdbcType=INTEGER},
+    `leader` = #{leader,jdbcType=VARCHAR},
+    `phone` = #{phone,jdbcType=VARCHAR},
+    `email` = #{email,jdbcType=VARCHAR},
+    `status` = #{status,jdbcType=CHAR},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP}
   </insert>
-  <insert id="insertOnDuplicateUpdateSelective" keyColumn="dept_id" keyProperty="deptId" parameterType="com.ruoyi.common.core.domain.entity.SysDept" useGeneratedKeys="true">
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysDept">
     <!--@mbg.generated-->
     insert into `sys_dept`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="deptId != null">
+      <if test="deptId != null and deptId != ''">
         `dept_id`,
       </if>
-      <if test="parentId != null">
+      <if test="parentId != null and parentId != ''">
         `parent_id`,
       </if>
       <if test="ancestors != null and ancestors != ''">
@@ -544,11 +550,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="deptId != null">
-        #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        #{deptId,jdbcType=VARCHAR},
       </if>
-      <if test="parentId != null">
-        #{parentId,jdbcType=BIGINT},
+      <if test="parentId != null and parentId != ''">
+        #{parentId,jdbcType=VARCHAR},
       </if>
       <if test="ancestors != null and ancestors != ''">
         #{ancestors,jdbcType=VARCHAR},
@@ -589,11 +595,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     on duplicate key update 
     <trim suffixOverrides=",">
-      <if test="deptId != null">
-        `dept_id` = #{deptId,jdbcType=BIGINT},
+      <if test="deptId != null and deptId != ''">
+        `dept_id` = #{deptId,jdbcType=VARCHAR},
       </if>
-      <if test="parentId != null">
-        `parent_id` = #{parentId,jdbcType=BIGINT},
+      <if test="parentId != null and parentId != ''">
+        `parent_id` = #{parentId,jdbcType=VARCHAR},
       </if>
       <if test="ancestors != null and ancestors != ''">
         `ancestors` = #{ancestors,jdbcType=VARCHAR},

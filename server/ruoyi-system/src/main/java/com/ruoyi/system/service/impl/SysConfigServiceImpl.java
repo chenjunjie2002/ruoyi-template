@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.utils.spring.SpringUtils;
@@ -50,7 +51,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      * @return 参数配置信息
      */
     @Override
-    public SysConfig selectConfigById(Long configId) {
+    public SysConfig selectConfigById(String configId) {
         SysConfig config = new SysConfig();
         config.setConfigId(configId);
         return configMapper.selectConfig(config);
@@ -113,6 +114,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = CONFIG, action = CREATE, idField = SysConfig.Fields.configId)
     public int insertConfig(SysConfig config) {
+        config.setConfigId(IdWorker.getIdStr());
         int row = configMapper.insertConfig(config);
         if (row > 0) {
             SpringUtils.afterCommit(() -> redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue()));
@@ -150,7 +152,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = CONFIG, action = DELETE)
-    public void deleteConfigByIds(Long[] configIds) {
+    public void deleteConfigByIds(String[] configIds) {
         List<SysConfig> configs = lambdaQuery().select(SysConfig::getConfigKey, SysConfig::getConfigType)
                 .in(SysConfig::getConfigId, configIds).list();
         for (SysConfig config : configs) {
@@ -202,9 +204,9 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      */
     @Override
     public boolean checkConfigKeyUnique(SysConfig config) {
-        Long configId = StringUtils.isNull(config.getConfigId()) ? -1L : config.getConfigId();
+        String configId = config.getConfigId();
         SysConfig info = configMapper.checkConfigKeyUnique(config.getConfigKey());
-        if (StringUtils.isNotNull(info) && info.getConfigId().longValue() != configId.longValue()) {
+        if (StringUtils.isNotNull(info) && !info.getConfigId().equals(configId)) {
             return UserConstants.NOT_UNIQUE;
         }
         return UserConstants.UNIQUE;
@@ -226,7 +228,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     }
 
     @Override
-    public int deleteByPrimaryKeyIn(List<Integer> list) {
+    public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 
