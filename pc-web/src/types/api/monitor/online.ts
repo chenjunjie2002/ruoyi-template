@@ -4,6 +4,13 @@ export interface OnlineQueryParams {
     ipaddr?: string;
     /** 用户名称 */
     userName?: string;
+    tokenId?: string;
+    deptName?: string;
+    loginLocation?: string;
+    os?: string;
+    browser?: string;
+    beginLoginTime?: string;
+    endLoginTime?: string;
 }
 
 /** 在线用户信息 */

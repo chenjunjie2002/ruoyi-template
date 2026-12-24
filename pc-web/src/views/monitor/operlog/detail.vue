@@ -93,8 +93,8 @@
               </el-radio-group>
               <el-button plain icon="CopyDocument" :disabled="!content" @click="copyText(content)">复制</el-button>
             </div>
-            <el-scrollbar max-height="42dvh" class="payload">
-              <pre>{{ content || '（无数据）' }}</pre>
+            <el-scrollbar :key="tab + part" max-height="42dvh" class="payload">
+              <pre>{{ displayContent || '（无数据）' }}</pre>
             </el-scrollbar>
           </template>
         </template>
@@ -105,6 +105,7 @@
 
 <script setup lang="ts">
 import {operLogSources, operLogClearable} from '@shared/table-filters.js'
+import {formatLogJson} from '@shared/ui-fields.js'
 import {useClipboard} from '@vueuse/core'
 import {getOperlog, getTrace} from '@/api/monitor/operlog'
 import {changePermissions} from '@/router'
@@ -134,6 +135,7 @@ const responseParts = [['responseHeaders', '响应头'], ['jsonResult', '响应�
 const options = computed(() => tab.value === 'request' ? requestParts : responseParts)
 const part = ref<typeof requestParts[number][0] | typeof responseParts[number][0]>('operParam')
 const content = computed(() => (tab.value === 'error' ? form.value.errorMsg : form.value[part.value]) || '')
+const displayContent = computed(() => formatLogJson(content.value))
 const fields = computed(() => {
   const item = form.value
   return [

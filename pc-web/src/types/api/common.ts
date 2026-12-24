@@ -1,15 +1,15 @@
 /** API 通用响应类型 */
-export interface AjaxResult<T = any> {
+export interface R<T = void> {
     /** 状态码 */
     code: number
     /** 返回内容 */
     msg: string
     /** 数据对象 */
-    data?: T
+    data: T
 }
 
 /** API 表格响应类型 */
-export interface TableDataInfo<T = any> {
+export interface TableDataInfo<T> {
     /** 状态码 */
     code: number
     /** 返回内容 */
@@ -48,8 +48,6 @@ export interface BaseEntity {
     updateTime?: string
     /** 备注 */
     remark?: string
-    /** 请求参数 */
-    params?: Record<string, any>
 }
 
 /** Treeselect树结构类型 */

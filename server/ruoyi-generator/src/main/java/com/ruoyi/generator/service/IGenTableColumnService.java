@@ -1,6 +1,6 @@
 package com.ruoyi.generator.service;
 
-import com.ruoyi.generator.domain.GenTableColumn;
+import com.ruoyi.common.core.domain.entity.GenTableColumn;
 
 import java.util.List;
 

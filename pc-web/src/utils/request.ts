@@ -4,7 +4,7 @@ import axios from 'axios'
 import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {getToken} from '@/utils/auth'
 import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE, WARNING_CODE} from '@shared/error-code.js'
-import type {AjaxResult} from '@/types/api/common'
+import type {R} from '@/types/api/common'
 import {blobValidate, tansParams} from '@/utils/ruoyi'
 import cache from '@/plugins/cache'
 import {saveAs} from 'file-saver'
@@ -78,7 +78,7 @@ service.interceptors.request.use((config: any) => {
 })
 
 // 普通 JSON、导入回执和下载失败回执共用同一判断。未提供 code 不能判定写入成功。
-export function checkResponse<T extends AjaxResult>(data: T, showError = reportError): T {
+export function checkResponse<T extends Pick<R, 'code' | 'msg'>>(data: T, showError = reportError): T {
     const code = data?.code
     if (code === SUCCESS_CODE) return data
     const msg = errorMessage(code, data?.msg)

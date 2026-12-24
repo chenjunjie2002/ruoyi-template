@@ -1,7 +1,10 @@
 package com.ruoyi.common.core.page;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -13,7 +16,10 @@ import java.util.List;
  * @author ruoyi
  */
 @Data
+@AllArgsConstructor
 @NoArgsConstructor
+@Accessors(chain = true)
+@FieldNameConstants
 public class TableDataInfo<T> implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;

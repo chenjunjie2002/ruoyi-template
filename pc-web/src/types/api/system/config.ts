@@ -9,10 +9,17 @@ export interface ConfigQueryParams extends PageDomain {
     /** 系统内置 */
     configType?: string;
     /** 创建时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    filterConfigId?: string;
+    filterConfigValue?: string;
+    filterRemark?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
 }
 
 /** 参数配置信息 */

@@ -12,35 +12,38 @@ import com.aliyun.oss.OSSErrorCode;
 import com.aliyun.oss.OSSException;
 import com.aliyun.oss.model.ObjectMetadata;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.DataScope;
-import com.ruoyi.common.interf.IOssConfig;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.core.domain.entity.SysFileReference;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
 import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.interf.IOssConfig;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
+import com.ruoyi.system.mapper.SysFileReferenceMapper;
 import com.ruoyi.system.mapper.SysFileResourceMapper;
+import com.ruoyi.system.service.ISysFileReferenceService;
+import com.ruoyi.system.service.impl.facility.SysFileReferenceServiceImplFacility;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
+
 import static com.ruoyi.common.constant.FileConstants.*;
-import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
-import java.util.List;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import java.util.List;
-import com.ruoyi.common.core.domain.entity.SysFileReference;
-import com.ruoyi.system.mapper.SysFileReferenceMapper;
-import com.ruoyi.system.service.ISysFileReferenceService;
+
 @Service
 public class SysFileReferenceServiceImpl extends ServiceImpl<SysFileReferenceMapper, SysFileReference> implements ISysFileReferenceService{
 
@@ -95,9 +98,8 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     @DataScope(deptAlias = "u", userAlias = "u", permission = USER_QUERY)
     public List<FileReferenceVo> references(SysFileResource scope, String fileId) {
         FileAccessPojo access = access(scope);
-        if (resourceMapper.selectReadableFiles(List.of(fileId), access).isEmpty()) {
-            throw new ServiceException("文件不存在或无权查看");
-        }
+        List<SysFileResource> files = resourceMapper.selectReadableFiles(List.of(fileId), access);
+        SysFileReferenceServiceImplFacility.requireReadable(files);
         return baseMapper.selectReferences(fileId, access);
     }
 
@@ -122,7 +124,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                 .sorted(Comparator.comparing(SysFileResource::getObjectKey)).toList();
         // 已登记的公告图片可复用，重新提交头像时始终验证图片元数据。
         if (checkImages) {
-            (avatar ? files : missing).forEach(this::checkImage);
+            (avatar ? files : missing).forEach(this::loadImageMetadata);
         }
         if (!missing.isEmpty()) {
             resourceMapper.registerObjects(missing);
@@ -205,18 +207,14 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                         .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(config.getBucket()));
             }
         });
+        SysFileReferenceServiceImplFacility.checkAvatar(type, history, files.isEmpty());
         if (files.isEmpty()) {
-            if (!history && AVATAR.equals(type)) {
-                throw new ServiceException("头像地址不正确");
-            }
             return;
         }
         register(new ArrayList<>(files.values()), !history, AVATAR.equals(type));
         // 与回收及彻底删除申请同一行锁，避免在检查引用之后又新增关联。
         List<SysFileResource> stored = resourceMapper.lockObjects(config.getBucket(), new ArrayList<>(files.keySet()));
-        if (stored.size() != files.size() || stored.stream().anyMatch(file -> file.getTrashTime() != null)) {
-            throw new ServiceException("图片已移入回收站或已删除，请重新上传");
-        }
+        SysFileReferenceServiceImplFacility.checkStored(files.size(), stored);
         List<SysFileReference> links = new ArrayList<>();
         for (SysFileResource file : stored) {
             for (String id : references.get(file.getObjectKey())) {
@@ -227,17 +225,10 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         baseMapper.linkObjects(links);
     }
 
-    private void checkImage(SysFileResource file) {
+    private void loadImageMetadata(SysFileResource file) {
         try {
             ObjectMetadata metadata = oss.getObjectMetadata(file.getBucketName(), file.getObjectKey());
-            String type = metadata.getContentType();
-            if (type == null || !StrUtil.startWithIgnoreCase(type, "image/")
-                    || AVATAR.equals(file.getSourceKey()) && !MimeTypeUtils.IMAGE_PNG.equalsIgnoreCase(type)) {
-                throw new ServiceException("文件格式不正确");
-            }
-            if (metadata.getContentLength() < 1 || metadata.getContentLength() > Constants.OSS_MAX_BYTES) {
-                throw new ServiceException("图片文件大小不正确");
-            }
+            SysFileReferenceServiceImplFacility.checkImage(file.getSourceKey(), metadata.getContentType(), metadata.getContentLength());
             file.setFileSize(metadata.getContentLength())
                     .setUploadTime(LocalDateTime.ofInstant(metadata.getLastModified().toInstant(), ZoneId.systemDefault()));
         } catch (OSSException | ClientException ex) {

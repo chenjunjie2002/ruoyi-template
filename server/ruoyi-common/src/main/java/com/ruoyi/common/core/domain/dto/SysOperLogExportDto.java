@@ -6,8 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-import java.util.Map;
-
+/** 操作日志导出条件。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -24,5 +23,27 @@ public class SysOperLogExportDto {
     private Integer businessType;
     private Integer[] businessTypes;
     private Integer status;
-    private Map<String, Object> params;
+    private String filterParentOperId;
+    private String filterPreviousOperId;
+    private String filterServiceName;
+    private String filterRequestHeaders;
+    private String filterRequestBody;
+    private String filterResponseHeaders;
+    private Integer filterHttpStatus;
+    private Integer filterBusinessCode;
+    private String beginTime;
+    private String endTime;
+    private String filterOperId;
+    private String beginOperTime;
+    private String endOperTime;
+    private Long filterCostTime;
+    private String filterMethod;
+    private String filterRequestMethod;
+    private Integer filterOperatorType;
+    private String filterDeptName;
+    private String filterOperUrl;
+    private String filterOperLocation;
+    private String filterOperParam;
+    private String filterJsonResult;
+    private String filterErrorMsg;
 }

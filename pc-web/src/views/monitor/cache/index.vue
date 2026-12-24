@@ -22,18 +22,19 @@
 <script setup lang="ts" name="Cache">
 import {queryFailure} from '@/utils/ruoyi'
 import {getCache} from '@/api/monitor/cache'
+import type {CacheInfo} from '@/types/api/monitor/cache'
 import * as echarts from 'echarts'
 import useSettingsStore from '@/store/modules/settings'
 
 const settings = useSettingsStore()
-const cache = ref<any>({})
+const cache = ref<CacheInfo>()
 const infoColumns = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'value', title: '值', align: 'left', weight: 2}
 ]
 const infoRows = computed(() => {
+  if (!cache.value) return []
   const {info, dbSize} = cache.value
-  if (!info) return []
   return [
     {name: 'Redis版本', value: info.redis_version},
     {name: '运行模式', value: info.redis_mode === 'standalone' ? '单机' : '集群'},
@@ -108,7 +109,7 @@ function getList(): void {
   failure.value = undefined
   proxy.$modal.loading("正在加载缓存监控数据，请稍候！")
   getCache().then(response => {
-    cache.value = response.data!
+    cache.value = response.data
 
     if (!commandstats.value || !usedmemory.value) return
     const chartWidth = commandstats.value.closest(".app-container")?.clientWidth || undefined
@@ -126,7 +127,7 @@ function getList(): void {
           roseType: "radius",
           radius: ["12%", "56%"],
           center: ["50%", "50%"],
-          data: response.data!.commandStats,
+          data: response.data.commandStats,
           animationEasing: "cubicInOut",
           animationDuration: 180
         }
@@ -137,7 +138,7 @@ function getList(): void {
       animation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       animationDuration: 180,
       tooltip: {
-        formatter: "{b} <br/>{a} : " + cache.value!.info.used_memory_human
+        formatter: "{b} <br/>{a} : " + response.data.info.used_memory_human
       },
       series: [
         {
@@ -146,11 +147,11 @@ function getList(): void {
           min: 0,
           max: 1000,
           detail: {
-            formatter: cache.value!.info.used_memory_human
+            formatter: response.data.info.used_memory_human
           },
           data: [
             {
-              value: parseFloat(cache.value!.info.used_memory_human),
+              value: parseFloat(response.data.info.used_memory_human),
               name: "内存消耗"
             }
           ]

@@ -2,20 +2,19 @@ import {uploadFile} from '@/api/common'
 import request from '@/utils/request'
 import {parseStrEmpty} from "@/utils/ruoyi"
 import type {
-    AjaxResult,
+    R,
     SysUser,
     SysUserRoles,
     TableDataInfo,
     TreeSelect,
     UserAuthRoleResult,
     UserFormDataResult,
-    UserProfileAvatarResult,
     UserProfileResult,
     UserQueryParams
 } from '@/types'
 
 // 查询用户列表
-export function listUser(query: UserQueryParams): Promise<TableDataInfo<SysUser[]>> {
+export function listUser(query: UserQueryParams): Promise<TableDataInfo<SysUser>> {
     return request({
         url: '/system/user/list',
         method: 'get',
@@ -24,7 +23,7 @@ export function listUser(query: UserQueryParams): Promise<TableDataInfo<SysUser[
 }
 
 // 查询用户详细
-export function getUser(userId?: string): Promise<UserFormDataResult> {
+export function getUser(userId?: string): Promise<R<UserFormDataResult>> {
     return request({
         url: '/system/user/' + parseStrEmpty(userId),
         method: 'get'
@@ -32,25 +31,27 @@ export function getUser(userId?: string): Promise<UserFormDataResult> {
 }
 
 // 新增用户
-export function addUser(data: SysUser): Promise<AjaxResult> {
+export function addUser(data: SysUser): Promise<R> {
+    const {deptId, userName, nickName, email, phonenumber, sex, status, roleIds, postIds, remark, password} = data
     return request({
         url: '/system/user',
         method: 'post',
-        data: data
+        data: {deptId, userName, nickName, email, phonenumber, sex, status, roleIds, postIds, remark, password}
     })
 }
 
 // 修改用户
-export function updateUser(data: SysUser): Promise<AjaxResult> {
+export function updateUser(data: SysUser): Promise<R> {
+    const {userId, deptId, userName, nickName, email, phonenumber, sex, status, roleIds, postIds, remark} = data
     return request({
         url: '/system/user',
         method: 'put',
-        data: data
+        data: {userId, deptId, userName, nickName, email, phonenumber, sex, status, roleIds, postIds, remark}
     })
 }
 
 // 删除用户
-export function delUser(userId: string | string[]): Promise<AjaxResult> {
+export function delUser(userId: string | string[]): Promise<R> {
     return request({
         url: '/system/user/' + userId,
         method: 'delete'
@@ -58,7 +59,7 @@ export function delUser(userId: string | string[]): Promise<AjaxResult> {
 }
 
 // 用户密码重置
-export function resetUserPwd(userId: string, password: string): Promise<AjaxResult> {
+export function resetUserPwd(userId: string, password: string): Promise<R> {
     const data = {
         userId,
         password
@@ -71,7 +72,7 @@ export function resetUserPwd(userId: string, password: string): Promise<AjaxResu
 }
 
 // 用户状态修改
-export function changeUserStatus(userId: string, status: string): Promise<AjaxResult> {
+export function changeUserStatus(userId: string, status: string): Promise<R> {
     const data = {
         userId,
         status
@@ -84,7 +85,7 @@ export function changeUserStatus(userId: string, status: string): Promise<AjaxRe
 }
 
 // 查询用户个人信息
-export function getUserProfile(): Promise<UserProfileResult> {
+export function getUserProfile(): Promise<R<UserProfileResult>> {
     return request({
         url: '/system/user/profile',
         method: 'get'
@@ -92,7 +93,7 @@ export function getUserProfile(): Promise<UserProfileResult> {
 }
 
 // 修改用户个人信息
-export function updateUserProfile(data: Pick<SysUser, 'nickName' | 'phonenumber' | 'email' | 'sex'>): Promise<AjaxResult<void>> {
+export function updateUserProfile(data: Pick<SysUser, 'nickName' | 'phonenumber' | 'email' | 'sex'>): Promise<R<void>> {
     return request({
         url: '/system/user/profile',
         method: 'put',
@@ -101,7 +102,7 @@ export function updateUserProfile(data: Pick<SysUser, 'nickName' | 'phonenumber'
 }
 
 // 用户密码重置
-export function updateUserPwd(oldPassword: string, newPassword: string): Promise<AjaxResult> {
+export function updateUserPwd(oldPassword: string, newPassword: string): Promise<R> {
     const data = {
         oldPassword,
         newPassword
@@ -114,7 +115,7 @@ export function updateUserPwd(oldPassword: string, newPassword: string): Promise
 }
 
 // 用户头像上传
-export async function uploadAvatar(blob: Blob): Promise<UserProfileAvatarResult> {
+export async function uploadAvatar(blob: Blob): Promise<R<{url: string}>> {
     const file = new File([blob], 'avatar.png', {type: 'image/png'})
     const {key} = await uploadFile({file}, 'avatar')
     return request({
@@ -125,7 +126,7 @@ export async function uploadAvatar(blob: Blob): Promise<UserProfileAvatarResult>
 }
 
 // 查询授权角色
-export function getAuthRole(userId: string): Promise<UserAuthRoleResult> {
+export function getAuthRole(userId: string): Promise<R<UserAuthRoleResult>> {
     return request({
         url: '/system/user/authRole/' + userId,
         method: 'get'
@@ -133,7 +134,7 @@ export function getAuthRole(userId: string): Promise<UserAuthRoleResult> {
 }
 
 // 保存授权角色
-export function updateAuthRole(data: SysUserRoles): Promise<AjaxResult> {
+export function updateAuthRole(data: SysUserRoles): Promise<R> {
     return request({
         url: '/system/user/authRole',
         method: 'put',
@@ -142,7 +143,7 @@ export function updateAuthRole(data: SysUserRoles): Promise<AjaxResult> {
 }
 
 // 查询部门下拉树结构
-export function deptTreeSelect(): Promise<AjaxResult<TreeSelect>> {
+export function deptTreeSelect(): Promise<R<TreeSelect[]>> {
     return request({
         url: '/system/user/deptTree',
         method: 'get'

@@ -30,7 +30,7 @@ import {useTableQuery} from '@/utils/ruoyi'
 
 const {loading, failure, keywords, loadTable} = useTableQuery()
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
-import type {SysUser, UserQueryParams} from '@/types/api/system/user'
+import type {SysUser, AuthUserQueryParams} from '@/types/api/system/user'
 
 const tableColumns = [
   {key: 'selection', weight: 0.46},
@@ -57,7 +57,7 @@ const total = ref<number>(0)
 const selected = ref<SysUser[]>([])
 const userIds = computed(() => selected.value.map((item: SysUser) => item.userId!))
 
-const queryParams = reactive<UserQueryParams>({
+const queryParams = reactive<AuthUserQueryParams>({
   pageNum: 1,
   pageSize: 10,
   roleId: undefined,

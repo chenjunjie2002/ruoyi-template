@@ -1,5 +1,9 @@
 package com.ruoyi.system.service.impl;
 
+import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
+import com.ruoyi.common.core.domain.vo.SysNoticeTopVo;
+import com.ruoyi.common.core.domain.converter.SysNoticeConverter;
+import com.ruoyi.common.constant.UserConstants;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysNotice;
@@ -11,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 公告已读记录 服务层实现
@@ -73,7 +76,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
      * 查询已阅读某公告的用户列表
      */
     @Override
-    public List<Map<String, Object>> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto) {
+    public List<SysNoticeReadUserVo> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto) {
         return noticeReadMapper.selectReadUsersByNoticeId(noticeReadDto);
     }
 
@@ -113,5 +116,13 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
     @Override
     public int insertOnDuplicateUpdateSelective(SysNoticeRead record) {
         return baseMapper.insertOnDuplicateUpdateSelective(record);
+    }
+
+    @Override
+    public SysNoticeTopVo topNotices(String userId) {
+        List<SysNotice> notices = selectNoticeListWithReadStatus(userId, UserConstants.NOTICE_TOP_LIMIT);
+        return new SysNoticeTopVo()
+                .setNotices(notices.stream().map(SysNoticeConverter::sysNoticeToSysNoticeTopVoNoticeVo).toList())
+                .setUnreadCount(notices.stream().filter(notice -> !notice.getIsRead()).count());
     }
 }

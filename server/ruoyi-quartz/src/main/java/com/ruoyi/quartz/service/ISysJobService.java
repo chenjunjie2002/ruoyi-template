@@ -1,7 +1,6 @@
 package com.ruoyi.quartz.service;
 
-import com.ruoyi.common.exception.job.TaskException;
-import com.ruoyi.quartz.domain.SysJob;
+import com.ruoyi.common.core.domain.entity.SysJob;
 import org.quartz.SchedulerException;
 
 import java.util.List;
@@ -82,7 +81,7 @@ public interface ISysJobService {
      * @param job 调度信息
      * @return 结果
      */
-    public int insertJob(SysJob job) throws SchedulerException, TaskException;
+    public int insertJob(SysJob job) throws SchedulerException;
 
     /**
      * 更新任务
@@ -90,13 +89,6 @@ public interface ISysJobService {
      * @param job 调度信息
      * @return 结果
      */
-    public int updateJob(SysJob job) throws SchedulerException, TaskException;
+    public int updateJob(SysJob job) throws SchedulerException;
 
-    /**
-     * 校验cron表达式是否有效
-     *
-     * @param cronExpression 表达式
-     * @return 结果
-     */
-    public boolean checkCronExpressionIsValid(String cronExpression);
 }

@@ -1,3 +1,4 @@
+-- 本文件分两个阶段执行。首次建库先执行 2026-12-17 段。系统编号已迁移为字符串的库只执行末尾 2026-12-24 段。
 -- 2026-12-17 资源中心按存储桶和对象键识别文件，重命名只改展示名。上传队列仅存放在浏览器。
 CREATE TABLE IF NOT EXISTS sys_file_resource
 (
@@ -101,3 +102,48 @@ FROM sys_menu p
                      SELECT '跨用户管理', 7, 'system:file:manage') m
 WHERE p.perms = 'system:file:list'
   AND NOT EXISTS (SELECT 1 FROM sys_menu existing WHERE existing.perms = m.perms);
+
+-- 2026-12-24 在系统标识与调用日志业务变更.sql 之后执行。先备份以下三张表，选中目标库，低峰期在同一连接中完整执行。
+-- 文件、审计表与若依系统表可能采用不同的默认排序规则，数值编号改为字符串后，跨表等值比较会报 MySQL 1267。
+-- 以现有系统主键为准，避免在不同环境中写死 utf8mb4_unicode_ci 或 utf8mb4_0900_ai_ci。
+-- 只调整关联编号，保留原有值、空值约束、索引和注释。文件对象键、文件编号和审计事件编号不变。
+SET @system_id_type = (
+    SELECT CONCAT('VARCHAR(32) CHARACTER SET ', CHARACTER_SET_NAME, ' COLLATE ', COLLATION_NAME)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'user_id'
+      AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 32
+);
+
+-- 资源列表按上传人关联 sys_user.user_id。
+SET @id_ddl = CONCAT('ALTER TABLE sys_file_resource MODIFY COLUMN owner_id ',
+                     @system_id_type, ' NOT NULL COMMENT ''上传人编号''');
+PREPARE align_id FROM @id_ddl;
+EXECUTE align_id;
+DEALLOCATE PREPARE align_id;
+
+-- 文件的业务引用按头像、公告分别关联 sys_user.user_id、sys_notice.notice_id。
+SET @id_ddl = CONCAT('ALTER TABLE sys_file_reference MODIFY COLUMN business_id ',
+                     @system_id_type, ' NOT NULL COMMENT ''业务编号''');
+PREPARE align_id FROM @id_ddl;
+EXECUTE align_id;
+DEALLOCATE PREPARE align_id;
+
+-- 审计查询按业务对象、角色和部门判断记录是否存在以及当前用户的数据范围。
+SET @id_ddl = CONCAT('ALTER TABLE sys_change_log ',
+                     'MODIFY COLUMN actor_id ', @system_id_type, ' NOT NULL COMMENT ''操作人编号'', ',
+                     'MODIFY COLUMN object_id ', @system_id_type, ' NOT NULL COMMENT ''记录编号'', ',
+                     'MODIFY COLUMN dept_id ', @system_id_type, ' DEFAULT NULL COMMENT ''变更时用户所属部门'', ',
+                     'MODIFY COLUMN linked_role_id ', @system_id_type, ' DEFAULT NULL COMMENT ''授权关系涉及的角色编号''');
+PREPARE align_id FROM @id_ddl;
+EXECUTE align_id;
+DEALLOCATE PREPARE align_id;
+
+-- 校验结果应有 7 行，六个关联列与 sys_user.user_id 的字符集和排序规则应完全一致。
+SELECT TABLE_NAME, COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND ((TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'user_id')
+    OR (TABLE_NAME = 'sys_file_resource' AND COLUMN_NAME = 'owner_id')
+    OR (TABLE_NAME = 'sys_file_reference' AND COLUMN_NAME = 'business_id')
+    OR (TABLE_NAME = 'sys_change_log' AND COLUMN_NAME IN ('actor_id', 'object_id', 'dept_id', 'linked_role_id')))
+ORDER BY TABLE_NAME, COLUMN_NAME;

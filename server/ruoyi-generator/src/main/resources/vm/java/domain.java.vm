@@ -30,10 +30,24 @@ import com.ruoyi.common.core.domain.TreeEntity;
     #if(!$hasDelFlag)
     @TableName(excludeProperty = "delFlag")
     #end
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties("params")
 public class ${ClassName} extends ${Entity}
         {
         private static final long serialVersionUID = 1L;
 
+    #foreach ($column in $columns)
+        #if($column.htmlType == "datetime" && $column.queryType == "BETWEEN")
+            #set($AttrName=$column.javaField.substring(0,1).toUpperCase() + $column.javaField.substring(1))
+        public void setBegin${AttrName}(String value) {
+            getParams().put("begin${AttrName}", value);
+        }
+
+        public void setEnd${AttrName}(String value) {
+            getParams().put("end${AttrName}", value);
+        }
+
+        #end
+    #end
     #foreach ($column in $columns)
         #if(!$table.isSuperColumn($column.javaField))
                 /** $column.columnComment */

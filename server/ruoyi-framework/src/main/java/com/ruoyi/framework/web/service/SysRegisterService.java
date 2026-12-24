@@ -3,14 +3,12 @@ package com.ruoyi.framework.web.service;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.converter.SysUserConverter;
+import com.ruoyi.common.core.domain.dto.SysRegisterDto;
 import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.core.domain.model.RegisterBody;
 import com.ruoyi.common.core.redis.RedisCache;
-import com.ruoyi.common.exception.user.CaptchaException;
-import com.ruoyi.common.exception.user.CaptchaExpireException;
-import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.MessageUtils;
-import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.framework.manager.AsyncManager;
 import com.ruoyi.framework.manager.factory.AsyncFactory;
@@ -38,41 +36,35 @@ public class SysRegisterService {
     /**
      * 注册
      */
-    public String register(RegisterBody registerBody) {
-        String msg = "", username = registerBody.getUsername(), password = registerBody.getPassword();
-        SysUser sysUser = new SysUser();
-        sysUser.setUserName(username);
-
-        // 验证码开关
-        boolean captchaEnabled = configService.selectCaptchaEnabled();
-        if (captchaEnabled) {
-            validateCaptcha(username, registerBody.getCode(), registerBody.getUuid());
+    public void register(SysRegisterDto sysRegisterDto) {
+        if (!Boolean.TRUE.toString().equals(configService.selectConfigByKey(UserConstants.ACCOUNT_REGISTER))) {
+            throw new ServiceException("当前系统没有开启注册功能！");
         }
-
+        String username = sysRegisterDto.getUsername();
+        String password = sysRegisterDto.getPassword();
+        if (configService.selectCaptchaEnabled()) {
+            validateCaptcha(username, sysRegisterDto.getCode(), sysRegisterDto.getUuid());
+        }
         if (StringUtils.isEmpty(username)) {
-            msg = "用户名不能为空";
-        } else if (StringUtils.isEmpty(password)) {
-            msg = "用户密码不能为空";
-        } else if (username.length() < UserConstants.USERNAME_MIN_LENGTH
-                || username.length() > UserConstants.USERNAME_MAX_LENGTH) {
-            msg = "账户长度必须在2到20个字符之间";
-        } else if (password.length() < UserConstants.PASSWORD_MIN_LENGTH
-                || password.length() > UserConstants.PASSWORD_MAX_LENGTH) {
-            msg = "密码长度必须在5到20个字符之间";
-        } else if (!userService.checkUserNameUnique(sysUser)) {
-            msg = "保存用户'" + username + "'失败，注册账号已存在";
-        } else {
-            sysUser.setNickName(username);
-            sysUser.setPwdUpdateDate(DateUtils.getNowDate());
-            sysUser.setPassword(SecurityUtils.encryptPassword(password));
-            boolean regFlag = userService.registerUser(sysUser);
-            if (!regFlag) {
-                msg = "注册失败,请联系系统管理人员";
-            } else {
-                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.REGISTER, MessageUtils.message("user.register.success")));
-            }
+            throw new ServiceException("用户名不能为空");
         }
-        return msg;
+        if (StringUtils.isEmpty(password)) {
+            throw new ServiceException("用户密码不能为空");
+        }
+        if (username.length() < UserConstants.USERNAME_MIN_LENGTH || username.length() > UserConstants.USERNAME_MAX_LENGTH) {
+            throw new ServiceException("账户长度必须在2到20个字符之间");
+        }
+        if (password.length() < UserConstants.PASSWORD_MIN_LENGTH || password.length() > UserConstants.PASSWORD_MAX_LENGTH) {
+            throw new ServiceException("密码长度必须在5到20个字符之间");
+        }
+        SysUser user = SysUserConverter.sysRegisterDtoToSysUser(sysRegisterDto);
+        if (!userService.checkUserNameUnique(user)) {
+            throw new ServiceException("保存用户'" + username + "'失败，注册账号已存在");
+        }
+        if (!userService.registerUser(user)) {
+            throw new ServiceException("注册失败,请联系系统管理人员");
+        }
+        AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.REGISTER, MessageUtils.message("user.register.success")));
     }
 
     /**
@@ -88,10 +80,10 @@ public class SysRegisterService {
         String captcha = redisCache.getCacheObject(verifyKey);
         redisCache.deleteObject(verifyKey);
         if (captcha == null) {
-            throw new CaptchaExpireException();
+            throw new ServiceException(MessageUtils.message("user.jcaptcha.expire"));
         }
-        if (!code.equalsIgnoreCase(captcha)) {
-            throw new CaptchaException();
+        if (!captcha.equalsIgnoreCase(code)) {
+            throw new ServiceException(MessageUtils.message("user.jcaptcha.error"));
         }
     }
 }

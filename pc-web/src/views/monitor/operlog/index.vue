@@ -88,7 +88,7 @@
 <script setup lang="ts" name="Operlog">
 import {operLogSources} from '@shared/table-filters.js'
 import {useTableQuery} from '@/utils/ruoyi'
-import type {AjaxResult, TableColumnMenu} from '@/types/api/common'
+import type {R, TableColumnMenu} from '@/types/api/common'
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
@@ -187,7 +187,7 @@ function handleDelete() {
   const operIds = ids.value
   return proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?').then(function () {
     return delOperlog(operIds)
-  }).then(({data}: AjaxResult<number>) => {
+  }).then(({data}: R<number>) => {
     getList()
     proxy.$modal.msgSuccess(`已删除 ${data} 条操作日志`)
   }).catch(() => {
@@ -198,7 +198,7 @@ function handleDelete() {
 function handleClean() {
   return proxy.$modal.confirm("是否确认清空所有可清除的操作日志？").then(function () {
     return cleanOperlog()
-  }).then(({data}: AjaxResult<number>) => {
+  }).then(({data}: R<number>) => {
     getList()
     proxy.$modal.msgSuccess(`已清除 ${data} 条操作日志`)
   }).catch(() => {

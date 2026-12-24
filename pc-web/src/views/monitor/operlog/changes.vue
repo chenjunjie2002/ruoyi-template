@@ -1,14 +1,14 @@
 <template>
   <div class="app-container changes-page">
     <table-filters :loading="loading" ref="filters" v-show="showSearch" resource="changes" :model="query"
-                   :dicts="dicts" :exclude="Object.keys(context)" @search="search" @reset="reset"/>
+                   :dicts="options" :exclude="Object.keys(context)" @search="search" @reset="reset"/>
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5" class="change-scope">
         <el-button v-if="source" icon="Back" @click="router.push(backPath)">返回</el-button>
         <strong>{{ objectId ? '变更历史' : '变更日志' }}</strong>
         <el-tag v-if="source && options" round effect="light">
-          {{ objectId ? options.objects[source] + ' #' + objectId : source === 'data' ? options.objects.data : options.sources[source] }}
+          {{ objectId ? optionLabel('objects', source) + ' #' + objectId : source === 'data' ? optionLabel('objects', 'data') : optionLabel('sources', source) }}
         </el-tag>
         <el-tag v-if="applied.actorId" round closable @close="removeFilter('actorId')">
           操作人编号 {{ applied.actorId }}
@@ -35,7 +35,7 @@
         <span v-if="row.recordCount > 1">{{ row.recordCount }} 条记录</span>
         <span v-else>{{ row.objectName || '—' }}</span>
       </template>
-      <template #objectType="{ row }">{{ options?.objects[row.objectType] || '—' }}</template>
+      <template #objectType="{ row }">{{ optionLabel('objects', row.objectType) || '—' }}</template>
       <template #actions="{ row }">
         <el-button v-if="row.eventId" link type="primary" icon="View" aria-label="变更明细" @click="openEvent(row)">
           详细
@@ -60,7 +60,7 @@
           <div class="record-heading">
             <div>
               <strong>{{ detail.objectName }}</strong>
-              <span>{{ options?.objects[detail.objectType!] }} #{{ detail.objectId }}</span>
+              <span>{{ optionLabel('objects', detail.objectType) }} #{{ detail.objectId }}</span>
             </div>
             <el-pagination v-if="detailTotal > 1" size="small" layout="prev, pager, next"
                            :total="detailTotal" :page-size="1" :pager-count="5" :current-page="detailPage"
@@ -87,7 +87,7 @@
 import {queryFailure} from '@/utils/ruoyi'
 import {Lock} from '@element-plus/icons-vue'
 import {changeOptions, listChanges} from '@/api/monitor/operlog'
-import type {ChangeLog, ChangeLogQuery, ChangeOptions, TableColumnMenu} from '@/types'
+import type {ChangeLog, ChangeLogQuery, ChangeOption, ChangeOptions, TableColumnMenu} from '@/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -104,11 +104,6 @@ if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(
 const filters = ref<{resetFields: () => void}>()
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const options = ref<ChangeOptions>()
-const dicts = computed(() => {
-  if (!options.value) return {}
-  return Object.fromEntries(Object.entries<Record<string, string>>(options.value).map(([kind, entries]) =>
-      [kind, Object.entries(entries).map(([value, label]) => ({value, label}))]))
-})
 const showSearch = ref(true)
 const loading = ref(false)
 const failure = ref<'forbidden' | 'failed'>()
@@ -142,11 +137,15 @@ let selectedId: string | undefined
 let listRequest = 0
 let detailRequest = 0
 
+function optionLabel(kind: 'objects' | 'sources', key?: string) {
+  return options.value?.[kind].find((item: ChangeOption) => item.value === key)?.label
+}
+
 function actionTone(label: string) {
-  const actions = options.value?.actions
-  if (label === actions?.delete || label === actions?.revoke) return 'danger'
-  if (label === actions?.create || label === actions?.grant) return 'success'
-  if (label === actions?.resetPassword || label === actions?.scope) return 'warning'
+  const key = options.value?.actions.find((item: ChangeOption) => item.label === label)?.value
+  if (key === 'delete' || key === 'revoke') return 'danger'
+  if (key === 'create' || key === 'grant') return 'success'
+  if (key === 'resetPassword' || key === 'scope') return 'warning'
   return 'primary'
 }
 

@@ -40,9 +40,9 @@ export const useUserStore = defineStore('user', () => {
     }
 
     async function loginAction({username, password, code, uuid}) {
-        const result = await login(username.trim(), password, code, uuid)
-        setToken(result.token)
-        SET_TOKEN(result.token)
+        const {data} = await login(username.trim(), password, code, uuid)
+        setToken(data.token)
+        SET_TOKEN(data.token)
         try {
             await getInfoAction()
         } catch (error) {
@@ -52,13 +52,13 @@ export const useUserStore = defineStore('user', () => {
     }
 
     async function getInfoAction() {
-        const result = await getInfo()
-        SET_ROLES(result.roles || [])
-        SET_PERMISSIONS(result.permissions || [])
-        SET_ID(result.user.userId)
-        SET_NAME(result.user.userName)
-        SET_AVATAR(result.user.avatar || defAva)
-        return result
+        const {data} = await getInfo()
+        SET_ROLES(data.roles || [])
+        SET_PERMISSIONS(data.permissions || [])
+        SET_ID(data.user.userId)
+        SET_NAME(data.user.userName)
+        SET_AVATAR(data.user.avatar || defAva)
+        return data
     }
 
     function clearSession() {

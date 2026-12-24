@@ -42,10 +42,10 @@ async function getUser() {
   loading.value = true
   failed.value = false
   try {
-    const response = await getUserProfile()
-    user.value = response.data
-    roleGroup.value = response.roleGroup
-    postGroup.value = response.postGroup
+    const {data} = await getUserProfile()
+    user.value = data.user
+    roleGroup.value = data.roleGroup
+    postGroup.value = data.postGroup
   } catch (error) {
     failed.value = loadFailure(error)
   } finally {

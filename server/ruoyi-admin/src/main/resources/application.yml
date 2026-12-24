@@ -59,6 +59,13 @@ user:
 
 # Spring配置
 spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          excel-image:
+            connectTimeout: 30000
+            readTimeout: 60000
   # 资源信息
   messages:
     # 国际化资源文件路径
@@ -118,7 +125,7 @@ pagehelper:
 #    - group: 'default'
 #      display-name: '测试模块'
 #      paths-to-match: '/**'
-#      packages-to-scan: com.ruoyi.web.controller.tool
+#      packages-to-scan: com.ruoyi.web.controller.business
 
 # 防盗链配置
 referer:

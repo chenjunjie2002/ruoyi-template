@@ -1,29 +1,20 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.common.utils.DateUtils;
-import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.framework.config.properties.OssProperties;
-import com.ruoyi.framework.web.service.TokenService;
-import com.ruoyi.common.core.domain.converter.SysUserConverter;
 import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
+import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
 import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.vo.SysProfileVo;
 import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.framework.web.service.TokenService;
 import com.ruoyi.system.service.ISysUserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 /**
  * 个人信息 业务处理
@@ -39,20 +30,12 @@ public class SysProfileController extends BaseController {
     @Autowired
     private TokenService tokenService;
 
-    @Autowired
-    private OssProperties ossProperties;
-
     /**
      * 个人信息
      */
     @GetMapping
-    public AjaxResult profile() {
-        LoginUser loginUser = getLoginUser();
-        SysUser user = loginUser.getUser();
-        AjaxResult ajax = AjaxResult.success(user);
-        ajax.put("roleGroup", userService.selectUserRoleGroup(loginUser.getUsername()));
-        ajax.put("postGroup", userService.selectUserPostGroup(loginUser.getUsername()));
-        return ajax;
+    public R<SysProfileVo> profile() {
+        return R.ok(userService.currentProfile(getLoginUser()));
     }
 
     /**
@@ -62,25 +45,7 @@ public class SysProfileController extends BaseController {
     @PutMapping
     public R<Void> updateProfile(@Valid @RequestBody UpdateUserProfileDto updateUserProfileDto) {
         LoginUser loginUser = getLoginUser();
-        // 基本资料不携带头像，避免其他会话把旧地址写回。
-        SysUser currentUser = SysUserConverter.updateUserProfileDtoToSysUser(updateUserProfileDto);
-        currentUser.setUserId(loginUser.getUserId());
-        if (!userService.checkPhoneUnique(currentUser)) {
-            throw new ServiceException("修改用户'" + loginUser.getUsername() + "'失败，手机号码已存在");
-        }
-        if (!userService.checkEmailUnique(currentUser)) {
-            throw new ServiceException("修改用户'" + loginUser.getUsername() + "'失败，邮箱账号已存在");
-        }
-        if (userService.updateUserProfile(currentUser) <= 0) {
-            throw new ServiceException("修改个人信息异常，请联系管理员");
-        }
-        SysUser cachedUser = loginUser.getUser();
-        cachedUser.setNickName(currentUser.getNickName());
-        cachedUser.setEmail(currentUser.getEmail());
-        cachedUser.setPhonenumber(currentUser.getPhonenumber());
-        if (StringUtils.isNotEmpty(currentUser.getSex())) {
-            cachedUser.setSex(currentUser.getSex());
-        }
+        userService.updateCurrentProfile(loginUser, updateUserProfileDto);
         tokenService.setLoginUser(loginUser);
         return R.ok();
     }
@@ -90,28 +55,11 @@ public class SysProfileController extends BaseController {
      */
     @Log(title = "个人信息", businessType = BusinessType.UPDATE)
     @PutMapping("/updatePwd")
-    public AjaxResult updatePwd(@RequestBody Map<String, String> params) {
-        String oldPassword = params.get("oldPassword");
-        String newPassword = params.get("newPassword");
+    public R<Void> updatePwd(@Valid @RequestBody UpdatePasswordDto updatePasswordDto) {
         LoginUser loginUser = getLoginUser();
-        String userId = loginUser.getUserId();
-        SysUser user = userService.selectUserById(userId);
-        String password = user.getPassword();
-        if (!SecurityUtils.matchesPassword(oldPassword, password)) {
-            return error("修改密码失败，旧密码错误");
-        }
-        if (SecurityUtils.matchesPassword(newPassword, password)) {
-            return error("新密码不能与旧密码相同");
-        }
-        newPassword = SecurityUtils.encryptPassword(newPassword);
-        if (userService.resetUserPwd(userId, newPassword) > 0) {
-            // 更新缓存用户密码&密码最后更新时间
-            loginUser.getUser().setPwdUpdateDate(DateUtils.getNowDate());
-            loginUser.getUser().setPassword(newPassword);
-            tokenService.setLoginUser(loginUser);
-            return success();
-        }
-        return error("修改密码异常，请联系管理员");
+        userService.updateCurrentPassword(loginUser, updatePasswordDto);
+        tokenService.setLoginUser(loginUser);
+        return R.ok();
     }
 
     /**
@@ -121,18 +69,8 @@ public class SysProfileController extends BaseController {
     @PostMapping("/avatar")
     public R<UpdateAvatarVo> avatar(@Valid @RequestBody UpdateAvatarDto updateAvatarDto) {
         LoginUser loginUser = getLoginUser();
-        String prefix = Constants.OSS_AVATAR_PREFIX + loginUser.getUserId() + "/";
-        String key = updateAvatarDto.getKey();
-        if (!key.startsWith(prefix)) {
-            throw new ServiceException("头像地址不正确");
-        }
-        String host = ossProperties.getResourceHost();
-        String avatar = host + "/" + key;
-        if (!userService.updateUserAvatar(loginUser.getUserId(), avatar)) {
-            throw new ServiceException("上传图片异常，请联系管理员");
-        }
-        loginUser.getUser().setAvatar(avatar);
+        UpdateAvatarVo result = userService.updateCurrentAvatar(loginUser, updateAvatarDto);
         tokenService.setLoginUser(loginUser);
-        return R.ok(new UpdateAvatarVo().setUrl(avatar));
+        return R.ok(result);
     }
 }

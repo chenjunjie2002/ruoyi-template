@@ -1,26 +1,34 @@
 package com.ruoyi.generator.service;
 
+import com.ruoyi.common.core.domain.dto.GenImportDto;
+import com.ruoyi.common.core.text.Convert;
+import com.ruoyi.common.utils.spring.SpringUtils;
+import com.ruoyi.common.core.domain.converter.GenTableConverter;
+import com.ruoyi.common.core.domain.converter.GenTableColumnConverter;
+import com.ruoyi.common.core.domain.vo.GenTableDetailVo;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.GenConstants;
+import com.ruoyi.common.core.domain.vo.GenPreviewVo;
 import com.ruoyi.common.core.text.CharsetKit;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.generator.domain.GenTable;
-import com.ruoyi.generator.domain.GenTableColumn;
+import com.ruoyi.common.core.domain.entity.GenTable;
+import com.ruoyi.common.core.domain.entity.GenTableColumn;
+import com.ruoyi.generator.config.GenConfig;
 import com.ruoyi.generator.mapper.GenTableColumnMapper;
 import com.ruoyi.generator.mapper.GenTableMapper;
 import com.ruoyi.generator.util.GenUtils;
 import com.ruoyi.generator.util.VelocityInitializer;
 import com.ruoyi.generator.util.VelocityUtils;
+import com.ruoyi.system.service.impl.facility.GenTableServiceImplFacility;
+import lombok.extern.log4j.Log4j2;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,9 +49,8 @@ import java.util.zip.ZipOutputStream;
  * @author ruoyi
  */
 @Service
+@Log4j2
 public class GenTableServiceImpl implements IGenTableService {
-    private static final Logger log = LoggerFactory.getLogger(GenTableServiceImpl.class);
-
     @Autowired
     private GenTableMapper genTableMapper;
 
@@ -113,8 +120,9 @@ public class GenTableServiceImpl implements IGenTableService {
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void updateGenTable(GenTable genTable) {
+        GenTableServiceImplFacility.validateEdit(genTable);
         String options = JSON.toJSONString(genTable.getParams());
         genTable.setOptions(options);
         int row = genTableMapper.updateGenTable(genTable);
@@ -132,7 +140,7 @@ public class GenTableServiceImpl implements IGenTableService {
      * @return 结果
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void deleteGenTableByIds(Long[] tableIds) {
         genTableMapper.deleteGenTableByIds(tableIds);
         genTableColumnMapper.deleteGenTableColumnByIds(tableIds);
@@ -144,7 +152,7 @@ public class GenTableServiceImpl implements IGenTableService {
      * @param tableList 导入表列表
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void importGenTable(List<GenTable> tableList, String tplWebType) {
         try {
             for (GenTable table : tableList) {
@@ -173,8 +181,7 @@ public class GenTableServiceImpl implements IGenTableService {
      * @return 预览数据列表
      */
     @Override
-    public Map<String, String> previewCode(Long tableId) {
-        Map<String, String> dataMap = new LinkedHashMap<>();
+    public List<GenPreviewVo> previewCode(Long tableId) {
         // 查询表信息
         GenTable table = genTableMapper.selectGenTableById(tableId);
         // 设置主子表信息
@@ -187,14 +194,15 @@ public class GenTableServiceImpl implements IGenTableService {
 
         // 获取模板列表
         List<String> templates = VelocityUtils.getTemplateList(table);
+        List<GenPreviewVo> previews = new ArrayList<>(templates.size());
         for (String template : templates) {
             // 渲染模板
             StringWriter sw = new StringWriter();
             Template tpl = Velocity.getTemplate(template, Constants.UTF8);
             tpl.merge(context, sw);
-            dataMap.put(template, sw.toString());
+            previews.add(new GenPreviewVo(template, sw.toString()));
         }
-        return dataMap;
+        return previews;
     }
 
     /**
@@ -215,6 +223,7 @@ public class GenTableServiceImpl implements IGenTableService {
      */
     @Override
     public void generatorCode(String tableName) {
+        GenTableServiceImplFacility.checkOverwrite(GenConfig.isAllowOverwrite());
         // 查询表信息
         GenTable table = genTableMapper.selectGenTableByName(tableName);
         // 设置主子表信息
@@ -250,7 +259,7 @@ public class GenTableServiceImpl implements IGenTableService {
      * @param tableName 表名称
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void synchDb(String tableName) {
         GenTable table = genTableMapper.selectGenTableByName(tableName);
         List<GenTableColumn> tableColumns = table.getColumns();
@@ -368,32 +377,6 @@ public class GenTableServiceImpl implements IGenTableService {
     }
 
     /**
-     * 修改保存参数校验
-     *
-     * @param genTable 业务信息
-     */
-    @Override
-    public void validateEdit(GenTable genTable) {
-        if (GenConstants.TPL_TREE.equals(genTable.getTplCategory())) {
-            String options = JSON.toJSONString(genTable.getParams());
-            JSONObject paramsObj = JSON.parseObject(options);
-            if (StringUtils.isEmpty(paramsObj.getString(GenConstants.TREE_CODE))) {
-                throw new ServiceException("树编码字段不能为空");
-            } else if (StringUtils.isEmpty(paramsObj.getString(GenConstants.TREE_PARENT_CODE))) {
-                throw new ServiceException("树父编码字段不能为空");
-            } else if (StringUtils.isEmpty(paramsObj.getString(GenConstants.TREE_NAME))) {
-                throw new ServiceException("树名称字段不能为空");
-            }
-        } else if (GenConstants.TPL_SUB.equals(genTable.getTplCategory())) {
-            if (StringUtils.isEmpty(genTable.getSubTableName())) {
-                throw new ServiceException("关联子表的表名不能为空");
-            } else if (StringUtils.isEmpty(genTable.getSubTableFkName())) {
-                throw new ServiceException("子表关联的外键名不能为空");
-            }
-        }
-    }
-
-    /**
      * 设置主键列信息
      *
      * @param table 业务表信息
@@ -470,5 +453,21 @@ public class GenTableServiceImpl implements IGenTableService {
             return System.getProperty("user.dir") + File.separator + "src" + File.separator + VelocityUtils.getFileName(template, table);
         }
         return genPath + File.separator + VelocityUtils.getFileName(template, table);
+    }
+
+    @Override
+    public GenTableDetailVo detail(Long tableId) {
+        return new GenTableDetailVo()
+                .setInfo(GenTableConverter.genTableToGenTableDetailVoTableVo(selectGenTableById(tableId)))
+                .setRows(genTableColumnMapper.selectGenTableColumnListByTableId(tableId).stream()
+                        .map(GenTableColumnConverter::genTableColumnToGenTableDetailVoColumnVo).toList())
+                .setTables(selectGenTableAll().stream()
+                        .map(GenTableConverter::genTableToGenTableDetailVoTableVo).toList());
+    }
+
+    @Override
+    public void importTables(GenImportDto genImportDto) {
+        String[] tableNames = Convert.toStrArray(genImportDto.getTables());
+        SpringUtils.getAopProxy(this).importGenTable(selectDbTableListByNames(tableNames), genImportDto.getTplWebType());
     }
 }

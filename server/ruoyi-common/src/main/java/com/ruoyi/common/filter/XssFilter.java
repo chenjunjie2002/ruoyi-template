@@ -1,6 +1,6 @@
 package com.ruoyi.common.filter;
 
-import com.ruoyi.common.enums.HttpMethod;
+import org.springframework.http.HttpMethod;
 import com.ruoyi.common.utils.StringUtils;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;

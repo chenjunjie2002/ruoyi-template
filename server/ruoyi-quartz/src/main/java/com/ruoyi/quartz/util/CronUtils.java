@@ -1,5 +1,6 @@
 package com.ruoyi.quartz.util;
 
+import com.ruoyi.common.exception.ServiceException;
 import org.quartz.CronExpression;
 
 import java.text.ParseException;
@@ -19,7 +20,7 @@ public class CronUtils {
      * @return boolean 表达式是否有效
      */
     public static boolean isValid(String cronExpression) {
-        return CronExpression.isValidExpression(cronExpression);
+        return cronExpression != null && CronExpression.isValidExpression(cronExpression);
     }
 
     /**
@@ -48,7 +49,7 @@ public class CronUtils {
             CronExpression cron = new CronExpression(cronExpression);
             return cron.getNextValidTimeAfter(new Date(System.currentTimeMillis()));
         } catch (ParseException e) {
-            throw new IllegalArgumentException(e.getMessage());
+            throw new ServiceException("Cron表达式不正确").setDetailMessage(e.getMessage());
         }
     }
 }

@@ -1,7 +1,7 @@
 import request from '@/utils/request'
 import axios from 'axios'
 import useAppStore from '@/store/modules/app'
-import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
+import type {R, UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
 interface OssUploadToken {
     host: string
@@ -28,7 +28,7 @@ export function uploadFile({file}: {file: File}, source: UploadSource = 'attachm
 
 export async function transferFile(task: UploadTask, file: File, retry: boolean, signal: AbortSignal,
                                    progress: (loaded: number) => void): Promise<UploadFileResult> {
-    const {data: token}: {data: OssUploadToken} = await request({
+    const {data: token}: R<OssUploadToken> = await request({
         url: '/common/uploadToken',
         method: 'post',
         headers: {repeatSubmit: false},

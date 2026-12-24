@@ -209,7 +209,7 @@ import {
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
 import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
-import type {AjaxResult, TreeSelect} from '@/types/api/common'
+import type {R, TreeSelect} from '@/types/api/common'
 
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const router = useRouter()
@@ -437,9 +437,9 @@ function cancel() {
 /** 新增按钮操作 */
 function handleAdd() {
   reset()
-  return getUser().then(response => {
-    postOptions.value = response.posts ?? []
-    roleOptions.value = response.roles ?? []
+  return getUser().then(({data}) => {
+    postOptions.value = data.posts
+    roleOptions.value = data.roles
     open.value = true
     title.value = "添加用户"
     form.value.password = initPassword.value
@@ -450,12 +450,12 @@ function handleAdd() {
 function handleUpdate(row?: SysUser) {
   reset()
   const userId = row?.userId || ids.value[0]
-  return getUser(userId).then(response => {
-    form.value = response.data!
-    postOptions.value = response.posts ?? []
-    roleOptions.value = response.roles ?? []
-    form.value.postIds = response.postIds
-    form.value.roleIds = response.roleIds
+  return getUser(userId).then(({data}) => {
+    form.value = data.user!
+    postOptions.value = data.posts
+    roleOptions.value = data.roles
+    form.value.postIds = data.postIds
+    form.value.roleIds = data.roleIds
     open.value = true
     title.value = "修改用户"
     form.value.password = ""
@@ -475,8 +475,8 @@ async function submitForm() {
 onMounted(() => {
   getDeptTree()
   getList()
-  proxy.getConfigKey("sys.user.initPassword").then((response: AjaxResult) => {
-    initPassword.value = response.msg
+  proxy.getConfigKey("sys.user.initPassword").then(({data}: R<string>) => {
+    initPassword.value = data
   })
 })
 </script>

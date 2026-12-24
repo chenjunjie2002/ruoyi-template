@@ -1,10 +1,12 @@
 package com.ruoyi.generator.util;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import com.ruoyi.common.constant.GenConstants;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.generator.config.GenConfig;
-import com.ruoyi.generator.domain.GenTable;
-import com.ruoyi.generator.domain.GenTableColumn;
+import com.ruoyi.common.core.domain.entity.GenTable;
+import com.ruoyi.common.core.domain.entity.GenTableColumn;
 import org.apache.commons.lang3.RegExUtils;
 
 import java.util.Arrays;
@@ -215,5 +217,15 @@ public class GenUtils {
         } else {
             return 0;
         }
+    }
+
+    public static void downloadZip(HttpServletResponse response, byte[] data) throws IOException {
+        response.reset();
+        response.addHeader("Access-Control-Allow-Origin", "*");
+        response.addHeader("Access-Control-Expose-Headers", "Content-Disposition");
+        response.setHeader("Content-Disposition", "attachment; filename=ruoyi.zip");
+        response.setContentLength(data.length);
+        response.setContentType("application/octet-stream; charset=UTF-8");
+        response.getOutputStream().write(data);
     }
 }

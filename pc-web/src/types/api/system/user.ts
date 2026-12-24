@@ -1,7 +1,7 @@
 import type {SysRole} from './role'
 import type {SysDept} from './dept'
 import type {SysPost} from './post'
-import type {AjaxResult, BaseEntity, PageDomain} from "../common";
+import type {BaseEntity, PageDomain} from "../common";
 
 /** 用户分页查询参数 */
 export interface UserQueryParams extends PageDomain {
@@ -14,20 +14,44 @@ export interface UserQueryParams extends PageDomain {
     /** 部门编号 */
     deptId?: string;
     /** 创建时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    userId?: string;
+    filterUserId?: string;
+    filterNickName?: string;
+    filterDeptId?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterUserType?: string;
+    filterEmail?: string;
+    filterSex?: string;
+    filterAvatar?: string;
+    filterPasswordSet?: string;
+    filterLoginIp?: string;
+    beginLoginDate?: string;
+    endLoginDate?: string;
+    beginPwdUpdateDate?: string;
+    endPwdUpdateDate?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
+    filterRemark?: string;
 }
 
 /** 角色授权用户分页查询参数 */
-export interface AuthUserQueryParams extends UserQueryParams {
+export interface AuthUserQueryParams extends Omit<UserQueryParams, 'deptId' | 'userId'> {
     /** 角色编号 */
     roleId?: string;
 }
 
 /** 用户信息 */
 export interface SysUser extends BaseEntity {
+    admin?: boolean;
+    userType?: string;
+    loginIp?: string;
+    loginDate?: string;
+    pwdUpdateDate?: string;
     /** 用户ID */
     userId?: string;
     /** 部门ID */
@@ -58,22 +82,10 @@ export interface SysUser extends BaseEntity {
     postIds?: string[];
 }
 
-/** 注册信息 */
-export interface SysRegister {
-    /** 用户账号 */
-    userName?: string;
-    /** 密码 */
-    password?: string;
-    /** 验证码 */
-    code?: string;
-    /** 唯一标识 */
-    uuid?: string;
-}
-
 /** 用户详情查询响应 */
-export interface UserFormDataResult extends AjaxResult {
+export interface UserFormDataResult {
     /** 用户信息 */
-    data?: SysUser
+    user?: SysUser
     /** 用户的岗位ID列表 */
     postIds?: string[]
     /** 用户的角色ID列表 */
@@ -85,23 +97,18 @@ export interface UserFormDataResult extends AjaxResult {
 }
 
 /** 用户个人资料响应 */
-export interface UserProfileResult extends AjaxResult {
+export interface UserProfileResult {
+    user: SysUser
     /** 角色分组 */
     roleGroup: string
     /** 岗位分组 */
     postGroup: string
 }
 
-/** 用户头像上传响应 */
-export interface UserProfileAvatarResult extends AjaxResult<{ url: string }> {
-    /** 头像地址 */
-    data: { url: string }
-}
-
 /** 用户授权角色响应 */
-export interface UserAuthRoleResult extends AjaxResult {
+export interface UserAuthRoleResult {
     /** 用户信息 */
     user: SysUser
     /** 角色列表 */
-    roles: SysRole[]
+    roles: (SysRole & {flag: boolean})[]
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -35,6 +36,11 @@ import java.util.List;
 @TableName(value = "`sys_dept`", excludeProperty = {"remark"})
 public class SysDept extends BaseEntity {
     private static final long serialVersionUID = 1L;
+
+    /** 仅供批量数据权限校验使用，不参与入参绑定、响应或持久化。 */
+    @JsonIgnore
+    @TableField(exist = false)
+    private List<String> scopeIds;
 
     /**
      * 部门ID

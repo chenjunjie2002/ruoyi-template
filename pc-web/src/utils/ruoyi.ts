@@ -17,18 +17,11 @@ export function resetForm(refName: string): void {
 }
 
 // 添加日期范围
-export function addDateRange(params: any, dateRange: string[], propName?: string): any {
-    let search = params
-    search.params = typeof (search.params) === 'object' && search.params !== null && !Array.isArray(search.params) ? search.params : {}
-    dateRange = Array.isArray(dateRange) ? dateRange : []
-    if (typeof (propName) === 'undefined') {
-        search.params['beginTime'] = dateRange[0]
-        search.params['endTime'] = dateRange[1]
-    } else {
-        search.params['begin' + propName] = dateRange[0]
-        search.params['end' + propName] = dateRange[1]
-    }
-    return search
+export function addDateRange(params: Record<string, unknown>, dateRange: string[], propName = 'Time') {
+    const [begin, end] = Array.isArray(dateRange) ? dateRange : []
+    params['begin' + propName] = begin
+    params['end' + propName] = end
+    return params
 }
 
 // 回显数据字典
@@ -207,8 +200,8 @@ export function useTableQuery() {
     async function loadTable<T>(params: any, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void) {
         const request = ++last
         const applied = {...params}
-        for (const [key, value] of Object.entries(params?.params ?? {})) {
-            if (key.startsWith('filter')) applied[key.charAt(6).toLowerCase() + key.slice(7)] = value
+        for (const [key, value] of Object.entries(applied)) {
+            if (/^filter[A-Z]/.test(key)) applied[key.charAt(6).toLowerCase() + key.slice(7)] = value
         }
         loading.value = true
         failure.value = undefined

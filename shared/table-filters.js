@@ -419,7 +419,7 @@ export function filterFields(resource) {
     const extra = !direct.includes(key)
     const options = schema.options[kind]
     return {
-      key, label, kind, extra, quick: quick.indexOf(key),
+      key, label, kind, quick: quick.indexOf(key),
       param: kind === 'time' ? 'begin' + suffix : extra ? 'filter' + suffix : key,
       end: kind === 'time' ? 'end' + suffix : '',
       options: options ? Object.entries(options).map(([value, text]) => ({value, text})) : []
@@ -428,18 +428,15 @@ export function filterFields(resource) {
 }
 
 export function filterValue(model, field, end = false) {
-  const target = field.extra ? model.params : model
-  return target?.[end ? field.end : field.param] ?? ''
+  return model[end ? field.end : field.param] ?? ''
 }
 
 export function updateFilter(model, field, value, end = false) {
   const param = end ? field.end : field.param
-  if (field.extra && !model.params) model.params = {}
-  const target = field.extra ? model.params : model
   // 编号可能超过 JS 的安全整数范围，始终以十进制字符串提交。
   if (field.kind === 'integer') value = String(value ?? '').trim()
-  if (value == null || value === '') delete target[param]
-  else target[param] = value
+  if (value == null || value === '') delete model[param]
+  else model[param] = value
 }
 
 export function invalidInteger(model, field) {

@@ -1,5 +1,6 @@
 package com.ruoyi.system.service;
 
+import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUserRole;
@@ -59,29 +60,6 @@ public interface ISysRoleService extends IService<SysRole> {
      * @return 角色对象信息
      */
     public SysRole selectRoleById(String roleId);
-
-    /**
-     * 校验角色名称是否唯一
-     *
-     * @param role 角色信息
-     * @return 结果
-     */
-    public boolean checkRoleNameUnique(SysRole role);
-
-    /**
-     * 校验角色权限是否唯一
-     *
-     * @param role 角色信息
-     * @return 结果
-     */
-    public boolean checkRoleKeyUnique(SysRole role);
-
-    /**
-     * 校验角色是否允许操作
-     *
-     * @param role 角色信息
-     */
-    public void checkRoleAllowed(SysRole role);
 
     /**
      * 校验角色是否有数据权限
@@ -183,4 +161,6 @@ public interface ISysRoleService extends IService<SysRole> {
     int insertOnDuplicateUpdate(SysRole record);
 
     int insertOnDuplicateUpdateSelective(SysRole record);
+
+    SysRoleDetailVo detail(String roleId);
 }

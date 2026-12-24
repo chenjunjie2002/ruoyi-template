@@ -9,10 +9,18 @@ export interface JobLogQueryParams extends PageDomain {
     /** 执行状态 */
     status?: string;
     /** 执行时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    invokeTarget?: string;
+    filterJobLogId?: string;
+    filterJobMessage?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    beginStartTime?: string;
+    endStartTime?: string;
+    beginEndTime?: string;
+    endEndTime?: string;
+    filterExceptionInfo?: string;
 }
 
 /** 定时任务日志信息 */

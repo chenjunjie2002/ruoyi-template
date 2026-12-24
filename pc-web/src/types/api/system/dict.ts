@@ -9,10 +9,16 @@ export interface DictTypeQueryParams extends PageDomain {
     /** 状态 */
     status?: string;
     /** 创建时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    filterDictId?: string;
+    filterRemark?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
 }
 
 /** 字典数据查询参数 */
@@ -25,6 +31,19 @@ export interface DictDataQueryParams extends PageDomain {
     dictType?: string;
     /** 状态 */
     status?: string;
+    filterDictCode?: string;
+    filterDictValue?: string;
+    filterDictSort?: string;
+    filterRemark?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterCssClass?: string;
+    filterListClass?: string;
+    filterIsDefault?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
 }
 
 /** 字典类型信息 */

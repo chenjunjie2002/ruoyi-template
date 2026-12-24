@@ -33,24 +33,10 @@ public class ScheduleConstants {
      */
     public static final String MISFIRE_DO_NOTHING = "3";
 
-    public enum Status {
-        /**
-         * 正常
-         */
-        NORMAL("0"),
-        /**
-         * 暂停
-         */
-        PAUSE("1");
+    public static final String NORMAL = "0";
+    public static final String PAUSE = "1";
+    public static final String CONCURRENT_ALLOWED = "0";
 
-        private String value;
-
-        private Status(String value) {
-            this.value = value;
-        }
-
-        public String getValue() {
-            return value;
-        }
-    }
+    /** sys_job_log.exception_info 最大长度。 */
+    public static final int ERROR_MAX_LENGTH = 2000;
 }

@@ -103,9 +103,9 @@ async function submitForm() {
 
 function getList() {
   const userId = String(route.params.userId)
-  return loadTable({}, () => getAuthRole(userId), response => {
-    form.value = response.user
-    roles.value = response.roles
+  return loadTable({}, () => getAuthRole(userId), ({data}) => {
+    form.value = data.user
+    roles.value = data.roles
     total.value = roles.value.length
     selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
     original = currentIds()

@@ -2,14 +2,13 @@ package com.ruoyi.common.utils.poi;
 
 import com.alibaba.excel.EasyExcel;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
-import com.ruoyi.common.annotation.Excel.Type;
 import com.ruoyi.common.annotation.Excels;
 import com.ruoyi.common.config.RuoYiConfig;
-import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.text.Convert;
-import com.ruoyi.common.exception.UtilException;
+import com.ruoyi.common.enums.ExcelColumnType;
+import com.ruoyi.common.enums.ExcelType;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -18,6 +17,7 @@ import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.common.utils.file.ImageUtils;
 import com.ruoyi.common.utils.reflect.ReflectUtils;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.RegExUtils;
 import org.apache.commons.lang3.reflect.FieldUtils;
@@ -30,8 +30,6 @@ import org.apache.poi.util.IOUtils;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.*;
 import org.openxmlformats.schemas.drawingml.x2006.spreadsheetDrawing.CTMarker;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.lang.reflect.Field;
@@ -49,9 +47,8 @@ import java.util.stream.Collectors;
  *
  * @author ruoyi
  */
+@Log4j2
 public class ExcelUtil<T> {
-    private static final Logger log = LoggerFactory.getLogger(ExcelUtil.class);
-
     public static final String SEPARATOR = ",";
 
     public static final String FORMULA_REGEX_STR = "=|-|\\+|@";
@@ -81,7 +78,7 @@ public class ExcelUtil<T> {
     /**
      * 导出类型（EXPORT:导出数据；IMPORT：导入模板）
      */
-    private Type type;
+    private ExcelType type;
 
     /**
      * 工作薄对象
@@ -185,7 +182,7 @@ public class ExcelUtil<T> {
         this.excludeFields = fields;
     }
 
-    public void init(List<T> list, String sheetName, String title, Type type) {
+    public void init(List<T> list, String sheetName, String title, ExcelType type) {
         if (list == null) {
             list = new ArrayList<T>();
         }
@@ -272,8 +269,9 @@ public class ExcelUtil<T> {
         try {
             list = importExcel(StringUtils.EMPTY, is, titleNum);
         } catch (Exception e) {
-            log.error("导入Excel异常{}", e.getMessage());
-            throw new UtilException(e.getMessage());
+            ServiceException failure = new ServiceException(e.getMessage());
+            failure.initCause(e);
+            throw failure;
         } finally {
             IOUtils.closeQuietly(is);
         }
@@ -289,7 +287,7 @@ public class ExcelUtil<T> {
      * @return 转换后集合
      */
     public List<T> importExcel(String sheetName, InputStream is, int titleNum) throws Exception {
-        this.type = Type.IMPORT;
+        this.type = ExcelType.IMPORT;
         this.wb = WorkbookFactory.create(is);
         List<T> list = new ArrayList<T>();
         // 如果指定sheet名,则取指定sheet中的内容 否则默认指向第1个sheet
@@ -312,7 +310,7 @@ public class ExcelUtil<T> {
             // 获取表头
             Row heard = sheet.getRow(titleNum);
             if (heard == null) {
-                throw new UtilException("文件标题行为空，请检查Excel文件格式");
+                throw new ServiceException("文件标题行为空，请检查Excel文件格式");
             }
             for (int i = 0; i < heard.getLastCellNum(); i++) {
                 Cell cell = heard.getCell(i);
@@ -395,7 +393,7 @@ public class ExcelUtil<T> {
                             val = sysDictMap.get(attr.dictType() + val);
                         } else if (!attr.handler().equals(ExcelHandlerAdapter.class)) {
                             val = dataFormatHandlerAdapter(val, attr, null);
-                        } else if (ColumnType.IMAGE == attr.cellType() && StringUtils.isNotEmpty(pictures)) {
+                        } else if (ExcelColumnType.IMAGE == attr.cellType() && StringUtils.isNotEmpty(pictures)) {
                             StringBuilder propertyString = new StringBuilder();
                             List<PictureData> images = pictures.get(row.getRowNum() + "_" + entry.getKey());
                             for (PictureData picture : images) {
@@ -421,7 +419,7 @@ public class ExcelUtil<T> {
      * @param sheetName 工作表的名称
      * @return 结果
      */
-    public AjaxResult exportExcel(List<T> list, String sheetName) {
+    public R<String> exportExcel(List<T> list, String sheetName) {
         return exportExcel(list, sheetName, StringUtils.EMPTY);
     }
 
@@ -433,8 +431,8 @@ public class ExcelUtil<T> {
      * @param title     标题
      * @return 结果
      */
-    public AjaxResult exportExcel(List<T> list, String sheetName, String title) {
-        this.init(list, sheetName, title, Type.EXPORT);
+    public R<String> exportExcel(List<T> list, String sheetName, String title) {
+        this.init(list, sheetName, title, ExcelType.EXPORT);
         return exportExcel();
     }
 
@@ -462,7 +460,7 @@ public class ExcelUtil<T> {
     public void exportExcel(HttpServletResponse response, List<T> list, String sheetName, String title) {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setCharacterEncoding("utf-8");
-        this.init(list, sheetName, title, Type.EXPORT);
+        this.init(list, sheetName, title, ExcelType.EXPORT);
         exportExcel(response);
     }
 
@@ -482,7 +480,9 @@ public class ExcelUtil<T> {
             response.setCharacterEncoding("utf-8");
             wb.write(response.getOutputStream());
         } catch (Exception e) {
-            log.error("多Sheet导出Excel异常{}", e.getMessage());
+            ServiceException failure = new ServiceException("导出Excel失败，请联系网站管理员！");
+            failure.initCause(e);
+            throw failure;
         } finally {
             IOUtils.closeQuietly(wb);
         }
@@ -492,12 +492,12 @@ public class ExcelUtil<T> {
      * 多 Sheet 导出 —— 将多个不同类型的数据集合写入同一 Excel，生成文件并返回下载地址
      *
      * @param sheets Sheet 描述列表
-     * @return AjaxResult（含文件下载地址）
+     * @return R<String>（含文件下载地址）
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static AjaxResult exportMultiSheet(List<ExcelSheet<?>> sheets) {
+    public static R<String> exportMultiSheet(List<ExcelSheet<?>> sheets) {
         if (sheets == null || sheets.isEmpty()) {
-            return AjaxResult.error("导出数据不能为空");
+            throw new ServiceException("导出数据不能为空");
         }
         SXSSFWorkbook wb = buildWorkbook(sheets);
         OutputStream out = null;
@@ -506,10 +506,11 @@ public class ExcelUtil<T> {
             String filename = firstUtil.encodingFilename(sheets.get(0).getSheetName());
             out = new FileOutputStream(firstUtil.getAbsoluteFile(filename));
             wb.write(out);
-            return AjaxResult.success(filename);
+            return R.ok(filename);
         } catch (Exception e) {
-            log.error("多Sheet导出Excel异常{}", e.getMessage());
-            throw new UtilException("导出Excel失败，请联系网站管理员！");
+            ServiceException failure = new ServiceException("导出Excel失败，请联系网站管理员！");
+            failure.initCause(e);
+            throw failure;
         } finally {
             IOUtils.closeQuietly(wb);
             IOUtils.closeQuietly(out);
@@ -549,7 +550,7 @@ public class ExcelUtil<T> {
         this.list = list;
         this.sheetName = sheetName;
         this.title = title != null ? title : "";
-        this.type = Type.EXPORT;
+        this.type = ExcelType.EXPORT;
         this.rownum = 0;
         this.wb = wb;
         this.sheet = wb.createSheet(sheetName);
@@ -565,7 +566,7 @@ public class ExcelUtil<T> {
      * @param sheetName 工作表的名称
      * @return 结果
      */
-    public AjaxResult importTemplateExcel(String sheetName) {
+    public R<String> importTemplateExcel(String sheetName) {
         return importTemplateExcel(sheetName, StringUtils.EMPTY);
     }
 
@@ -576,8 +577,8 @@ public class ExcelUtil<T> {
      * @param title     标题
      * @return 结果
      */
-    public AjaxResult importTemplateExcel(String sheetName, String title) {
-        this.init(null, sheetName, title, Type.IMPORT);
+    public R<String> importTemplateExcel(String sheetName, String title) {
+        this.init(null, sheetName, title, ExcelType.IMPORT);
         return exportExcel();
     }
 
@@ -601,7 +602,7 @@ public class ExcelUtil<T> {
     public void importTemplateExcel(HttpServletResponse response, String sheetName, String title) {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setCharacterEncoding("utf-8");
-        this.init(null, sheetName, title, Type.IMPORT);
+        this.init(null, sheetName, title, ExcelType.IMPORT);
         exportExcel(response);
     }
 
@@ -615,7 +616,9 @@ public class ExcelUtil<T> {
             writeSheet();
             wb.write(response.getOutputStream());
         } catch (Exception e) {
-            log.error("导出Excel异常{}", e.getMessage());
+            ServiceException failure = new ServiceException("导出Excel失败，请联系网站管理员！");
+            failure.initCause(e);
+            throw failure;
         } finally {
             IOUtils.closeQuietly(wb);
         }
@@ -626,17 +629,18 @@ public class ExcelUtil<T> {
      *
      * @return 结果
      */
-    public AjaxResult exportExcel() {
+    public R<String> exportExcel() {
         OutputStream out = null;
         try {
             writeSheet();
             String filename = encodingFilename(sheetName);
             out = new FileOutputStream(getAbsoluteFile(filename));
             wb.write(out);
-            return AjaxResult.success(filename);
+            return R.ok(filename);
         } catch (Exception e) {
-            log.error("导出Excel异常{}", e.getMessage());
-            throw new UtilException("导出Excel失败，请联系网站管理员！");
+            ServiceException failure = new ServiceException("导出Excel失败，请联系网站管理员！");
+            failure.initCause(e);
+            throw failure;
         } finally {
             IOUtils.closeQuietly(wb);
             IOUtils.closeQuietly(out);
@@ -669,7 +673,7 @@ public class ExcelUtil<T> {
                     this.createHeadCell(excel, row, column++);
                 }
             }
-            if (Type.EXPORT.equals(type)) {
+            if (ExcelType.EXPORT.equals(type)) {
                 fillExcelData(index);
                 addStatisticsRow();
             }
@@ -896,7 +900,7 @@ public class ExcelUtil<T> {
             dataFont.setFontHeightInPoints((short) 10);
             dataFont.setColor(excel.color().getIndex());
             style.setFont(dataFont);
-            if (ColumnType.TEXT == excel.cellType()) {
+            if (ExcelColumnType.TEXT == excel.cellType()) {
                 DataFormat dataFormat = wb.createDataFormat();
                 style.setDataFormat(dataFormat.getFormat("@"));
             }
@@ -932,7 +936,7 @@ public class ExcelUtil<T> {
      * @param cell  单元格信息
      */
     public void setCellVo(Object value, Excel attr, Cell cell) {
-        if (ColumnType.STRING == attr.cellType() || ColumnType.TEXT == attr.cellType()) {
+        if (ExcelColumnType.STRING == attr.cellType() || ExcelColumnType.TEXT == attr.cellType()) {
             String cellValue = Convert.toStr(value);
             // 对于任何以表达式触发字符 =-+@开头的单元格，直接使用tab字符作为前缀，防止CSV注入。
             if (StringUtils.startsWithAny(cellValue, FORMULA_STR)) {
@@ -942,18 +946,25 @@ public class ExcelUtil<T> {
                 cellValue = StringUtils.EMPTY;
             }
             cell.setCellValue(StringUtils.isNull(cellValue) ? attr.defaultValue() : cellValue + attr.suffix());
-        } else if (ColumnType.NUMERIC == attr.cellType()) {
+        } else if (ExcelColumnType.NUMERIC == attr.cellType()) {
             if (StringUtils.isNotNull(value)) {
                 cell.setCellValue(StringUtils.contains(Convert.toStr(value), ".") ? Convert.toDouble(value) : Convert.toInt(value));
             }
-        } else if (ColumnType.IMAGE == attr.cellType()) {
+        } else if (ExcelColumnType.IMAGE == attr.cellType()) {
             ClientAnchor anchor = new XSSFClientAnchor(0, 0, 0, 0, (short) cell.getColumnIndex(), cell.getRow().getRowNum(), (short) (cell.getColumnIndex() + 1), cell.getRow().getRowNum() + 1);
             String propertyValue = Convert.toStr(value);
             if (StringUtils.isNotEmpty(propertyValue)) {
                 List<String> imagePaths = StringUtils.str2List(propertyValue, SEPARATOR);
                 for (String imagePath : imagePaths) {
-                    byte[] data = ImageUtils.getImage(imagePath);
-                    getDrawingPatriarch(cell.getSheet()).createPicture(anchor, cell.getSheet().getWorkbook().addPicture(data, getImageType(data)));
+                    try {
+                        byte[] data = ImageUtils.getImage(imagePath);
+                        if (data != null && data.length > 0) {
+                            int image = cell.getSheet().getWorkbook().addPicture(data, getImageType(data));
+                            getDrawingPatriarch(cell.getSheet()).createPicture(anchor, image);
+                        }
+                    } catch (IOException | RuntimeException ex) {
+                        log.error("图片加载异常", ex);
+                    }
                 }
             }
         }
@@ -1060,7 +1071,7 @@ public class ExcelUtil<T> {
                 addStatisticsData(column, Convert.toStr(value), attr);
             }
         } catch (Exception e) {
-            log.error("导出Excel失败{}", e);
+            log.error("导出Excel失败", e);
         }
         return cell;
     }
@@ -1426,7 +1437,7 @@ public class ExcelUtil<T> {
         // 单注解
         if (field.isAnnotationPresent(Excel.class)) {
             Excel attr = field.getAnnotation(Excel.class);
-            if (attr != null && (attr.type() == Type.ALL || attr.type() == type)) {
+            if (attr != null && (attr.type() == ExcelType.ALL || attr.type() == type)) {
                 fields.add(new Object[]{field, attr});
             }
             if (Collection.class.isAssignableFrom(field.getType())) {
@@ -1445,12 +1456,12 @@ public class ExcelUtil<T> {
             for (Excel attr : excels) {
                 if (StringUtils.isNotEmpty(includeFields)) {
                     if (ArrayUtils.contains(this.includeFields, field.getName() + "." + attr.targetAttr())
-                            && (attr != null && (attr.type() == Type.ALL || attr.type() == type))) {
+                            && (attr != null && (attr.type() == ExcelType.ALL || attr.type() == type))) {
                         fields.add(new Object[]{field, attr});
                     }
                 } else {
                     if (!ArrayUtils.contains(this.excludeFields, field.getName() + "." + attr.targetAttr())
-                            && (attr != null && (attr.type() == Type.ALL || attr.type() == type))) {
+                            && (attr != null && (attr.type() == ExcelType.ALL || attr.type() == type))) {
                         fields.add(new Object[]{field, attr});
                     }
                 }

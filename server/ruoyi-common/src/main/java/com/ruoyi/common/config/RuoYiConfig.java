@@ -1,5 +1,6 @@
 package com.ruoyi.common.config;
 
+import org.springframework.boot.info.BuildProperties;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -86,5 +87,10 @@ public class RuoYiConfig {
      */
     public static String getUploadPath() {
         return getProfile() + "/upload";
+    }
+
+    public String resolveVersion(BuildProperties build) {
+        // IDE 直接启动时使用配置版本，避免进程重启导致版本变化。
+        return build == null || build.getTime() == null ? version : Long.toString(build.getTime().toEpochMilli());
     }
 }

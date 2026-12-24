@@ -1,14 +1,13 @@
-import type {AjaxResult} from './common'
 import type {SysUser} from './system/user'
 
 // 登录响应
-export interface LoginInfoResult extends AjaxResult {
+export interface LoginInfoResult {
     /** 令牌 */
     token: string
 }
 
 /** 用户信息响应 */
-export interface UserInfoResult extends AjaxResult {
+export interface UserInfoResult {
     /** 用户信息 */
     user: SysUser
     /** 角色数据 */
@@ -23,7 +22,7 @@ export interface UserInfoResult extends AjaxResult {
 }
 
 /** 验证码响应 */
-export interface CaptchaInfoResult extends AjaxResult {
+export interface CaptchaInfoResult {
     /** 验证码缓存key */
     uuid: string;
     /** 验证码图片Base64 */

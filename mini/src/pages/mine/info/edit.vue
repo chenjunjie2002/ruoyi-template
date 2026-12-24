@@ -82,7 +82,7 @@ async function getUser() {
   failed.value = false
   try {
     const [profile, dict] = await Promise.all([getUserProfile(), useDict('sys_user_sex')])
-    const {nickName, phonenumber, email, sex} = profile.data
+    const {nickName, phonenumber, email, sex} = profile.data.user
     user.value = {nickName, phonenumber, email, sex}
     sexs.value = dict.sys_user_sex
     guard.begin()

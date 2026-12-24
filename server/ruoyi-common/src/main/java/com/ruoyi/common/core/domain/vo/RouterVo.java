@@ -1,7 +1,11 @@
 package com.ruoyi.common.core.domain.vo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import lombok.Setter;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 
 import java.util.List;
 
@@ -10,7 +14,11 @@ import java.util.List;
  *
  * @author ruoyi
  */
-@Setter
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Accessors(chain = true)
+@FieldNameConstants
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class RouterVo {
     /**

@@ -1,8 +1,8 @@
 import request from '@/utils/request'
-import type {AjaxResult, JobQueryParams, SysJob, TableDataInfo} from '@/types'
+import type {R, JobQueryParams, SysJob, TableDataInfo} from '@/types'
 
 // 查询定时任务调度列表
-export function listJob(query: JobQueryParams): Promise<TableDataInfo<SysJob[]>> {
+export function listJob(query: JobQueryParams): Promise<TableDataInfo<SysJob>> {
     return request({
         url: '/monitor/job/list',
         method: 'get',
@@ -11,7 +11,7 @@ export function listJob(query: JobQueryParams): Promise<TableDataInfo<SysJob[]>>
 }
 
 // 查询定时任务调度详细
-export function getJob(jobId: number): Promise<AjaxResult<SysJob>> {
+export function getJob(jobId: number): Promise<R<SysJob>> {
     return request({
         url: '/monitor/job/' + jobId,
         method: 'get'
@@ -19,25 +19,33 @@ export function getJob(jobId: number): Promise<AjaxResult<SysJob>> {
 }
 
 // 新增定时任务调度
-export function addJob(data: SysJob): Promise<AjaxResult> {
+export function addJob(data: SysJob): Promise<R> {
+    const {jobName, jobGroup, invokeTarget, cronExpression, misfirePolicy, concurrent, status, remark} = data
     return request({
         url: '/monitor/job',
         method: 'post',
-        data: data
+        data: {jobName, jobGroup, invokeTarget, cronExpression, misfirePolicy, concurrent, status, remark}
     })
 }
 
 // 修改定时任务调度
-export function updateJob(data: SysJob): Promise<AjaxResult> {
+export function updateJob(data: SysJob): Promise<R> {
+    const {
+        jobId, jobName, jobGroup, invokeTarget, cronExpression, misfirePolicy, concurrent, status,
+        remark
+    } = data
     return request({
         url: '/monitor/job',
         method: 'put',
-        data: data
+        data: {
+            jobId, jobName, jobGroup, invokeTarget, cronExpression, misfirePolicy, concurrent, status,
+            remark
+        }
     })
 }
 
 // 删除定时任务调度
-export function delJob(jobId: number | number[]): Promise<AjaxResult> {
+export function delJob(jobId: number | number[]): Promise<R> {
     return request({
         url: '/monitor/job/' + jobId,
         method: 'delete'
@@ -45,7 +53,7 @@ export function delJob(jobId: number | number[]): Promise<AjaxResult> {
 }
 
 // 任务状态修改
-export function changeJobStatus(jobId: number, status: string): Promise<AjaxResult> {
+export function changeJobStatus(jobId: number, status: string): Promise<R> {
     const data = {
         jobId,
         status
@@ -58,7 +66,7 @@ export function changeJobStatus(jobId: number, status: string): Promise<AjaxResu
 }
 
 // 定时任务立即执行一次
-export function runJob(jobId: number, jobGroup: string): Promise<AjaxResult> {
+export function runJob(jobId: number, jobGroup: string): Promise<R> {
     const data = {
         jobId,
         jobGroup

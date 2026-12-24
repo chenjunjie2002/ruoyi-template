@@ -1,4 +1,4 @@
-import type {AjaxResult, BaseEntity, TreeSelect} from "../common";
+import type {BaseEntity, TreeSelect} from "../common";
 
 /** 菜单查询参数 */
 export interface MenuQueryParams {
@@ -6,6 +6,26 @@ export interface MenuQueryParams {
     menuName?: string;
     /** 状态 */
     status?: string;
+    visible?: string;
+    filterMenuId?: string;
+    filterMenuType?: string;
+    filterOrderNum?: string | number;
+    filterPerms?: string;
+    filterComponent?: string;
+    filterParentId?: string;
+    filterPath?: string;
+    filterQuery?: string;
+    filterRouteName?: string;
+    filterIsFrame?: string;
+    filterIsCache?: string;
+    filterIcon?: string;
+    filterCreateBy?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
+    filterRemark?: string;
 }
 
 /** 菜单信息 */
@@ -50,7 +70,7 @@ export interface MenuSortParams {
     orderNums: string
 }
 
-export interface RoleMenuTreeselectResult extends AjaxResult {
+export interface RoleMenuTreeselectResult {
     /** 已选中的菜单ID列表 */
     checkedKeys: string[]
     /** 菜单树形结构 */

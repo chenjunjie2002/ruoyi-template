@@ -1,6 +1,6 @@
 package com.ruoyi.quartz.service.impl;
 
-import com.ruoyi.quartz.domain.SysJobLog;
+import com.ruoyi.common.core.domain.entity.SysJobLog;
 import com.ruoyi.quartz.mapper.SysJobLogMapper;
 import com.ruoyi.quartz.service.ISysJobLogService;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,8 +1,8 @@
 import request from '@/utils/request'
-import type {AjaxResult, LogininforQueryParams, SysLogininfor, TableDataInfo} from '@/types'
+import type {R, LogininforQueryParams, SysLogininfor, TableDataInfo} from '@/types'
 
 // 查询登录日志列表
-export function list(query: LogininforQueryParams): Promise<TableDataInfo<SysLogininfor[]>> {
+export function list(query: LogininforQueryParams): Promise<TableDataInfo<SysLogininfor>> {
     return request({
         url: '/monitor/logininfor/list',
         method: 'get',
@@ -11,7 +11,7 @@ export function list(query: LogininforQueryParams): Promise<TableDataInfo<SysLog
 }
 
 // 删除登录日志
-export function delLogininfor(infoId: string | string[]): Promise<AjaxResult> {
+export function delLogininfor(infoId: string | string[]): Promise<R> {
     return request({
         url: '/monitor/logininfor/' + infoId,
         method: 'delete'
@@ -19,7 +19,7 @@ export function delLogininfor(infoId: string | string[]): Promise<AjaxResult> {
 }
 
 // 解锁用户登录状态
-export function unlockLogininfor(userName: string): Promise<AjaxResult> {
+export function unlockLogininfor(userName: string): Promise<R> {
     return request({
         url: '/monitor/logininfor/unlock/' + userName,
         method: 'get'
@@ -27,7 +27,7 @@ export function unlockLogininfor(userName: string): Promise<AjaxResult> {
 }
 
 // 清空登录日志
-export function cleanLogininfor(): Promise<AjaxResult> {
+export function cleanLogininfor(): Promise<R> {
     return request({
         url: '/monitor/logininfor/clean',
         method: 'delete'

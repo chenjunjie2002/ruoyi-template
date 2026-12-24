@@ -3,21 +3,21 @@ package com.ruoyi.system.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.common.constant.CacheConstants;
-import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.entity.SysConfig;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.core.text.Convert;
-import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysConfigMapper;
 import com.ruoyi.system.service.ISysConfigService;
+import com.ruoyi.system.service.impl.facility.SysConfigServiceImplFacility;
 import jakarta.annotation.PostConstruct;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
@@ -65,7 +65,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      */
     @Override
     public String selectConfigByKey(String configKey) {
-        String configValue = Convert.toStr(redisCache.getCacheObject(getCacheKey(configKey)));
+        String configValue = Convert.toStr(redisCache.getCacheObject(SysConfigServiceImplFacility.getCacheKey(configKey)));
         if (StringUtils.isNotEmpty(configValue)) {
             return configValue;
         }
@@ -73,7 +73,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
         config.setConfigKey(configKey);
         SysConfig retConfig = configMapper.selectConfig(config);
         if (StringUtils.isNotNull(retConfig)) {
-            redisCache.setCacheObject(getCacheKey(configKey), retConfig.getConfigValue());
+            redisCache.setCacheObject(SysConfigServiceImplFacility.getCacheKey(configKey), retConfig.getConfigValue());
             return retConfig.getConfigValue();
         }
         return StringUtils.EMPTY;
@@ -114,10 +114,11 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = CONFIG, action = CREATE, idField = SysConfig.Fields.configId)
     public int insertConfig(SysConfig config) {
+        SysConfigServiceImplFacility.checkUnique(config, configMapper.checkConfigKeyUnique(config.getConfigKey()), true);
         config.setConfigId(IdWorker.getIdStr());
         int row = configMapper.insertConfig(config);
         if (row > 0) {
-            SpringUtils.afterCommit(() -> redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue()));
+            SpringUtils.afterCommit(() -> redisCache.setCacheObject(SysConfigServiceImplFacility.getCacheKey(config.getConfigKey()), config.getConfigValue()));
         }
         return row;
     }
@@ -132,14 +133,15 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = CONFIG, action = UPDATE, idField = SysConfig.Fields.configId)
     public int updateConfig(SysConfig config) {
+        SysConfigServiceImplFacility.checkUnique(config, configMapper.checkConfigKeyUnique(config.getConfigKey()), false);
         SysConfig temp = configMapper.selectConfigById(config.getConfigId());
         if (!StringUtils.equals(temp.getConfigKey(), config.getConfigKey())) {
-            SpringUtils.afterCommit(() -> redisCache.deleteObject(getCacheKey(temp.getConfigKey())));
+            SpringUtils.afterCommit(() -> redisCache.deleteObject(SysConfigServiceImplFacility.getCacheKey(temp.getConfigKey())));
         }
 
         int row = configMapper.updateConfig(config);
         if (row > 0) {
-            SpringUtils.afterCommit(() -> redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue()));
+            SpringUtils.afterCommit(() -> redisCache.setCacheObject(SysConfigServiceImplFacility.getCacheKey(config.getConfigKey()), config.getConfigValue()));
         }
         return row;
     }
@@ -154,15 +156,11 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     @ChangeAudit(source = CONFIG, action = DELETE)
     public void deleteConfigByIds(String[] configIds) {
         List<SysConfig> configs = lambdaQuery().select(SysConfig::getConfigKey, SysConfig::getConfigType)
-                .in(SysConfig::getConfigId, configIds).list();
-        for (SysConfig config : configs) {
-            if (StringUtils.equals(UserConstants.YES, config.getConfigType())) {
-                throw new ServiceException(String.format("内置参数【%1$s】不能删除 ", config.getConfigKey()));
-            }
-        }
+                .in(SysConfig::getConfigId, Arrays.asList(configIds)).list();
+        SysConfigServiceImplFacility.checkRemovable(configs);
         configMapper.deleteConfigByIds(configIds);
         if (!configs.isEmpty()) {
-            List<String> keys = configs.stream().map(config -> getCacheKey(config.getConfigKey())).toList();
+            List<String> keys = configs.stream().map(config -> SysConfigServiceImplFacility.getCacheKey(config.getConfigKey())).toList();
             SpringUtils.afterCommit(() -> redisCache.deleteObject(keys));
         }
     }
@@ -174,7 +172,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     public void loadingConfigCache() {
         List<SysConfig> configsList = configMapper.selectConfigList(new SysConfig());
         for (SysConfig config : configsList) {
-            redisCache.setCacheObject(getCacheKey(config.getConfigKey()), config.getConfigValue());
+            redisCache.setCacheObject(SysConfigServiceImplFacility.getCacheKey(config.getConfigKey()), config.getConfigValue());
         }
     }
 
@@ -194,32 +192,6 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
     public void resetConfigCache() {
         clearConfigCache();
         loadingConfigCache();
-    }
-
-    /**
-     * 校验参数键名是否唯一
-     *
-     * @param config 参数配置信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkConfigKeyUnique(SysConfig config) {
-        String configId = config.getConfigId();
-        SysConfig info = configMapper.checkConfigKeyUnique(config.getConfigKey());
-        if (StringUtils.isNotNull(info) && !info.getConfigId().equals(configId)) {
-            return UserConstants.NOT_UNIQUE;
-        }
-        return UserConstants.UNIQUE;
-    }
-
-    /**
-     * 设置cache key
-     *
-     * @param configKey 参数键
-     * @return 缓存键key
-     */
-    private String getCacheKey(String configKey) {
-        return CacheConstants.SYS_CONFIG_KEY + configKey;
     }
 
     @Override

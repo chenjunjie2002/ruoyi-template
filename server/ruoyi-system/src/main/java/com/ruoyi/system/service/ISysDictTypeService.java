@@ -89,14 +89,6 @@ public interface ISysDictTypeService extends IService<SysDictType> {
      */
     public int updateDictType(SysDictType dictType);
 
-    /**
-     * 校验字典类型称是否唯一
-     *
-     * @param dictType 字典类型
-     * @return 结果
-     */
-    public boolean checkDictTypeUnique(SysDictType dictType);
-
     int batchInsertOrUpdate(List<SysDictType> list);
 
     int deleteByPrimaryKeyIn(List<String> list);

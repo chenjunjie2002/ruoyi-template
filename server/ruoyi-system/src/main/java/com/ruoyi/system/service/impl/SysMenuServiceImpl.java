@@ -3,28 +3,28 @@ package com.ruoyi.system.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.TreeSelect;
+import com.ruoyi.common.core.domain.converter.SysMenuConverter;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.core.domain.entity.SysRole;
-import com.ruoyi.common.core.text.Convert;
-import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.core.domain.vo.MetaVo;
 import com.ruoyi.common.core.domain.vo.RouterVo;
+import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
+import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.mapper.SysMenuMapper;
 import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.mapper.SysRoleMenuMapper;
 import com.ruoyi.system.service.ISysMenuService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.ruoyi.system.service.impl.facility.SysMenuServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
@@ -36,12 +36,6 @@ import static com.ruoyi.common.constant.ChangeLogConstants.*;
  */
 @Service
 public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> implements ISysMenuService {
-    private static final Logger log = LoggerFactory.getLogger(SysMenuServiceImpl.class);
-
-    public static final String PREMISSION_STRING = "perms[\"{0}\"]";
-
-    public static final String MENU_ROOT_ID = "0";
-
     @Autowired
     private SysMenuMapper menuMapper;
 
@@ -131,7 +125,9 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         } else {
             menus = menuMapper.selectMenuTreeByUserId(userId);
         }
-        return getChildPerms(menus, MENU_ROOT_ID);
+        List<SysMenu> roots = menus.stream()
+                .filter(item -> UserConstants.MENU_ROOT_ID.equals(item.getParentId())).toList();
+        return SysMenuServiceImplFacility.attachChildren(menus, roots);
     }
 
     /**
@@ -161,12 +157,13 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 continue;
             }
             RouterVo router = new RouterVo();
-            router.setHidden("1".equals(menu.getVisible()));
-            router.setName(getRouteName(menu));
-            router.setPath(getRouterPath(menu));
-            router.setComponent(getComponent(menu));
+            router.setHidden(UserConstants.MENU_HIDDEN.equals(menu.getVisible()));
+            router.setName(SysMenuServiceImplFacility.getRouteName(menu));
+            router.setPath(SysMenuServiceImplFacility.getRouterPath(menu));
+            router.setComponent(SysMenuServiceImplFacility.getComponent(menu));
             router.setQuery(menu.getQuery());
-            router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), StringUtils.equals("1", menu.getIsCache()), menu.getPath()));
+            router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), UserConstants.NO_CACHE.equals(menu.getIsCache()),
+                    StringUtils.ishttp(menu.getPath()) ? menu.getPath() : null));
             List<SysMenu> cMenus = menu.getChildren();
             if (UserConstants.TYPE_DIR.equals(menu.getMenuType()) && (StringUtils.isNotEmpty(cMenus) || UserConstants.TOOL_DIRECTORY.equals(menu.getPath()))) {
                 List<RouterVo> children = buildMenus(cMenus);
@@ -174,28 +171,29 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                     continue;
                 }
                 router.setAlwaysShow(true);
-                router.setRedirect("noRedirect");
+                router.setRedirect(UserConstants.NO_REDIRECT);
                 router.setChildren(children);
-            } else if (isMenuFrame(menu)) {
+            } else if (SysMenuServiceImplFacility.isMenuFrame(menu)) {
                 router.setMeta(null);
                 List<RouterVo> childrenList = new ArrayList<RouterVo>();
                 RouterVo children = new RouterVo();
                 children.setPath(menu.getPath());
                 children.setComponent(menu.getComponent());
-                children.setName(getRouteName(menu.getRouteName(), menu.getPath()));
-                children.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), StringUtils.equals("1", menu.getIsCache()), menu.getPath()));
+                children.setName(SysMenuServiceImplFacility.getRouteName(menu.getRouteName(), menu.getPath()));
+                children.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), UserConstants.NO_CACHE.equals(menu.getIsCache()),
+                    StringUtils.ishttp(menu.getPath()) ? menu.getPath() : null));
                 children.setQuery(menu.getQuery());
                 childrenList.add(children);
                 router.setChildren(childrenList);
-            } else if (MENU_ROOT_ID.equals(menu.getParentId()) && isInnerLink(menu)) {
+            } else if (UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && SysMenuServiceImplFacility.isInnerLink(menu)) {
                 router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon()));
                 router.setPath("/");
                 List<RouterVo> childrenList = new ArrayList<RouterVo>();
                 RouterVo children = new RouterVo();
-                String routerPath = innerLinkReplaceEach(menu.getPath());
+                String routerPath = SysMenuServiceImplFacility.innerLinkReplaceEach(menu.getPath());
                 children.setPath(routerPath);
                 children.setComponent(UserConstants.INNER_LINK);
-                children.setName(getRouteName(menu.getRouteName(), routerPath));
+                children.setName(SysMenuServiceImplFacility.getRouteName(menu.getRouteName(), routerPath));
                 children.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), menu.getPath()));
                 childrenList.add(children);
                 router.setChildren(childrenList);
@@ -213,20 +211,9 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     public List<SysMenu> buildMenuTree(List<SysMenu> menus) {
-        List<SysMenu> returnList = new ArrayList<SysMenu>();
-        List<String> tempList = menus.stream().map(SysMenu::getMenuId).collect(Collectors.toList());
-        for (Iterator<SysMenu> iterator = menus.iterator(); iterator.hasNext(); ) {
-            SysMenu menu = (SysMenu) iterator.next();
-            // 如果是顶级节点, 遍历该父节点的所有子节点
-            if (!tempList.contains(menu.getParentId())) {
-                recursionFn(menus, menu);
-                returnList.add(menu);
-            }
-        }
-        if (returnList.isEmpty()) {
-            returnList = menus;
-        }
-        return returnList;
+        Set<String> ids = menus.stream().map(SysMenu::getMenuId).collect(Collectors.toSet());
+        List<SysMenu> roots = menus.stream().filter(item -> !ids.contains(item.getParentId())).toList();
+        return roots.isEmpty() ? menus : SysMenuServiceImplFacility.attachChildren(menus, roots);
     }
 
     /**
@@ -253,30 +240,6 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     }
 
     /**
-     * 是否存在菜单子节点
-     *
-     * @param menuId 菜单ID
-     * @return 结果
-     */
-    @Override
-    public boolean hasChildByMenuId(String menuId) {
-        int result = menuMapper.hasChildByMenuId(menuId);
-        return result > 0;
-    }
-
-    /**
-     * 查询菜单使用数量
-     *
-     * @param menuId 菜单ID
-     * @return 结果
-     */
-    @Override
-    public boolean checkMenuExistRole(String menuId) {
-        int result = roleMenuMapper.checkMenuExistRole(menuId);
-        return result > 0;
-    }
-
-    /**
      * 新增保存菜单信息
      *
      * @param menu 菜单信息
@@ -286,6 +249,11 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = CREATE, idField = SysMenu.Fields.menuId)
     public int insertMenu(SysMenu menu) {
+        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getParentId());
+        SysMenuServiceImplFacility.checkMenu(menu, existing, true);
+        String route = SysMenuServiceImplFacility.routeName(menu);
+        List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
+        SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, true);
         menu.setMenuId(IdWorker.getIdStr());
         return menuMapper.insertMenu(menu);
     }
@@ -300,6 +268,13 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = UPDATE, idField = SysMenu.Fields.menuId)
     public int updateMenu(SysMenu menu) {
+        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getParentId());
+        SysMenuServiceImplFacility.checkMenu(menu, existing, false);
+        List<SysMenu> parents = lambdaQuery().select(SysMenu::getMenuId, SysMenu::getParentId).list();
+        SysMenuServiceImplFacility.checkParentCycle(menu, parents);
+        String route = SysMenuServiceImplFacility.routeName(menu);
+        List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
+        SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, false);
         return menuMapper.updateMenu(menu);
     }
 
@@ -313,16 +288,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = SORT)
     public void updateMenuSort(String[] menuIds, String[] orderNums) {
-        try {
-            for (int i = 0; i < menuIds.length; i++) {
-                SysMenu menu = new SysMenu();
-                menu.setMenuId(menuIds[i]);
-                menu.setOrderNum(Convert.toInt(orderNums[i]));
-                menuMapper.updateMenuSort(menu);
-            }
-        } catch (Exception e) {
-            throw new ServiceException("保存排序异常，请联系管理员");
-        }
+        List<SysMenu> changes = SysMenuServiceImplFacility.sortChanges(menuIds, orderNums);
+        updateBatchById(changes);
     }
 
     /**
@@ -335,246 +302,9 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = DELETE)
     public int deleteMenuById(String menuId) {
+        SysMenuServiceImplFacility.checkNoChild(menuMapper.hasChildByMenuId(menuId));
+        SysMenuServiceImplFacility.checkNoRole(roleMenuMapper.checkMenuExistRole(menuId));
         return menuMapper.deleteMenuById(menuId);
-    }
-
-    /**
-     * 校验菜单名称是否唯一
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkMenuNameUnique(SysMenu menu) {
-        String menuId = menu.getMenuId();
-        SysMenu info = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getParentId());
-        if (StringUtils.isNotNull(info) && !info.getMenuId().equals(menuId)) {
-            return UserConstants.NOT_UNIQUE;
-        }
-        return UserConstants.UNIQUE;
-    }
-
-    /**
-     * 校验路由名称是否唯一
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkRouteConfigUnique(SysMenu menu) {
-        String menuId = menu.getMenuId();
-        String parentId = menu.getParentId();
-        String path = menu.getPath();
-        String routeName = StringUtils.isEmpty(menu.getRouteName()) ? path : menu.getRouteName();
-        List<SysMenu> sysMenuList = menuMapper.selectMenusByPathOrRouteName(path, routeName);
-        for (SysMenu sysMenu : sysMenuList) {
-            if (!sysMenu.getMenuId().equals(menuId)) {
-                String dbParentId = sysMenu.getParentId();
-                String dbPath = sysMenu.getPath();
-                String dbRouteName = StringUtils.isEmpty(sysMenu.getRouteName()) ? dbPath : sysMenu.getRouteName();
-                if (StringUtils.equalsAnyIgnoreCase(path, dbPath) && parentId.equals(dbParentId)) {
-                    log.warn("[同级路由冲突] 同级下已存在相同路由路径 '{}'，冲突菜单：{}", dbPath, sysMenu.getMenuName());
-                    return UserConstants.NOT_UNIQUE;
-                } else if (StringUtils.equalsAnyIgnoreCase(path, dbPath) && MENU_ROOT_ID.equals(parentId)) {
-                    log.warn("[根目录路由冲突] 根目录下路由 '{}' 必须唯一，已被菜单 '{}' 占用", path, sysMenu.getMenuName());
-                    return UserConstants.NOT_UNIQUE;
-                } else if (StringUtils.equalsAnyIgnoreCase(routeName, dbRouteName)) {
-                    log.warn("[路由名称冲突] 路由名称 '{}' 需全局唯一，已被菜单 '{}' 使用", routeName, sysMenu.getMenuName());
-                    return UserConstants.NOT_UNIQUE;
-                }
-            }
-        }
-        return UserConstants.UNIQUE;
-    }
-
-    /**
-     * 校验上级菜单是否为自己或自己的子菜单
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkParentCycle(SysMenu menu) {
-        String menuId = menu.getMenuId();
-        String parentId = menu.getParentId();
-        Map<String, String> parentMap = menuMapper.selectMenuList(new SysMenu()).stream().collect(Collectors.toMap(SysMenu::getMenuId, SysMenu::getParentId, (v1, v2) -> v1));
-        Set<String> visited = new HashSet<>();
-        String currentId = parentId;
-        while (StringUtils.isNotNull(currentId) && visited.add(currentId)) {
-            if (menuId.equals(currentId)) {
-                return true;
-            }
-            currentId = parentMap.get(currentId);
-        }
-        return false;
-    }
-
-    /**
-     * 获取路由名称
-     *
-     * @param menu 菜单信息
-     * @return 路由名称
-     */
-    public String getRouteName(SysMenu menu) {
-        // 非外链并且是一级目录（类型为目录）
-        if (isMenuFrame(menu)) {
-            return StringUtils.EMPTY;
-        }
-        return getRouteName(menu.getRouteName(), menu.getPath());
-    }
-
-    /**
-     * 获取路由名称，如没有配置路由名称则取路由地址
-     *
-     * @param name 路由名称
-     * @param path 路由地址
-     * @return 路由名称（驼峰格式）
-     */
-    public String getRouteName(String name, String path) {
-        String routerName = StringUtils.isNotEmpty(name) ? name : path;
-        return StringUtils.capitalize(routerName);
-    }
-
-    /**
-     * 获取路由地址
-     *
-     * @param menu 菜单信息
-     * @return 路由地址
-     */
-    public String getRouterPath(SysMenu menu) {
-        String routerPath = menu.getPath();
-        // 内链打开外网方式
-        if (!MENU_ROOT_ID.equals(menu.getParentId()) && isInnerLink(menu)) {
-            routerPath = innerLinkReplaceEach(routerPath);
-        }
-        // 非外链并且是一级目录（类型为目录）
-        if (MENU_ROOT_ID.equals(menu.getParentId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType())
-                && UserConstants.NO_FRAME.equals(menu.getIsFrame())) {
-            routerPath = "/" + menu.getPath();
-        }
-        // 非外链并且是一级目录（类型为菜单）
-        else if (isMenuFrame(menu)) {
-            routerPath = "/";
-        }
-        return routerPath;
-    }
-
-    /**
-     * 获取组件信息
-     *
-     * @param menu 菜单信息
-     * @return 组件信息
-     */
-    public String getComponent(SysMenu menu) {
-        String component = UserConstants.LAYOUT;
-        if (StringUtils.isNotEmpty(menu.getComponent()) && !isMenuFrame(menu)) {
-            component = menu.getComponent();
-        } else if (StringUtils.isEmpty(menu.getComponent()) && !MENU_ROOT_ID.equals(menu.getParentId()) && isInnerLink(menu)) {
-            component = UserConstants.INNER_LINK;
-        } else if (StringUtils.isEmpty(menu.getComponent()) && isParentView(menu)) {
-            component = UserConstants.PARENT_VIEW;
-        }
-        return component;
-    }
-
-    /**
-     * 是否为菜单内部跳转
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    public boolean isMenuFrame(SysMenu menu) {
-        return MENU_ROOT_ID.equals(menu.getParentId()) && UserConstants.TYPE_MENU.equals(menu.getMenuType())
-                && menu.getIsFrame().equals(UserConstants.NO_FRAME);
-    }
-
-    /**
-     * 是否为parent_view组件
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    public boolean isParentView(SysMenu menu) {
-        return !MENU_ROOT_ID.equals(menu.getParentId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType());
-    }
-
-    /**
-     * 是否为内链组件
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    public boolean isInnerLink(SysMenu menu) {
-        return menu.getIsFrame().equals(UserConstants.NO_FRAME) && StringUtils.ishttp(menu.getPath());
-    }
-
-    /**
-     * 根据父节点的ID获取所有子节点
-     *
-     * @param list     分类表
-     * @param parentId 传入的父节点ID
-     * @return String
-     */
-    public List<SysMenu> getChildPerms(List<SysMenu> list, String parentId) {
-        List<SysMenu> returnList = new ArrayList<SysMenu>();
-        for (Iterator<SysMenu> iterator = list.iterator(); iterator.hasNext(); ) {
-            SysMenu t = (SysMenu) iterator.next();
-            // 一、根据传入的某个父节点ID,遍历该父节点的所有子节点
-            if (parentId.equals(t.getParentId())) {
-                recursionFn(list, t);
-                returnList.add(t);
-            }
-        }
-        return returnList;
-    }
-
-    /**
-     * 递归列表
-     *
-     * @param list 分类表
-     * @param t    子节点
-     */
-    private void recursionFn(List<SysMenu> list, SysMenu t) {
-        // 得到子节点列表
-        List<SysMenu> childList = getChildList(list, t);
-        t.setChildren(childList);
-        for (SysMenu tChild : childList) {
-            if (hasChild(list, tChild)) {
-                recursionFn(list, tChild);
-            }
-        }
-    }
-
-    /**
-     * 得到子节点列表
-     */
-    private List<SysMenu> getChildList(List<SysMenu> list, SysMenu t) {
-        List<SysMenu> tlist = new ArrayList<SysMenu>();
-        Iterator<SysMenu> it = list.iterator();
-        while (it.hasNext()) {
-            SysMenu n = (SysMenu) it.next();
-            if (n.getParentId().equals(t.getMenuId())) {
-                tlist.add(n);
-            }
-        }
-        return tlist;
-    }
-
-    /**
-     * 判断是否有子节点
-     */
-    private boolean hasChild(List<SysMenu> list, SysMenu t) {
-        return getChildList(list, t).size() > 0;
-    }
-
-    /**
-     * 内链域名特殊字符替换
-     *
-     * @return 替换后的内链域名
-     */
-    public String innerLinkReplaceEach(String path) {
-        return StringUtils.replaceEach(path, new String[]{Constants.HTTP, Constants.HTTPS, Constants.WWW, ".", ":"},
-                new String[]{"", "", "", "/", "/"});
     }
 
     @Override
@@ -605,5 +335,24 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Override
     public int insertOnDuplicateUpdateSelective(SysMenu record) {
         return baseMapper.insertOnDuplicateUpdateSelective(record);
+    }
+
+    @Override
+    public List<SysMenuTreeVo> treeOptions(SysMenu menu, String userId) {
+        return buildMenuTreeSelect(selectMenuList(menu, userId)).stream()
+                .map(SysMenuConverter::treeSelectToSysMenuTreeVo).toList();
+    }
+
+    @Override
+    public SysRoleMenuTreeVo roleTree(String roleId, String userId) {
+        return new SysRoleMenuTreeVo()
+                .setCheckedKeys(selectMenuListByRoleId(roleId))
+                .setMenus(buildMenuTreeSelect(selectMenuList(userId)).stream()
+                        .map(SysMenuConverter::treeSelectToSysRoleMenuTreeVoMenuVo).toList());
+    }
+
+    @Override
+    public List<RouterVo> routers(String userId) {
+        return buildMenus(selectMenuTreeByUserId(userId));
     }
 }

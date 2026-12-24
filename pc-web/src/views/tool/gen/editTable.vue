@@ -118,7 +118,7 @@
 <script setup lang="ts" name="GenEdit">
 import {getGenTable, updateGenTable} from "@/api/tool/gen"
 import {optionselect as getDictOptionselect} from "@/api/system/dict/type"
-import type {GenTableInfoResult} from '@/types/api/tool/gen'
+import type {GenTable, GenTableColumn} from '@/types/api/tool/gen'
 import BasicInfoForm from "./basicInfoForm.vue"
 import GenInfoForm from "./genInfoForm.vue"
 
@@ -143,10 +143,10 @@ const route = useRoute()
 const {proxy} = getCurrentInstance()
 
 const activeName = ref<string>("columnInfo")
-const tables = ref<any[]>([])
-const columns = ref<any[]>([])
+const tables = ref<GenTable[]>([])
+const columns = ref<GenTableColumn[]>([])
 const dictOptions = ref<any[]>([])
-const info = ref<Record<string, any>>({})
+const info = ref<GenTable>({})
 
 /** 提交按钮 */
 function submitForm(): void {
@@ -155,16 +155,7 @@ function submitForm(): void {
   Promise.all([basicForm, genForm].map(getFormPromise)).then(res => {
     const validateResult = res.every(item => !!item)
     if (validateResult) {
-      const genTable = Object.assign({}, info.value)
-      genTable.columns = columns.value
-      genTable.params = {
-        genView: info.value.view ? '1' : '0',
-        treeCode: info.value.treeCode,
-        treeName: info.value.treeName,
-        treeParentCode: info.value.treeParentCode,
-        parentMenuId: info.value.parentMenuId
-      }
-      updateGenTable(genTable).then(res => {
+      updateGenTable({...info.value, columns: columns.value}).then(res => {
         proxy.$modal.msgSuccess(res.msg)
         if (res.code === 200) {
           close()
@@ -193,8 +184,7 @@ function close(): void {
   const tableId = route.params && route.params.tableId
   if (tableId) {
     // 获取表详细信息
-    getGenTable(Number(tableId)).then(res => {
-      const data = res.data as GenTableInfoResult
+    getGenTable(Number(tableId)).then(({data}) => {
       columns.value = data.rows
       info.value = data.info
       tables.value = data.tables

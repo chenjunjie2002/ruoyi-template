@@ -1,12 +1,13 @@
 package com.ruoyi.quartz.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.constant.ScheduleConstants;
-import com.ruoyi.common.exception.job.TaskException;
-import com.ruoyi.quartz.domain.SysJob;
+import com.ruoyi.common.core.domain.entity.SysJob;
 import com.ruoyi.quartz.mapper.SysJobMapper;
 import com.ruoyi.quartz.service.ISysJobService;
 import com.ruoyi.quartz.util.CronUtils;
 import com.ruoyi.quartz.util.ScheduleUtils;
+import com.ruoyi.system.service.impl.facility.SysJobServiceImplFacility;
 import jakarta.annotation.PostConstruct;
 import org.quartz.JobDataMap;
 import org.quartz.JobKey;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -35,7 +37,7 @@ public class SysJobServiceImpl implements ISysJobService {
      * 项目启动时，初始化定时器 主要是防止手动修改数据库导致未同步到定时任务处理（注：不能手动修改数据库ID和任务组名，否则会导致脏数据）
      */
     @PostConstruct
-    public void init() throws SchedulerException, TaskException {
+    public void init() throws SchedulerException {
         scheduler.clear();
         List<SysJob> jobList = jobMapper.selectJobAll();
         for (SysJob job : jobList) {
@@ -51,7 +53,9 @@ public class SysJobServiceImpl implements ISysJobService {
      */
     @Override
     public List<SysJob> selectJobList(SysJob job) {
-        return jobMapper.selectJobList(job);
+        List<SysJob> jobs = jobMapper.selectJobList(job);
+        jobs.forEach(this::fillNextValidTime);
+        return jobs;
     }
 
     /**
@@ -62,7 +66,15 @@ public class SysJobServiceImpl implements ISysJobService {
      */
     @Override
     public SysJob selectJobById(Long jobId) {
-        return jobMapper.selectJobById(jobId);
+        SysJob job = jobMapper.selectJobById(jobId);
+        fillNextValidTime(job);
+        return job;
+    }
+
+    private void fillNextValidTime(SysJob job) {
+        if (job != null && StrUtil.isNotEmpty(job.getCronExpression())) {
+            job.setNextValidTime(CronUtils.getNextExecution(job.getCronExpression()));
+        }
     }
 
     /**
@@ -75,7 +87,7 @@ public class SysJobServiceImpl implements ISysJobService {
     public int pauseJob(SysJob job) throws SchedulerException {
         Long jobId = job.getJobId();
         String jobGroup = job.getJobGroup();
-        job.setStatus(ScheduleConstants.Status.PAUSE.getValue());
+        job.setStatus(ScheduleConstants.PAUSE);
         int rows = jobMapper.updateJob(job);
         if (rows > 0) {
             scheduler.pauseJob(ScheduleUtils.getJobKey(jobId, jobGroup));
@@ -93,7 +105,7 @@ public class SysJobServiceImpl implements ISysJobService {
     public int resumeJob(SysJob job) throws SchedulerException {
         Long jobId = job.getJobId();
         String jobGroup = job.getJobGroup();
-        job.setStatus(ScheduleConstants.Status.NORMAL.getValue());
+        job.setStatus(ScheduleConstants.NORMAL);
         int rows = jobMapper.updateJob(job);
         if (rows > 0) {
             scheduler.resumeJob(ScheduleUtils.getJobKey(jobId, jobGroup));
@@ -127,10 +139,14 @@ public class SysJobServiceImpl implements ISysJobService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteJobByIds(Long[] jobIds) throws SchedulerException {
-        for (Long jobId : jobIds) {
-            SysJob job = jobMapper.selectJobById(jobId);
-            deleteJob(job);
-        }
+        SysJobServiceImplFacility.checkIds(jobIds);
+        List<Long> ids = Arrays.stream(jobIds).distinct().toList();
+        List<SysJob> jobs = jobMapper.selectByIds(ids);
+        SysJobServiceImplFacility.checkExisting(jobs.size() == ids.size());
+        int deleted = jobMapper.deleteByIds(ids);
+        SysJobServiceImplFacility.checkExisting(deleted == ids.size());
+        List<JobKey> keys = jobs.stream().map(job -> ScheduleUtils.getJobKey(job.getJobId(), job.getJobGroup())).toList();
+        scheduler.deleteJobs(keys);
     }
 
     /**
@@ -141,14 +157,14 @@ public class SysJobServiceImpl implements ISysJobService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int changeStatus(SysJob job) throws SchedulerException {
-        int rows = 0;
-        String status = job.getStatus();
-        if (ScheduleConstants.Status.NORMAL.getValue().equals(status)) {
-            rows = resumeJob(job);
-        } else if (ScheduleConstants.Status.PAUSE.getValue().equals(status)) {
-            rows = pauseJob(job);
+        SysJob current = SysJobServiceImplFacility.requireJob(jobMapper.selectJobById(job.getJobId()));
+        if (ScheduleConstants.NORMAL.equals(job.getStatus())) {
+            return resumeJob(current);
         }
-        return rows;
+        if (ScheduleConstants.PAUSE.equals(job.getStatus())) {
+            return pauseJob(current);
+        }
+        return 0;
     }
 
     /**
@@ -159,19 +175,13 @@ public class SysJobServiceImpl implements ISysJobService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean run(SysJob job) throws SchedulerException {
-        boolean result = false;
-        Long jobId = job.getJobId();
-        String jobGroup = job.getJobGroup();
-        SysJob properties = selectJobById(job.getJobId());
-        // 参数
+        SysJob current = SysJobServiceImplFacility.requireJob(jobMapper.selectJobById(job.getJobId()));
+        JobKey key = ScheduleUtils.getJobKey(current.getJobId(), current.getJobGroup());
+        SysJobServiceImplFacility.checkExisting(scheduler.checkExists(key));
         JobDataMap dataMap = new JobDataMap();
-        dataMap.put(ScheduleConstants.TASK_PROPERTIES, properties);
-        JobKey jobKey = ScheduleUtils.getJobKey(jobId, jobGroup);
-        if (scheduler.checkExists(jobKey)) {
-            result = true;
-            scheduler.triggerJob(jobKey, dataMap);
-        }
-        return result;
+        dataMap.put(ScheduleConstants.TASK_PROPERTIES, current);
+        scheduler.triggerJob(key, dataMap);
+        return true;
     }
 
     /**
@@ -181,8 +191,10 @@ public class SysJobServiceImpl implements ISysJobService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int insertJob(SysJob job) throws SchedulerException, TaskException {
-        job.setStatus(ScheduleConstants.Status.PAUSE.getValue());
+    public int insertJob(SysJob job) throws SchedulerException {
+        SysJobServiceImplFacility.checkParameters(job, true, CronUtils.isValid(job.getCronExpression()));
+        SysJobServiceImplFacility.checkAllowed(job, true, ScheduleUtils.whiteList(job.getInvokeTarget()));
+        job.setStatus(ScheduleConstants.PAUSE);
         int rows = jobMapper.insertJob(job);
         if (rows > 0) {
             ScheduleUtils.createScheduleJob(scheduler, job);
@@ -197,8 +209,10 @@ public class SysJobServiceImpl implements ISysJobService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int updateJob(SysJob job) throws SchedulerException, TaskException {
-        SysJob properties = selectJobById(job.getJobId());
+    public int updateJob(SysJob job) throws SchedulerException {
+        SysJobServiceImplFacility.checkParameters(job, false, CronUtils.isValid(job.getCronExpression()));
+        SysJobServiceImplFacility.checkAllowed(job, false, ScheduleUtils.whiteList(job.getInvokeTarget()));
+        SysJob properties = SysJobServiceImplFacility.requireJob(jobMapper.selectJobById(job.getJobId()));
         int rows = jobMapper.updateJob(job);
         if (rows > 0) {
             updateSchedulerJob(job, properties.getJobGroup());
@@ -212,7 +226,7 @@ public class SysJobServiceImpl implements ISysJobService {
      * @param job      任务对象
      * @param jobGroup 任务组名
      */
-    public void updateSchedulerJob(SysJob job, String jobGroup) throws SchedulerException, TaskException {
+    public void updateSchedulerJob(SysJob job, String jobGroup) throws SchedulerException {
         Long jobId = job.getJobId();
         // 判断是否存在
         JobKey jobKey = ScheduleUtils.getJobKey(jobId, jobGroup);
@@ -223,14 +237,4 @@ public class SysJobServiceImpl implements ISysJobService {
         ScheduleUtils.createScheduleJob(scheduler, job);
     }
 
-    /**
-     * 校验cron表达式是否有效
-     *
-     * @param cronExpression 表达式
-     * @return 结果
-     */
-    @Override
-    public boolean checkCronExpressionIsValid(String cronExpression) {
-        return CronUtils.isValid(cronExpression);
-    }
 }

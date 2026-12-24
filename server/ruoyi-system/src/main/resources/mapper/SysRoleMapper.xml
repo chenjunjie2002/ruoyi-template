@@ -22,20 +22,22 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</resultMap>
 	
 	<sql id="selectRoleVo">
-	    select distinct r.role_id, r.role_name, r.role_key, r.role_sort, r.data_scope, r.menu_check_strictly, r.dept_check_strictly,
-            r.status, r.del_flag, r.create_time, r.remark 
+        select r.role_id, r.role_name, r.role_key, r.role_sort, r.data_scope,
+               r.menu_check_strictly, r.dept_check_strictly, r.status, r.del_flag, r.create_time, r.remark
         from sys_role r
-	        left join sys_user_role ur on ur.role_id = r.role_id
-	        left join sys_user u on u.user_id = ur.user_id
-	        left join sys_dept d on u.dept_id = d.dept_id
     </sql>
     
     <select id="selectRoleList" parameterType="SysRole" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
-		where r.del_flag = '0'
+        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        where r.del_flag = #{active}
 		<if test='roleId != null and roleId != "0"'>
 			AND r.role_id = #{roleId}
 		</if>
+        <if test="scopeIds != null and scopeIds.size() > 0">
+            AND r.role_id IN
+            <foreach collection="scopeIds" item="scopeId" open="(" separator="," close=")">#{scopeId}</foreach>
+        </if>
 		<if test="roleName != null and roleName != ''">
 			AND LOCATE(#{roleName}, r.role_name) > 0
 		</if>
@@ -87,37 +89,55 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
             AND LOCATE(#{params.filterRemark}, r.remark) > 0
         </if>
-		<!-- 数据范围过滤 -->
-		${params.dataScope}
+        <!-- 无限制时保留尚未分配用户的角色；有限制时按授权用户的部门范围过滤。 -->
+        <if test="params.dataScope != null and params.dataScope != ''">
+            and exists (
+                select 1 from sys_user_role ur
+                where ur.role_id = r.role_id
+                  and ur.user_id in (
+                    select u.user_id from sys_user u
+                    left join sys_dept d on u.dept_id = d.dept_id
+                    where 1 = 1 ${params.dataScope}
+                )
+            )
+        </if>
 		order by r.role_sort
 	</select>
     
 	<select id="selectRolePermissionByUserId" parameterType="String" resultMap="SysRoleResult">
-		<include refid="selectRoleVo"/>
-		WHERE r.del_flag = '0' and ur.user_id = #{userId}
-	</select>
+        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <include refid="selectRoleVo"/>
+        inner join sys_user_role ur on ur.role_id = r.role_id
+        where r.del_flag = #{active} and ur.user_id = #{userId}
+    </select>
 	
 	<select id="selectRoleAll" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
 	</select>
 	
 	<select id="selectRoleListByUserId" parameterType="String" resultType="String">
-		select r.role_id
+        select r.role_id
         from sys_role r
-	        left join sys_user_role ur on ur.role_id = r.role_id
-	        left join sys_user u on u.user_id = ur.user_id
-	    where u.user_id = #{userId}
-	</select>
+        inner join sys_user_role ur on ur.role_id = r.role_id
+        where ur.user_id = #{userId}
+          and exists (select 1 from sys_user u where u.user_id = ur.user_id)
+    </select>
 	
 	<select id="selectRoleById" parameterType="String" resultMap="SysRoleResult">
-		<include refid="selectRoleVo"/>
-		where r.role_id = #{roleId} and r.del_flag = '0'
-	</select>
+        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <include refid="selectRoleVo"/>
+        where r.role_id = #{roleId} and r.del_flag = #{active}
+    </select>
 	
 	<select id="selectRolesByUserName" parameterType="String" resultMap="SysRoleResult">
-		<include refid="selectRoleVo"/>
-		WHERE r.del_flag = '0' and u.user_name = #{userName}
-	</select>
+        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <include refid="selectRoleVo"/>
+        where r.del_flag = #{active} and exists (
+            select 1 from sys_user_role ur
+            inner join sys_user u on u.user_id = ur.user_id
+            where ur.role_id = r.role_id and u.user_name = #{userName}
+        )
+    </select>
 	
 	<select id="checkRoleNameUnique" parameterType="String" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>

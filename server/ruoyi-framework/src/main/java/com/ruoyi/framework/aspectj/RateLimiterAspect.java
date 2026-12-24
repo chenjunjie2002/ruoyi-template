@@ -5,12 +5,11 @@ import com.ruoyi.common.enums.LimitType;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.ip.IpUtils;
+import lombok.extern.log4j.Log4j2;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -27,9 +26,8 @@ import java.util.List;
  */
 @Aspect
 @Component
+@Log4j2
 public class RateLimiterAspect {
-    private static final Logger log = LoggerFactory.getLogger(RateLimiterAspect.class);
-
     private RedisTemplate<Object, Object> redisTemplate;
 
     private RedisScript<Long> limitScript;
@@ -60,7 +58,9 @@ public class RateLimiterAspect {
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            throw new RuntimeException("服务器限流异常，请稍候再试");
+            ServiceException failure = new ServiceException("服务器限流异常，请稍候再试");
+            failure.initCause(e);
+            throw failure;
         }
     }
 

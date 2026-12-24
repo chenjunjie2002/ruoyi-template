@@ -89,12 +89,12 @@ const submitting = ref(false)
 
 async function getCode() {
   try {
-    const result = await getCodeImg()
-    captchaEnabled.value = result.captchaEnabled !== false
+    const {data} = await getCodeImg()
+    captchaEnabled.value = data.captchaEnabled
     if (!captchaEnabled.value) return
-    codeUrl.value = 'data:image/gif;base64,' + result.img
+    codeUrl.value = 'data:image/gif;base64,' + data.img
     registerForm.value.code = ''
-    registerForm.value.uuid = result.uuid
+    registerForm.value.uuid = data.uuid
   } catch {
     codeUrl.value = ''
   }

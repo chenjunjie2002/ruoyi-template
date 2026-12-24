@@ -2,26 +2,34 @@ package com.ruoyi.generator.controller;
 
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.converter.GenTableColumnConverter;
+import com.ruoyi.common.core.domain.converter.GenTableConverter;
+import com.ruoyi.common.core.domain.dto.GenBatchDownloadDto;
+import com.ruoyi.common.core.domain.dto.GenDatabaseTableListDto;
+import com.ruoyi.common.core.domain.dto.GenImportDto;
+import com.ruoyi.common.core.domain.dto.GenTableEditDto;
+import com.ruoyi.common.core.domain.dto.GenTableListDto;
+import com.ruoyi.common.core.domain.entity.GenTable;
+import com.ruoyi.common.core.domain.vo.GenDatabaseTableListVo;
+import com.ruoyi.common.core.domain.vo.GenPreviewVo;
+import com.ruoyi.common.core.domain.vo.GenTableColumnListVo;
+import com.ruoyi.common.core.domain.vo.GenTableDetailVo;
+import com.ruoyi.common.core.domain.vo.GenTableListVo;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.generator.config.GenConfig;
-import com.ruoyi.generator.domain.GenTable;
-import com.ruoyi.generator.domain.GenTableColumn;
 import com.ruoyi.generator.service.IGenTableColumnService;
 import com.ruoyi.generator.service.IGenTableService;
+import com.ruoyi.generator.util.GenUtils;
 import jakarta.servlet.http.HttpServletResponse;
-import org.apache.commons.io.IOUtils;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 代码生成 操作处理
@@ -42,10 +50,10 @@ public class GenController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('tool:gen:list')")
     @GetMapping("/list")
-    public TableDataInfo genList(GenTable genTable) {
+    public TableDataInfo<GenTableListVo> genList(GenTableListDto genTableListDto) {
+        GenTable genTable = GenTableConverter.genTableListDtoToGenTable(genTableListDto);
         startPage();
-        List<GenTable> list = genTableService.selectGenTableList(genTable);
-        return getDataTable(list);
+        return getDataTable(genTableService.selectGenTableList(genTable), GenTableConverter::genTableToGenTableListVo);
     }
 
     /**
@@ -53,15 +61,8 @@ public class GenController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('tool:gen:query')")
     @GetMapping(value = "/{tableId}")
-    public AjaxResult getInfo(@PathVariable Long tableId) {
-        GenTable table = genTableService.selectGenTableById(tableId);
-        List<GenTable> tables = genTableService.selectGenTableAll();
-        List<GenTableColumn> list = genTableColumnService.selectGenTableColumnListByTableId(tableId);
-        Map<String, Object> map = new HashMap<String, Object>();
-        map.put("info", table);
-        map.put("rows", list);
-        map.put("tables", tables);
-        return success(map);
+    public R<GenTableDetailVo> getInfo(@PathVariable Long tableId) {
+        return R.ok(genTableService.detail(tableId));
     }
 
     /**
@@ -69,10 +70,10 @@ public class GenController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('tool:gen:list')")
     @GetMapping("/db/list")
-    public TableDataInfo dataList(GenTable genTable) {
+    public TableDataInfo<GenDatabaseTableListVo> dataList(GenDatabaseTableListDto genDatabaseTableListDto) {
+        GenTable genTable = GenTableConverter.genDatabaseTableListDtoToGenTable(genDatabaseTableListDto);
         startPage();
-        List<GenTable> list = genTableService.selectDbTableList(genTable);
-        return getDataTable(list);
+        return getDataTable(genTableService.selectDbTableList(genTable), GenTableConverter::genTableToGenDatabaseTableListVo);
     }
 
     /**
@@ -80,12 +81,9 @@ public class GenController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('tool:gen:list')")
     @GetMapping(value = "/column/{tableId}")
-    public TableDataInfo columnList(Long tableId) {
-        TableDataInfo dataInfo = new TableDataInfo();
-        List<GenTableColumn> list = genTableColumnService.selectGenTableColumnListByTableId(tableId);
-        dataInfo.setRows(list);
-        dataInfo.setTotal(list.size());
-        return dataInfo;
+    public TableDataInfo<GenTableColumnListVo> columnList(@PathVariable Long tableId) {
+        return getDataTable(genTableColumnService.selectGenTableColumnListByTableId(tableId),
+                GenTableColumnConverter::genTableColumnToGenTableColumnListVo);
     }
 
     /**
@@ -94,12 +92,9 @@ public class GenController extends BaseController {
     @PreAuthorize("@ss.hasPermi('tool:gen:import')")
     @Log(title = "代码生成", businessType = BusinessType.IMPORT)
     @PostMapping("/importTable")
-    public AjaxResult importTableSave(@RequestParam("tables") String tables, @RequestParam("tplWebType") String tplWebType) {
-        String[] tableNames = Convert.toStrArray(tables);
-        // 查询表信息
-        List<GenTable> tableList = genTableService.selectDbTableListByNames(tableNames);
-        genTableService.importGenTable(tableList, tplWebType);
-        return success();
+    public R<Void> importTableSave(@Valid GenImportDto genImportDto) {
+        genTableService.importTables(genImportDto);
+        return R.ok();
     }
 
     /**
@@ -108,10 +103,9 @@ public class GenController extends BaseController {
     @PreAuthorize("@ss.hasPermi('tool:gen:edit')")
     @Log(title = "代码生成", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult editSave(@Validated @RequestBody GenTable genTable) {
-        genTableService.validateEdit(genTable);
-        genTableService.updateGenTable(genTable);
-        return success();
+    public R<Void> editSave(@Valid @RequestBody GenTableEditDto genTableEditDto) {
+        genTableService.updateGenTable(GenTableConverter.genTableEditDtoToGenTable(genTableEditDto));
+        return R.ok();
     }
 
     /**
@@ -120,9 +114,9 @@ public class GenController extends BaseController {
     @PreAuthorize("@ss.hasPermi('tool:gen:remove')")
     @Log(title = "代码生成", businessType = BusinessType.DELETE)
     @DeleteMapping("/{tableIds}")
-    public AjaxResult remove(@PathVariable Long[] tableIds) {
+    public R<Void> remove(@PathVariable Long[] tableIds) {
         genTableService.deleteGenTableByIds(tableIds);
-        return success();
+        return R.ok();
     }
 
     /**
@@ -130,9 +124,8 @@ public class GenController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('tool:gen:preview')")
     @GetMapping("/preview/{tableId}")
-    public AjaxResult preview(@PathVariable("tableId") Long tableId) throws IOException {
-        Map<String, String> dataMap = genTableService.previewCode(tableId);
-        return success(dataMap);
+    public R<List<GenPreviewVo>> preview(@PathVariable("tableId") Long tableId) throws IOException {
+        return R.ok(genTableService.previewCode(tableId));
     }
 
     /**
@@ -142,8 +135,7 @@ public class GenController extends BaseController {
     @Log(title = "代码生成", businessType = BusinessType.GENCODE)
     @GetMapping("/download/{tableName}")
     public void download(HttpServletResponse response, @PathVariable("tableName") String tableName) throws IOException {
-        byte[] data = genTableService.downloadCode(tableName);
-        genCode(response, data);
+        GenUtils.downloadZip(response, genTableService.downloadCode(tableName));
     }
 
     /**
@@ -152,12 +144,9 @@ public class GenController extends BaseController {
     @PreAuthorize("@ss.hasPermi('tool:gen:code')")
     @Log(title = "代码生成", businessType = BusinessType.GENCODE)
     @GetMapping("/genCode/{tableName}")
-    public AjaxResult genCode(@PathVariable("tableName") String tableName) {
-        if (!GenConfig.isAllowOverwrite()) {
-            return AjaxResult.error("【系统预设】不允许生成文件覆盖到本地");
-        }
+    public R<Void> genCode(@PathVariable("tableName") String tableName) {
         genTableService.generatorCode(tableName);
-        return success();
+        return R.ok();
     }
 
     /**
@@ -166,9 +155,9 @@ public class GenController extends BaseController {
     @PreAuthorize("@ss.hasPermi('tool:gen:edit')")
     @Log(title = "代码生成", businessType = BusinessType.UPDATE)
     @GetMapping("/synchDb/{tableName}")
-    public AjaxResult synchDb(@PathVariable("tableName") String tableName) {
+    public R<Void> synchDb(@PathVariable("tableName") String tableName) {
         genTableService.synchDb(tableName);
-        return success();
+        return R.ok();
     }
 
     /**
@@ -177,22 +166,7 @@ public class GenController extends BaseController {
     @PreAuthorize("@ss.hasPermi('tool:gen:code')")
     @Log(title = "代码生成", businessType = BusinessType.GENCODE)
     @GetMapping("/batchGenCode")
-    public void batchGenCode(HttpServletResponse response, String tables) throws IOException {
-        String[] tableNames = Convert.toStrArray(tables);
-        byte[] data = genTableService.downloadCode(tableNames);
-        genCode(response, data);
-    }
-
-    /**
-     * 生成zip文件
-     */
-    private void genCode(HttpServletResponse response, byte[] data) throws IOException {
-        response.reset();
-        response.addHeader("Access-Control-Allow-Origin", "*");
-        response.addHeader("Access-Control-Expose-Headers", "Content-Disposition");
-        response.setHeader("Content-Disposition", "attachment; filename=\"ruoyi.zip\"");
-        response.addHeader("Content-Length", "" + data.length);
-        response.setContentType("application/octet-stream; charset=UTF-8");
-        IOUtils.write(data, response.getOutputStream());
+    public void batchGenCode(HttpServletResponse response, @Valid GenBatchDownloadDto genBatchDownloadDto) throws IOException {
+        GenUtils.downloadZip(response, genTableService.downloadCode(Convert.toStrArray(genBatchDownloadDto.getTables())));
     }
 }

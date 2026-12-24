@@ -2,16 +2,23 @@ package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.converter.SysConfigConverter;
+import com.ruoyi.common.core.domain.dto.SysConfigCreateDto;
+import com.ruoyi.common.core.domain.dto.SysConfigEditDto;
+import com.ruoyi.common.core.domain.dto.SysConfigExportDto;
+import com.ruoyi.common.core.domain.dto.SysConfigListDto;
+import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.vo.SysConfigDetailVo;
+import com.ruoyi.common.core.domain.vo.SysConfigListVo;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
-import com.ruoyi.common.core.domain.entity.SysConfig;
 import com.ruoyi.system.service.ISysConfigService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,16 +39,17 @@ public class SysConfigController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:config:list')")
     @GetMapping("/list")
-    public TableDataInfo list(SysConfig config) {
+    public TableDataInfo<SysConfigListVo> list(SysConfigListDto sysConfigListDto) {
+        SysConfig config = SysConfigConverter.sysConfigListDtoToSysConfig(sysConfigListDto);
         startPage();
-        List<SysConfig> list = configService.selectConfigList(config);
-        return getDataTable(list);
+        return getDataTable(configService.selectConfigList(config), SysConfigConverter::sysConfigToSysConfigListVo);
     }
 
     @Log(title = "参数管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:config:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysConfig config) {
+    public void export(HttpServletResponse response, SysConfigExportDto sysConfigExportDto) {
+        SysConfig config = SysConfigConverter.sysConfigExportDtoToSysConfig(sysConfigExportDto);
         List<SysConfig> list = configService.selectConfigList(config);
         ExcelUtil<SysConfig> util = new ExcelUtil<SysConfig>(SysConfig.class);
         util.exportExcel(response, list, "参数数据");
@@ -52,16 +60,16 @@ public class SysConfigController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:config:query')")
     @GetMapping(value = "/{configId}")
-    public AjaxResult getInfo(@PathVariable String configId) {
-        return success(configService.selectConfigById(configId));
+    public R<SysConfigDetailVo> getInfo(@PathVariable String configId) {
+        return R.ok(SysConfigConverter.sysConfigToSysConfigDetailVo(configService.selectConfigById(configId)));
     }
 
     /**
      * 根据参数键名查询参数值
      */
     @GetMapping(value = "/configKey/{configKey}")
-    public AjaxResult getConfigKey(@PathVariable String configKey) {
-        return success(configService.selectConfigByKey(configKey));
+    public R<String> getConfigKey(@PathVariable String configKey) {
+        return R.ok(configService.selectConfigByKey(configKey));
     }
 
     /**
@@ -70,11 +78,8 @@ public class SysConfigController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:config:add')")
     @Log(title = "参数管理", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@Validated @RequestBody SysConfig config) {
-        if (!configService.checkConfigKeyUnique(config)) {
-            return error("新增参数'" + config.getConfigName() + "'失败，参数键名已存在");
-        }
-        return toAjax(configService.insertConfig(config));
+    public R<Void> add(@Valid @RequestBody SysConfigCreateDto sysConfigCreateDto) {
+        return toResult(configService.insertConfig(SysConfigConverter.sysConfigCreateDtoToSysConfig(sysConfigCreateDto)));
     }
 
     /**
@@ -83,11 +88,8 @@ public class SysConfigController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:config:edit')")
     @Log(title = "参数管理", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@Validated @RequestBody SysConfig config) {
-        if (!configService.checkConfigKeyUnique(config)) {
-            return error("修改参数'" + config.getConfigName() + "'失败，参数键名已存在");
-        }
-        return toAjax(configService.updateConfig(config));
+    public R<Void> edit(@Valid @RequestBody SysConfigEditDto sysConfigEditDto) {
+        return toResult(configService.updateConfig(SysConfigConverter.sysConfigEditDtoToSysConfig(sysConfigEditDto)));
     }
 
     /**
@@ -96,9 +98,9 @@ public class SysConfigController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:config:remove')")
     @Log(title = "参数管理", businessType = BusinessType.DELETE)
     @DeleteMapping("/{configIds}")
-    public AjaxResult remove(@PathVariable String[] configIds) {
+    public R<Void> remove(@PathVariable String[] configIds) {
         configService.deleteConfigByIds(configIds);
-        return success();
+        return R.ok();
     }
 
     /**
@@ -107,8 +109,8 @@ public class SysConfigController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:config:remove')")
     @Log(title = "参数管理", businessType = BusinessType.CLEAN)
     @DeleteMapping("/refreshCache")
-    public AjaxResult refreshCache() {
+    public R<Void> refreshCache() {
         configService.resetConfigCache();
-        return success();
+        return R.ok();
     }
 }

@@ -1,18 +1,24 @@
 package com.ruoyi.common.enums;
 
+import com.ruoyi.common.interf.IEnums;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
 /**
  * 数据源
  *
  * @author ruoyi
  */
-public enum DataSourceType {
-    /**
-     * 主库
-     */
-    MASTER,
+@AllArgsConstructor
+public enum DataSourceType implements IEnums<String, String> {
+    MASTER("主库"),
+    SLAVE("从库");
 
-    /**
-     * 从库
-     */
-    SLAVE
+    @Getter
+    private final String label;
+
+    @Override
+    public String getValue() {
+        return name();
+    }
 }

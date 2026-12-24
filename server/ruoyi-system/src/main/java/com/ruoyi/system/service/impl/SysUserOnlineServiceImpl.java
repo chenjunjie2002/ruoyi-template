@@ -1,5 +1,13 @@
 package com.ruoyi.system.service.impl;
 
+import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.ArrayList;
+import com.ruoyi.system.service.impl.facility.SysUserOnlineServiceImplFacility;
+import com.ruoyi.common.constant.CacheConstants;
+import com.ruoyi.common.core.redis.RedisCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.utils.StringUtils;
@@ -17,6 +25,9 @@ import java.util.List;
  */
 @Service
 public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, SysUserOnline> implements ISysUserOnlineService {
+    @Autowired
+    private RedisCache redisCache;
+
     /**
      * 通过登录地址查询信息
      *
@@ -121,5 +132,25 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
     @Override
     public int insertOrUpdateWithBLOBs(SysUserOnline record) {
         return baseMapper.insertOrUpdateWithBLOBs(record);
+    }
+
+    @Override
+    public List<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto) {
+        Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
+        List<LoginUser> users = redisCache.getCacheObjects(keys);
+        List<SysUserOnline> result = new ArrayList<>();
+        for (LoginUser user : users) {
+            SysUserOnline session = loginUserToUserOnline(user);
+            if (SysUserOnlineServiceImplFacility.matchesSession(session, sysUserOnlineListDto)) {
+                result.add(session);
+            }
+        }
+        Collections.reverse(result);
+        return result;
+    }
+
+    @Override
+    public void forceLogout(String tokenId) {
+        redisCache.deleteObject(CacheConstants.LOGIN_TOKEN_KEY + tokenId);
     }
 }

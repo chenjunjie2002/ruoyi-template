@@ -136,4 +136,15 @@ public class DataScopeAspect {
             baseEntity.getParams().put(DATA_SCOPE, "");
         }
     }
+
+    public static String changeScope(LoginUser viewer, String permission, String userAlias, String deptAlias) {
+        if (viewer.getUser().isAdmin()) {
+            return "";
+        }
+        if (!viewer.getPermissions().contains(permission)) {
+            return null;
+        }
+        return dataScopeSql(viewer.getUser(), userAlias, deptAlias,
+                SysUser.COL_USER_ID, SysUser.COL_DEPT_ID, permission);
+    }
 }

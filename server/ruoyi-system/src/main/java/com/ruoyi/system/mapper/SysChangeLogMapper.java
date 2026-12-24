@@ -1,12 +1,13 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.core.domain.entity.SysChangeLog;
-import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import org.apache.ibatis.annotations.Param;
 
@@ -49,5 +50,6 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
 
     List<SysRole> selectViewerRoles(@Param(SysUser.Fields.userId) String userId);
 
-    List<Map<String, Object>> selectViewerPermissions(@Param("ids") Collection<String> ids);
+    List<SysViewerPermissionPojo> selectViewerPermissions(@Param("ids") Collection<String> ids,
+                                                          @Param("active") String active);
 }

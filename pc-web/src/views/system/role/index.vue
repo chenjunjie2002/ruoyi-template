@@ -428,18 +428,17 @@ function handleUpdate(row?: SysRole) {
 
 /** 根据角色ID查询菜单树结构 */
 function getRoleMenuTreeselect(roleId: string): Promise<RoleMenuTreeselectResult> {
-  return roleMenuTreeselect(roleId).then(response => {
-    menuOptions.value = response.menus
-    return response
+  return roleMenuTreeselect(roleId).then(({data}) => {
+    menuOptions.value = data.menus
+    return data
   })
 }
 
 /** 根据角色ID查询部门树结构 */
-function getDeptTree(roleId: string) {
-  Promise<RoleDeptTreeResult>
-  return deptTreeSelect(roleId).then(response => {
-    deptOptions.value = response.depts
-    return response
+function getDeptTree(roleId: string): Promise<RoleDeptTreeResult> {
+  return deptTreeSelect(roleId).then(({data}) => {
+    deptOptions.value = data.depts
+    return data
   })
 }
 

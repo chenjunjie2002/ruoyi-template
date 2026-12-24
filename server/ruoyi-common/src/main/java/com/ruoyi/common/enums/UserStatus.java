@@ -1,22 +1,16 @@
 package com.ruoyi.common.enums;
 
+import com.ruoyi.common.interf.IEnums;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/**
- * 用户状态
- *
- * @author ruoyi
- */
+/** 用户状态。 */
 @Getter
-public enum UserStatus {
-    OK("0", "正常"), DISABLE("1", "停用");
+@AllArgsConstructor
+public enum UserStatus implements IEnums<String, String> {
+    OK("正常", "0"),
+    DISABLE("停用", "1");
 
-    private final String code;
-    private final String info;
-
-    UserStatus(String code, String info) {
-        this.code = code;
-        this.info = info;
-    }
-
+    private final String label;
+    private final String value;
 }

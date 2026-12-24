@@ -1,5 +1,6 @@
 package com.ruoyi.common.core.domain.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ruoyi.common.constant.UserConstants;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -11,15 +12,18 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -36,6 +40,11 @@ import java.util.Set;
 @TableName(value = "`sys_role`")
 public class SysRole extends BaseEntity {
     private static final long serialVersionUID = 1L;
+
+    /** 仅供批量数据权限校验使用，不参与入参绑定、响应或持久化。 */
+    @JsonIgnore
+    @TableField(exist = false)
+    private List<String> scopeIds;
 
     /**
      * 角色ID
@@ -76,13 +85,15 @@ public class SysRole extends BaseEntity {
      * 菜单树选择项是否关联显示（ 0：父子不互相关联显示 1：父子互相关联显示）
      */
     @TableField(value = "`menu_check_strictly`")
-    private boolean menuCheckStrictly;
+    @Getter(AccessLevel.NONE)
+    private Boolean menuCheckStrictly;
 
     /**
      * 部门树选择项是否关联显示（0：父子不互相关联显示 1：父子互相关联显示 ）
      */
     @TableField(value = "`dept_check_strictly`")
-    private boolean deptCheckStrictly;
+    @Getter(AccessLevel.NONE)
+    private Boolean deptCheckStrictly;
 
     /**
      * 角色状态（0正常 1停用）
@@ -173,19 +184,19 @@ public class SysRole extends BaseEntity {
         this.dataScope = dataScope;
     }
 
-    public boolean isMenuCheckStrictly() {
+    public Boolean isMenuCheckStrictly() {
         return menuCheckStrictly;
     }
 
-    public void setMenuCheckStrictly(boolean menuCheckStrictly) {
+    public void setMenuCheckStrictly(Boolean menuCheckStrictly) {
         this.menuCheckStrictly = menuCheckStrictly;
     }
 
-    public boolean isDeptCheckStrictly() {
+    public Boolean isDeptCheckStrictly() {
         return deptCheckStrictly;
     }
 
-    public void setDeptCheckStrictly(boolean deptCheckStrictly) {
+    public void setDeptCheckStrictly(Boolean deptCheckStrictly) {
         this.deptCheckStrictly = deptCheckStrictly;
     }
 

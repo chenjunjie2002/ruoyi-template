@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type {AjaxResult, GenQueryParams, GenTable, GenTableInfoResult, TableDataInfo} from '@/types'
+import type {R, GenPreviewFile, GenQueryParams, GenTable, GenTableInfoResult, TableDataInfo} from '@/types'
 
 // 查询生成表数据
 export function listTable(query: GenQueryParams): Promise<TableDataInfo<GenTable>> {
@@ -20,7 +20,7 @@ export function listDbTable(query: GenQueryParams): Promise<TableDataInfo<GenTab
 }
 
 // 查询表详细信息
-export function getGenTable(tableId: number): Promise<AjaxResult<GenTableInfoResult>> {
+export function getGenTable(tableId: number): Promise<R<GenTableInfoResult>> {
     return request({
         url: '/tool/gen/' + tableId,
         method: 'get'
@@ -28,16 +28,25 @@ export function getGenTable(tableId: number): Promise<AjaxResult<GenTableInfoRes
 }
 
 // 修改代码生成信息
-export function updateGenTable(data: GenTable): Promise<AjaxResult> {
+export function updateGenTable(data: GenTable): Promise<R> {
+    const {
+        tableId, tableName, tableComment, subTableName, subTableFkName, className, tplCategory, tplWebType,
+        packageName, moduleName, businessName, functionName, functionAuthor, formColNum, genType, genPath,
+        remark, treeCode, treeParentCode, treeName, parentMenuId, view, columns
+    } = data
     return request({
         url: '/tool/gen',
         method: 'put',
-        data: data
+        data: {
+            tableId, tableName, tableComment, subTableName, subTableFkName, className, tplCategory, tplWebType,
+            packageName, moduleName, businessName, functionName, functionAuthor, formColNum, genType, genPath,
+            remark, treeCode, treeParentCode, treeName, parentMenuId, genView: view ? '1' : '0', columns
+        }
     })
 }
 
 // 导入表
-export function importTable(data: any): Promise<AjaxResult> {
+export function importTable(data: {tables: string, tplWebType: string}): Promise<R> {
     return request({
         url: '/tool/gen/importTable',
         method: 'post',
@@ -46,7 +55,7 @@ export function importTable(data: any): Promise<AjaxResult> {
 }
 
 // 创建表
-export function createTable(data: any): Promise<AjaxResult> {
+export function createTable(data: unknown): Promise<R> {
     return request({
         url: '/tool/gen/createTable',
         method: 'post',
@@ -55,7 +64,7 @@ export function createTable(data: any): Promise<AjaxResult> {
 }
 
 // 预览生成代码
-export function previewTable(tableId: number): Promise<AjaxResult<any>> {
+export function previewTable(tableId: number): Promise<R<GenPreviewFile[]>> {
     return request({
         url: '/tool/gen/preview/' + tableId,
         method: 'get'
@@ -63,7 +72,7 @@ export function previewTable(tableId: number): Promise<AjaxResult<any>> {
 }
 
 // 删除表数据
-export function delTable(tableId: number | number[]): Promise<AjaxResult> {
+export function delTable(tableId: number | number[]): Promise<R> {
     return request({
         url: '/tool/gen/' + tableId,
         method: 'delete'
@@ -71,7 +80,7 @@ export function delTable(tableId: number | number[]): Promise<AjaxResult> {
 }
 
 // 生成代码（自定义路径）
-export function genCode(tableName: string): Promise<AjaxResult> {
+export function genCode(tableName: string): Promise<R> {
     return request({
         url: '/tool/gen/genCode/' + tableName,
         method: 'get'
@@ -79,7 +88,7 @@ export function genCode(tableName: string): Promise<AjaxResult> {
 }
 
 // 同步数据库
-export function synchDb(tableName: string): Promise<AjaxResult> {
+export function synchDb(tableName: string): Promise<R> {
     return request({
         url: '/tool/gen/synchDb/' + tableName,
         method: 'get'

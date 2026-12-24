@@ -4,21 +4,21 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.utils.spring.SpringUtils;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
-import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysDictDataMapper;
 import com.ruoyi.system.mapper.SysDictTypeMapper;
 import com.ruoyi.system.service.ISysDictTypeService;
+import com.ruoyi.system.service.impl.facility.SysDictTypeServiceImplFacility;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -120,19 +120,14 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @ChangeAudit(source = DICT, action = DELETE)
     public void deleteDictTypeByIds(String[] dictIds) {
         List<SysDictType> types = lambdaQuery().select(SysDictType::getDictName, SysDictType::getDictType)
-                .in(SysDictType::getDictId, dictIds).list();
+                .in(SysDictType::getDictId, Arrays.asList(dictIds)).list();
         if (types.isEmpty()) {
             return;
         }
         List<String> names = types.stream().map(SysDictType::getDictType).toList();
         List<SysDictData> used = new LambdaQueryChainWrapper<>(dictDataMapper).select(SysDictData::getDictType)
                 .in(SysDictData::getDictType, names).groupBy(SysDictData::getDictType).list();
-        if (!used.isEmpty()) {
-            String type = used.get(0).getDictType();
-            String name = types.stream().filter(item -> type.equals(item.getDictType()))
-                    .map(SysDictType::getDictName).findFirst().orElse(type);
-            throw new ServiceException(String.format("%1$s已分配,不能删除", name));
-        }
+        SysDictTypeServiceImplFacility.checkRemovable(types, used);
         dictTypeMapper.deleteDictTypeByIds(dictIds);
         SpringUtils.afterCommit(() -> names.forEach(DictUtils::removeDictCache));
     }
@@ -177,6 +172,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, action = CREATE, idField = SysDictType.Fields.dictId)
     public int insertDictType(SysDictType dict) {
+        SysDictTypeServiceImplFacility.checkUnique(dict, dictTypeMapper.checkDictTypeUnique(dict.getDictType()), true);
         dict.setDictId(IdWorker.getIdStr());
         int row = dictTypeMapper.insertDictType(dict);
         if (row > 0) {
@@ -195,6 +191,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, action = UPDATE, idField = SysDictType.Fields.dictId)
     public int updateDictType(SysDictType dict) {
+        SysDictTypeServiceImplFacility.checkUnique(dict, dictTypeMapper.checkDictTypeUnique(dict.getDictType()), false);
         SysDictType oldDict = dictTypeMapper.selectDictTypeById(dict.getDictId());
         SysDictData data = new SysDictData();
         data.setDictType(dict.getDictType());
@@ -210,22 +207,6 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
             });
         }
         return row;
-    }
-
-    /**
-     * 校验字典类型称是否唯一
-     *
-     * @param dict 字典类型
-     * @return 结果
-     */
-    @Override
-    public boolean checkDictTypeUnique(SysDictType dict) {
-        String dictId = dict.getDictId();
-        SysDictType dictType = dictTypeMapper.checkDictTypeUnique(dict.getDictType());
-        if (StringUtils.isNotNull(dictType) && !dictType.getDictId().equals(dictId)) {
-            return UserConstants.NOT_UNIQUE;
-        }
-        return UserConstants.UNIQUE;
     }
 
     @Override

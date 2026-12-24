@@ -329,7 +329,6 @@ watch([() => props.data, () => props.expandAll], () => {
   if (props.treeColumn) expanded.value = props.expandAll ? branchKeys(props.data) : []
   if (!props.reserveSelection && selection.value.length) selection.value = []
   current.value = undefined
-  table.value?.scrollToTop(0)
 }, {immediate: true})
 
 const visibleCount = computed(() => {
@@ -393,7 +392,6 @@ function hideFullText() {
 watch([width, () => props.data, fields, expanded], hideFullText)
 onDeactivated(hideFullText)
 
-// 只处理表格自身的键盘滚动，保留单元格中输入框、单选框等控件的默认按键。
 // 保留输入、文本选择、链接和拖拽区域的原生菜单。仅复制当前单元格已展示的文本。
 const context = shallowRef<{key: string, text: string, anchor: {getBoundingClientRect: () => DOMRect}}>()
 const contextMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
@@ -451,6 +449,7 @@ function trackScroll(position: {scrollTop: number}) {
   scrollTop = position.scrollTop
 }
 
+// 只处理表格自身的键盘滚动，保留单元格中输入框、单选框等控件的默认按键。
 function scrollByKey(event: KeyboardEvent) {
   if (event.ctrlKey || event.altKey || event.metaKey || maxScroll.value === 0) return
   const page = Math.max(rowHeight.value, height.value - headerHeight.value - rowHeight.value)

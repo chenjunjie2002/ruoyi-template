@@ -1,5 +1,6 @@
 package com.ruoyi.system.service;
 
+import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.domain.entity.SysUserOnline;
@@ -61,4 +62,8 @@ public interface ISysUserOnlineService extends IService<SysUserOnline> {
     int insertOnDuplicateUpdateSelective(SysUserOnline record);
 
     int insertOrUpdateWithBLOBs(SysUserOnline record);
+
+    List<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto);
+
+    void forceLogout(String tokenId);
 }

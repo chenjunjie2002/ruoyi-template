@@ -1,23 +1,17 @@
 package com.ruoyi.common.enums;
 
-/**
- * 操作人类别
- *
- * @author ruoyi
- */
-public enum OperatorType {
-    /**
-     * 其它
-     */
-    OTHER,
+import com.ruoyi.common.interf.IEnums;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
-    /**
-     * 后台用户
-     */
-    MANAGE,
+/** 操作人类别。 */
+@Getter
+@AllArgsConstructor
+public enum OperatorType implements IEnums<String, Integer> {
+    OTHER("其它", 0),
+    MANAGE("后台用户", 1),
+    MOBILE("手机端用户", 2);
 
-    /**
-     * 手机端用户
-     */
-    MOBILE
+    private final String label;
+    private final Integer value;
 }

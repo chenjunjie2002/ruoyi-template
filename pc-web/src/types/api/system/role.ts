@@ -1,4 +1,4 @@
-import type {AjaxResult, BaseEntity, PageDomain, TreeSelect} from "../common";
+import type {BaseEntity, PageDomain, TreeSelect} from "../common";
 
 /** 角色分页查询参数 */
 export interface RoleQueryParams extends PageDomain {
@@ -9,10 +9,21 @@ export interface RoleQueryParams extends PageDomain {
     /** 状态 */
     status?: string;
     /** 创建时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    roleId?: string;
+    filterRoleId?: string;
+    filterRoleSort?: string | number;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterDataScope?: string;
+    filterMenuCheckStrictly?: string;
+    filterDeptCheckStrictly?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
+    filterRemark?: string;
 }
 
 /** 批量授权用户参数 */
@@ -24,7 +35,7 @@ export interface AuthUserSelectParams {
 /** 用户和角色关联信息 */
 export interface SysUserRole {
     /** 用户编号 */
-    userId?: string;
+    userId: string;
     /** 角色编号 */
     roleId: string;
 }
@@ -32,14 +43,15 @@ export interface SysUserRole {
 /** 用户和多角色关联信息 */
 export interface SysUserRoles {
     /** 用户编号 */
-    userId?: string;
+    userId: string;
     /** 角色编号组 */
-    roleIds?: string[];
+    roleIds: string;
 }
 
 
 /** 角色信息 */
 export interface SysRole extends BaseEntity {
+    admin?: boolean;
     /** 角色编号 */
     roleId?: string;
     /** 角色名称 */
@@ -63,7 +75,7 @@ export interface SysRole extends BaseEntity {
 }
 
 /** 角色部门树响应 */
-export interface RoleDeptTreeResult extends AjaxResult {
+export interface RoleDeptTreeResult {
     /** 选中部门ID */
     checkedKeys: string[]
     /** 部门树列表 */

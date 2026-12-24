@@ -1,15 +1,15 @@
 package com.ruoyi.web.controller.business;
+
+import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
-import com.ruoyi.common.constant.FileConstants;
-import org.springframework.security.access.prepost.PreAuthorize;
-import java.util.List;
-import com.ruoyi.common.core.domain.entity.SysFileReference;
 import com.ruoyi.system.service.ISysFileReferenceService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.List;
 
 /**
 * 文件引用(system/file/reference)表控制层

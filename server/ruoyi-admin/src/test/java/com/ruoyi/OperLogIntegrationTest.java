@@ -165,7 +165,7 @@ class OperLogIntegrationTest {
         assertThat(changes.selectAffectedDeptIds(id, id)).isNotNull();
         assertThat(changes.selectDictCodes("sys_normal_disable")).isNotEmpty().allMatch(String.class::isInstance);
         assertThat(changes.selectViewerRoles(UserConstants.ADMIN_USER_ID)).isNotEmpty();
-        assertThat(changes.selectViewerPermissions(List.of(UserConstants.ADMIN_ROLE_ID))).isNotNull();
+        assertThat(changes.selectViewerPermissions(List.of(UserConstants.ADMIN_ROLE_ID), UserConstants.NORMAL)).isNotNull();
         assertThat(changes.selectAuditObjects(ChangeLogConstants.USER, List.of(UserConstants.ADMIN_USER_ID)))
                 .isNotEmpty();
         var query = new SysChangeLogQueryDto().setObjectType(ChangeLogConstants.USER).setObjectId(id);

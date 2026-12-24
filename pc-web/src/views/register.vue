@@ -165,11 +165,11 @@ async function handleRegister() {
 }
 
 function getCode(): void {
-  getCodeImg().then(res => {
-    captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+  getCodeImg().then(({data}) => {
+    captchaEnabled.value = data.captchaEnabled
     if (captchaEnabled.value) {
-      codeUrl.value = "data:image/gif;base64," + res.img
-      registerForm.value.uuid = res.uuid
+      codeUrl.value = "data:image/gif;base64," + data.img
+      registerForm.value.uuid = data.uuid
     }
   })
 }

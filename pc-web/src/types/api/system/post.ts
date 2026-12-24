@@ -8,6 +8,15 @@ export interface PostQueryParams extends PageDomain {
     postName?: string;
     /** 状态 */
     status?: string;
+    filterPostId?: string;
+    filterPostSort?: string | number;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
+    filterRemark?: string;
 }
 
 /** 岗位信息 */

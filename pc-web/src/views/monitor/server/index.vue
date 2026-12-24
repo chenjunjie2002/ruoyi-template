@@ -36,9 +36,9 @@
 
 <script setup lang="ts">
 import {queryFailure} from '@/utils/ruoyi'
-import {getServer} from '@/api/monitor/server'
+import {getServer, type ServerInfo} from '@/api/monitor/server'
 
-const server = ref<any>({})
+const server = ref<Partial<ServerInfo>>({})
 const propertyColumns = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'value', title: '值', weight: 3, align: 'left'}
@@ -76,7 +76,7 @@ const memoryRows = computed(() => {
     {name: '剩余内存', mem: mem && mem.free + 'G', jvm: jvm && jvm.free + 'M'},
     {
       name: '使用率', mem: mem && mem.usage + '%', jvm: jvm && jvm.usage + '%',
-      memWarning: mem?.usage > 80, jvmWarning: jvm?.usage > 80
+      memWarning: (mem?.usage ?? 0) > 80, jvmWarning: (jvm?.usage ?? 0) > 80
     }
   ]
 })

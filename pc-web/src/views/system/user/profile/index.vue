@@ -98,10 +98,10 @@ async function getUser() {
   loading.value = true
   failure.value = undefined
   try {
-    const response = await getUserProfile()
-    state.user = response.data
-    state.roleGroup = response.roleGroup
-    state.postGroup = response.postGroup
+    const {data} = await getUserProfile()
+    state.user = data.user
+    state.roleGroup = data.roleGroup
+    state.postGroup = data.postGroup
   } catch (error) {
     failure.value = queryFailure(error)
   } finally {

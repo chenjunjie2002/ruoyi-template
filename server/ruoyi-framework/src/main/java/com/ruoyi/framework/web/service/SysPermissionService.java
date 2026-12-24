@@ -1,5 +1,14 @@
 package com.ruoyi.framework.web.service;
 
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.framework.aspectj.DataScopeAspect;
+import com.ruoyi.common.constant.ChangeLogConstants;
+import com.ruoyi.common.core.page.PageDomain;
+import com.ruoyi.common.core.page.TableSupport;
+import com.github.pagehelper.PageHelper;
+import com.ruoyi.system.service.ISysChangeLogService;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysRole;
@@ -27,6 +36,9 @@ public class SysPermissionService {
 
     @Autowired
     private ISysMenuService menuService;
+
+    @Autowired
+    private ISysChangeLogService changeLogService;
 
     /**
      * 获取角色数据权限
@@ -72,5 +84,21 @@ public class SysPermissionService {
             }
         }
         return perms;
+    }
+
+    public List<SysChangeLogVo> accessibleChanges(SysChangeLogQueryDto changeLogQueryDto) {
+        // 实时核验账号和权限后再启动分页，避免分页的是权限查询。
+        LoginUser viewer = changeLogService.currentViewer();
+        String userScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.USER_QUERY, "u", "u");
+        String roleScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.ROLE_QUERY, "", "r");
+        String deptScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.DEPT_QUERY, "", "d");
+        PageDomain page = TableSupport.buildPageRequest();
+        try {
+            PageHelper.startPage(Math.max(1, page.getPageNum()),
+                    Math.min(ChangeLogConstants.MAX_PAGE_SIZE, Math.max(1, page.getPageSize())));
+            return changeLogService.selectChanges(changeLogQueryDto, viewer, userScope, roleScope, deptScope);
+        } finally {
+            PageHelper.clearPage();
+        }
     }
 }

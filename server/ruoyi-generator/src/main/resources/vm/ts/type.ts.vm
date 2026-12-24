@@ -13,6 +13,11 @@ export interface ${BusinessName}QueryParams extends PageDomain {
             /** ${column.columnComment} */
                 ${column.javaField}?: ${type};
         #end
+        #if($column.htmlType == "datetime" && $column.queryType == "BETWEEN")
+            #set($AttrName=$column.javaField.substring(0,1).toUpperCase() + $column.javaField.substring(1))
+            begin${AttrName}?: string;
+            end${AttrName}?: string;
+        #end
     #end
 }
 

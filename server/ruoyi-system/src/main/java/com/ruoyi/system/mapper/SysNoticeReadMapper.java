@@ -1,12 +1,12 @@
 package com.ruoyi.system.mapper;
 
+import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysNoticeRead;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 公告已读记录 数据层
@@ -62,7 +62,7 @@ public interface SysNoticeReadMapper extends BaseMapper<SysNoticeRead> {
      * @param noticeReadDto 公告及已读用户筛选条件
      * @return 已读用户列表
      */
-    public List<Map<String, Object>> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto);
+    public List<SysNoticeReadUserVo> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto);
 
     /**
      * 公告删除时清理对应已读记录

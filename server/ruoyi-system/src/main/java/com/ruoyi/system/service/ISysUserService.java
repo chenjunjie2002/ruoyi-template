@@ -1,5 +1,19 @@
 package com.ruoyi.system.service;
 
+import com.ruoyi.common.core.domain.dto.SysUserImportDto;
+import java.io.IOException;
+import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
+import com.ruoyi.common.core.domain.dto.TestUserCreateDto;
+import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
+import com.ruoyi.common.core.domain.vo.TestUserListVo;
+import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
+import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
+import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
+import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
+import com.ruoyi.common.core.domain.vo.SysProfileVo;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
+import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysUser;
 
@@ -91,13 +105,6 @@ public interface ISysUserService extends IService<SysUser> {
      * @return 结果
      */
     public boolean checkEmailUnique(SysUser user);
-
-    /**
-     * 校验用户是否允许操作
-     *
-     * @param user 用户信息
-     */
-    public void checkUserAllowed(SysUser user);
 
     /**
      * 校验用户是否有数据权限
@@ -229,4 +236,28 @@ public interface ISysUserService extends IService<SysUser> {
 
     /** 单条导入独立事务，同次导入共享操作编号。 */
     int saveImportedUser(SysUser user, boolean insert, String eventId);
+
+    SysUserDetailVo detail(String userId);
+
+    SysUserAuthRoleVo roleOptions(String userId);
+
+    SysProfileVo currentProfile(LoginUser loginUser);
+
+    void updateCurrentProfile(LoginUser loginUser, UpdateUserProfileDto updateUserProfileDto);
+
+    void updateCurrentPassword(LoginUser loginUser, UpdatePasswordDto updatePasswordDto);
+
+    UpdateAvatarVo updateCurrentAvatar(LoginUser loginUser, UpdateAvatarDto updateAvatarDto);
+
+    List<TestUserListVo> listTestUsers();
+
+    TestUserDetailVo getTestUser(Integer userId);
+
+    void saveTestUser(TestUserCreateDto testUserCreateDto);
+
+    void updateTestUser(TestUserUpdateDto testUserUpdateDto);
+
+    void deleteTestUser(Integer userId);
+
+    String importData(SysUserImportDto sysUserImportDto) throws IOException;
 }

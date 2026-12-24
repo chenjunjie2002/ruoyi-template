@@ -1,9 +1,7 @@
 package com.ruoyi.common.utils.http;
 
 import jakarta.servlet.ServletRequest;
-import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.log4j.Log4j2;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -16,9 +14,8 @@ import java.nio.charset.StandardCharsets;
  *
  * @author ruoyi
  */
+@Log4j2
 public class HttpHelper {
-    private static final Logger LOGGER = LoggerFactory.getLogger(HttpHelper.class);
-
     public static String getBodyString(ServletRequest request) {
         StringBuilder sb = new StringBuilder();
         BufferedReader reader = null;
@@ -29,13 +26,13 @@ public class HttpHelper {
                 sb.append(line);
             }
         } catch (IOException e) {
-            LOGGER.warn("getBodyString出现问题！");
+            log.warn("读取请求内容失败", e);
         } finally {
             if (reader != null) {
                 try {
                     reader.close();
                 } catch (IOException e) {
-                    LOGGER.error(ExceptionUtils.getMessage(e));
+                    log.error("关闭请求流失败", e);
                 }
             }
         }

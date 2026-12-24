@@ -153,8 +153,8 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         entry.setDeptName(context.deptName());
         entry.setTitle(annotation.title());
         entry.setMethod(method.getDeclaringClass().getName() + "." + method.getName() + "()");
-        entry.setBusinessType(annotation.businessType().ordinal());
-        entry.setOperatorType(annotation.operatorType().ordinal());
+        entry.setBusinessType(annotation.businessType().getValue());
+        entry.setOperatorType(annotation.operatorType().getValue());
         entry.setClearable(annotation.clearable());
         return entry;
     }
@@ -229,7 +229,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                     // 第三方纯文本可能以左花括号开头，保留原文，沿用 HTTP 结果。
                 }
             }
-            entry.setStatus((failed ? BusinessStatus.FAIL : BusinessStatus.SUCCESS).ordinal());
+            entry.setStatus((failed ? BusinessStatus.FAIL : BusinessStatus.SUCCESS).getValue());
             delivery.recordOper(entry);
         } catch (RuntimeException e) {
             log.error("操作日志处理失败，编号 {}", entry.getOperId(), e);

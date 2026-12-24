@@ -41,7 +41,7 @@ import type {UploadFile} from 'element-plus/es/components/upload'
 import {checkResponse} from '@/utils/request'
 import {errorMessage} from '@shared/error-code.js'
 import {guardRequest} from '@/utils/version'
-import type {AjaxResult} from '@/types/api/common'
+import type {R} from '@/types/api/common'
 import {getToken} from '@/utils/auth'
 
 const {proxy} = getCurrentInstance()
@@ -144,7 +144,7 @@ function showResult(message: string, type: 'success' | 'error') {
 }
 
 // el-upload 的成功回调仅代表请求已返回，仍需判断响应中的业务码。
-function handleResult(response: AjaxResult) {
+function handleResult(response: R) {
   selectedFile.value = null
   uploadRef.value?.clearFiles()
   try {

@@ -17,11 +17,30 @@ export interface OperlogQueryParams extends PageDomain {
     /** 状态 */
     status?: string;
     /** 扩展筛选条件 */
-    params?: {
-        [key: string]: string | number | undefined;
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    businessTypes?: number[];
+    filterParentOperId?: string;
+    filterPreviousOperId?: string;
+    filterServiceName?: string;
+    filterRequestHeaders?: string;
+    filterRequestBody?: string;
+    filterResponseHeaders?: string;
+    filterHttpStatus?: string | number;
+    filterBusinessCode?: string | number;
+    filterOperId?: string;
+    beginOperTime?: string;
+    endOperTime?: string;
+    filterCostTime?: string;
+    filterMethod?: string;
+    filterRequestMethod?: string;
+    filterOperatorType?: string | number;
+    filterDeptName?: string;
+    filterOperUrl?: string;
+    filterOperLocation?: string;
+    filterOperParam?: string;
+    filterJsonResult?: string;
+    filterErrorMsg?: string;
 }
 
 /** 操作日志信息 */
@@ -109,4 +128,14 @@ export interface ChangeLog {
     }[]
 }
 
-export type ChangeOptions = Record<'sources' | 'actions' | 'fields' | 'objects', Record<string, string>>
+export interface ChangeOption {
+    value: string
+    label: string
+}
+
+export type ChangeOptions = {
+    sources: ChangeOption[]
+    actions: ChangeOption[]
+    fields: ChangeOption[]
+    objects: ChangeOption[]
+}

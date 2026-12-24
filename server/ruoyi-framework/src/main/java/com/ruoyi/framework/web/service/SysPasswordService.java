@@ -1,10 +1,10 @@
 package com.ruoyi.framework.web.service;
 
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.MessageUtils;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.redis.RedisCache;
-import com.ruoyi.common.exception.user.UserPasswordNotMatchException;
-import com.ruoyi.common.exception.user.UserPasswordRetryLimitExceedException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.framework.security.context.AuthenticationContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,17 +51,16 @@ public class SysPasswordService {
             retryCount = 0;
         }
 
-        if (retryCount >= Integer.valueOf(maxRetryCount).intValue()) {
-            throw new UserPasswordRetryLimitExceedException(maxRetryCount, lockTime);
+        if (retryCount >= maxRetryCount) {
+            throw new ServiceException(MessageUtils.message("user.password.retry.limit.exceed", maxRetryCount, lockTime));
         }
 
         if (!matches(user, password)) {
             retryCount = retryCount + 1;
             redisCache.setCacheObject(getCacheKey(username), retryCount, lockTime, TimeUnit.MINUTES);
-            throw new UserPasswordNotMatchException();
-        } else {
-            clearLoginRecordCache(username);
+            throw new ServiceException(MessageUtils.message("user.password.not.match"));
         }
+        clearLoginRecordCache(username);
     }
 
     public boolean matches(SysUser user, String rawPassword) {

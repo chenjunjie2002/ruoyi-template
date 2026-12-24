@@ -65,9 +65,9 @@ const {proxy} = getCurrentInstance()
 // 加载顶部公告列表
 function loadNoticeTop(): void {
   noticeLoading.value = true
-  listNoticeTop().then(res => {
-    noticeList.value = res.data || []
-    unreadCount.value = res.unreadCount !== undefined ? res.unreadCount : noticeList.value.filter((n: SysNotice) => !n.isRead).length
+  listNoticeTop().then(({data}) => {
+    noticeList.value = data.notices
+    unreadCount.value = data.unreadCount
   }).finally(() => {
     noticeLoading.value = false
   })

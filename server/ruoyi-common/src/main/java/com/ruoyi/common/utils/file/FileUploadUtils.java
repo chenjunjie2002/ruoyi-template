@@ -1,13 +1,12 @@
 package com.ruoyi.common.utils.file;
 
+import cn.hutool.core.util.IdUtil;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.constant.Constants;
-import com.ruoyi.common.exception.file.FileNameLengthLimitExceededException;
-import com.ruoyi.common.exception.file.FileSizeLimitExceededException;
-import com.ruoyi.common.exception.file.InvalidExtensionException;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.MessageUtils;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.uuid.IdUtils;
 import com.ruoyi.common.utils.uuid.Seq;
 import org.apache.commons.io.FilenameUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -52,14 +51,10 @@ public class FileUploadUtils {
      *
      * @param file 上传的文件
      * @return 文件名称
-     * @throws Exception
+     * @throws IOException 文件读写失败
      */
     public static final String upload(MultipartFile file) throws IOException {
-        try {
-            return upload(getDefaultBaseDir(), file, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION);
-        } catch (Exception e) {
-            throw new IOException(e.getMessage(), e);
-        }
+        return upload(getDefaultBaseDir(), file, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION);
     }
 
     /**
@@ -68,14 +63,10 @@ public class FileUploadUtils {
      * @param baseDir 相对应用的基目录
      * @param file    上传的文件
      * @return 文件名称
-     * @throws IOException
+     * @throws IOException 文件读写失败
      */
     public static final String upload(String baseDir, MultipartFile file) throws IOException {
-        try {
-            return upload(baseDir, file, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION);
-        } catch (Exception e) {
-            throw new IOException(e.getMessage(), e);
-        }
+        return upload(baseDir, file, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION);
     }
 
     /**
@@ -85,14 +76,11 @@ public class FileUploadUtils {
      * @param file             上传的文件
      * @param allowedExtension 上传文件类型
      * @return 返回上传成功的文件名
-     * @throws FileSizeLimitExceededException       如果超出最大大小
-     * @throws FileNameLengthLimitExceededException 文件名太长
-     * @throws IOException                          比如读写文件出错时
-     * @throws InvalidExtensionException            文件校验异常
+     * @throws IOException 文件读写失败
+     * @throws ServiceException 文件大小、名称或后缀不符合限制
      */
     public static final String upload(String baseDir, MultipartFile file, String[] allowedExtension)
-            throws FileSizeLimitExceededException, IOException, FileNameLengthLimitExceededException,
-            InvalidExtensionException {
+            throws IOException {
         return upload(baseDir, file, allowedExtension, false);
     }
 
@@ -104,17 +92,14 @@ public class FileUploadUtils {
      * @param useCustomNaming  系统自定义文件名
      * @param allowedExtension 上传文件类型
      * @return 返回上传成功的文件名
-     * @throws FileSizeLimitExceededException       如果超出最大大小
-     * @throws FileNameLengthLimitExceededException 文件名太长
-     * @throws IOException                          比如读写文件出错时
-     * @throws InvalidExtensionException            文件校验异常
+     * @throws IOException 文件读写失败
+     * @throws ServiceException 文件大小、名称或后缀不符合限制
      */
     public static final String upload(String baseDir, MultipartFile file, String[] allowedExtension, boolean useCustomNaming)
-            throws FileSizeLimitExceededException, IOException, FileNameLengthLimitExceededException,
-            InvalidExtensionException {
+            throws IOException {
         int fileNameLength = Objects.requireNonNull(file.getOriginalFilename()).length();
         if (fileNameLength > FileUploadUtils.DEFAULT_FILE_NAME_LENGTH) {
-            throw new FileNameLengthLimitExceededException(FileUploadUtils.DEFAULT_FILE_NAME_LENGTH);
+            throw new ServiceException(MessageUtils.message("upload.filename.exceed.length", DEFAULT_FILE_NAME_LENGTH));
         }
 
         assertAllowed(file, allowedExtension);
@@ -134,10 +119,10 @@ public class FileUploadUtils {
     }
 
     /**
-     * 编编码文件名(日期格式目录 + UUID + 后缀)
+     * 编码文件名(日期格式目录 + UUID + 后缀)
      */
     public static final String uuidFilename(MultipartFile file) {
-        return StringUtils.format("{}/{}.{}", DateUtils.datePath(), IdUtils.fastSimpleUUID(), getExtension(file));
+        return StringUtils.format("{}/{}.{}", DateUtils.datePath(), IdUtil.fastSimpleUUID(), getExtension(file));
     }
 
     public static final File getAbsoluteFile(String uploadDir, String fileName) throws IOException {
@@ -162,30 +147,18 @@ public class FileUploadUtils {
      *
      * @param file 上传的文件
      * @return
-     * @throws FileSizeLimitExceededException 如果超出最大大小
-     * @throws InvalidExtensionException
      */
-    public static final void assertAllowed(MultipartFile file, String[] allowedExtension)
-            throws FileSizeLimitExceededException, InvalidExtensionException {
+    public static final void assertAllowed(MultipartFile file, String[] allowedExtension) {
         long size = file.getSize();
         if (size > DEFAULT_MAX_SIZE) {
-            throw new FileSizeLimitExceededException(DEFAULT_MAX_SIZE / 1024 / 1024);
+            throw new ServiceException(MessageUtils.message("upload.exceed.maxSize", DEFAULT_MAX_SIZE / 1024 / 1024));
         }
 
         String fileName = file.getOriginalFilename();
         String extension = getExtension(file);
         if (allowedExtension != null && !isAllowedExtension(extension, allowedExtension)) {
-            if (Arrays.equals(allowedExtension, MimeTypeUtils.IMAGE_EXTENSION)) {
-                throw new InvalidExtensionException.InvalidImageExtensionException(allowedExtension, extension, fileName);
-            } else if (Arrays.equals(allowedExtension, MimeTypeUtils.FLASH_EXTENSION)) {
-                throw new InvalidExtensionException.InvalidFlashExtensionException(allowedExtension, extension, fileName);
-            } else if (Arrays.equals(allowedExtension, MimeTypeUtils.MEDIA_EXTENSION)) {
-                throw new InvalidExtensionException.InvalidMediaExtensionException(allowedExtension, extension, fileName);
-            } else if (Arrays.equals(allowedExtension, MimeTypeUtils.VIDEO_EXTENSION)) {
-                throw new InvalidExtensionException.InvalidVideoExtensionException(allowedExtension, extension, fileName);
-            } else {
-                throw new InvalidExtensionException(allowedExtension, extension, fileName);
-            }
+            throw new ServiceException("文件[" + fileName + "]后缀[" + extension + "]不正确，请上传"
+                    + Arrays.toString(allowedExtension) + "格式");
         }
     }
 

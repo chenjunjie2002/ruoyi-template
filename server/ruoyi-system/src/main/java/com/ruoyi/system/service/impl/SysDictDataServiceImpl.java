@@ -3,17 +3,19 @@ package com.ruoyi.system.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.utils.DictUtils;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysDictDataMapper;
 import com.ruoyi.system.service.ISysDictDataService;
-import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.system.service.impl.facility.SysDictDataServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -65,22 +67,6 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     }
 
     /**
-     * 校验字典数据在同类型内是否唯一（字典值类型内唯一）
-     *
-     * @param dictData 字典数据信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkDictDataUnique(SysDictData dictData) {
-        String dictCode = dictData.getDictCode();
-        SysDictData data = dictDataMapper.checkDictDataUnique(dictData);
-        if (StringUtils.isNotNull(data) && !data.getDictCode().equals(dictCode)) {
-            return UserConstants.NOT_UNIQUE;
-        }
-        return UserConstants.UNIQUE;
-    }
-
-    /**
      * 批量删除字典数据信息
      *
      * @param dictCodes 需要删除的字典数据ID
@@ -89,7 +75,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, objectType = DATA, action = DELETE)
     public void deleteDictDataByIds(String[] dictCodes) {
-        List<String> types = lambdaQuery().select(SysDictData::getDictType).in(SysDictData::getDictCode, dictCodes)
+        List<String> types = lambdaQuery().select(SysDictData::getDictType).in(SysDictData::getDictCode, Arrays.asList(dictCodes))
                 .groupBy(SysDictData::getDictType).list().stream().map(SysDictData::getDictType).toList();
         dictDataMapper.deleteDictDataByIds(dictCodes);
         refreshDictCache(types);
@@ -105,6 +91,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, objectType = DATA, action = CREATE, idField = SysDictData.Fields.dictCode)
     public int insertDictData(SysDictData data) {
+        SysDictDataServiceImplFacility.checkUnique(data, dictDataMapper.checkDictDataUnique(data), true);
         data.setDictCode(IdWorker.getIdStr());
         int row = dictDataMapper.insertDictData(data);
         if (row > 0) {
@@ -123,6 +110,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DICT, objectType = DATA, action = UPDATE, idField = SysDictData.Fields.dictCode)
     public int updateDictData(SysDictData data) {
+        SysDictDataServiceImplFacility.checkUnique(data, dictDataMapper.checkDictDataUnique(data), false);
         SysDictData old = dictDataMapper.selectDictDataById(data.getDictCode());
         int row = dictDataMapper.updateDictData(data);
         if (row > 0) {

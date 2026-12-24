@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 import type {
-    AjaxResult,
+    R,
     AuthUserQueryParams,
     AuthUserSelectParams,
     RoleDeptTreeResult,
@@ -12,7 +12,7 @@ import type {
 } from '@/types'
 
 // 查询角色列表
-export function listRole(query: RoleQueryParams): Promise<TableDataInfo<SysRole[]>> {
+export function listRole(query: RoleQueryParams): Promise<TableDataInfo<SysRole>> {
     return request({
         url: '/system/role/list',
         method: 'get',
@@ -21,7 +21,7 @@ export function listRole(query: RoleQueryParams): Promise<TableDataInfo<SysRole[
 }
 
 // 查询角色详细
-export function getRole(roleId: string): Promise<AjaxResult<SysRole>> {
+export function getRole(roleId: string): Promise<R<SysRole>> {
     return request({
         url: '/system/role/' + roleId,
         method: 'get'
@@ -29,34 +29,49 @@ export function getRole(roleId: string): Promise<AjaxResult<SysRole>> {
 }
 
 // 新增角色
-export function addRole(data: SysRole): Promise<AjaxResult> {
+export function addRole(data: SysRole): Promise<R> {
+    const {
+        roleName, roleKey, roleSort, dataScope, menuCheckStrictly, deptCheckStrictly, status, menuIds,
+        remark
+    } = data
     return request({
         url: '/system/role',
         method: 'post',
-        data: data
+        data: {
+            roleName, roleKey, roleSort, dataScope, menuCheckStrictly, deptCheckStrictly, status, menuIds,
+            remark
+        }
     })
 }
 
 // 修改角色
-export function updateRole(data: SysRole): Promise<AjaxResult> {
+export function updateRole(data: SysRole): Promise<R> {
+    const {
+        roleId, roleName, roleKey, roleSort, dataScope, menuCheckStrictly, deptCheckStrictly, status,
+        menuIds, remark
+    } = data
     return request({
         url: '/system/role',
         method: 'put',
-        data: data
+        data: {
+            roleId, roleName, roleKey, roleSort, dataScope, menuCheckStrictly, deptCheckStrictly, status,
+            menuIds, remark
+        }
     })
 }
 
 // 角色数据权限
-export function dataScope(data: SysRole): Promise<AjaxResult> {
+export function dataScope(data: SysRole): Promise<R> {
+    const {roleId, dataScope, deptCheckStrictly, deptIds} = data
     return request({
         url: '/system/role/dataScope',
         method: 'put',
-        data: data
+        data: {roleId, dataScope, deptCheckStrictly, deptIds}
     })
 }
 
 // 角色状态修改
-export function changeRoleStatus(roleId: string, status: string): Promise<AjaxResult> {
+export function changeRoleStatus(roleId: string, status: string): Promise<R> {
     const data = {
         roleId,
         status
@@ -69,7 +84,7 @@ export function changeRoleStatus(roleId: string, status: string): Promise<AjaxRe
 }
 
 // 删除角色
-export function delRole(roleId: string | string[]): Promise<AjaxResult> {
+export function delRole(roleId: string | string[]): Promise<R> {
     return request({
         url: '/system/role/' + roleId,
         method: 'delete'
@@ -77,7 +92,7 @@ export function delRole(roleId: string | string[]): Promise<AjaxResult> {
 }
 
 // 查询角色已授权用户列表
-export function allocatedUserList(query: AuthUserQueryParams): Promise<TableDataInfo<SysUser[]>> {
+export function allocatedUserList(query: AuthUserQueryParams): Promise<TableDataInfo<SysUser>> {
     return request({
         url: '/system/role/authUser/allocatedList',
         method: 'get',
@@ -86,7 +101,7 @@ export function allocatedUserList(query: AuthUserQueryParams): Promise<TableData
 }
 
 // 查询角色未授权用户列表
-export function unallocatedUserList(query: AuthUserQueryParams): Promise<TableDataInfo<SysUser[]>> {
+export function unallocatedUserList(query: AuthUserQueryParams): Promise<TableDataInfo<SysUser>> {
     return request({
         url: '/system/role/authUser/unallocatedList',
         method: 'get',
@@ -95,7 +110,7 @@ export function unallocatedUserList(query: AuthUserQueryParams): Promise<TableDa
 }
 
 // 取消用户授权角色
-export function authUserCancel(data: SysUserRole): Promise<AjaxResult> {
+export function authUserCancel(data: SysUserRole): Promise<R> {
     return request({
         url: '/system/role/authUser/cancel',
         method: 'put',
@@ -104,7 +119,7 @@ export function authUserCancel(data: SysUserRole): Promise<AjaxResult> {
 }
 
 // 批量取消用户授权角色
-export function authUserCancelAll(data: AuthUserSelectParams): Promise<AjaxResult> {
+export function authUserCancelAll(data: AuthUserSelectParams): Promise<R> {
     return request({
         url: '/system/role/authUser/cancelAll',
         method: 'put',
@@ -113,7 +128,7 @@ export function authUserCancelAll(data: AuthUserSelectParams): Promise<AjaxResul
 }
 
 // 授权用户选择
-export function authUserSelectAll(data: AuthUserSelectParams): Promise<AjaxResult> {
+export function authUserSelectAll(data: AuthUserSelectParams): Promise<R> {
     return request({
         url: '/system/role/authUser/selectAll',
         method: 'put',
@@ -122,7 +137,7 @@ export function authUserSelectAll(data: AuthUserSelectParams): Promise<AjaxResul
 }
 
 // 根据角色ID查询部门树结构
-export function deptTreeSelect(roleId: string): Promise<RoleDeptTreeResult> {
+export function deptTreeSelect(roleId: string): Promise<R<RoleDeptTreeResult>> {
     return request({
         url: '/system/role/deptTree/' + roleId,
         method: 'get'

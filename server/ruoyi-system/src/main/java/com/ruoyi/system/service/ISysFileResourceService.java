@@ -1,5 +1,10 @@
 package com.ruoyi.system.service;
 
+import com.ruoyi.common.core.domain.dto.CommonResourceDownloadDto;
+import com.ruoyi.common.core.domain.dto.CommonDownloadDto;
+import jakarta.servlet.http.HttpServletResponse;
+import com.ruoyi.common.core.domain.vo.OssUploadVo;
+import com.ruoyi.common.core.domain.dto.OssUploadDto;
 import com.ruoyi.common.core.domain.dto.FileQueryDto;
 import com.ruoyi.common.core.domain.dto.FileLinkDto;
 import com.ruoyi.common.core.domain.dto.FileRenameDto;
@@ -39,5 +44,10 @@ public interface ISysFileResourceService extends IService<SysFileResource>{
     void changeTrash(List<String> fileIds, boolean restore);
 
     void purge(String fileId);
-}
 
+    OssUploadVo uploadToken(OssUploadDto ossUploadDto);
+
+    void download(CommonDownloadDto commonDownloadDto, HttpServletResponse response);
+
+    void downloadResource(CommonResourceDownloadDto commonResourceDownloadDto, HttpServletResponse response);
+}

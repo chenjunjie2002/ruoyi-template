@@ -1,6 +1,6 @@
 package com.ruoyi.quartz.service;
 
-import com.ruoyi.quartz.domain.SysJobLog;
+import com.ruoyi.common.core.domain.entity.SysJobLog;
 
 import java.util.List;
 

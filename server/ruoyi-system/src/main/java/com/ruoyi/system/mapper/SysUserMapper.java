@@ -1,6 +1,7 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import org.apache.ibatis.annotations.Param;
 
@@ -52,6 +53,9 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @return 用户对象信息
      */
     public SysUser selectUserById(String userId);
+
+    /** 仅对单个用户详情读取其登录角色。 */
+    List<SysRole> selectDetailRoles(String userId);
 
     /**
      * 新增用户信息

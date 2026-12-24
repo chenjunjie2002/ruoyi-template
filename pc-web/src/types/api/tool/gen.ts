@@ -7,10 +7,30 @@ export interface GenQueryParams extends PageDomain {
     /** 表描述 */
     tableComment?: string;
     /** 创建时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    filterTableId?: string;
+    filterClassName?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
+    filterSubTableName?: string;
+    filterSubTableFkName?: string;
+    filterTplCategory?: string;
+    filterTplWebType?: string;
+    filterPackageName?: string;
+    filterModuleName?: string;
+    filterBusinessName?: string;
+    filterFunctionName?: string;
+    filterFunctionAuthor?: string;
+    filterFormColNum?: string | number;
+    filterGenType?: string;
+    filterGenPath?: string;
+    filterOptions?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    filterRemark?: string;
 }
 
 /** 代码生成业务信息 */
@@ -30,7 +50,7 @@ export interface GenTable extends BaseEntity {
     /** 使用的模板（crud单表操作 tree树表操作 sub主子表操作） */
     tplCategory?: 'crud' | 'tree' | 'sub'
     /** 前端类型（element-ui模版 element-plus模版） */
-    tplWebType?: 'element-ui' | 'element-plus'
+    tplWebType?: 'element-ui' | 'element-plus' | 'element-plus-typescript'
     /** 生成包路径 */
     packageName?: string;
     /** 生成模块名 */
@@ -47,6 +67,8 @@ export interface GenTable extends BaseEntity {
     genPath?: string;
     /** 其它生成选项 */
     options?: string;
+    formColNum?: number
+    view?: boolean
     /** 树编码字段  */
     treeCode?: string;
     /** 树父编码字段 */
@@ -109,4 +131,9 @@ export interface GenTableInfoResult {
     rows: GenTableColumn[]
     /** 所有表信息 */
     tables: GenTable[]
+}
+
+export interface GenPreviewFile {
+    name: string
+    content: string
 }

@@ -8,6 +8,18 @@ export interface JobQueryParams extends PageDomain {
     jobGroup?: string;
     /** 任务状态 */
     status?: string;
+    invokeTarget?: string;
+    filterJobId?: string;
+    filterCronExpression?: string;
+    filterMisfirePolicy?: string;
+    filterConcurrent?: string;
+    filterCreateBy?: string;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
+    filterRemark?: string;
 }
 
 /** 定时任务信息 */
@@ -23,9 +35,9 @@ export interface SysJob extends BaseEntity {
     /** 执行表达式 */
     cronExpression?: string;
     /** 下次执行时间 */
-    nextValidTime?: Date;
+    nextValidTime?: string;
     /** 计划策略 */
-    misfirePolicy?: '1' | '2' | '3';
+    misfirePolicy?: '0' | '1' | '2' | '3';
     /** 并发执行（0允许 1禁止） */
     concurrent?: '0' | '1';
     /** 状态（0正常 1暂停） */

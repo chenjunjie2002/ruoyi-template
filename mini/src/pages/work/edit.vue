@@ -260,9 +260,9 @@ async function loadOptions(data) {
     if (form.value.parentId === rootId) choices.parentId.unshift({text: '主类目', value: rootId})
   }
   if (type.value === 'role') {
-    const tree = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
-    menuNodes.value = flattenTree(id.value ? tree.menus : tree.data)
-    const selected = new Set(tree.checkedKeys || [])
+    const {data: tree} = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
+    menuNodes.value = flattenTree(id.value ? tree.menus : tree)
+    const selected = new Set(id.value ? tree.checkedKeys : [])
     if (form.value.menuCheckStrictly) {
       for (const node of menuNodes.value) {
         if (selected.has(node.value)) node.parentIds.forEach(parent => selected.add(parent))
@@ -357,21 +357,21 @@ async function loadForm() {
   failed.value = false
   try {
     const api = workApi[type.value]
-    const result = id.value || type.value === 'user' ? await api.get(id.value) : {}
-    if (id.value && (!result.data || result.data.admin || String(result.data[page.value.id]) !== id.value)) {
+    const data = id.value || type.value === 'user' ? (await api.get(id.value)).data : {}
+    const record = type.value === 'user' ? data.user : data
+    if (id.value && (!record || record.admin || String(record[page.value.id]) !== id.value)) {
       type.value = ''
       return
     }
-    const record = result.data || {}
     const values = {}
     for (const field of fields[type.value]) {
       if (field.key === 'password' && id.value) continue
-      values[field.key] = record[field.key] ?? field.initial ?? ''
+      values[field.key] = record?.[field.key] ?? field.initial ?? ''
     }
     if (id.value) values[page.value.id] = record[page.value.id]
     if (type.value === 'user') {
-      values.roleIds = result.roleIds || []
-      values.postIds = result.postIds || []
+      values.roleIds = data.roleIds || []
+      values.postIds = data.postIds || []
     }
     if (type.value === 'data') values.dictType = record.dictType || dictType.value
     if (type.value === 'role') {
@@ -379,7 +379,7 @@ async function loadForm() {
       values.deptCheckStrictly = record.deptCheckStrictly ?? true
     }
     form.value = values
-    await loadOptions(result)
+    await loadOptions(data)
     // #ifdef H5
     if (type.value === 'notice') {
       loading.value = false

@@ -159,11 +159,11 @@ async function handleLogin() {
 }
 
 function getCode(): void {
-  getCodeImg().then(res => {
-    captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+  getCodeImg().then(({data}) => {
+    captchaEnabled.value = data.captchaEnabled
     if (captchaEnabled.value) {
-      codeUrl.value = "data:image/gif;base64," + res.img
-      loginForm.value.uuid = res.uuid
+      codeUrl.value = "data:image/gif;base64," + data.img
+      loginForm.value.uuid = data.uuid
     }
   })
 }

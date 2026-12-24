@@ -1,16 +1,21 @@
 package com.ruoyi.common.core.domain.vo;
 
-import com.ruoyi.common.utils.StringUtils;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 
 /**
  * 路由显示信息
  *
  * @author ruoyi
  */
-@Setter
-@Getter
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Accessors(chain = true)
+@FieldNameConstants
 public class MetaVo {
     /**
      * 设置该路由在侧边栏和面包屑中展示的名字
@@ -32,9 +37,6 @@ public class MetaVo {
      */
     private String link;
 
-    public MetaVo() {
-    }
-
     public MetaVo(String title, String icon) {
         this.title = title;
         this.icon = icon;
@@ -51,14 +53,4 @@ public class MetaVo {
         this.icon = icon;
         this.link = link;
     }
-
-    public MetaVo(String title, String icon, boolean noCache, String link) {
-        this.title = title;
-        this.icon = icon;
-        this.noCache = noCache;
-        if (StringUtils.ishttp(link)) {
-            this.link = link;
-        }
-    }
-
 }

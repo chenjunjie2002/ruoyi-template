@@ -1,4 +1,5 @@
 package com.ruoyi.web.controller.business;
+
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.dto.FileLinkDto;
@@ -12,15 +13,14 @@ import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileSyncVo;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
-import jakarta.validation.Valid;
-import org.springframework.security.access.prepost.PreAuthorize;
-import java.util.List;
-import static com.ruoyi.common.constant.FileConstants.*;
-import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.system.service.ISysFileResourceService;
-import org.springframework.web.bind.annotation.*;
-
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import static com.ruoyi.common.constant.FileConstants.*;
+
+import java.util.List;
 
 /**
 * 文件资源(system/file)表控制层

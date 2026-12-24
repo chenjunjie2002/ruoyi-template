@@ -5,8 +5,8 @@ import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.GenConstants;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.generator.domain.GenTable;
-import com.ruoyi.generator.domain.GenTableColumn;
+import com.ruoyi.common.core.domain.entity.GenTable;
+import com.ruoyi.common.core.domain.entity.GenTableColumn;
 import org.apache.velocity.VelocityContext;
 
 import java.util.ArrayList;

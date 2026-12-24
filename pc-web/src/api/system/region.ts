@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type {AjaxResult} from '@/types'
+import type {R} from '@/types'
 
 export interface RegionOption {
     regionCode: string
@@ -22,19 +22,19 @@ export interface Region extends RegionOption {
 
 const path = '/system/region'
 
-export function listRegions(): Promise<AjaxResult<Region[]>> {
+export function listRegions(): Promise<R<Region[]>> {
     return request.get(path + '/list')
 }
 
-export function regionOptions(): Promise<AjaxResult<RegionOption[]>> {
+export function regionOptions(): Promise<R<RegionOption[]>> {
     return request.get(path + '/options')
 }
 
-export function regionDetail(code: string): Promise<AjaxResult<Region>> {
+export function regionDetail(code: string): Promise<R<Region>> {
     return request.get(path + '/' + code)
 }
 
-export function saveRegion(form: Region, editing: boolean) {
+export function saveRegion(form: Region, editing: boolean): Promise<R> {
     const {regionCode, parentCode, regionName, regionLevel, orderNum, remark, version, status} = form
     const common = {parentCode, regionName, regionLevel, orderNum, remark}
     return editing
@@ -42,6 +42,6 @@ export function saveRegion(form: Region, editing: boolean) {
         : request.post(path, {...common, regionCode, status})
 }
 
-export function toggleRegion({regionCode, version}: Region, status: string) {
+export function toggleRegion({regionCode, version}: Region, status: string): Promise<R> {
     return request.put(path + '/' + regionCode + '/status', {status, version})
 }

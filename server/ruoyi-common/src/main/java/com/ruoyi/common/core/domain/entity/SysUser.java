@@ -5,12 +5,13 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excel.ColumnType;
-import com.ruoyi.common.annotation.Excel.Type;
 import com.ruoyi.common.annotation.Excels;
 import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.enums.ExcelColumnType;
+import com.ruoyi.common.enums.ExcelType;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.xss.Xss;
 import jakarta.validation.constraints.Email;
@@ -46,17 +47,22 @@ public class SysUser extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
 
+    /** 仅供批量数据权限校验使用，不参与入参绑定、响应或持久化。 */
+    @JsonIgnore
+    @TableField(exist = false)
+    private List<String> scopeIds;
+
     /**
      * 用户ID
      */
-    @Excel(name = "用户序号", type = Type.EXPORT, prompt = "用户编号")
+    @Excel(name = "用户序号", type = ExcelType.EXPORT, prompt = "用户编号")
     @TableId(value = "user_id", type = IdType.ASSIGN_ID)
     private String userId;
 
     /**
      * 部门ID
      */
-    @Excel(name = "部门编号", type = Type.IMPORT)
+    @Excel(name = "部门编号", type = ExcelType.IMPORT)
     @TableField(value = "`dept_id`")
     private String deptId;
 
@@ -84,7 +90,7 @@ public class SysUser extends BaseEntity {
     /**
      * 手机号码
      */
-    @Excel(name = "手机号码", cellType = ColumnType.TEXT)
+    @Excel(name = "手机号码", cellType = ExcelColumnType.TEXT)
     @TableField(value = "`phonenumber`")
     private String phonenumber;
 
@@ -117,7 +123,7 @@ public class SysUser extends BaseEntity {
     /**
      * 最后登录IP
      */
-    @Excel(name = "最后登录IP", type = Type.EXPORT)
+    @Excel(name = "最后登录IP", type = ExcelType.EXPORT)
     @TableField(value = "`login_ip`")
     private String loginIp;
 
@@ -125,7 +131,7 @@ public class SysUser extends BaseEntity {
      * 最后登录时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Excel(name = "最后登录时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss", type = Type.EXPORT)
+    @Excel(name = "最后登录时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss", type = ExcelType.EXPORT)
     @TableField(value = "`login_date`")
     private Date loginDate;
 
@@ -139,8 +145,8 @@ public class SysUser extends BaseEntity {
      * 部门对象
      */
     @Excels({
-            @Excel(name = "部门名称", targetAttr = "deptName", type = Type.EXPORT),
-            @Excel(name = "部门负责人", targetAttr = "leader", type = Type.EXPORT)
+            @Excel(name = "部门名称", targetAttr = "deptName", type = ExcelType.EXPORT),
+            @Excel(name = "部门负责人", targetAttr = "leader", type = ExcelType.EXPORT)
     })
     @TableField(exist = false)
     private SysDept dept;

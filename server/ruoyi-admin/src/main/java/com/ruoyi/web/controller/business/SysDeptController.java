@@ -1,21 +1,26 @@
 package com.ruoyi.web.controller.business;
 
+import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.converter.SysDeptConverter;
+import com.ruoyi.common.core.domain.dto.SysDeptCreateDto;
+import com.ruoyi.common.core.domain.dto.SysDeptEditDto;
+import com.ruoyi.common.core.domain.dto.SysDeptListDto;
+import com.ruoyi.common.core.domain.dto.SysDeptSortDto;
 import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
+import com.ruoyi.common.core.domain.vo.SysDeptListVo;
+import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.service.ISysDeptService;
-import org.apache.commons.lang3.ArrayUtils;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 部门信息
@@ -33,9 +38,10 @@ public class SysDeptController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dept:list')")
     @GetMapping("/list")
-    public AjaxResult list(SysDept dept) {
-        List<SysDept> depts = deptService.selectDeptList(dept);
-        return success(depts);
+    public R<List<SysDeptListVo>> list(SysDeptListDto sysDeptListDto) {
+        SysDept dept = SysDeptConverter.sysDeptListDtoToSysDept(sysDeptListDto);
+        return R.ok(deptService.selectDeptList(dept).stream()
+                .map(SysDeptConverter::sysDeptToSysDeptListVo).toList());
     }
 
     /**
@@ -43,10 +49,8 @@ public class SysDeptController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dept:list')")
     @GetMapping("/list/exclude/{deptId}")
-    public AjaxResult excludeChild(@PathVariable(value = "deptId", required = false) String deptId) {
-        List<SysDept> depts = deptService.selectDeptList(new SysDept());
-        depts.removeIf(d -> deptId.equals(d.getDeptId()) || ArrayUtils.contains(StringUtils.split(d.getAncestors(), ","), deptId));
-        return success(depts);
+    public R<List<SysDeptParentVo>> excludeChild(@PathVariable String deptId) {
+        return R.ok(deptService.parentOptions(deptId));
     }
 
     /**
@@ -54,9 +58,8 @@ public class SysDeptController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dept:query')")
     @GetMapping(value = "/{deptId}")
-    public AjaxResult getInfo(@PathVariable String deptId) {
-        deptService.checkDeptDataScope(deptId);
-        return success(deptService.selectDeptById(deptId));
+    public R<SysDeptDetailVo> getInfo(@PathVariable String deptId) {
+        return R.ok(deptService.detail(deptId));
     }
 
     /**
@@ -65,12 +68,8 @@ public class SysDeptController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:dept:add')")
     @Log(title = "部门管理", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@Validated @RequestBody SysDept dept) {
-        if (!deptService.checkDeptNameUnique(dept)) {
-            return error("新增部门'" + dept.getDeptName() + "'失败，部门名称已存在");
-        }
-        deptService.checkDeptDataScope(dept.getParentId());
-        return toAjax(deptService.insertDept(dept));
+    public R<Void> add(@Valid @RequestBody SysDeptCreateDto sysDeptCreateDto) {
+        return toResult(deptService.insertDept(SysDeptConverter.sysDeptCreateDtoToSysDept(sysDeptCreateDto)));
     }
 
     /**
@@ -79,18 +78,8 @@ public class SysDeptController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:dept:edit')")
     @Log(title = "部门管理", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@Validated @RequestBody SysDept dept) {
-        String deptId = dept.getDeptId();
-        deptService.checkDeptDataScope(deptId);
-        deptService.checkDeptDataScope(dept.getParentId());
-        if (!deptService.checkDeptNameUnique(dept)) {
-            return error("修改部门'" + dept.getDeptName() + "'失败，部门名称已存在");
-        } else if (dept.getParentId().equals(deptId)) {
-            return error("修改部门'" + dept.getDeptName() + "'失败，上级部门不能是自己");
-        } else if (StringUtils.equals(UserConstants.DEPT_DISABLE, dept.getStatus()) && deptService.selectNormalChildrenDeptById(deptId) > 0) {
-            return error("该部门包含未停用的子部门！");
-        }
-        return toAjax(deptService.updateDept(dept));
+    public R<Void> edit(@Valid @RequestBody SysDeptEditDto sysDeptEditDto) {
+        return toResult(deptService.updateDept(SysDeptConverter.sysDeptEditDtoToSysDept(sysDeptEditDto)));
     }
 
     /**
@@ -99,11 +88,10 @@ public class SysDeptController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:dept:edit')")
     @Log(title = "保存部门排序", businessType = BusinessType.UPDATE)
     @PutMapping("/updateSort")
-    public AjaxResult updateSort(@RequestBody Map<String, String> params) {
-        String[] deptIds = params.get("deptIds").split(",");
-        String[] orderNums = params.get("orderNums").split(",");
-        deptService.updateDeptSort(deptIds, orderNums);
-        return success();
+    public R<Void> updateSort(@Valid @RequestBody SysDeptSortDto sysDeptSortDto) {
+        deptService.updateDeptSort(StrUtil.splitToArray(sysDeptSortDto.getDeptIds(), ','),
+                StrUtil.splitToArray(sysDeptSortDto.getOrderNums(), ','));
+        return R.ok();
     }
 
     /**
@@ -112,14 +100,7 @@ public class SysDeptController extends BaseController {
     @PreAuthorize("@ss.hasPermi('system:dept:remove')")
     @Log(title = "部门管理", businessType = BusinessType.DELETE)
     @DeleteMapping("/{deptId}")
-    public AjaxResult remove(@PathVariable String deptId) {
-        if (deptService.hasChildByDeptId(deptId)) {
-            return warn("存在下级部门,不允许删除");
-        }
-        if (deptService.checkDeptExistUser(deptId)) {
-            return warn("部门存在用户,不允许删除");
-        }
-        deptService.checkDeptDataScope(deptId);
-        return toAjax(deptService.deleteDeptById(deptId));
+    public R<Void> remove(@PathVariable String deptId) {
+        return toResult(deptService.deleteDeptById(deptId));
     }
 }

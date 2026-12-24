@@ -1,5 +1,12 @@
 package com.ruoyi.common.core.redis;
 
+import com.ruoyi.common.core.domain.vo.CacheInfoVo;
+import com.ruoyi.common.core.domain.vo.CacheNameVo;
+import com.ruoyi.common.core.domain.vo.CacheValueVo;
+import cn.hutool.core.util.StrUtil;
+import org.springframework.data.redis.core.RedisCallback;
+import com.ruoyi.common.constant.CacheConstants;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.BoundSetOperations;
 import org.springframework.data.redis.core.HashOperations;
@@ -20,6 +27,9 @@ import java.util.concurrent.TimeUnit;
 public class RedisCache {
     @Autowired
     public RedisTemplate redisTemplate;
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
     /**
      * 缓存基本的对象，Integer、String、实体类等
@@ -239,5 +249,71 @@ public class RedisCache {
      */
     public Collection<String> keys(final String pattern) {
         return redisTemplate.keys(pattern);
+    }
+
+    public <T> List<T> getCacheObjects(Collection<String> keys) {
+        if (keys.isEmpty()) {
+            return List.of();
+        }
+        ValueOperations<String, T> operation = redisTemplate.opsForValue();
+        return operation.multiGet(keys);
+    }
+
+    public CacheInfoVo cacheInfo() {
+        Properties info = stringRedisTemplate.execute((RedisCallback<Properties>) connection ->
+                connection.serverCommands().info());
+        Properties commands = stringRedisTemplate.execute((RedisCallback<Properties>) connection ->
+                connection.serverCommands().info("commandstats"));
+        Long dbSize = stringRedisTemplate.execute((RedisCallback<Long>) connection ->
+                connection.serverCommands().dbSize());
+
+        CacheInfoVo.Info redisInfo = new CacheInfoVo.Info()
+                .setRedisVersion(info.getProperty("redis_version"))
+                .setRedisMode(info.getProperty("redis_mode"))
+                .setTcpPort(info.getProperty("tcp_port"))
+                .setConnectedClients(info.getProperty("connected_clients"))
+                .setUptimeInDays(info.getProperty("uptime_in_days"))
+                .setUsedMemoryHuman(info.getProperty("used_memory_human"))
+                .setUsedCpuUserChildren(info.getProperty("used_cpu_user_children"))
+                .setMaxmemoryHuman(info.getProperty("maxmemory_human"))
+                .setAofEnabled(info.getProperty("aof_enabled"))
+                .setRdbLastBgsaveStatus(info.getProperty("rdb_last_bgsave_status"))
+                .setInstantaneousInputKbps(info.getProperty("instantaneous_input_kbps"))
+                .setInstantaneousOutputKbps(info.getProperty("instantaneous_output_kbps"));
+        List<CacheInfoVo.CommandStat> commandStats = new ArrayList<>();
+        for (String key : commands.stringPropertyNames()) {
+            commandStats.add(new CacheInfoVo.CommandStat()
+                    .setName(StrUtil.removePrefix(key, "cmdstat_"))
+                    .setValue(StrUtil.subBetween(commands.getProperty(key), "calls=", ",usec")));
+        }
+        return new CacheInfoVo().setDbSize(dbSize).setInfo(redisInfo).setCommandStats(commandStats);
+    }
+
+    public List<CacheNameVo> cacheNames() {
+        return List.of(
+                new CacheNameVo(CacheConstants.LOGIN_TOKEN_KEY, "用户信息"),
+                new CacheNameVo(CacheConstants.SYS_CONFIG_KEY, "配置信息"),
+                new CacheNameVo(CacheConstants.SYS_DICT_KEY, "数据字典"),
+                new CacheNameVo(CacheConstants.CAPTCHA_CODE_KEY, "验证码"),
+                new CacheNameVo(CacheConstants.REPEAT_SUBMIT_KEY, "防重提交"),
+                new CacheNameVo(CacheConstants.RATE_LIMIT_KEY, "限流处理"),
+                new CacheNameVo(CacheConstants.PWD_ERR_CNT_KEY, "密码错误次数"));
+    }
+
+    public Set<String> cacheKeys(String cacheName) {
+        return new TreeSet<>(keys(cacheName + "*"));
+    }
+
+    public CacheValueVo cacheValue(String cacheName, String cacheKey) {
+        return new CacheValueVo().setCacheName(StrUtil.removeSuffix(cacheName, ":"))
+                .setCacheKey(StrUtil.removePrefix(cacheKey, cacheName))
+                .setCacheValue(stringRedisTemplate.opsForValue().get(cacheKey));
+    }
+
+    public void clearCacheName(String cacheName) {
+        Collection<String> cacheKeys = keys(cacheName + "*");
+        if (!cacheKeys.isEmpty()) {
+            deleteObject(cacheKeys);
+        }
     }
 }

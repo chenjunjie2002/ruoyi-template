@@ -2,17 +2,16 @@ package com.ruoyi.quartz.util;
 
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.ScheduleConstants;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.ExceptionUtil;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.bean.BeanUtils;
 import com.ruoyi.common.utils.spring.SpringUtils;
-import com.ruoyi.quartz.domain.SysJob;
-import com.ruoyi.quartz.domain.SysJobLog;
+import com.ruoyi.common.core.domain.entity.SysJob;
+import com.ruoyi.common.core.domain.entity.SysJobLog;
 import com.ruoyi.quartz.service.ISysJobLogService;
+import lombok.extern.log4j.Log4j2;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Date;
 
@@ -21,27 +20,27 @@ import java.util.Date;
  *
  * @author ruoyi
  */
+@Log4j2
 public abstract class AbstractQuartzJob implements Job {
-    private static final Logger log = LoggerFactory.getLogger(AbstractQuartzJob.class);
-
     /**
      * 线程本地变量
      */
-    private static ThreadLocal<Date> threadLocal = new ThreadLocal<>();
+    private static final ThreadLocal<Date> threadLocal = new ThreadLocal<>();
 
     @Override
     public void execute(JobExecutionContext context) {
-        SysJob sysJob = new SysJob();
-        BeanUtils.copyBeanProp(sysJob, context.getMergedJobDataMap().get(ScheduleConstants.TASK_PROPERTIES));
+        if (!(context.getMergedJobDataMap().get(ScheduleConstants.TASK_PROPERTIES) instanceof SysJob sysJob)) {
+            throw new ServiceException("任务不存在或已过期！");
+        }
+        before(context, sysJob);
+        Exception failure = null;
         try {
-            before(context, sysJob);
-            if (sysJob != null) {
-                doExecute(context, sysJob);
-            }
-            after(context, sysJob, null);
+            doExecute(context, sysJob);
         } catch (Exception e) {
-            log.error("任务执行异常  - ：", e);
-            after(context, sysJob, e);
+            failure = e;
+            log.error("任务执行异常", e);
+        } finally {
+            after(context, sysJob, failure);
         }
     }
 
@@ -75,7 +74,7 @@ public abstract class AbstractQuartzJob implements Job {
         sysJobLog.setJobMessage(sysJobLog.getJobName() + " 总共耗时：" + runMs + "毫秒");
         if (e != null) {
             sysJobLog.setStatus(Constants.FAIL);
-            String errorMsg = StringUtils.substring(ExceptionUtil.getExceptionMessage(e), 0, 2000);
+            String errorMsg = StringUtils.substring(ExceptionUtil.getExceptionMessage(e), 0, ScheduleConstants.ERROR_MAX_LENGTH);
             sysJobLog.setExceptionInfo(errorMsg);
         } else {
             sysJobLog.setStatus(Constants.SUCCESS);

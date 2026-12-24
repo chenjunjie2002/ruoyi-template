@@ -2,11 +2,16 @@ package com.ruoyi.quartz.controller;
 
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.converter.SysJobLogConverter;
+import com.ruoyi.common.core.domain.dto.SysJobLogExportDto;
+import com.ruoyi.common.core.domain.dto.SysJobLogListDto;
+import com.ruoyi.common.core.domain.entity.SysJobLog;
+import com.ruoyi.common.core.domain.vo.SysJobLogDetailVo;
+import com.ruoyi.common.core.domain.vo.SysJobLogListVo;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
-import com.ruoyi.quartz.domain.SysJobLog;
 import com.ruoyi.quartz.service.ISysJobLogService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,10 +36,10 @@ public class SysJobLogController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('monitor:job:list')")
     @GetMapping("/list")
-    public TableDataInfo list(SysJobLog sysJobLog) {
+    public TableDataInfo<SysJobLogListVo> list(SysJobLogListDto sysJobLogListDto) {
+        SysJobLog sysJobLog = SysJobLogConverter.sysJobLogListDtoToSysJobLog(sysJobLogListDto);
         startPage();
-        List<SysJobLog> list = jobLogService.selectJobLogList(sysJobLog);
-        return getDataTable(list);
+        return getDataTable(jobLogService.selectJobLogList(sysJobLog), SysJobLogConverter::sysJobLogToSysJobLogListVo);
     }
 
     /**
@@ -43,7 +48,8 @@ public class SysJobLogController extends BaseController {
     @PreAuthorize("@ss.hasPermi('monitor:job:export')")
     @Log(title = "任务调度日志", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysJobLog sysJobLog) {
+    public void export(HttpServletResponse response, SysJobLogExportDto sysJobLogExportDto) {
+        SysJobLog sysJobLog = SysJobLogConverter.sysJobLogExportDtoToSysJobLog(sysJobLogExportDto);
         List<SysJobLog> list = jobLogService.selectJobLogList(sysJobLog);
         ExcelUtil<SysJobLog> util = new ExcelUtil<SysJobLog>(SysJobLog.class);
         util.exportExcel(response, list, "调度日志");
@@ -54,8 +60,8 @@ public class SysJobLogController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('monitor:job:query')")
     @GetMapping(value = "/{jobLogId}")
-    public AjaxResult getInfo(@PathVariable Long jobLogId) {
-        return success(jobLogService.selectJobLogById(jobLogId));
+    public R<SysJobLogDetailVo> getInfo(@PathVariable Long jobLogId) {
+        return R.ok(SysJobLogConverter.sysJobLogToSysJobLogDetailVo(jobLogService.selectJobLogById(jobLogId)));
     }
 
 
@@ -65,8 +71,8 @@ public class SysJobLogController extends BaseController {
     @PreAuthorize("@ss.hasPermi('monitor:job:remove')")
     @Log(title = "定时任务调度日志", businessType = BusinessType.DELETE)
     @DeleteMapping("/{jobLogIds}")
-    public AjaxResult remove(@PathVariable Long[] jobLogIds) {
-        return toAjax(jobLogService.deleteJobLogByIds(jobLogIds));
+    public R<Void> remove(@PathVariable Long[] jobLogIds) {
+        return toResult(jobLogService.deleteJobLogByIds(jobLogIds));
     }
 
     /**
@@ -75,8 +81,8 @@ public class SysJobLogController extends BaseController {
     @PreAuthorize("@ss.hasPermi('monitor:job:remove')")
     @Log(title = "调度日志", businessType = BusinessType.CLEAN)
     @DeleteMapping("/clean")
-    public AjaxResult clean() {
+    public R<Void> clean() {
         jobLogService.cleanJobLog();
-        return success();
+        return R.ok();
     }
 }

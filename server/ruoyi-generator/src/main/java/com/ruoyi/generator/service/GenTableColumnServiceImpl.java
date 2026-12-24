@@ -1,7 +1,7 @@
 package com.ruoyi.generator.service;
 
 import com.ruoyi.common.core.text.Convert;
-import com.ruoyi.generator.domain.GenTableColumn;
+import com.ruoyi.common.core.domain.entity.GenTableColumn;
 import com.ruoyi.generator.mapper.GenTableColumnMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

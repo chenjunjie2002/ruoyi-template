@@ -1,8 +1,7 @@
 package com.ruoyi.common.utils.sign;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import lombok.extern.log4j.Log4j2;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
@@ -11,9 +10,8 @@ import java.security.MessageDigest;
  *
  * @author ruoyi
  */
+@Log4j2
 public class Md5Utils {
-    private static final Logger log = LoggerFactory.getLogger(Md5Utils.class);
-
     private static byte[] md5(String s) {
         MessageDigest algorithm;
         try {
@@ -48,7 +46,7 @@ public class Md5Utils {
         try {
             return new String(toHex(md5(s)).getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            log.error("not supported charset...{}", e);
+            log.error("not supported charset", e);
             return s;
         }
     }

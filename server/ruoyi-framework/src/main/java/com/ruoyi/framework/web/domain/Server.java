@@ -2,7 +2,12 @@ package com.ruoyi.framework.web.domain;
 
 import com.ruoyi.common.utils.Arith;
 import com.ruoyi.common.utils.ip.IpUtils;
-import com.ruoyi.framework.web.domain.server.*;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo.Cpu;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo.Mem;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo.Jvm;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo.Sys;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo.SysFile;
 import oshi.SystemInfo;
 import oshi.hardware.CentralProcessor;
 import oshi.hardware.CentralProcessor.TickType;
@@ -13,7 +18,6 @@ import oshi.software.os.OSFileStore;
 import oshi.software.os.OperatingSystem;
 import oshi.util.Util;
 
-import java.net.UnknownHostException;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Properties;
@@ -29,69 +33,29 @@ public class Server {
     /**
      * CPU相关信息
      */
-    private Cpu cpu = new Cpu();
+    private final Cpu cpu = new Cpu();
 
     /**
      * 內存相关信息
      */
-    private Mem mem = new Mem();
+    private final Mem mem = new Mem();
 
     /**
      * JVM相关信息
      */
-    private Jvm jvm = new Jvm();
+    private final Jvm jvm = new Jvm();
 
     /**
      * 服务器相关信息
      */
-    private Sys sys = new Sys();
+    private final Sys sys = new Sys();
 
     /**
      * 磁盘相关信息
      */
-    private List<SysFile> sysFiles = new LinkedList<SysFile>();
+    private final List<SysFile> sysFiles = new LinkedList<>();
 
-    public Cpu getCpu() {
-        return cpu;
-    }
-
-    public void setCpu(Cpu cpu) {
-        this.cpu = cpu;
-    }
-
-    public Mem getMem() {
-        return mem;
-    }
-
-    public void setMem(Mem mem) {
-        this.mem = mem;
-    }
-
-    public Jvm getJvm() {
-        return jvm;
-    }
-
-    public void setJvm(Jvm jvm) {
-        this.jvm = jvm;
-    }
-
-    public Sys getSys() {
-        return sys;
-    }
-
-    public void setSys(Sys sys) {
-        this.sys = sys;
-    }
-
-    public List<SysFile> getSysFiles() {
-        return sysFiles;
-    }
-
-    public void setSysFiles(List<SysFile> sysFiles) {
-        this.sysFiles = sysFiles;
-    }
-
-    public void copyTo() throws Exception {
+    public ServerInfoVo snapshot() {
         SystemInfo si = new SystemInfo();
         HardwareAbstractionLayer hal = si.getHardware();
 
@@ -104,6 +68,7 @@ public class Server {
         setJvmInfo();
 
         setSysFiles(si.getOperatingSystem());
+        return new ServerInfoVo().setCpu(cpu).setMem(mem).setJvm(jvm).setSys(sys).setSysFiles(sysFiles);
     }
 
     /**
@@ -155,7 +120,7 @@ public class Server {
     /**
      * 设置Java虚拟机
      */
-    private void setJvmInfo() throws UnknownHostException {
+    private void setJvmInfo() {
         Properties props = System.getProperties();
         jvm.setTotal(Runtime.getRuntime().totalMemory());
         jvm.setMax(Runtime.getRuntime().maxMemory());

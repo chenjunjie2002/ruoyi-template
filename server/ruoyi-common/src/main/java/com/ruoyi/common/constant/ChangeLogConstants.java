@@ -16,6 +16,8 @@ import java.util.Set;
 
 /** 变更审计的稳定标识和显示名称。历史记录保存字段标识，三端统一取这里的中文名。 */
 public final class ChangeLogConstants {
+    public static final int MAX_PAGE_SIZE = 100;
+
     private ChangeLogConstants() {
     }
 

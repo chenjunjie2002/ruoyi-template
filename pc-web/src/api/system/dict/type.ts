@@ -1,8 +1,8 @@
 import request from '@/utils/request'
-import type {AjaxResult, DictTypeQueryParams, SysDictType, TableDataInfo} from '@/types'
+import type {R, DictTypeQueryParams, SysDictType, TableDataInfo} from '@/types'
 
 // 查询字典类型列表
-export function listType(query: DictTypeQueryParams): Promise<TableDataInfo<SysDictType[]>> {
+export function listType(query: DictTypeQueryParams): Promise<TableDataInfo<SysDictType>> {
     return request({
         url: '/system/dict/type/list',
         method: 'get',
@@ -11,7 +11,7 @@ export function listType(query: DictTypeQueryParams): Promise<TableDataInfo<SysD
 }
 
 // 查询字典类型详细
-export function getType(dictId: string): Promise<AjaxResult<SysDictType>> {
+export function getType(dictId: string): Promise<R<SysDictType>> {
     return request({
         url: '/system/dict/type/' + dictId,
         method: 'get'
@@ -19,25 +19,27 @@ export function getType(dictId: string): Promise<AjaxResult<SysDictType>> {
 }
 
 // 新增字典类型
-export function addType(data: SysDictType): Promise<AjaxResult> {
+export function addType(data: SysDictType): Promise<R> {
+    const {dictName, dictType, status, remark} = data
     return request({
         url: '/system/dict/type',
         method: 'post',
-        data: data
+        data: {dictName, dictType, status, remark}
     })
 }
 
 // 修改字典类型
-export function updateType(data: SysDictType): Promise<AjaxResult> {
+export function updateType(data: SysDictType): Promise<R> {
+    const {dictId, dictName, dictType, status, remark} = data
     return request({
         url: '/system/dict/type',
         method: 'put',
-        data: data
+        data: {dictId, dictName, dictType, status, remark}
     })
 }
 
 // 删除字典类型
-export function delType(dictId: string | string[]): Promise<AjaxResult> {
+export function delType(dictId: string | string[]): Promise<R> {
     return request({
         url: '/system/dict/type/' + dictId,
         method: 'delete'
@@ -45,7 +47,7 @@ export function delType(dictId: string | string[]): Promise<AjaxResult> {
 }
 
 // 刷新字典缓存
-export function refreshCache(): Promise<AjaxResult> {
+export function refreshCache(): Promise<R> {
     return request({
         url: '/system/dict/type/refreshCache',
         method: 'delete'
@@ -53,7 +55,7 @@ export function refreshCache(): Promise<AjaxResult> {
 }
 
 // 获取字典选择框列表
-export function optionselect(): Promise<AjaxResult<SysDictType[]>> {
+export function optionselect(): Promise<R<SysDictType[]>> {
     return request({
         url: '/system/dict/type/optionselect',
         method: 'get'

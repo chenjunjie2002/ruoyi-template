@@ -161,12 +161,12 @@ const open = async (userId: string): Promise<void> => {
   visible.value = true
   loading.value = true
   try {
-    const res = await getUser(userId)
-    Object.assign(info, res.data || {})
-    postOptions.value = res.posts || []
-    roleOptions.value = res.roles || []
-    info.postIds = res.postIds || []
-    info.roleIds = res.roleIds || []
+    const {data} = await getUser(userId)
+    Object.assign(info, data.user)
+    postOptions.value = data.posts
+    roleOptions.value = data.roles
+    info.postIds = data.postIds || []
+    info.roleIds = data.roleIds || []
   } catch (error) {
     console.error('获取用户信息失败:', error)
   } finally {

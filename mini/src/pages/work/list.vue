@@ -111,7 +111,7 @@
             <view v-for="column in detailColumns" :key="column.key" class="detail-row">
               <text class="detail-label">{{ column.label }}</text>
               <view class="detail-value">
-                <text selectable>
+                <text selectable :class="{'log-message': type === 'operlog' && column.key === 'errorMsg'}">
                   <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
                 </text>
                 <button v-if="canCopy(row, column)" class="copy-value" :aria-label="'复制' + column.label"
@@ -175,7 +175,7 @@
 import {loadFailure, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
-import {textParts} from '@shared/ui-fields.js'
+import {formatLogJson, textParts} from '@shared/ui-fields.js'
 import {computed, ref} from 'vue'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
 import {filterFields, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters.js'
@@ -243,10 +243,10 @@ function openChanges(row) {
 }
 
 function changeTone(name) {
-  const actions = changeOptions.value.actions
-  if (name === actions.delete || name === actions.revoke) return 'audit-danger'
-  if (name === actions.create || name === actions.grant) return 'audit-success'
-  if (name === actions.resetPassword || name === actions.scope) return 'audit-warning'
+  const key = changeOptions.value.actions.find(option => option.label === name)?.value
+  if (key === 'delete' || key === 'revoke') return 'audit-danger'
+  if (key === 'create' || key === 'grant') return 'audit-success'
+  if (key === 'resetPassword' || key === 'scope') return 'audit-warning'
   return ''
 }
 
@@ -271,7 +271,7 @@ async function loadDetail(row, number) {
     if (item) {
       detail.value = {
         ...item,
-        objectLabel: changeOptions.value?.objects[item.objectType],
+        objectLabel: changeOptions.value.objects.find(option => option.value === item.objectType)?.label,
         fields: item.fields.map(field => ({...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)}))
       }
     }
@@ -393,6 +393,7 @@ const keywords = computed(() => Object.fromEntries(definitions.value
 function parts(row, column) {
   const term = keywords.value[column.key]
   const value = term && column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
+  if (type.value === 'operlog' && column.key === 'errorMsg') return textParts(formatLogJson(value), term)
   return textParts(value, term)
 }
 
@@ -461,11 +462,11 @@ async function loadRows() {
     if (options) changeOptions.value = options.data
     if (type.value === 'changes') {
       dictionaries.value = Object.fromEntries(Object.entries(changeOptions.value).map(([kind, entries]) =>
-          [kind, Object.entries(entries).map(([value, text]) => ({value, text}))]))
+          [kind, entries.map(({value, label}) => ({value, text: label}))]))
       rows.value = result.rows.map((row, i) => ({
         ...row, rowKey: row.eventId || 'deleted-' + i,
         objectName: row.recordCount > 1 ? row.recordCount + ' 条记录' : row.objectName,
-        objectLabel: changeOptions.value.objects[row.objectType], actionTone: changeTone(row.actionName)
+        objectLabel: changeOptions.value.objects.find(option => option.value === row.objectType)?.label, actionTone: changeTone(row.actionName)
       }))
       total.value = result.total
       return
@@ -527,7 +528,7 @@ function search() {
     more.value = true
     return
   }
-  applied.value = {...draft.value, params: {...draft.value.params}}
+  applied.value = {...draft.value}
   more.value = false
   changePage({current: 1})
 }
@@ -1010,6 +1011,7 @@ button::after {
   gap: 8px;
 }
 .detail-value text { min-width: 0; }
+.detail-value .log-message { white-space: pre-wrap; }
 .detail-value .copy-value {
   flex: none;
   padding: 2px 8px;

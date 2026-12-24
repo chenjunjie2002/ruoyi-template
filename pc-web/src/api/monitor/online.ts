@@ -1,8 +1,8 @@
 import request from '@/utils/request'
-import type {AjaxResult, OnlineQueryParams, SysUserOnline, TableDataInfo} from '@/types'
+import type {R, OnlineQueryParams, SysUserOnline, TableDataInfo} from '@/types'
 
 // 查询在线用户列表
-export function list(query: OnlineQueryParams): Promise<TableDataInfo<SysUserOnline[]>> {
+export function list(query: OnlineQueryParams): Promise<TableDataInfo<SysUserOnline>> {
     return request({
         url: '/monitor/online/list',
         method: 'get',
@@ -11,7 +11,7 @@ export function list(query: OnlineQueryParams): Promise<TableDataInfo<SysUserOnl
 }
 
 // 强退用户
-export function forceLogout(tokenId: string): Promise<AjaxResult> {
+export function forceLogout(tokenId: string): Promise<R> {
     return request({
         url: '/monitor/online/' + tokenId,
         method: 'delete'

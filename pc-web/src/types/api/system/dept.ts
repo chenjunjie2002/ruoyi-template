@@ -6,6 +6,21 @@ export interface DeptQueryParams {
     deptName?: string;
     /** 状态 */
     status?: string;
+    deptId?: string;
+    parentId?: string;
+    filterDeptId?: string;
+    filterOrderNum?: string | number;
+    beginCreateTime?: string;
+    endCreateTime?: string;
+    filterParentId?: string;
+    filterAncestors?: string;
+    filterLeader?: string;
+    filterPhone?: string;
+    filterEmail?: string;
+    filterCreateBy?: string;
+    filterUpdateBy?: string;
+    beginUpdateTime?: string;
+    endUpdateTime?: string;
 }
 
 /** 保存部门排序参数 */

@@ -1,5 +1,7 @@
 package com.ruoyi.system.service;
 
+import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
+import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.entity.SysMenu;
@@ -96,22 +98,6 @@ public interface ISysMenuService extends IService<SysMenu> {
     public SysMenu selectMenuById(String menuId);
 
     /**
-     * 是否存在菜单子节点
-     *
-     * @param menuId 菜单ID
-     * @return 结果 true 存在 false 不存在
-     */
-    public boolean hasChildByMenuId(String menuId);
-
-    /**
-     * 查询菜单是否存在角色
-     *
-     * @param menuId 菜单ID
-     * @return 结果 true 存在 false 不存在
-     */
-    public boolean checkMenuExistRole(String menuId);
-
-    /**
      * 新增保存菜单信息
      *
      * @param menu 菜单信息
@@ -143,30 +129,6 @@ public interface ISysMenuService extends IService<SysMenu> {
      */
     public int deleteMenuById(String menuId);
 
-    /**
-     * 校验菜单名称是否唯一
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    public boolean checkMenuNameUnique(SysMenu menu);
-
-    /**
-     * 校验路由组合是否唯一
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    public boolean checkRouteConfigUnique(SysMenu menu);
-
-    /**
-     * 校验上级菜单是否为自己或自己的子菜单
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    public boolean checkParentCycle(SysMenu menu);
-
     int batchInsertOrUpdate(List<SysMenu> list);
 
     int deleteByPrimaryKeyIn(List<String> list);
@@ -178,4 +140,10 @@ public interface ISysMenuService extends IService<SysMenu> {
     int insertOnDuplicateUpdate(SysMenu record);
 
     int insertOnDuplicateUpdateSelective(SysMenu record);
+
+    List<SysMenuTreeVo> treeOptions(SysMenu menu, String userId);
+
+    SysRoleMenuTreeVo roleTree(String roleId, String userId);
+
+    List<RouterVo> routers(String userId);
 }

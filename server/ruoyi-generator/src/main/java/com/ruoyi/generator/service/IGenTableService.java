@@ -1,9 +1,11 @@
 package com.ruoyi.generator.service;
 
-import com.ruoyi.generator.domain.GenTable;
+import com.ruoyi.common.core.domain.dto.GenImportDto;
+import com.ruoyi.common.core.domain.vo.GenTableDetailVo;
+import com.ruoyi.common.core.domain.entity.GenTable;
 
+import com.ruoyi.common.core.domain.vo.GenPreviewVo;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 业务 服务层
@@ -80,7 +82,7 @@ public interface IGenTableService {
      * @param tableId 表编号
      * @return 预览数据列表
      */
-    public Map<String, String> previewCode(Long tableId);
+    public List<GenPreviewVo> previewCode(Long tableId);
 
     /**
      * 生成代码（下载方式）
@@ -113,10 +115,7 @@ public interface IGenTableService {
      */
     public byte[] downloadCode(String[] tableNames);
 
-    /**
-     * 修改保存参数校验
-     *
-     * @param genTable 业务信息
-     */
-    public void validateEdit(GenTable genTable);
+    GenTableDetailVo detail(Long tableId);
+
+    void importTables(GenImportDto genImportDto);
 }

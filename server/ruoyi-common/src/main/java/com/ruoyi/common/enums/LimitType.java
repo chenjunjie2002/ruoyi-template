@@ -1,19 +1,25 @@
 package com.ruoyi.common.enums;
 
+import com.ruoyi.common.interf.IEnums;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
 /**
  * 限流类型
  *
  * @author ruoyi
  */
 
-public enum LimitType {
-    /**
-     * 默认策略全局限流
-     */
-    DEFAULT,
+@AllArgsConstructor
+public enum LimitType implements IEnums<String, String> {
+    DEFAULT("默认策略全局限流"),
+    IP("根据请求者IP进行限流");
 
-    /**
-     * 根据请求者IP进行限流
-     */
-    IP
+    @Getter
+    private final String label;
+
+    @Override
+    public String getValue() {
+        return name();
+    }
 }

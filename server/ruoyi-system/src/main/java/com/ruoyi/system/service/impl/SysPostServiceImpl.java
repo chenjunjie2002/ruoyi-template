@@ -4,18 +4,17 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.constant.UserConstants;
-import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysUserPost;
 import com.ruoyi.system.mapper.SysPostMapper;
 import com.ruoyi.system.mapper.SysUserPostMapper;
 import com.ruoyi.system.service.ISysPostService;
-import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.system.service.impl.facility.SysPostServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
@@ -77,38 +76,6 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     }
 
     /**
-     * 校验岗位名称是否唯一
-     *
-     * @param post 岗位信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkPostNameUnique(SysPost post) {
-        String postId = post.getPostId();
-        SysPost info = postMapper.checkPostNameUnique(post.getPostName());
-        if (StringUtils.isNotNull(info) && !info.getPostId().equals(postId)) {
-            return UserConstants.NOT_UNIQUE;
-        }
-        return UserConstants.UNIQUE;
-    }
-
-    /**
-     * 校验岗位编码是否唯一
-     *
-     * @param post 岗位信息
-     * @return 结果
-     */
-    @Override
-    public boolean checkPostCodeUnique(SysPost post) {
-        String postId = post.getPostId();
-        SysPost info = postMapper.checkPostCodeUnique(post.getPostCode());
-        if (StringUtils.isNotNull(info) && !info.getPostId().equals(postId)) {
-            return UserConstants.NOT_UNIQUE;
-        }
-        return UserConstants.UNIQUE;
-    }
-
-    /**
      * 通过岗位ID查询岗位使用数量
      *
      * @param postId 岗位ID
@@ -129,6 +96,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = DELETE)
     public int deletePostById(String postId) {
+        SysPostServiceImplFacility.checkRemovable(findAssignedPost(postId));
         return postMapper.deletePostById(postId);
     }
 
@@ -142,12 +110,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = DELETE)
     public int deletePostByIds(String[] postIds) {
-        List<SysUserPost> used = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getPostId)
-                .in(SysUserPost::getPostId, postIds).groupBy(SysUserPost::getPostId).list();
-        if (!used.isEmpty()) {
-            SysPost post = selectPostById(used.get(0).getPostId());
-            throw new ServiceException(String.format("%1$s已分配,不能删除", post.getPostName()));
-        }
+        SysPostServiceImplFacility.checkRemovable(findAssignedPost(postIds));
         return postMapper.deletePostByIds(postIds);
     }
 
@@ -161,6 +124,8 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = CREATE, idField = SysPost.Fields.postId)
     public int insertPost(SysPost post) {
+        SysPostServiceImplFacility.checkNameUnique(post, postMapper.checkPostNameUnique(post.getPostName()), true);
+        SysPostServiceImplFacility.checkCodeUnique(post, postMapper.checkPostCodeUnique(post.getPostCode()), true);
         post.setPostId(IdWorker.getIdStr());
         return postMapper.insertPost(post);
     }
@@ -175,7 +140,20 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = UPDATE, idField = SysPost.Fields.postId)
     public int updatePost(SysPost post) {
+        SysPostServiceImplFacility.checkNameUnique(post, postMapper.checkPostNameUnique(post.getPostName()), false);
+        SysPostServiceImplFacility.checkCodeUnique(post, postMapper.checkPostCodeUnique(post.getPostCode()), false);
         return postMapper.updatePost(post);
+    }
+
+    private String findAssignedPost(String... postIds) {
+        List<SysUserPost> used = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getPostId)
+                .in(SysUserPost::getPostId, Arrays.asList(postIds)).groupBy(SysUserPost::getPostId).list();
+        if (used.isEmpty()) {
+            return null;
+        }
+        String id = used.get(0).getPostId();
+        SysPost post = getById(id);
+        return post == null ? id : post.getPostName();
     }
 
     @Override

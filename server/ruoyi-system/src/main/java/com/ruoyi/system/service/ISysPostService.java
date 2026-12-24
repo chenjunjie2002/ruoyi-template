@@ -43,22 +43,6 @@ public interface ISysPostService extends IService<SysPost> {
     public List<String> selectPostListByUserId(String userId);
 
     /**
-     * 校验岗位名称
-     *
-     * @param post 岗位信息
-     * @return 结果
-     */
-    public boolean checkPostNameUnique(SysPost post);
-
-    /**
-     * 校验岗位编码
-     *
-     * @param post 岗位信息
-     * @return 结果
-     */
-    public boolean checkPostCodeUnique(SysPost post);
-
-    /**
      * 通过岗位ID查询岗位使用数量
      *
      * @param postId 岗位ID

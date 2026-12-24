@@ -724,8 +724,7 @@
     WHERE ur.user_id = #{userId} AND r.del_flag = #{active} AND r.status = #{roleNormal}
   </select>
 
-  <select id="selectViewerPermissions" resultType="java.util.Map">
-    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+  <select id="selectViewerPermissions" resultType="com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo">
     SELECT rm.role_id AS roleId, m.perms
     FROM sys_role_menu rm INNER JOIN sys_menu m ON m.menu_id = rm.menu_id
     WHERE m.status = #{active} AND m.perms IS NOT NULL AND rm.role_id IN

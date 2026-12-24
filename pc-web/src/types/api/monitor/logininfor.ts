@@ -9,10 +9,15 @@ export interface LogininforQueryParams extends PageDomain {
     /** 状态 */
     status?: string;
     /** 登录时间 */
-    params?: {
-        beginTime?: string;
-        endTime?: string;
-    };
+    beginTime?: string;
+    endTime?: string;
+    filterInfoId?: string;
+    filterLoginLocation?: string;
+    filterOs?: string;
+    filterBrowser?: string;
+    filterMsg?: string;
+    beginLoginTime?: string;
+    endLoginTime?: string;
 }
 
 /** 登录日志信息 */

@@ -1,6 +1,6 @@
 package com.ruoyi.quartz.util;
 
-import com.ruoyi.quartz.domain.SysJob;
+import com.ruoyi.common.core.domain.entity.SysJob;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
 

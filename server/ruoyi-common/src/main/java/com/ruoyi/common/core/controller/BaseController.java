@@ -2,33 +2,34 @@ package com.ruoyi.common.core.controller;
 
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
-import com.ruoyi.common.constant.HttpStatus;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.PageUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.sql.SqlUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 
 import java.beans.PropertyEditorSupport;
 import java.util.Date;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * web层通用数据处理
  *
  * @author ruoyi
  */
+@Log4j2
 public class BaseController {
-    protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     /**
      * 将前台传递过来的日期格式的字符串，自动转化为Date类型
@@ -69,79 +70,30 @@ public class BaseController {
         PageUtils.clearPage();
     }
 
-    /**
-     * 响应请求分页数据
-     */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    protected TableDataInfo getDataTable(List<?> list) {
-        TableDataInfo rspData = new TableDataInfo();
-        rspData.setCode(HttpStatus.SUCCESS);
-        rspData.setMsg("查询成功");
-        rspData.setRows(list);
-        rspData.setTotal(new PageInfo(list).getTotal());
-        return rspData;
+    /** 已经是视图对象的分页结果。 */
+    protected <V> TableDataInfo<V> getDataTable(List<V> rows) {
+        return pageResult(rows, new PageInfo<>(rows).getTotal());
     }
 
-    /**
-     * 返回成功
-     */
-    public AjaxResult success() {
-        return AjaxResult.success();
+    /** PageHelper 的总数保存在原始 Page 中，先取总数再映射本页数据。 */
+    protected <E, V> TableDataInfo<V> getDataTable(List<E> rows, Function<E, V> converter) {
+        long total = new PageInfo<>(rows).getTotal();
+        return pageResult(rows.stream().map(converter).toList(), total);
     }
 
-    /**
-     * 返回失败消息
-     */
-    public AjaxResult error() {
-        return AjaxResult.error();
+    private <V> TableDataInfo<V> pageResult(List<V> rows, long total) {
+        TableDataInfo<V> result = new TableDataInfo<>(rows, total);
+        result.setCode(R.SUCCESS);
+        result.setMsg("查询成功");
+        return result;
     }
 
-    /**
-     * 返回成功消息
-     */
-    public AjaxResult success(String message) {
-        return AjaxResult.success(message);
-    }
-
-    /**
-     * 返回成功消息
-     */
-    public AjaxResult success(Object data) {
-        return AjaxResult.success(data);
-    }
-
-    /**
-     * 返回失败消息
-     */
-    public AjaxResult error(String message) {
-        return AjaxResult.error(message);
-    }
-
-    /**
-     * 返回警告消息
-     */
-    public AjaxResult warn(String message) {
-        return AjaxResult.warn(message);
-    }
-
-    /**
-     * 响应返回结果
-     *
-     * @param rows 影响行数
-     * @return 操作结果
-     */
-    protected AjaxResult toAjax(int rows) {
-        return rows > 0 ? AjaxResult.success() : AjaxResult.error();
-    }
-
-    /**
-     * 响应返回结果
-     *
-     * @param result 结果
-     * @return 操作结果
-     */
-    protected AjaxResult toAjax(boolean result) {
-        return result ? success() : error();
+    /** 写操作未命中记录时交给统一异常处理。 */
+    protected R<Void> toResult(int rows) {
+        if (rows <= 0) {
+            throw new ServiceException(ErrorCodeEnums.FAIL);
+        }
+        return R.ok();
     }
 
     /**

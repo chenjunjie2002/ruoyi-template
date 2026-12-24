@@ -10,10 +10,10 @@ import com.ruoyi.common.core.domain.converter.SysRegionConverter;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.service.impl.facility.SysRegionServiceImplFacility;
+import jakarta.validation.Validator;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
-
-import static com.ruoyi.common.constant.RegionConstants.*;
 
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -21,8 +21,14 @@ import com.ruoyi.system.mapper.SysRegionMapper;
 import java.util.List;
 import com.ruoyi.common.core.domain.entity.SysRegion;
 import com.ruoyi.system.service.ISysRegionService;
+
+import static com.ruoyi.common.constant.RegionConstants.NOT_DELETED;
+
 @Service
 public class SysRegionServiceImpl extends ServiceImpl<SysRegionMapper, SysRegion> implements ISysRegionService{
+    @Autowired
+    private Validator validator;
+
 
     @Override
 public int updateBatch(List<SysRegion> list) {
@@ -70,18 +76,17 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     @Override
     public RegionDetailVo detail(String code) {
         SysRegionServiceImplFacility.checkCode(code, null);
-        SysRegion region = getById(code);
-        if (region == null) {
-            throw new ServiceException(ErrorCodeEnums.REGION_NOT_FOUND);
-        }
+        SysRegion region = SysRegionServiceImplFacility.requireRegion(getById(code));
         return SysRegionConverter.sysRegionToRegionDetailVo(region);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addRegion(RegionCreateDto regionCreateDto) {
+        SysRegionServiceImplFacility.checkParameters(validator, regionCreateDto);
         SysRegion region = SysRegionConverter.regionCreateDtoToSysRegion(regionCreateDto).setVersion(0);
-        validateHierarchy(region, true);
+        List<SysRegion> rows = baseMapper.lockRegionAndParent(region.getRegionCode(), region.getParentCode(), NOT_DELETED);
+        SysRegionServiceImplFacility.validateHierarchy(region, rows, true);
         try {
             if (!save(region)) {
                 throw new ServiceException(ErrorCodeEnums.REGION_CREATE_FAILED);
@@ -94,33 +99,21 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void editRegion(String code, RegionEditDto regionEditDto) {
+        SysRegionServiceImplFacility.checkParameters(validator, regionEditDto);
         SysRegionServiceImplFacility.checkCode(code, regionEditDto.getRegionCode());
         SysRegion patch = SysRegionConverter.regionEditDtoToSysRegion(regionEditDto).setRegionCode(code);
-        validateHierarchy(patch, false);
+        List<SysRegion> rows = baseMapper.lockRegionAndParent(code, patch.getParentCode(), NOT_DELETED);
+        if (SysRegionServiceImplFacility.validateHierarchy(patch, rows, false)) {
+            boolean conflict = lambdaQuery().eq(SysRegion::getParentCode, code)
+                    .le(SysRegion::getRegionLevel, patch.getRegionLevel()).exists();
+            SysRegionServiceImplFacility.checkChildLevel(conflict);
+        }
         applyChange(patch);
-    }
-
-    private void validateHierarchy(SysRegion region, boolean create) {
-        String code = region.getRegionCode();
-        List<SysRegion> rows = baseMapper.lockRegionAndParent(code, region.getParentCode(), NOT_DELETED);
-        SysRegion current = rows.stream().filter(r -> code.equals(r.getRegionCode())).findFirst().orElse(null);
-        if (create && current != null) {
-            throw new ServiceException(ErrorCodeEnums.REGION_CODE_EXISTS);
-        }
-        if (!create && current == null) {
-            throw new ServiceException(ErrorCodeEnums.REGION_NOT_FOUND);
-        }
-        SysRegion parent = rows.stream().filter(r -> region.getParentCode().equals(r.getRegionCode())).findFirst().orElse(null);
-        SysRegionServiceImplFacility.checkParent(region, parent);
-        if (!create && !current.getRegionLevel().equals(region.getRegionLevel())
-                && lambdaQuery().eq(SysRegion::getParentCode, code)
-                    .le(SysRegion::getRegionLevel, region.getRegionLevel()).exists()) {
-            throw new ServiceException(ErrorCodeEnums.REGION_CHILD_LEVEL_CONFLICT);
-        }
     }
 
     @Override
     public void changeStatus(String code, RegionStatusDto regionStatusDto) {
+        SysRegionServiceImplFacility.checkParameters(validator, regionStatusDto);
         SysRegionServiceImplFacility.checkCode(code, regionStatusDto.getRegionCode());
         applyChange(SysRegionConverter.regionStatusDtoToSysRegion(regionStatusDto).setRegionCode(code));
     }

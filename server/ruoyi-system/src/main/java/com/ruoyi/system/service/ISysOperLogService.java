@@ -1,8 +1,10 @@
 package com.ruoyi.system.service;
 
+import jakarta.servlet.http.HttpServletResponse;
+import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
+import java.io.IOException;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
-import org.apache.ibatis.session.ResultHandler;
 
 import java.util.List;
 
@@ -50,7 +52,7 @@ public interface ISysOperLogService extends IService<SysOperLog> {
 
     List<SysOperLog> selectTrace(String traceId);
 
-    void exportOperLogs(SysOperLog filter, ResultHandler<SysOperLog> rows);
+    void exportOperLogs(HttpServletResponse response, SysOperLogExportDto sysOperLogExportDto) throws IOException;
 
     int batchInsertOrUpdate(List<SysOperLog> list);
 

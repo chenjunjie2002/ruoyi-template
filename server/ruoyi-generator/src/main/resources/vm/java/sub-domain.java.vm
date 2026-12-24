@@ -21,6 +21,7 @@ import com.ruoyi.common.core.domain.BaseEntity;
     #if(!$hasDelFlag)
     @TableName(excludeProperty = "delFlag")
     #end
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties("params")
 public class ${subClassName} extends
 
         BaseEntity {

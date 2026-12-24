@@ -90,15 +90,15 @@
     <el-dialog :title="preview.title" v-model="preview.open" append-to-body class="scrollbar">
       <el-tabs v-model="preview.activeName">
         <el-tab-pane
-            v-for="(value, key) in preview.data"
-            :label="String(key).substring(String(key).lastIndexOf('/')+1,String(key).indexOf('.vm'))"
-            :name="String(key).substring(String(key).lastIndexOf('/')+1,String(key).indexOf('.vm'))"
-            :key="value"
+            v-for="file in preview.data"
+            :label="file.name.split('/').pop()?.replace(/\.vm$/, '')"
+            :name="file.name"
+            :key="file.name"
         >
-          <el-link underline="never" icon="DocumentCopy" v-copyText="value" v-copyText:callback="copyTextSuccess"
+          <el-link underline="never" icon="DocumentCopy" v-copyText="file.content" v-copyText:callback="copyTextSuccess"
                    style="float:right">&nbsp;复制
           </el-link>
-          <pre>{{ value }}</pre>
+          <pre>{{ file.content }}</pre>
         </el-tab-pane>
       </el-tabs>
     </el-dialog>
@@ -110,7 +110,7 @@
 import type {TableColumnMenu} from '@/types/api/common'
 import {delTable, genCode, listTable, previewTable, synchDb} from "@/api/tool/gen"
 import importTable from "./importTable.vue"
-import type {GenQueryParams, GenTable} from '@/types/api/tool/gen'
+import type {GenPreviewFile, GenQueryParams, GenTable} from '@/types/api/tool/gen'
 
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
@@ -150,8 +150,8 @@ const data = reactive({
   preview: {
     open: false,
     title: "代码预览",
-    data: {},
-    activeName: "domain.java"
+    data: [] as GenPreviewFile[],
+    activeName: ''
   }
 })
 
@@ -228,7 +228,8 @@ function handlePreview(row: GenTable) {
   previewTable(row.tableId!).then(response => {
     preview.value.data = response.data
     preview.value.open = true
-    preview.value.activeName = "domain.java"
+    const domain = response.data.find(file => file.name.endsWith('domain.java.vm'))
+    preview.value.activeName = domain?.name || response.data[0]?.name || ''
   })
 }
 

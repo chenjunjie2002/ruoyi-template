@@ -37,6 +37,34 @@ export function formatPhone(value) {
   return String(value ?? '').replace(/^(1[3-9]\d)(\d{4})(\d{4})$/, '$1 $2 $3')
 }
 
+// 只调整 JSON 字符串外的空白，保留原始长整数、小数精度、键顺序和转义。
+export function formatLogJson(value) {
+  if (typeof value !== 'string' || !/^\s*[\[{]/.test(value)) return value
+  try {
+    JSON.parse(value)
+  } catch {
+    return value
+  }
+
+  let depth = 0
+  // 限制极深报文的缩进宽度，避免产生过多空格。
+  const newline = () => '\n' + '  '.repeat(Math.min(depth, 16))
+  return value.replace(/"[^"\\]*(?:\\.[^"\\]*)*"|\{\s*\}|\[\s*\]|[{}\[\],:]|\s+/g, token => {
+    if (token.startsWith('"')) return token
+    if (token === ':') return ': '
+    if (token === ',') return ',' + newline()
+    if (token === '{' || token === '[') {
+      depth++
+      return token + newline()
+    }
+    if (token === '}' || token === ']') {
+      depth--
+      return newline() + token
+    }
+    return token.replace(/\s/g, '')
+  })
+}
+
 export function formatPercent(value, decimals = 0) {
   if (value == null || value === '' || !Number.isFinite(Number(value))) return '—'
   return Number(value).toFixed(decimals) + '%'

@@ -1,14 +1,20 @@
 package com.ruoyi.system.service.impl;
 
+import jakarta.servlet.http.HttpServletResponse;
+import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
+import java.io.IOException;
+import com.ruoyi.common.core.domain.converter.SysOperLogConverter;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import java.util.ArrayList;
+import com.ruoyi.common.utils.poi.ExcelUtil;
 import cn.hutool.core.util.ArrayUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
-import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysOperLogMapper;
 import com.ruoyi.system.service.ISysOperLogService;
+import com.ruoyi.system.service.impl.facility.SysOperLogServiceImplFacility;
 import lombok.extern.log4j.Log4j2;
-import org.apache.ibatis.session.ResultHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -75,11 +81,7 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
      */
     @Override
     public SysOperLog selectOperLogById(String operId) {
-        SysOperLog record = getById(operId);
-        if (record == null) {
-            throw new ServiceException("操作日志不存在");
-        }
-        return record;
+        return SysOperLogServiceImplFacility.requireRecord(getById(operId));
     }
 
     /**
@@ -102,8 +104,37 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
     }
 
     @Override
-    public void exportOperLogs(SysOperLog filter, ResultHandler<SysOperLog> rows) {
-        baseMapper.exportOperLogs(filter, rows);
+    public void exportOperLogs(HttpServletResponse response, SysOperLogExportDto sysOperLogExportDto) throws IOException {
+        SysOperLog filter = SysOperLogConverter.sysOperLogExportDtoToSysOperLog(sysOperLogExportDto);
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook()) {
+            workbook.setCompressTempFiles(true);
+            List<SysOperLog> summaries = new ArrayList<>();
+            ExcelUtil<SysOperLog> summary = new ExcelUtil<>(SysOperLog.class);
+            summary.initWithWorkbook(workbook, summaries, "操作日志", null);
+            baseMapper.exportOperLogs(filter, row -> {
+                SysOperLog entry = row.getResultObject();
+                String id = entry.getOperId();
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "请求地址", entry.getOperUrl());
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "请求参数", entry.getOperParam());
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "请求头", entry.getRequestHeaders());
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "请求体", entry.getRequestBody());
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "响应头", entry.getResponseHeaders());
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "响应体", entry.getJsonResult());
+                SysOperLogServiceImplFacility.writeParts(workbook, id, "错误消息", entry.getErrorMsg());
+                entry.setOperUrl(null);
+                entry.setOperParam(null);
+                entry.setRequestHeaders(null);
+                entry.setRequestBody(null);
+                entry.setResponseHeaders(null);
+                entry.setJsonResult(null);
+                entry.setErrorMsg(null);
+                summaries.add(entry);
+            });
+            summary.writeSheet();
+            response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.setHeader("Content-Disposition", "attachment; filename=operlog.xlsx");
+            workbook.write(response.getOutputStream());
+        }
     }
 
     @Override

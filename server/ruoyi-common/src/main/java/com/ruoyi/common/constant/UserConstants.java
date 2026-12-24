@@ -61,6 +61,11 @@ public class UserConstants {
      */
     public static final String KEEP_DEPT_ID = "0";
 
+    public static final String MENU_ROOT_ID = "0";
+    public static final String NO_CACHE = "1";
+    public static final String MENU_HIDDEN = "1";
+    public static final String NO_REDIRECT = "noRedirect";
+
     public static final String ADMIN_USER_ID = "1";
     public static final String ADMIN_ROLE_ID = "1";
 
@@ -136,4 +141,16 @@ public class UserConstants {
      */
     public static final int PASSWORD_MIN_LENGTH = 5;
     public static final int PASSWORD_MAX_LENGTH = 20;
+
+    /** 导航栏展示的最新公告数。 */
+    public static final int NOTICE_TOP_LIMIT = 5;
+
+    /** 账号和口令相关系统参数。 */
+    public static final String INIT_PASSWORD_MODIFY = "sys.account.initPasswordModify";
+    public static final String INIT_PASSWORD = "sys.user.initPassword";
+    public static final int IMPORT_BATCH_SIZE = 500;
+    public static final int INIT_PASSWORD_MODIFY_ENABLED = 1;
+    public static final String PASSWORD_VALIDATE_DAYS = "sys.account.passwordValidateDays";
+    public static final String ACCOUNT_CHRTYPE = "sys.account.chrtype";
+    public static final String ACCOUNT_REGISTER = "sys.account.registerUser";
 }

@@ -1,19 +1,16 @@
 package com.ruoyi.common.enums;
 
-/**
- * 操作状态
- *
- * @author ruoyi
- *
- */
-public enum BusinessStatus {
-    /**
-     * 成功
-     */
-    SUCCESS,
+import com.ruoyi.common.interf.IEnums;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
-    /**
-     * 失败
-     */
-    FAIL,
+/** 操作状态。 */
+@Getter
+@AllArgsConstructor
+public enum BusinessStatus implements IEnums<String, Integer> {
+    SUCCESS("成功", 0),
+    FAIL("失败", 1);
+
+    private final String label;
+    private final Integer value;
 }

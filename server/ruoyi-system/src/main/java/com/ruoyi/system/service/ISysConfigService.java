@@ -80,14 +80,6 @@ public interface ISysConfigService extends IService<SysConfig> {
      */
     public void resetConfigCache();
 
-    /**
-     * 校验参数键名是否唯一
-     *
-     * @param config 参数信息
-     * @return 结果
-     */
-    public boolean checkConfigKeyUnique(SysConfig config);
-
     int batchInsertOrUpdate(List<SysConfig> list);
 
     int deleteByPrimaryKeyIn(List<String> list);

@@ -1,7 +1,7 @@
 package com.ruoyi.generator.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.ruoyi.generator.domain.GenTable;
+import com.ruoyi.common.core.domain.entity.GenTable;
 
 import java.util.List;
 

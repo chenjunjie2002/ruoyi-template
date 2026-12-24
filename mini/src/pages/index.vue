@@ -63,9 +63,9 @@ async function loadNotices() {
   failed.value = false
   selectedId.value = undefined
   try {
-    const result = await listNoticeTop()
-    notices.value = result.data
-    unreadCount.value = result.unreadCount
+    const {data} = await listNoticeTop()
+    notices.value = data.notices
+    unreadCount.value = data.unreadCount
   } catch (error) {
     notices.value = []
     unreadCount.value = 0

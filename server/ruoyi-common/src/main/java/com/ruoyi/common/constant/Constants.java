@@ -208,4 +208,7 @@ public class Constants {
          */
         public static final String DATA_SCOPE_SELF = "5";
     }
+
+    /** 算术验证码。 */
+    public static final String CAPTCHA_MATH = "math";
 }

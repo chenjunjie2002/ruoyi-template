@@ -1,5 +1,7 @@
 package com.ruoyi.common.annotation;
 
+import com.ruoyi.common.enums.ExcelColumnType;
+import com.ruoyi.common.enums.ExcelType;
 import com.ruoyi.common.utils.poi.ExcelHandlerAdapter;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.IndexedColors;
@@ -122,7 +124,7 @@ public @interface Excel {
     /**
      * 导出类型（0数字 1字符串 2图片）
      */
-    public ColumnType cellType() default ColumnType.STRING;
+    public ExcelColumnType cellType() default ExcelColumnType.STRING;
 
     /**
      * 导出列头背景颜色
@@ -162,31 +164,5 @@ public @interface Excel {
     /**
      * 字段类型（0：导出导入；1：仅导出；2：仅导入）
      */
-    Type type() default Type.ALL;
-
-    public enum Type {
-        ALL(0), EXPORT(1), IMPORT(2);
-        private final int value;
-
-        Type(int value) {
-            this.value = value;
-        }
-
-        public int value() {
-            return this.value;
-        }
-    }
-
-    public enum ColumnType {
-        NUMERIC(0), STRING(1), IMAGE(2), TEXT(3);
-        private final int value;
-
-        ColumnType(int value) {
-            this.value = value;
-        }
-
-        public int value() {
-            return this.value;
-        }
-    }
+    ExcelType type() default ExcelType.ALL;
 }
