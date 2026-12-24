@@ -1,0 +1,4 @@
+interface:
+  display_name: "若依前端开发规范"
+  short_description: "按照若依基座规范开发和审查 PC、H5、微信小程序的前端逻辑与接口接入"
+  default_prompt: "使用 $ruoyi-frontend 检查本次前端改动的数据流、接口类型和三端复用情况。"

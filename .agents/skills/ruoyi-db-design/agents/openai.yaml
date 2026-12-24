@@ -1,0 +1,4 @@
+interface:
+  display_name: "若依数据库表设计规范"
+  short_description: "按若依项目约定设计和审查数据库表、字段、逻辑外键、索引及增量 SQL"
+  default_prompt: "使用 $ruoyi-db-design 审查本次表设计与增量 SQL，核对主键、关联列、索引和并发约束。"
