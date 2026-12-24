@@ -1,3 +1,5 @@
+import {rootId} from './ui-fields.js'
+
 const schema = {
   "options": {
     "fileSource": {"resource":"文件资源中心","attachment":"通用附件","avatar":"个人头像","notice":"通知公告"},
@@ -425,6 +427,22 @@ export function filterFields(resource) {
       options: options ? Object.entries(options).map(([value, text]) => ({value, text})) : []
     }
   })
+}
+
+// 详情仅展示已声明的业务字段。关联名称取详情数据，筛选用的数值和布尔选项还原为可读文本。
+/** @param {keyof typeof schema.tables} resource */
+export function recordFields(resource, record, dictionaries = {}) {
+  return filterFields(resource).filter(({key}) => key in record && !['ancestors', 'passwordSet'].includes(key))
+      .map(({key, label, kind, options}) => {
+        const raw = record[key]
+        if (key === 'parentId' && (record.parentName || raw === rootId)) {
+          return {key, label: label.replace(/ID$/, ''), value: record.parentName || (resource === 'menu' ? '主类目' : '—')}
+        }
+        const code = typeof raw === 'boolean' ? String(Number(raw)) : String(raw)
+        const option = (dictionaries[kind] || options).find(item => String(item.value) === code)
+        const value = raw == null || raw === '' ? '—' : option?.text ?? option?.label ?? raw
+        return {key, label, value}
+      })
 }
 
 export function filterValue(model, field, end = false) {

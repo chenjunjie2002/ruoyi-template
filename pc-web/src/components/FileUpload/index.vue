@@ -15,7 +15,7 @@
         v-if="!disabled"
     >
       <!-- 上传按钮 -->
-      <el-button type="primary" icon="Upload" :loading="uploading">选取文件</el-button>
+      <async-button kind="upload" :loading="uploading">选取文件</async-button>
     </el-upload>
     <!-- 上传提示 -->
     <div class="el-upload__tip" v-if="showTip && !disabled">

@@ -1,0 +1,32 @@
+@use 'sass:list';
+
+// 顺序为浅色前景、底色、深色前景、底色。深浅模式都保留同一动作的色相。
+$tones: (
+  "green": (#116437, #dcf8e6, #82e9ab, #173c31),
+  "yellow": (#775600, #fff1ab, #ffe16c, #473c1d),
+  "blue": (#175fc4, #e7f2ff, #9ed0ff, #203957),
+  "violet": (#6347b3, #f1ecff, #d1baff, #372d52),
+  "cyan": (#006781, #ddf5fd, #80e4fa, #153d4d),
+  "teal": (#08725c, #e0f7f1, #77efd2, #163c3d),
+  "slate": (#44547a, #eef1fc, #c4d3f6, #303b55),
+  "gray": (#506076, #f6f8fc, #c6d1e3, #313c50),
+  "red": (#ae2940, #ffe8ec, #ffa3ac, #4b2636),
+  "primary": (#fff, #0066ce, #fff, #1264c2),
+  "destructive": (#fff, #bd313e, #fff, #b82e42)
+);
+
+@mixin palette($offset: 0) {
+  @each $name, $pair in $tones {
+    --btn-#{$name}: #{list.nth($pair, $offset + 1)};
+    --btn-#{$name}-bg: #{list.nth($pair, $offset + 2)};
+  }
+}
+
+@mixin tones {
+  @each $name, $pair in $tones {
+    .tone-#{$name} {
+      --action-tone: var(--btn-#{$name});
+      --action-fill: var(--btn-#{$name}-bg);
+    }
+  }
+}

@@ -8,8 +8,8 @@ import modal, {ask, prompt, decide} from '@/plugins/modal'
 export const toast = modal.msgError
 export const environment = {development: '开发环境', test: '测试环境'}[import.meta.env.VITE_APP_ENV]
 
-export async function showConfirm(content) {
-    return {confirm: await ask(content, '提示')}
+export async function showConfirm(content, confirmText = '确定') {
+    return {confirm: await ask(content, '提示', true, confirmText)}
 }
 
 export function loadFailure(error) {

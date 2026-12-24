@@ -8,8 +8,8 @@
         <span v-if="waiting">等待 <count-value :value="waiting"/></span>
         <span>已完成 <count-value :value="completed"/></span>
       </div>
-      <el-button type="danger" plain icon="Close" :disabled="!selected.some(isUploading)" @click="cancelSelected">取消上传</el-button>
-      <el-button type="info" plain icon="Delete" :disabled="!completed" @click="clearCompleted">清空已完成</el-button>
+      <async-button kind="cancelUpload" :disabled="!selected.some(isUploading)" @click="cancelSelected">取消上传</async-button>
+      <async-button kind="clear" :disabled="!completed" @click="clearCompleted">清空已完成</async-button>
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" :refresh="false"/>
     </el-row>
 
@@ -39,12 +39,11 @@
       <template #remaining="{row}">{{ uploadTimeLeft(row) }}</template>
       <template #createdAt="{row}">{{ parseTime(row.createdAt) }}</template>
       <template #actions="{row}">
-        <el-button v-if="isUploading(row)" link type="danger" icon="Close" @click="app.cancelUpload(row)">取消</el-button>
-        <el-button v-else-if="row.status !== 'done'" link type="primary" icon="RefreshRight" @click="retry(row)">
+        <async-button kind="cancelUpload" v-if="isUploading(row)" @click="app.cancelUpload(row)">取消</async-button>
+        <async-button kind="retry" v-else-if="row.status !== 'done'" @click="retry(row)">
           {{ app.needsUploadFile(row) ? '重选文件' : '重试' }}
-        </el-button>
-        <el-button v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']" link type="primary"
-                   icon="FolderOpened" @click="router.push({path:'/tool/files',query:{fileName:row.name}})">查看</el-button>
+        </async-button>
+        <async-button kind="detail" v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']" @click="router.push({path:'/tool/files',query:{fileName:row.name}})">查看</async-button>
         <span v-else>—</span>
       </template>
     </virtual-table>

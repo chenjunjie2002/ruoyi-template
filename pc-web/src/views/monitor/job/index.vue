@@ -4,66 +4,27 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button
-            type="primary"
-            plain
-            icon="Plus"
-            @click="handleAdd"
-            v-hasPermi="['monitor:job:add']"
-        >新增
-        </el-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:add']">
+        <async-button kind="add" @click="handleAdd"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="success"
-            plain
-            icon="Edit"
-            :disabled="single"
-            :action="handleUpdate"
-            v-hasPermi="['monitor:job:edit']"
-        >修改
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:export']">
+        <async-button kind="export" :action="handleExport"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['monitor:job:remove']"
-        >删除
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:query']">
+        <async-button kind="jobLog" @click="handleJobLog()"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="warning"
-            plain
-            icon="Download"
-            :action="handleExport"
-            v-hasPermi="['monitor:job:export']"
-        >导出
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="info"
-            plain
-            icon="Operation"
-            @click="handleJobLog"
-            v-hasPermi="['monitor:job:query']"
-        >日志
-        </el-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-job" ref="grid" external-tools v-loading="loading" :data="jobList" row-key="jobId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #jobName="{ row }">
-        <async-button link type="primary" :action="() => handleView(row)"><match-text :text="row.jobName" :keyword="keywords.jobName"/></async-button>
+        <async-button v-if="canQuery" link type="primary" :action="() => handleView(row)"><match-text :text="row.jobName" :keyword="keywords.jobName"/></async-button>
+        <match-text v-else :text="row.jobName" :keyword="keywords.jobName"/>
       </template>
       <template #jobGroup="{ row }">
         <dict-tag :options="sys_job_group" :value="row.jobGroup"/>
@@ -73,28 +34,11 @@
             v-model="row.status"
             :aria-label="row.jobName"
             class="table-status"
+            :disabled="!checkPermi(['monitor:job:changeStatus'])"
             @change="handleStatusChange(row)"
         >
           <el-radio v-for="dict in sys_job_status" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
         </el-radio-group>
-      </template>
-      <template #actions="{ row }">
-        <el-tooltip content="修改" placement="top">
-          <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
-                     v-hasPermi="['monitor:job:edit']"></async-button>
-        </el-tooltip>
-        <el-tooltip content="删除" placement="top">
-          <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                     v-hasPermi="['monitor:job:remove']"></async-button>
-        </el-tooltip>
-        <el-tooltip content="执行一次" placement="top">
-          <async-button aria-label="执行一次" link type="success" icon="CaretRight" :action="() => handleRun(row)"
-                     v-hasPermi="['monitor:job:changeStatus']"></async-button>
-        </el-tooltip>
-        <el-tooltip content="调度日志" placement="top">
-          <el-button aria-label="调度日志" link type="info" icon="Operation" @click="handleJobLog(row)"
-                     v-hasPermi="['monitor:job:query']"></el-button>
-        </el-tooltip>
       </template>
     </virtual-table>
 
@@ -158,7 +102,7 @@
             <el-form-item label="cron表达式" prop="cronExpression">
               <el-input v-model="form.cronExpression" placeholder="请输入cron执行表达式">
                 <template #append>
-                  <el-button type="primary" icon="Clock" @click="handleShowCron">生成表达式</el-button>
+                  <async-button kind="cron" @click="handleShowCron">生成表达式</async-button>
                 </template>
               </el-input>
             </el-form-item>
@@ -206,6 +150,7 @@
 </template>
 
 <script setup lang="ts" name="Job">
+import {checkPermi} from '@/utils/permission'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -214,9 +159,20 @@ import Crontab from '@/components/Crontab/index.vue'
 import {addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob} from "@/api/monitor/job"
 import type {JobQueryParams, SysJob} from '@/types/api/monitor/job'
 
+const canQuery = computed(() => checkPermi(['monitor:job:query']))
+function rowActions(row: SysJob) {
+  return {
+    detail: canQuery.value && (() => handleView(row)),
+    edit: canQuery.value && checkPermi(['monitor:job:edit']) && (() => handleUpdate(row)),
+    run: checkPermi(['monitor:job:changeStatus']) && (() => handleRun(row)),
+    jobLog: canQuery.value && (() => handleJobLog(row)),
+    remove: checkPermi(['monitor:job:remove']) && (() => handleDelete([row.jobId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['monitor:job:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'jobId', title: '任务编号'},
   {key: 'jobName', icon: 'job', title: '任务名称', weight: 1.4},
   {key: 'jobGroup', title: '任务组名'},
@@ -235,7 +191,6 @@ const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<number[]>([])
-const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
@@ -308,7 +263,6 @@ function resetQuery() {
 // 多选框选中数据
 function handleSelectionChange(selection: SysJob[]) {
   ids.value = selection.map(item => item.jobId!)
-  single.value = selection.length != 1
   multiple.value = !selection.length
 }
 
@@ -354,8 +308,8 @@ function crontabFill(value: string) {
 }
 
 /** 任务日志列表查询 */
-function handleJobLog(row: SysJob) {
-  const jobId = row.jobId || 0
+function handleJobLog(row?: SysJob) {
+  const jobId = row?.jobId ?? 0
   router.push('/monitor/job-log/index/' + jobId)
 }
 
@@ -367,9 +321,9 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row?: SysJob) {
+function handleUpdate(row: SysJob) {
   reset()
-  const jobId = row?.jobId || ids.value[0]
+  const jobId = row.jobId!
   return getJob(jobId).then(response => {
     form.value = response.data!
     open.value = true
@@ -388,9 +342,8 @@ async function submitForm() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysJob) {
-  const jobIds = row?.jobId || ids.value
-  return proxy.$modal.confirm('是否确认删除定时任务编号为"' + jobIds + '"的数据项?').then(function () {
+function handleDelete(jobIds: number[]) {
+  return proxy.$modal.confirm('是否确认删除定时任务编号为"' + jobIds + '"的数据项?', '删除').then(function () {
     return delJob(jobIds)
   }).then(() => {
     getList()

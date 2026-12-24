@@ -4,50 +4,22 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['monitor:job:remove']"
-        >删除
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:export']">
+        <async-button kind="export" :action="handleExport"/>
       </el-col>
       <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :action="handleClean"
-            v-hasPermi="['monitor:job:remove']"
-        >清空
-        </async-button>
+        <async-button kind="close" @click="handleClose"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="warning"
-            plain
-            icon="Download"
-            :action="handleExport"
-            v-hasPermi="['monitor:job:export']"
-        >导出
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:remove']">
+        <async-button kind="clear" :action="handleClean"/>
       </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="warning"
-            plain
-            icon="Close"
-            @click="handleClose"
-        >关闭
-        </el-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:job:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-job-log" ref="grid" external-tools v-loading="loading" :data="jobLogList" row-key="jobLogId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #jobGroup="{ row }">
@@ -58,11 +30,6 @@
       </template>
       <template #createTime="{ row }">
         <span>{{ parseTime(row.createTime) }}</span>
-      </template>
-      <template #actions="{ row }">
-        <el-button aria-label="详细" title="详细" link type="primary" icon="View" @click="handleView(row)" v-hasPermi="['monitor:job:query']">
-          详细
-        </el-button>
       </template>
     </virtual-table>
 
@@ -80,6 +47,7 @@
 </template>
 
 <script setup lang="ts" name="JobLog">
+import {checkPermi} from '@/utils/permission'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import JobDetail from './detail.vue'
@@ -87,9 +55,16 @@ import {getJob} from "@/api/monitor/job"
 import {cleanJobLog, delJobLog, listJobLog} from "@/api/monitor/jobLog"
 import type {JobLogQueryParams, SysJobLog} from '@/types/api/monitor/jobLog'
 
+function rowActions(row: SysJobLog) {
+  return {
+    detail: checkPermi(['monitor:job:query']) && (() => handleView(row)),
+    remove: checkPermi(['monitor:job:remove']) && (() => handleDelete([row.jobLogId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['monitor:job:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'jobLogId', title: '日志编号'},
   {key: 'jobName', icon: 'job', title: '任务名称', weight: 1.4},
   {key: 'jobGroup', title: '任务组名'},
@@ -167,9 +142,9 @@ function handleView(row: SysJobLog) {
 }
 
 /** 删除按钮操作 */
-function handleDelete() {
-  return proxy.$modal.confirm('是否确认删除调度日志编号为"' + ids.value + '"的数据项?').then(function () {
-    return delJobLog(ids.value)
+function handleDelete(logIds: number[]) {
+  return proxy.$modal.confirm('是否确认删除调度日志编号为"' + logIds + '"的数据项?', '删除').then(function () {
+    return delJobLog(logIds)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
@@ -179,7 +154,7 @@ function handleDelete() {
 
 /** 清空按钮操作 */
 function handleClean() {
-  return proxy.$modal.confirm("是否确认清空所有调度日志数据项?").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有调度日志数据项?", "清空").then(function () {
     return cleanJobLog()
   }).then(() => {
     getList()

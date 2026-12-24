@@ -28,8 +28,8 @@
     </el-upload>
     <template #footer>
       <div class="dialog-footer">
-        <el-button type="primary" :loading="isUploading" :disabled="isUploading" @click="handleSubmit">确 定</el-button>
-        <el-button :disabled="isUploading" @click="visible = false">取 消</el-button>
+        <async-button kind="cancel" :disabled="isUploading" @click="visible = false">取消</async-button>
+        <async-button kind="confirm" :loading="isUploading" :disabled="isUploading" @click="handleSubmit">确定</async-button>
       </div>
     </template>
   </el-dialog>

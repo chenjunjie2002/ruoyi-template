@@ -3,7 +3,7 @@
     <el-cascader v-if="!failed" v-model="value" :options="choices" :props="settings" clearable filterable
                  :disabled="disabled || loading" :placeholder="placeholder" :filter-method="match"
                  :separator="' / '" :key="revision" @visible-change="refresh"/>
-    <el-button v-else type="primary" plain icon="Refresh" @click="load">重新加载</el-button>
+    <async-button kind="refresh" v-else @click="load">重新加载</async-button>
   </div>
 </template>
 <script setup lang="ts">

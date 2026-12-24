@@ -168,7 +168,7 @@
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="dialogVisible = false">关 闭</el-button>
+        <async-button kind="close" @click="dialogVisible = false">关闭</async-button>
       </div>
     </template>
   </el-dialog>

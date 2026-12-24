@@ -1,22 +1,33 @@
 <template>
-  <el-button :loading="busy || loading" :disabled="disabled || busy || loading" @click="run">
-    <template v-if="$slots.default" #default>
-      <slot/>
+  <el-button :class="item && ['ui-action', item.tone, {'icon-only': iconOnly}]" :data-action="kind"
+             :icon="icon || item?.icon || undefined" :aria-label="iconOnly ? item?.label : undefined"
+             :loading="busy || loading" :disabled="disabled || busy || loading" @click="run">
+    <template v-if="!iconOnly && ($slots.default || item)" #default>
+      <slot>{{ item?.label }}</slot>
     </template>
   </el-button>
 </template>
 
 <script setup lang="ts">
+import {buttonActions} from '@shared/button-actions.js'
+
 const props = defineProps<{
-  action: () => unknown
+  kind?: keyof typeof buttonActions
+  icon?: string
+  iconOnly?: boolean
+  action?: () => unknown
   disabled?: boolean
   loading?: boolean
 }>()
+const item = computed(() => {
+  const kind: keyof typeof buttonActions | undefined = props.kind
+  return kind && buttonActions[kind]
+})
 const busy = defineModel<boolean>('busy', {default: false})
 
 let pending = false
 async function run() {
-  if (pending || busy.value || props.loading || props.disabled) return
+  if (!props.action || pending || busy.value || props.loading || props.disabled) return
   pending = true
   busy.value = true
   try {

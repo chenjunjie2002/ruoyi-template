@@ -5,7 +5,7 @@
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5" class="change-scope">
-        <el-button v-if="source" icon="Back" @click="router.push(backPath)">返回</el-button>
+        <async-button kind="back" v-if="source" @click="router.push(backPath)">返回</async-button>
         <strong>{{ objectId ? '变更历史' : '变更日志' }}</strong>
         <el-tag v-if="source && options" round effect="light">
           {{ objectId ? optionLabel('objects', source) + ' #' + objectId : source === 'data' ? optionLabel('objects', 'data') : optionLabel('sources', source) }}
@@ -37,9 +37,7 @@
       </template>
       <template #objectType="{ row }">{{ optionLabel('objects', row.objectType) || '—' }}</template>
       <template #actions="{ row }">
-        <el-button v-if="row.eventId" link type="primary" icon="View" aria-label="变更明细" @click="openEvent(row)">
-          详细
-        </el-button>
+        <async-button kind="detail" v-if="row.eventId" aria-label="变更明细" @click="openEvent(row)">详情</async-button>
         <span v-else>—</span>
       </template>
     </virtual-table>
@@ -79,6 +77,7 @@
         </template>
         <el-empty v-else-if="!detailLoading" description="暂无数据"/>
       </div>
+      <template #footer><async-button kind="close" @click="visible = false"/></template>
     </el-dialog>
   </div>
 </template>

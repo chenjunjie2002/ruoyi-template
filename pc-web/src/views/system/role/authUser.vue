@@ -4,40 +4,19 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button
-            type="primary"
-            plain
-            icon="Plus"
-            @click="openSelectUser"
-            v-hasPermi="['system:role:add']"
-        >添加用户
-        </el-button>
+      <el-col :span="1.5" v-hasPermi="['system:role:add']">
+        <async-button kind="add" @click="openSelectUser">添加用户</async-button>
       </el-col>
       <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="CircleClose"
-            :disabled="multiple"
-            :action="cancelAuthUserAll"
-            v-hasPermi="['system:role:remove']"
-        >批量取消授权
-        </async-button>
+        <async-button kind="close" @click="handleClose"/>
       </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="warning"
-            plain
-            icon="Close"
-            @click="handleClose"
-        >关闭
-        </el-button>
+      <el-col :span="1.5" v-hasPermi="['system:role:remove']">
+        <async-button kind="revoke" :disabled="multiple" :action="cancelAuthUserAll">批量取消授权</async-button>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-role-authUser" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
@@ -45,11 +24,6 @@
       </template>
       <template #createTime="{ row }">
         <span>{{ parseTime(row.createTime) }}</span>
-      </template>
-      <template #actions="{ row }">
-        <async-button aria-label="取消授权" title="取消授权" link type="primary" icon="CircleClose" :action="() => cancelAuthUser(row)"
-                   v-hasPermi="['system:role:remove']">取消授权
-        </async-button>
       </template>
     </virtual-table>
 
@@ -65,15 +39,22 @@
 </template>
 
 <script setup lang="ts" name="AuthUser">
+import {checkPermi} from '@/utils/permission'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import selectUser from "./selectUser.vue"
 import {allocatedUserList, authUserCancel, authUserCancelAll} from "@/api/system/role"
 import type {AuthUserQueryParams, SysUser} from '@/types/api/system/user'
 
+function rowActions(row: SysUser) {
+  return {
+    revoke: checkPermi(['system:role:remove']) && (() => cancelAuthUser(row))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['system:role:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
   {key: 'nickName', title: '用户昵称', align: 'left'},
   {key: 'email', title: '邮箱', weight: 1.7, align: 'left'},

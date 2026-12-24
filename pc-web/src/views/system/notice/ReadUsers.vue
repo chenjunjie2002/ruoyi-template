@@ -18,6 +18,7 @@
         @pagination="getList"
         style="padding: 6px 0px;"
     />
+    <template #footer><async-button kind="close" @click="visible = false"/></template>
   </el-dialog>
 </template>
 

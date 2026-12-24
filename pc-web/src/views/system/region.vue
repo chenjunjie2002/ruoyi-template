@@ -3,16 +3,16 @@
     <table-filters ref="filters" v-show="showSearch" resource="region" :model="query" :loading="loading"
                    :dicts="{sys_normal_disable, regionLevel: levels}" @search="search" @reset="reset"/>
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button v-hasPermi="['system:region:add']" type="primary" plain icon="Plus" @click="add()">新增</el-button>
+      <el-col :span="1.5" v-hasPermi="['system:region:add']">
+        <async-button kind="add" @click="add()"/>
       </el-col>
       <el-col :span="1.5">
-        <el-button type="info" plain icon="Sort" @click="expanded = !expanded">展开/折叠</el-button>
+        <async-button kind="expand" @click="expanded = !expanded"/>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" @queryTable="getList"/>
     </el-row>
 
-    <virtual-table ref="grid" table-id="system-region" row-key="regionCode" tree-column="regionName"
+    <virtual-table :row-actions="rowActions" ref="grid" table-id="system-region" row-key="regionCode" tree-column="regionName"
                    :expand-all="expanded" :data="tree" :columns="columns" external-tools v-loading="loading"
                    :keywords="applied" :failure="failure" @retry="getList">
       <template #regionLevel="{row}">{{ levelName.get(row.regionLevel) }}</template>
@@ -22,12 +22,6 @@
                    :aria-label="row.regionName + '状态'" :loading="changing === row.regionCode"
                    :disabled="!!changing || loading" @change="changeStatus(row, $event)"/>
         <dict-tag v-else :options="sys_normal_disable" :value="row.status"/>
-      </template>
-      <template #actions="{row}">
-        <async-button v-if="canEdit || canQuery" link type="primary" :icon="canEdit ? 'Edit' : 'View'"
-                      :action="() => edit(row)">{{ canEdit ? '修改' : '详情' }}</async-button>
-        <el-button v-if="row.regionLevel < COUNTY" v-hasPermi="['system:region:add']"
-                   link type="success" icon="Plus" @click="add(row)">新增</el-button>
       </template>
     </virtual-table>
 
@@ -78,6 +72,7 @@
           {{ detailValue(col.key) }}
         </el-descriptions-item>
       </el-descriptions>
+      <template #footer><async-button kind="close" @click="showDetail = false"/></template>
     </el-dialog>
   </div>
 </template>
@@ -110,6 +105,14 @@ const columns = [
 ]
 const {loading, failure, loadTable} = useTableQuery()
 const filters = ref()
+function rowActions(row: Region) {
+  return {
+    detail: canQuery.value && (() => viewRegion(row)),
+    edit: canEdit.value && (() => edit(row)),
+    add: row.regionLevel < COUNTY && checkPermi(['system:region:add']) && (() => add(row))
+  }
+}
+
 const grid = ref()
 const showSearch = ref(true)
 const expanded = ref(false)
@@ -191,14 +194,16 @@ function add(parent?: Region) {
   open.value = true
   nextTick(() => editor.value?.clearValidate())
 }
+async function viewRegion(row: Region) {
+  form.value = (await regionDetail(row.regionCode)).data!
+  showDetail.value = true
+}
 async function edit(row: Region) {
   const data = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
   form.value = {...data, children: undefined}
   editing.value = true
-  if (canEdit.value) {
-    open.value = true
-    nextTick(() => editor.value?.clearValidate())
-  } else showDetail.value = true
+  open.value = true
+  nextTick(() => editor.value?.clearValidate())
 }
 function detailValue(key: string) {
   const data = form.value

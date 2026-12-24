@@ -4,9 +4,11 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="mobile-panel menu-list">
+  <view class="mobile-panel menu-list" :class="{'actions-dark': $appearance.dark}">
     <view v-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-    <button v-else-if="failed" class="page-retry" @click="getUser">重新加载</button>
+    <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="getUser">
+      <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
+    </button>
     <view v-else-if="loading" class="page-state">加载中</view>
     <uni-list v-else>
       <uni-list-item :showExtraIcon="true" :extraIcon="{type: 'person-filled'}" title="昵称"
@@ -24,6 +26,7 @@
 </template>
 
 <script setup>
+import {buttonActions} from '@shared/button-actions.js'
 import {formatPhone, parseTime, loadFailure} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code.js'
 import PageFeedback from '@/components/PageFeedback.vue'

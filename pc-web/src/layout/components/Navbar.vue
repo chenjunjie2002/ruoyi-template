@@ -56,8 +56,7 @@
               <small v-else>{{ fileSizeLabel(item.size) }}</small>
             </div>
             <span :class="item.status">{{ isUploading(item) ? uploadPercent(item) + '%' : uploadStatuses[item.status as UploadStatus] }}</span>
-            <el-button v-if="isUploading(item)" icon="Close" circle text aria-label="取消上传"
-                       @click="appStore.cancelUpload(item)"/>
+            <async-button kind="cancelUpload" v-if="isUploading(item)" aria-label="取消上传" @click="appStore.cancelUpload(item)" icon-only/>
           </div>
         </section>
       </el-popover>

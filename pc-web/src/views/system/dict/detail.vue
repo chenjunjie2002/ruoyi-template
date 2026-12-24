@@ -84,6 +84,7 @@
         </el-tab-pane>
       </el-tabs>
     </div>
+    <template #footer><async-button kind="close" @click="emit('update:visible', false)"/></template>
   </el-dialog>
 </template>
 

@@ -9,7 +9,7 @@
     <div v-if="failure" class="table-empty" role="status">
       <el-icon aria-hidden="true"><Lock v-if="failure === 'forbidden'"/><Warning v-else/></el-icon>
       <span>{{ failure === 'forbidden' ? '无权限访问' : '加载失败' }}</span>
-      <el-button v-if="failure === 'failed'" type="primary" plain icon="Refresh" @click="emit('retry')">重新加载</el-button>
+      <async-button v-if="failure === 'failed'" kind="refresh" @click="emit('retry')">重新加载</async-button>
     </div>
     <el-table-v2
         v-else-if="width > 0"
@@ -86,7 +86,20 @@
                @contextmenu="openContext($event, column)"
                @mouseenter="showFullText" @mouseleave="hideFullText"
                @focusin="showFullText" @focusout="hideFullText" @keydown.esc="hideFullText">
-            <slot :name="column.key" :row="rowData" :index="rowIndex">
+            <template v-if="column.key === 'actions' && rowActions">
+              <template v-for="group in [actionsFor(rowData)]" :key="rowData[rowKey]">
+                <template v-for="key in group.visible" :key="key">
+                  <async-button v-if="key === 'more'" kind="more" title="更多" aria-label="更多"
+                                aria-haspopup="menu" :aria-expanded="menuOpen && menuTarget?.row === rowData"
+                                @keydown.esc.stop="dismissActions"
+                                @click.stop="openActions($event, rowData, group.menu)"/>
+                  <async-button v-else :kind="key" :aria-label="buttonActions[key].label"
+                                :title="buttonActions[key].label" :disabled="group.commands[key] === null"
+                                :action="group.commands[key] || undefined" @click.stop/>
+                </template>
+              </template>
+            </template>
+            <slot v-else :name="column.key" :row="rowData" :index="rowIndex">
               <span v-if="column.key === 'index'">{{ rowIndex + 1 }}</span>
               <match-text v-else-if="keyword(column.key)" :text="rowData[column.key]" :keyword="keyword(column.key)"/>
               <span v-else>{{ rowData[column.key] }}</span>
@@ -95,6 +108,19 @@
         </template>
       </template>
     </el-table-v2>
+    <el-dropdown v-if="menuTarget" ref="actionMenu" virtual-triggering :virtual-ref="menuTarget.anchor"
+                 trigger="contextmenu" placement="bottom-end" popper-class="row-action-menu" :show-arrow="false"
+                 @visible-change="menuOpen = $event" @command="runCommand">
+      <template #dropdown>
+        <el-dropdown-menu @keydown.esc.stop="dismissActions">
+          <el-dropdown-item v-for="key in menuTarget.keys" :key="key" :command="key"
+                            :disabled="!rowActions?.(menuTarget.row)[key]"
+                            :class="buttonActions[key].tone" :icon="buttonActions[key].icon">
+            {{ buttonActions[key].label }}
+          </el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
     <el-dropdown v-if="context" ref="contextMenu" virtual-triggering :virtual-ref="context.anchor"
                  trigger="contextmenu" placement="bottom-start" popper-class="table-cell-menu"
                  :show-arrow="false" @command="onCommand">
@@ -110,7 +136,7 @@
     <el-dialog v-model="showText" :title="fullText.title" append-to-body destroy-on-close>
       <el-scrollbar max-height="55dvh"><div class="full-text">{{ fullText.text }}</div></el-scrollbar>
       <template #footer>
-        <el-button v-if="isSupported" plain type="primary" icon="DocumentCopy" @click="copyText(fullText.text)">复制</el-button>
+        <async-button v-if="isSupported" kind="copy" @click="copyText(fullText.text)"/>
       </template>
     </el-dialog>
     <el-tooltip virtual-triggering :virtual-ref="preview?.target" :visible="!!preview"
@@ -121,6 +147,7 @@
 
 <script setup lang="ts">
 import {pageSelection} from '@shared/ui-fields.js'
+import {buttonActions, rowActionOrder} from '@shared/button-actions.js'
 import {useClipboard, useElementSize, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
 import {ElMessage} from 'element-plus'
 import useUserStore from '@/store/modules/user'
@@ -129,6 +156,9 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 type Key = string | number
 type Row = Record<string, any>
+type ActionKey = keyof typeof buttonActions
+// false 隐藏无权限入口，null 表示操作暂不可用。
+type Commands = Partial<Record<ActionKey, false | null | (() => unknown)>>
 interface Field {
   key: string
   title?: string
@@ -144,6 +174,7 @@ const props = defineProps<{
   tableId: string
   externalTools?: boolean
   rowKey: string
+  rowActions?: (row: any) => Commands
   columns: Field[]
   treeColumn?: string
   expandAll?: boolean
@@ -176,6 +207,45 @@ const table = ref<{ scrollToTop: (top: number) => void }>()
 const {width: hostWidth} = useElementSize(host)
 const {height: screenHeight, width: screenWidth} = useWindowSize()
 const width = computed(() => Math.floor(hostWidth.value))
+
+function actionsFor(row: Row) {
+  const commands = props.rowActions!(row)
+  const available = (Object.keys(commands) as ActionKey[]).filter(key => commands[key] === null || !!commands[key])
+  return {...rowActionOrder(available), commands}
+}
+
+// 全表只挂载一个业务菜单。滚动、翻页、树节点变化时释放锚点，避免复用的行执行上条记录的操作。
+const actionMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
+const menuTarget = shallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement}>()
+const menuOpen = ref(false)
+async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]) {
+  const anchor = event.currentTarget as HTMLElement
+  const toggling = menuOpen.value && menuTarget.value?.row === row
+  closeContext()
+  if (toggling) return
+  menuTarget.value = {row, keys, anchor}
+  await nextTick()
+  if (menuTarget.value?.anchor === anchor && anchor.isConnected) actionMenu.value?.handleOpen()
+}
+
+function dismissActions() {
+  const anchor = menuTarget.value?.anchor
+  closeContext()
+  if (anchor?.isConnected) anchor.focus({preventScroll: true})
+}
+
+async function runCommand(key: ActionKey) {
+  const target = menuTarget.value
+  if (!target || !target.keys.includes(key)) return
+  const command = props.rowActions?.(target.row)[key]
+  closeContext()
+  if (!command) return
+  try {
+    await command()
+  } catch (error: any) {
+    if (!error?.notified && error !== 'cancel' && error !== 'close') throw error
+  }
+}
 // 仅存当前账号在这张表隐藏的字段名，新增列默认显示。选择、操作、树节点和最后一列始终可用。
 const storageKey = computed(() => `ruoyi:columns:${useUserStore().id}:${props.tableId}`)
 const hidden = useStorage<string[]>(storageKey, [], undefined, {writeDefaults: false})
@@ -187,7 +257,16 @@ const hiddenKeys = computed(() => {
   if (data.length && data.every((field: Field) => keys.has(field.key))) keys.delete(data[0].key)
   return keys
 })
-const fields = computed(() => props.columns.filter((field: Field) => !field.title || ['actions', 'selection'].includes(field.key) || !hiddenKeys.value.has(field.key)))
+function hasRowCommands(row: Row): boolean {
+  return Object.values(props.rowActions!(row)).some(command => command !== false && command !== undefined)
+      || !!(props.treeColumn && row.children?.some(hasRowCommands))
+}
+
+// 没有任何可见操作时把空间留给数据，树形表格也要检查受保护根节点下的子记录。
+const fields = computed(() => props.columns.filter((field: Field) => {
+  if (field.key === 'actions') return !props.rowActions || !props.data.length || props.data.some(hasRowCommands)
+  return !field.title || field.key === 'selection' || !hiddenKeys.value.has(field.key)
+}))
 const columnMenu = computed<TableColumnMenu>(() => {
   const visibleData = choices.value.filter((field: Field) => field.key !== 'index' && !hiddenKeys.value.has(field.key))
   return {
@@ -220,7 +299,11 @@ const headerHeight = computed(() => {
 })
 
 // V2 需要数值列宽。按可用空间和各列权重分配，累计取整让最后一列正好贴边。
-const columnWeight = (field: Field) => field.key === 'selection' ? Math.max(.78, field.weight ?? 1) : field.weight ?? 1
+function columnWeight(field: Field) {
+  if (field.key === 'selection') return Math.max(.78, field.weight ?? 1)
+  if (field.key === 'actions' && props.rowActions) return Math.max(2.6, field.weight ?? 1)
+  return field.weight ?? 1
+}
 const layout = computed(() => {
   const total = fields.value.reduce((sum: number, field: Field) => sum + columnWeight(field), 0)
   const space = props.wide ? Math.max(width.value, total * 108) : width.value
@@ -406,7 +489,7 @@ async function openContext(event: MouseEvent, column: Field) {
   if (!text) return
   event.preventDefault()
   hideFullText()
-  contextMenu.value?.handleClose()
+  closeContext()
   await nextTick()
   const point = new DOMRect(event.clientX, event.clientY, 0, 0)
   context.value = {key: column.key, text, anchor: {getBoundingClientRect: () => point}}
@@ -437,6 +520,9 @@ async function copyText(text: string) {
 
 function closeContext() {
   contextMenu.value?.handleClose()
+  actionMenu.value?.handleClose()
+  menuOpen.value = false
+  menuTarget.value = undefined
 }
 watch([width, () => props.data, fields, expanded], closeContext)
 onDeactivated(closeContext)
@@ -707,8 +793,20 @@ function scrollByKey(event: KeyboardEvent) {
   flex-wrap: nowrap;
   justify-content: center;
   align-items: center;
-  gap: .25rem;
+  gap: 6px;
   overflow: visible;
+
+  :deep(.el-button.ui-action) {
+    margin: 0;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    gap: 5px;
+    box-shadow: var(--glass-rim);
+    .el-icon { font-size: 15px; }
+    &.tone-red:not(:first-child) { margin-inline-start: 5px; }
+  }
 
   :deep(.el-button.is-link) {
     margin: 0;
@@ -736,7 +834,71 @@ function scrollByKey(event: KeyboardEvent) {
   }
 }
 
-// 操作随列宽收紧，先保留文字，较窄时保留有可访问名称的图标。
+// 按实际操作列宽度压缩间距。图标与文字不会同时隐藏，窄列仍有名称和悬停提示。
+@container actions (width < 315px) {
+  .table-actions:has(> :nth-child(4)) {
+    gap: 4px;
+    :deep(.el-button.ui-action) { padding-inline: 5px; gap: 3px; }
+  }
+}
+
+@container actions (width < 272px) {
+  .table-actions:has(> :nth-child(3)) {
+    gap: 3px;
+    :deep(.el-button.ui-action) {
+      padding-inline: 3px;
+      font-size: 12px;
+      gap: 2px;
+      .el-icon { font-size: 14px; }
+      &.tone-red:not(:first-child) { margin-inline-start: 3px; }
+    }
+  }
+}
+
+@mixin compact-icon {
+  width: 28px;
+  padding: 0;
+  > span { display: none; }
+}
+
+@container actions (width < 352px) {
+  .table-actions:has(> :nth-child(4)) :deep(.el-button.ui-action[data-action="trash"]) {
+    @include compact-icon;
+  }
+}
+
+@container actions (width < 239px) {
+  .table-actions:has(> :nth-child(4)) :deep(.el-button.ui-action:nth-child(3)) {
+    @include compact-icon;
+  }
+}
+
+@container actions (width < 211px) {
+  .table-actions:has(> :nth-child(4)) :deep(.el-button.ui-action:nth-child(4)),
+  .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action[data-action="trash"]) {
+    @include compact-icon;
+  }
+}
+
+@container actions (width < 190px) {
+  .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action:nth-child(3)),
+  .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action[data-action="rename"]) {
+    @include compact-icon;
+  }
+}
+
+@container actions (width < 172px) {
+  .table-actions {
+    gap: 3px;
+    :deep(.el-button.ui-action) {
+      @include compact-icon;
+      min-width: 0;
+      flex-shrink: 1;
+      &.tone-red:not(:first-child) { margin-inline-start: 2px; }
+    }
+  }
+}
+
 @container actions (width < 258px) {
   .table-actions:has(> :nth-child(3)) :deep(.el-button.is-link:has(> span)) {
     .el-icon { display: none; }
@@ -823,6 +985,7 @@ function scrollByKey(event: KeyboardEvent) {
       &::before { display: none; }
       .el-button.is-link { min-height: 44px; }
       .el-button.is-link:not(:has(> span)) { width: 44px; }
+      .el-button.ui-action { min-height: 44px; min-width: 44px; }
     }
   }
 }

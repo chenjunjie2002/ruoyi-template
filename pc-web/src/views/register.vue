@@ -68,16 +68,10 @@
           </div>
         </el-form-item>
         <el-form-item style="width:100%;">
-          <el-button
-              :loading="loading"
-              size="large"
-              type="primary"
-              style="width:100%;"
-              @click.prevent="handleRegister"
-          >
+          <async-button kind="confirm" :loading="loading" size="large" style="width:100%;" @click.prevent="handleRegister">
             <span v-if="!loading">注 册</span>
             <span v-else>注 册 中...</span>
-          </el-button>
+          </async-button>
           <div style="float: right;">
             <router-link class="link-type" :to="'/login'">使用已有账户登录</router-link>
           </div>

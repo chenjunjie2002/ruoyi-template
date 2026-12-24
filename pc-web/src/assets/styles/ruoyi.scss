@@ -3,6 +3,12 @@
  * Copyright (c) 2019 ruoyi
  */
 
+@use '../../../../shared/button-actions' as buttons;
+
+:root { @include buttons.palette; }
+:root.dark { @include buttons.palette(2); }
+@include buttons.tones;
+
 /** 基础通用 **/
 .pt5 {
   padding-top: 5px;
@@ -715,6 +721,7 @@
     backdrop-filter: var(--glass-panel-filter);
     box-shadow: var(--glass-rim);
 
+    > .el-col:empty { display: none; }
     > .el-col {
       flex: 0 0 auto;
       max-width: 100%;
@@ -805,8 +812,8 @@
   }
 }
 
-// 工具操作共享玻璃材质和尺寸，颜色区分用途。
-.el-button {
+// 保留非业务控件的 Element 状态色。业务按钮由动作定义决定颜色，与所在位置无关。
+.el-button:not(.ui-action) {
   --action-tone: var(--mac-violet);
   &.el-button--primary { --action-tone: var(--mac-blue); }
   &.el-button--success { --action-tone: var(--mac-teal); }
@@ -823,7 +830,7 @@
   transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s;
 }
 
-.el-button--primary:not(.is-plain, .is-link, .is-text, .is-disabled) {
+.el-button--primary:not(.ui-action, .is-plain, .is-link, .is-text, .is-disabled) {
   --el-button-bg-color: var(--admin-primary);
   --el-button-border-color: var(--admin-primary);
   --el-button-hover-bg-color: var(--admin-primary-hover);
@@ -833,10 +840,8 @@
   box-shadow: inset 0 1px 0 #ffffff4d, 0 2px 5px color-mix(in srgb, var(--admin-primary) 19%, transparent);
 }
 
-.el-button:not(.el-button--primary, .el-button--info, .el-button--success, .el-button--warning, .el-button--danger, .is-link, .is-text),
-.el-form--inline .el-button:not(.is-link, .is-text),
-.app-main .el-row:has(+ .virtual-table, .top-right-btn) .el-button:not(.is-link, .is-text),
-.app-main .el-button.is-plain:not(.is-link, .is-text) {
+.el-button:not(.ui-action, .el-button--primary, .el-button--info, .el-button--success, .el-button--warning, .el-button--danger, .is-link, .is-text),
+.app-main .el-button.is-plain:not(.ui-action, .is-link, .is-text) {
   --el-button-text-color: var(--action-tone);
   --el-button-hover-text-color: var(--action-tone);
   --el-button-active-text-color: var(--action-tone);
@@ -866,11 +871,68 @@
   }
 }
 
-.el-form--inline .el-button:not(.is-link, .is-text, .el-button--small),
-.app-main .el-row:has(+ .virtual-table, .top-right-btn) .el-button:not(.el-button--small) {
+.el-button.ui-action {
+  --el-button-text-color: var(--action-tone);
+  --el-button-bg-color: var(--action-fill);
+  --el-button-disabled-text-color: var(--action-tone);
+  --el-button-disabled-bg-color: var(--action-fill);
+  --el-button-disabled-border-color: var(--admin-border);
+  color: var(--action-tone);
+  background: var(--action-fill);
+  background: linear-gradient(180deg, #ffffff12, transparent 76%), color-mix(in srgb, var(--action-fill) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--action-tone) 21%, transparent);
+  box-shadow: var(--admin-control-shadow);
   height: var(--admin-control-height);
   font-size: var(--admin-font-sm);
-  padding-inline: .875rem;
+  font-weight: 550;
+  padding: 0 .8125rem;
+  border-radius: 9px;
+  gap: 6px;
+  line-height: 1;
+  .el-icon { font-size: 16px; }
+  .el-icon + span { margin: 0; }
+  &.icon-only { width: var(--admin-control-height); padding: 0; }
+  &:is(.tone-primary, .tone-destructive) {
+    background: var(--action-fill);
+    border-color: transparent;
+    box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
+  }
+  &:is(:hover, :focus-visible):not(.is-disabled, .is-loading) {
+    color: var(--action-tone);
+    background-color: var(--action-fill);
+    border-color: color-mix(in srgb, var(--action-tone) 43%, transparent);
+  }
+  &:focus-visible { outline: 2px solid var(--mac-blue); outline-offset: 2px; }
+  &:active:not(.is-disabled, .is-loading) { box-shadow: inset 0 1px 3px #1022412b; }
+  &:is(.is-disabled, .is-loading) {
+    opacity: .55;
+    box-shadow: none;
+    cursor: not-allowed;
+    color: var(--action-tone);
+    background-color: var(--action-fill);
+    &::before { display: none; }
+  }
+}
+
+.row-action-menu .el-dropdown-menu__item {
+  color: var(--action-tone);
+  gap: .5rem;
+  .el-icon { margin: 0; font-size: 16px; }
+  &:not(.is-disabled):is(:hover, :focus) { color: var(--action-tone); background: var(--action-fill); }
+}
+
+.app-main .el-row > .el-col:has([data-action="batchRemove"]):not(:first-child) {
+  padding-inline-start: .75rem !important;
+  border-inline-start: 1px solid var(--admin-input);
+}
+
+.el-dialog__footer .dialog-footer, .el-message-box__btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  .el-button { margin: 0; min-width: 4.5rem; }
 }
 
 .app-main .el-row .top-right-btn .table-tool-actions .el-button {
@@ -878,9 +940,6 @@
   padding: 0;
   font-size: 1rem;
 
-  &:first-child { --action-tone: var(--mac-blue); }
-  &:nth-child(2) { --action-tone: var(--mac-teal); }
-  &:nth-child(3) { --action-tone: var(--mac-violet); }
 }
 
 @media (max-width: 768px) {
@@ -1373,10 +1432,24 @@
   .el-message-box__title { color: var(--admin-title, var(--admin-body)); font-weight: 600; }
   .el-message-box__message { color: var(--admin-body); line-height: 1.65; overflow-wrap: anywhere; }
   .el-message-box__btns { gap: .5rem; padding-top: 1.1rem; }
-  .el-message-box__btns .el-button { margin: 0; }
+  .el-message-box__btns .el-button {
+    height: var(--admin-control-height);
+    margin: 0;
+    border-radius: 9px;
+    &:not(.el-button--primary, .confirm-danger) {
+      color: var(--btn-gray);
+      background: var(--btn-gray-bg);
+      border-color: var(--admin-border);
+    }
+    &.el-button--primary {
+      background: var(--btn-primary-bg);
+      border-color: transparent;
+      color: var(--btn-primary);
+    }
+  }
   &.danger-confirm {
     .el-message-box__status { color: var(--el-color-danger); }
-    .el-button.confirm-danger { background: #bd313e; border-color: #ac2937; color: #fff; box-shadow: none; }
+    .el-button.confirm-danger { background: var(--btn-destructive-bg); border-color: transparent; color: var(--btn-destructive); box-shadow: none; }
     .cancel-danger:focus { outline: 2px solid var(--mac-blue); outline-offset: 2px; }
   }
 }

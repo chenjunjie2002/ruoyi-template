@@ -80,8 +80,8 @@
       </el-tab-pane>
     </el-tabs>
     <template #footer>
-      <el-button type="primary" plain icon="DocumentAdd" @click="saveSetting">保存配置</el-button>
-      <el-button plain icon="Refresh" @click="resetSetting">重置配置</el-button>
+      <async-button kind="reset" @click="resetSetting">重置配置</async-button>
+      <async-button kind="save" @click="saveSetting">保存配置</async-button>
     </template>
   </el-dialog>
 </template>

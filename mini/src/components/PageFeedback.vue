@@ -9,7 +9,7 @@
     <view class="feedback-glass confirm-dialog" role="alertdialog" aria-modal="true" :aria-label="prompt.title">
       <text class="confirm-title">{{ prompt.title }}</text>
       <text class="confirm-message">{{ prompt.content }}</text>
-      <view class="confirm-buttons">
+      <view class="confirm-buttons" :class="{'actions-dark': $appearance.dark}">
         <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">取消</button>
         <button type="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">{{ prompt.confirmText }}</button>
       </view>
@@ -124,8 +124,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   color: var(--admin-fg);
   background: var(--control-fill);
 }
-.confirm-buttons button[type=primary] { color: white; background: var(--primary-fill); }
-.confirm-buttons button.destructive { background: var(--mac-red-fill); color: var(--admin-danger); }
+.confirm-buttons .confirm-cancel { background: var(--btn-gray-bg); color: var(--btn-gray); }
+.confirm-buttons button[type=primary] { color: var(--btn-primary); background: var(--btn-primary-bg); }
+.confirm-buttons button.destructive { background: var(--btn-destructive-bg); color: var(--btn-destructive); }
 .confirm-buttons button:focus-visible { outline: 2px solid var(--admin-primary); outline-offset: 2px; }
 .page-top {
   position: fixed;

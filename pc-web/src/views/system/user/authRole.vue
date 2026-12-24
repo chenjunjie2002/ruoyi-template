@@ -31,8 +31,8 @@
     <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
 
     <el-row class="table-footer" justify="center">
-      <async-button v-model:busy="saving" type="primary" icon="Check" :disabled="loading || !!failure" :action="submitForm">提交</async-button>
-      <el-button icon="ArrowLeft" @click="close()">返回</el-button>
+      <async-button kind="back" @click="close()" :disabled="saving">返回</async-button>
+      <async-button kind="confirm" v-model:busy="saving" :disabled="loading || !!failure" :action="submitForm">提交</async-button>
     </el-row>
   </div>
 </template>

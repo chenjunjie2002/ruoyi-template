@@ -4,11 +4,13 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="edit-page mobile-panel">
+  <view class="edit-page mobile-panel" :class="{'actions-dark': $appearance.dark}">
     <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
     <view v-else-if="loading" class="page-state">加载中</view>
     <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-    <button v-else-if="failed" class="page-retry" @click="loadForm">重新加载</button>
+    <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadForm">
+      <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
+    </button>
     <template v-else>
       <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
                              :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
@@ -16,9 +18,10 @@
         <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
                         :label="item.label" :required="!!item.required">
           <view v-if="item.multiple && options[item.key].length" class="selection-actions">
-            <button @click="selectOptions(item.key, 'all')">全选</button>
-            <button @click="selectOptions(item.key, 'invert')">反选</button>
-            <button @click="selectOptions(item.key, 'clear')">清空</button>
+            <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
+                    :class="command.tone" @click="selectOptions(item.key, command.key)">
+              <uni-icons :type="command.mobileIcon" size="17" color="inherit"/>{{ command.label }}
+            </button>
           </view>
           <template v-if="item.multiple && options[item.key].length <= 2">
             <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
@@ -36,8 +39,9 @@
                              :localdata="options[item.key]"/>
           <template v-else-if="item.key === 'noticeContent'">
             <!-- #ifdef H5 -->
-            <button class="image-button" :loading="uploading" :disabled="uploading || saving" @click="chooseImage">
-              <uni-icons type="image" color="var(--admin-primary)" size="20"/>
+            <button class="image-button mobile-action" :class="buttonActions.upload.tone"
+                    :loading="uploading" :disabled="uploading || saving" @click="chooseImage">
+              <uni-icons :type="buttonActions.upload.mobileIcon" color="inherit" size="18"/>
               上传图片
             </button>
             <view id="noticeEditor" class="notice-editor"></view>
@@ -55,9 +59,10 @@
       </uni-forms>
       <view v-if="activeTab" class="permissions">
         <view class="selection-actions">
-          <button @click="selectMenus('all')">全选</button>
-          <button @click="selectMenus('invert')">反选</button>
-          <button @click="selectMenus('clear')">清空</button>
+          <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
+                  :class="command.tone" @click="selectMenus(command.key)">
+            <uni-icons :type="command.mobileIcon" size="17" color="inherit"/>{{ command.label }}
+          </button>
         </view>
         <label v-for="node in menuNodes" :key="node.value" class="permission"
                :style="{ paddingLeft: node.level * 15 + 'px' }" @click.prevent="toggleMenu(node)">
@@ -79,6 +84,7 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
 import {pageSelection} from '@shared/ui-fields.js'
+import {buttonActions} from '@shared/button-actions.js'
 import {mobilePattern, emailPattern} from '@/utils/validate'
 import {computed, nextTick, ref} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
@@ -304,6 +310,12 @@ async function loadOptions(data) {
   }
   options.value = choices
 }
+
+const selectionButtons = [
+  {key: 'all', ...buttonActions.all},
+  {key: 'invert', ...buttonActions.invert},
+  {key: 'clear', ...buttonActions.deselect}
+]
 
 function selectOptions(key, action) {
   const enabled = options.value[key].filter(choice => !choice.disabled).map(choice => choice.value)
@@ -599,19 +611,8 @@ onPageScroll(scroll)
 }
 
 .image-button {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  min-height: 44px;
   margin: 0 0 8px;
-  color: var(--admin-primary);
   font-size: 14px;
-  background: var(--mac-blue-fill);
-  border: 1px solid var(--admin-border);
-  border-radius: 12px;
-  box-shadow: var(--control-shadow);
 }
 
 .image-button::after, .actions button::after {
@@ -673,10 +674,10 @@ onPageScroll(scroll)
   flex: 1;
   margin: 0;
   min-height: 44px;
-  border-radius: 10px;
-  font-size: 16px;
-  color: var(--mac-violet);
-  background: var(--mac-violet-fill);
+  border-radius: 12px;
+  font-size: 15px;
+  color: var(--btn-gray);
+  background: var(--btn-gray-bg);
   box-shadow: var(--control-shadow);
 }
 
@@ -692,11 +693,9 @@ onPageScroll(scroll)
   margin-bottom: 8px;
 }
 .selection-actions button {
-  margin: 0;
-  min-height: 40px;
-  line-height: 40px;
+  min-height: 44px;
+  gap: 4px;
   font-size: 14px;
-  padding: 0 14px;
-  color: var(--admin-primary);
+  padding: 0 8px;
 }
 </style>

@@ -4,7 +4,7 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="home-page">
+  <view class="home-page" :class="{'actions-dark': $appearance.dark}">
     <text v-if="environment" class="environment-label">{{ environment }}</text>
     <view class="notices menu-list">
       <view class="notice-heading">
@@ -14,7 +14,9 @@
       </view>
       <view v-if="loading" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-      <button v-else-if="failed" class="page-retry" @click="loadNotices">重新加载</button>
+      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadNotices">
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
+      </button>
       <view v-else-if="!notices.length" class="page-state">暂无数据</view>
       <view v-for="item in notices" :key="item.noticeId" class="notice" :class="{ expanded: selectedId === item.noticeId }">
         <view class="notice-row" hover-class="touch-wave" @click="openNotice(item)">
@@ -39,6 +41,7 @@
 </template>
 
 <script setup>
+import {buttonActions} from '@shared/button-actions.js'
 import {loadFailure, pageTop, environment} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code.js'
 import PageFeedback from '@/components/PageFeedback.vue'

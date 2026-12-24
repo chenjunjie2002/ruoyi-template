@@ -4,49 +4,24 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button
-            type="primary"
-            plain
-            icon="Plus"
-            @click="handleAdd"
-            v-hasPermi="['system:notice:add']"
-        >新增
-        </el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="success"
-            plain
-            icon="Edit"
-            :disabled="single"
-            :action="handleUpdate"
-            v-hasPermi="['system:notice:edit']"
-        >修改
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['system:notice:remove']"
-        >删除
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['system:notice:add']">
+        <async-button kind="add" @click="handleAdd"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:notice:query']">
-        <el-button type="primary" plain icon="Clock" @click="router.push('/system/notice-changes/index')">变更日志</el-button>
+        <async-button kind="changes" @click="router.push('/system/notice-changes/index')"/>
+      </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:notice:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #noticeTitle="{ row }">
-        <el-button link type="primary" @click="handleViewData(row)"><match-text :text="row.noticeTitle" :keyword="keywords.noticeTitle"/></el-button>
+        <el-button v-if="canQuery" link type="primary" @click="handleViewData(row)"><match-text :text="row.noticeTitle" :keyword="keywords.noticeTitle"/></el-button>
+        <match-text v-else :text="row.noticeTitle" :keyword="keywords.noticeTitle"/>
       </template>
       <template #noticeType="{ row }">
         <dict-tag :options="sys_notice_type" :value="row.noticeType"/>
@@ -56,21 +31,6 @@
       </template>
       <template #createTime="{ row }">
         <span>{{ parseTime(row.createTime, '{y}-{m}-{d}') }}</span>
-      </template>
-      <template #actions="{ row }">
-        <el-button aria-label="阅读用户" title="阅读用户" link type="success" icon="User" @click="handleReadUsers(row)"
-                   v-hasPermi="['system:notice:list']">阅读用户
-        </el-button>
-        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
-                   v-hasPermi="['system:notice:edit']">修改
-        </async-button>
-        <async-button aria-label="删除" title="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                   v-hasPermi="['system:notice:remove']">删除
-        </async-button>
-        <el-tooltip content="变更历史" placement="top">
-          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:notice:query']"
-                     @click="router.push('/system/notice-changes/index/' + row.noticeId)"/>
-        </el-tooltip>
       </template>
     </virtual-table>
 
@@ -136,6 +96,7 @@
 </template>
 
 <script setup lang="ts" name="Notice">
+import {checkPermi} from '@/utils/permission'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -145,9 +106,20 @@ import {addNotice, delNotice, getNotice, listNotice, updateNotice} from "@/api/s
 import type {NoticeQueryParams, SysNotice} from '@/types/api/system/notice'
 
 const router = useRouter()
+const canQuery = computed(() => checkPermi(['system:notice:query']))
+function rowActions(row: SysNotice) {
+  return {
+    detail: canQuery.value && (() => handleViewData(row)),
+    edit: checkPermi(['system:notice:edit']) && (() => handleUpdate(row)),
+    readers: checkPermi(['system:notice:list']) && (() => handleReadUsers(row)),
+    history: canQuery.value && (() => router.push('/system/notice-changes/index/' + row.noticeId)),
+    remove: checkPermi(['system:notice:remove']) && (() => handleDelete([row.noticeId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['system:notice:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'noticeId', title: '序号'},
   {key: 'noticeTitle', icon: 'message', title: '公告标题', weight: 2.25},
   {key: 'noticeType', title: '公告类型'},
@@ -167,7 +139,6 @@ watch(open, () => { uploading.value = false })
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<string[]>([])
-const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
@@ -233,7 +204,6 @@ function resetQuery() {
 /** 多选框选中数据 */
 function handleSelectionChange(selection: SysNotice[]) {
   ids.value = selection.map(item => item.noticeId!)
-  single.value = selection.length != 1
   multiple.value = !selection.length
 }
 
@@ -245,9 +215,9 @@ function handleAdd() {
 }
 
 /**修改按钮操作 */
-function handleUpdate(row?: SysNotice) {
+function handleUpdate(row: SysNotice) {
   reset()
-  const noticeId = row?.noticeId || ids.value[0]
+  const noticeId = row.noticeId!
   return getNotice(noticeId).then(response => {
     form.value = response.data!
     open.value = true
@@ -276,9 +246,8 @@ function handleReadUsers(row: SysNotice) {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysNotice) {
-  const noticeIds = row?.noticeId || ids.value
-  return proxy.$modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？').then(function () {
+function handleDelete(noticeIds: string[]) {
+  return proxy.$modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function () {
     return delNotice(noticeIds)
   }).then(() => {
     getList()

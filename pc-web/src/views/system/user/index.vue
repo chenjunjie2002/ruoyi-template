@@ -9,41 +9,30 @@
                        @search="handleQuery" @reset="resetQuery"/>
 
         <el-row :gutter="10" class="mb8">
-          <el-col :span="1.5">
-            <async-button type="primary" plain icon="Plus" :action="handleAdd" v-hasPermi="['system:user:add']">新增
-            </async-button>
+          <el-col :span="1.5" v-if="canQuery" v-hasPermi="['system:user:add']">
+            <async-button kind="add" :action="handleAdd"/>
           </el-col>
-          <el-col :span="1.5">
-            <async-button type="success" plain icon="Edit" :disabled="single" :action="handleUpdate"
-                       v-hasPermi="['system:user:edit']">修改
-            </async-button>
+          <el-col :span="1.5" v-hasPermi="['system:user:import']">
+            <async-button kind="import" @click="handleImport"/>
           </el-col>
-          <el-col :span="1.5">
-            <async-button type="danger" plain icon="Delete" :disabled="multiple" :action="handleDelete"
-                       v-hasPermi="['system:user:remove']">删除
-            </async-button>
+          <el-col :span="1.5" v-hasPermi="['system:user:export']">
+            <async-button kind="export" :action="handleExport"/>
           </el-col>
-          <el-col :span="1.5">
-            <el-button type="info" plain icon="Upload" @click="handleImport" v-hasPermi="['system:user:import']">导入
-            </el-button>
+          <el-col :span="1.5" v-hasPermi="['system:user:query']">
+            <async-button kind="changes" @click="router.push('/system/user-changes/index')"/>
           </el-col>
-          <el-col :span="1.5">
-            <async-button type="warning" plain icon="Download" :action="handleExport" v-hasPermi="['system:user:export']">
-              导出
-            </async-button>
-          </el-col>
-          <el-col :span="1.5">
-            <el-button type="primary" plain icon="Clock" v-hasPermi="['system:user:query']"
-                       @click="router.push('/system/user-changes/index')">变更日志</el-button>
+          <el-col :span="1.5" v-hasPermi="['system:user:remove']">
+            <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
           </el-col>
           <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
 
-        <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+        <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
-                       @update:selection="handleSelectionChange">
+                       :selectable="canDelete" @update:selection="handleSelectionChange">
           <template #userName="{ row }">
-            <el-button link type="primary" @click="handleViewData(row)"><match-text :text="row.userName" :keyword="keywords.userName"/></el-button>
+            <el-button v-if="canQuery" link type="primary" @click="handleViewData(row)"><match-text :text="row.userName" :keyword="keywords.userName"/></el-button>
+            <match-text v-else :text="row.userName" :keyword="keywords.userName"/>
           </template>
           <template #deptName="{ row }">
             <span>{{ row.dept?.deptName }}</span>
@@ -53,6 +42,7 @@
                 v-model="row.status"
                 :aria-label="row.userName"
                 class="table-status"
+                :disabled="row.userId === adminUserId || !checkPermi(['system:user:edit'])"
                 @change="handleStatusChange(row)"
             >
               <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
@@ -63,28 +53,6 @@
           </template>
           <template #createTime="{ row }">
             <span>{{ parseTime(row.createTime) }}</span>
-          </template>
-          <template #actions="{ row }">
-            <el-tooltip content="修改" placement="top" v-if="row.userId !== adminUserId">
-              <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
-                         v-hasPermi="['system:user:edit']"></async-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top" v-if="row.userId !== adminUserId">
-              <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                         v-hasPermi="['system:user:remove']"></async-button>
-            </el-tooltip>
-            <el-tooltip content="重置密码" placement="top" v-if="row.userId !== adminUserId">
-              <async-button aria-label="重置密码" link type="warning" icon="Key" :action="() => handleResetPwd(row)"
-                         v-hasPermi="['system:user:resetPwd']"></async-button>
-            </el-tooltip>
-            <el-tooltip content="分配角色" placement="top" v-if="row.userId !== adminUserId">
-              <el-button aria-label="分配角色" link type="info" icon="CircleCheck"
-                         @click="handleAuthRole(row)" v-hasPermi="['system:user:edit']"></el-button>
-            </el-tooltip>
-            <el-tooltip content="变更历史" placement="top">
-              <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:user:query']"
-                         @click="router.push('/system/user-changes/index/' + row.userId)"/>
-            </el-tooltip>
           </template>
         </virtual-table>
         <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
@@ -187,6 +155,8 @@
 </template>
 
 <script setup lang="ts" name="User">
+import {checkPermi} from '@/utils/permission'
+import useUserStore from '@/store/modules/user'
 import {adminUserId} from '@shared/ui-fields.js'
 import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
@@ -211,6 +181,20 @@ import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
 import type {R, TreeSelect} from '@/types/api/common'
 
+const userStore = useUserStore()
+const canDelete = (row: SysUser) => row.userId !== adminUserId && row.userId !== userStore.id
+const canQuery = computed(() => checkPermi(['system:user:query']))
+function rowActions(row: SysUser) {
+  return {
+    detail: canQuery.value && (() => handleViewData(row)),
+    edit: row.userId !== adminUserId && canQuery.value && checkPermi(['system:user:edit']) && (() => handleUpdate(row)),
+    assignRole: row.userId !== adminUserId && canQuery.value && checkPermi(['system:user:edit']) && (() => handleAuthRole(row)),
+    password: row.userId !== adminUserId && checkPermi(['system:user:resetPwd']) && (() => handleResetPwd(row)),
+    history: canQuery.value && (() => router.push('/system/user-changes/index/' + row.userId)),
+    remove: canDelete(row) && checkPermi(['system:user:remove']) && (() => handleDelete([row.userId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const router = useRouter()
 const {proxy} = getCurrentInstance()
@@ -222,7 +206,6 @@ const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<string[]>([])
-const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
@@ -239,7 +222,7 @@ const roleChoices = computed(() => roleOptions.value.map((item: SysRole) => ({
 })))
 
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['system:user:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userId', title: '用户编号'},
   {key: 'userName', icon: 'user', title: '用户名称'},
   {key: 'nickName', title: '用户昵称'},
@@ -327,9 +310,8 @@ function resetQuery() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysUser) {
-  const userIds = row?.userId || ids.value
-  return proxy.$modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？').then(function () {
+function handleDelete(userIds: string[]) {
+  return proxy.$modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function () {
     return delUser(userIds)
   }).then(() => {
     getList()
@@ -357,20 +339,6 @@ function handleStatusChange(row: SysUser) {
   })
 }
 
-/** 更多操作 */
-function handleCommand(command: string, row: SysUser) {
-  switch (command) {
-    case "handleResetPwd":
-      handleResetPwd(row)
-      break
-    case "handleAuthRole":
-      handleAuthRole(row)
-      break
-    default:
-      break
-  }
-}
-
 /** 跳转角色分配 */
 function handleAuthRole(row: SysUser) {
   const userId = row.userId
@@ -395,7 +363,6 @@ function handleResetPwd(row: SysUser) {
 /** 选择条数  */
 function handleSelectionChange(selection: SysUser[]) {
   ids.value = selection.map(item => item.userId!)
-  single.value = selection.length != 1
   multiple.value = !selection.length
 }
 
@@ -447,9 +414,9 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row?: SysUser) {
+function handleUpdate(row: SysUser) {
   reset()
-  const userId = row?.userId || ids.value[0]
+  const userId = row.userId!
   return getUser(userId).then(({data}) => {
     form.value = data.user!
     postOptions.value = data.posts

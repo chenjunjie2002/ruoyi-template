@@ -4,42 +4,22 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <async-button
-            type="primary"
-            plain
-            icon="Plus"
-            :action="handleAdd"
-            v-hasPermi="['system:menu:add']"
-        >新增
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['system:menu:add']">
+        <async-button kind="add" :action="handleAdd"/>
+      </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:menu:edit']">
+        <async-button kind="saveOrder" :action="handleSaveSort"/>
       </el-col>
       <el-col :span="1.5">
-        <async-button
-            type="success"
-            plain
-            icon="Check"
-            :action="handleSaveSort"
-            v-hasPermi="['system:menu:edit']"
-        >保存排序
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="info"
-            plain
-            icon="Sort"
-            @click="toggleExpandAll"
-        >展开/折叠
-        </el-button>
+        <async-button kind="expand" @click="toggleExpandAll"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:menu:query']">
-        <el-button type="primary" plain icon="Clock" @click="router.push('/system/menu-changes/index')">变更日志</el-button>
+        <async-button kind="changes" @click="router.push('/system/menu-changes/index')"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-menu" ref="grid" external-tools v-loading="loading" :data="menuList" row-key="menuId" :columns="tableColumns"
                    tree-column="menuName" :expand-all="isExpandAll">
       <template #menuName="{ row }">
@@ -56,27 +36,15 @@
         <el-tag v-else-if="row.menuType === 'F'" type="warning" size="small">按钮</el-tag>
       </template>
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="!checkPermi(['system:menu:edit'])" controls-position="right" :min="0"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
       </template>
-      <template #actions="{ row }">
-        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)" v-hasPermi="['system:menu:edit']">
-          修改
-        </async-button>
-        <async-button aria-label="新增" title="新增" link type="success" icon="Plus" :action="() => handleAdd(row)" v-hasPermi="['system:menu:add']">
-          新增
-        </async-button>
-        <async-button aria-label="删除" title="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                   v-hasPermi="['system:menu:remove']">删除
-        </async-button>
-        <el-tooltip content="变更历史" placement="top">
-          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:menu:query']"
-                     @click="router.push('/system/menu-changes/index/' + row.menuId)"/>
-        </el-tooltip>
-      </template>
     </virtual-table>
+
+    <edit-dialog v-if="detailId" :model-value="true" title="菜单详情" detail="menu"
+                 :detail-id="detailId" :load-detail="getMenu" :dicts="{sys_normal_disable, sys_show_hide}" @cancel="detailId = undefined"/>
 
     <!-- 添加或修改菜单对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -289,6 +257,7 @@
 </template>
 
 <script setup lang="ts" name="Menu">
+import {checkPermi} from '@/utils/permission'
 import {rootId} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
@@ -299,6 +268,18 @@ import IconSelect from "@/components/IconSelect/index.vue"
 import type {MenuQueryParams, SysMenu} from '@/types/api/system/menu'
 
 const router = useRouter()
+const detailId = ref<string>()
+const canQuery = computed(() => checkPermi(['system:menu:query']))
+function rowActions(row: SysMenu) {
+  return {
+    detail: canQuery.value && (() => { detailId.value = row.menuId }),
+    edit: canQuery.value && checkPermi(['system:menu:edit']) && (() => handleUpdate(row)),
+    add: checkPermi(['system:menu:add']) && (() => handleAdd(row)),
+    history: canQuery.value && (() => router.push('/system/menu-changes/index/' + row.menuId)),
+    remove: checkPermi(['system:menu:remove']) && (() => handleDelete(row))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'menuName', title: '菜单名称', weight: 2.4, align: 'left'},
@@ -479,7 +460,7 @@ function handleSaveSort() {
 
 /** 删除按钮操作 */
 function handleDelete(row: SysMenu) {
-  return proxy.$modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function () {
     return delMenu(row.menuId!)
   }).then(() => {
     getList()

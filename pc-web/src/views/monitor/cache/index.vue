@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra><el-button icon="Refresh" @click="getList">重新加载</el-button></template>
+      <template #extra><async-button kind="refresh" @click="getList">重新加载</async-button></template>
     </el-result>
     <el-tabs v-show="!failure" @tab-change="resizeCharts">
       <el-tab-pane label="基本信息">

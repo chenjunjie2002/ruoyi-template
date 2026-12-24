@@ -1,14 +1,28 @@
 <template>
   <el-dialog v-bind="$attrs" :model-value="open" append-to-body :before-close="requestClose"
              :close-on-press-escape="!saving" :close-on-click-modal="!saving" @opened="focusFirst">
-    <div ref="body" class="edit-body" :inert="saving || undefined" @keydown.enter="enter"
+    <el-skeleton v-if="detail && loading" :rows="4" animated/>
+    <div v-else-if="detail && (failure || !fields.length)" class="readonly-state" role="status">
+      <span>{{ failure === 'forbidden' ? '无权限访问' : failure ? '加载失败' : '暂无数据' }}</span>
+      <async-button v-if="failure === 'failed'" kind="retry" :action="readDetail"/>
+    </div>
+    <dl v-else-if="detail" class="readonly-fields">
+      <div v-for="field in fields" :key="field.key">
+        <dt>{{ field.label }}</dt>
+        <dd>{{ field.value }}</dd>
+      </div>
+    </dl>
+    <div v-else ref="body" class="edit-body" :inert="saving || undefined" @keydown.enter="enter"
          @keydown.esc.capture="escapeSelect" @submit.prevent>
       <slot/>
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <async-button ref="confirm" v-model:busy="saving" type="primary" :action="submit" :loading="busy">确 定</async-button>
-        <el-button :disabled="saving" @click="requestClose">取 消</el-button>
+        <async-button v-if="detail" kind="close" @click="close"/>
+        <template v-else>
+          <async-button kind="cancel" :disabled="saving" @click="requestClose"/>
+          <async-button ref="confirm" v-model:busy="saving" kind="confirm" :action="submit" :loading="busy"/>
+        </template>
       </div>
     </template>
   </el-dialog>
@@ -16,9 +30,37 @@
 
 <script setup lang="ts">
 import {allowDiscard, protectEditor, submitOnEnter} from '@/plugins/modal'
+import {useTableQuery} from '@/utils/ruoyi'
+import type {R} from '@/types/api/common'
+import {recordFields} from '@shared/table-filters.js'
 
 defineOptions({inheritAttrs: false})
-const props = defineProps<{record: unknown, selection?: () => unknown[], submit: () => unknown, busy?: boolean}>()
+const props = defineProps<{
+  record?: unknown
+  selection?: () => unknown[]
+  submit?: () => unknown
+  busy?: boolean
+  detail?: Parameters<typeof recordFields>[0]
+  detailId?: string
+  loadDetail?: (id: string) => Promise<R<unknown>>
+  dicts?: Record<string, unknown[]>
+}>()
+const {loading, failure, loadTable} = useTableQuery()
+const inspection = shallowRef<unknown>()
+const fields = computed(() => {
+  const record = props.loadDetail ? inspection.value : props.record
+  return props.detail && record ? recordFields(props.detail, record, props.dicts) : []
+})
+
+// 对话框先打开，查询结果只属于当前弹窗。关闭后晚到的响应不会再次打开它。
+function readDetail() {
+  const {detailId, loadDetail} = props
+  if (!detailId || !loadDetail) return
+  return loadTable<R<unknown>>({}, () => loadDetail(detailId), result => {
+    inspection.value = result.data
+  }, () => { inspection.value = undefined })
+}
+watch(() => props.detailId, readDetail, {immediate: true})
 const emit = defineEmits<{cancel: []}>()
 const open = defineModel<boolean>({required: true})
 const body = ref<HTMLElement>()
@@ -32,11 +74,11 @@ let original = ''
 let tree = ''
 watch(open, (visible: boolean) => {
   tree = ''
-  original = visible ? snapshot() : ''
+  original = visible && !props.detail ? snapshot() : ''
 }, {immediate: true, flush: 'pre'})
 
 function changed() {
-  return open.value && (!!props.busy || snapshot() !== original
+  return !props.detail && open.value && (!!props.busy || snapshot() !== original
     || !!tree && tree !== JSON.stringify(props.selection?.()))
 }
 
@@ -70,3 +112,23 @@ function enter(event: KeyboardEvent) {
   if (submitOnEnter(event)) confirm.value?.run()
 }
 </script>
+
+<style scoped lang="scss">
+.readonly-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 0;
+  color: var(--admin-muted);
+}
+.readonly-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 0;
+  column-gap: 1.25rem;
+  > div { padding: .75rem 0; min-width: 0; border-bottom: 1px solid var(--admin-border); }
+  dt { color: var(--admin-muted); font-size: .8125rem; }
+  dd { margin: .375rem 0 0; color: var(--admin-fg); overflow-wrap: anywhere; white-space: pre-wrap; }
+}
+</style>

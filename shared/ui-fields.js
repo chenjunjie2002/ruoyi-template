@@ -8,6 +8,7 @@ export const amountPrecision = 2
 export const rootId = '0'
 export const adminUserId = '1'
 export const adminRoleId = '1'
+export const yesNo = {yes: 'Y', no: 'N'}
 export const rootRegion = '0'
 export const regionLevels = [
   {value: 1, label: '省级'}, {value: 2, label: '地级'}, {value: 3, label: '县级'}

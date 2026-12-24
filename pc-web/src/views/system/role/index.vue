@@ -3,64 +3,31 @@
     <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="role" :model="queryParams" :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <async-button
-            type="primary"
-            plain
-            icon="Plus"
-            :action="handleAdd"
-            v-hasPermi="['system:role:add']"
-        >新增
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['system:role:add']">
+        <async-button kind="add" :action="handleAdd"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="success"
-            plain
-            icon="Edit"
-            :disabled="single"
-            :action="handleUpdate"
-            v-hasPermi="['system:role:edit']"
-        >修改
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['system:role:export']">
+        <async-button kind="export" :action="handleExport"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['system:role:remove']"
-        >删除
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['system:role:query']">
+        <async-button kind="changes" @click="router.push('/system/role-changes/index')"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="warning"
-            plain
-            icon="Download"
-            :action="handleExport"
-            v-hasPermi="['system:role:export']"
-        >导出
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button type="primary" plain icon="Clock" v-hasPermi="['system:role:query']"
-                   @click="router.push('/system/role-changes/index')">变更日志</el-button>
+      <el-col :span="1.5" v-hasPermi="['system:role:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
     <!-- 表格数据 -->
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-role" ref="grid" external-tools v-loading="loading" :data="roleList" row-key="roleId" :columns="tableColumns"
-                   @update:selection="handleSelectionChange">
+                   :selectable="canDelete" @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <el-radio-group
             v-model="row.status"
             :aria-label="row.roleName"
             class="table-status"
+            :disabled="row.roleId === adminRoleId || !checkPermi(['system:role:edit'])"
             @change="handleStatusChange(row)"
         >
           <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
@@ -72,28 +39,6 @@
       <template #createTime="{ row }">
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
-      <template #actions="{ row }">
-        <el-tooltip content="修改" placement="top" v-if="row.roleId !== adminRoleId">
-          <async-button aria-label="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)"
-                     v-hasPermi="['system:role:edit']"></async-button>
-        </el-tooltip>
-        <el-tooltip content="删除" placement="top" v-if="row.roleId !== adminRoleId">
-          <async-button aria-label="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                     v-hasPermi="['system:role:remove']"></async-button>
-        </el-tooltip>
-        <el-tooltip content="数据权限" placement="top" v-if="row.roleId !== adminRoleId">
-          <async-button aria-label="数据权限" link type="info" icon="CircleCheck" :action="() => handleDataScope(row)"
-                     v-hasPermi="['system:role:edit']"></async-button>
-        </el-tooltip>
-        <el-tooltip content="分配用户" placement="top" v-if="row.roleId !== adminRoleId">
-          <el-button aria-label="分配用户" link type="success" icon="User" @click="handleAuthUser(row)"
-                     v-hasPermi="['system:role:edit']"></el-button>
-        </el-tooltip>
-        <el-tooltip content="变更历史" placement="top">
-          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:role:query']"
-                     @click="router.push('/system/role-changes/index/' + row.roleId)"/>
-        </el-tooltip>
-      </template>
     </virtual-table>
 
     <pagination
@@ -103,6 +48,9 @@
         v-model:limit="queryParams.pageSize"
         @pagination="getList"
     />
+
+    <edit-dialog v-if="detailId" :model-value="true" title="角色详情" detail="role"
+                 :detail-id="detailId" :load-detail="getRole" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
 
     <!-- 添加或修改角色配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" :selection="() => menuRef?.getCheckedKeys() ?? []" @cancel="cancel">
@@ -201,6 +149,7 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import {checkPermi} from '@/utils/permission'
 import {adminRoleId} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
@@ -220,9 +169,23 @@ import type {RoleDeptTreeResult, RoleQueryParams, SysRole} from '@/types/api/sys
 import type {TreeSelect} from '@/types/api/common'
 import type {RoleMenuTreeselectResult} from '@/types/api/system/menu'
 
+const canDelete = (row: SysRole) => row.roleId !== adminRoleId
+const detailId = ref<string>()
+const canQuery = computed(() => checkPermi(['system:role:query']))
+function rowActions(row: SysRole) {
+  return {
+    detail: canQuery.value && (() => { detailId.value = row.roleId }),
+    edit: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleUpdate(row)),
+    scope: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleDataScope(row)),
+    assignUser: row.roleId !== adminRoleId && checkPermi(['system:role:edit']) && (() => handleAuthUser(row)),
+    history: canQuery.value && (() => router.push('/system/role-changes/index/' + row.roleId)),
+    remove: canDelete(row) && checkPermi(['system:role:remove']) && (() => handleDelete([row.roleId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['system:role:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'roleId', title: '角色编号', align: 'left'},
   {key: 'roleName', icon: 'peoples', title: '角色名称', weight: 1.2, align: 'left'},
   {key: 'roleKey', title: '权限字符', weight: 1.3, align: 'left'},
@@ -241,7 +204,6 @@ const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<string[]>([])
-const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
@@ -306,9 +268,8 @@ function resetQuery() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysRole) {
-  const roleIds = row?.roleId || ids.value
-  return proxy.$modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?').then(function () {
+function handleDelete(roleIds: string[]) {
+  return proxy.$modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function () {
     return delRole(roleIds)
   }).then(() => {
     getList()
@@ -327,7 +288,6 @@ function handleExport() {
 /** 多选框选中数据 */
 function handleSelectionChange(selection: SysRole[]) {
   ids.value = selection.map(item => item.roleId!)
-  single.value = selection.length != 1
   multiple.value = !selection.length
 }
 
@@ -341,20 +301,6 @@ function handleStatusChange(row: SysRole) {
   }).catch(function () {
     row.status = row.status === "0" ? "1" : "0"
   })
-}
-
-/** 更多操作 */
-function handleCommand(command: string, row: SysRole) {
-  switch (command) {
-    case "handleDataScope":
-      handleDataScope(row)
-      break
-    case "handleAuthUser":
-      handleAuthUser(row)
-      break
-    default:
-      break
-  }
 }
 
 /** 分配用户 */
@@ -412,9 +358,9 @@ async function handleAdd() {
 }
 
 /** 修改角色 */
-function handleUpdate(row?: SysRole) {
+function handleUpdate(row: SysRole) {
   reset()
-  const roleId = row?.roleId || ids.value[0]
+  const roleId = row.roleId!
   title.value = "修改角色"
   return Promise.all([getRole(roleId), getRoleMenuTreeselect(roleId)]).then(([response, roleMenu]) => {
     form.value = response.data!

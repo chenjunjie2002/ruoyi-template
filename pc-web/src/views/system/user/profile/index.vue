@@ -1,7 +1,7 @@
 <template>
   <div class="app-container profile-page">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra><el-button icon="Refresh" @click="getUser">重新加载</el-button></template>
+      <template #extra><async-button kind="refresh" @click="getUser">重新加载</async-button></template>
     </el-result>
     <el-tabs v-else v-loading="loading" v-model="selectedTab" class="profile-tabs">
       <el-tab-pane name="profile">

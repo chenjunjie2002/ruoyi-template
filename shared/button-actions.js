@@ -1,0 +1,79 @@
+// 同一动作在表格、工具栏和移动端共用名称与色调。图标分别取自 Element Plus 和 uni-icons。
+function action(label, tone, icon = '', mobileIcon = '') {
+  return {label, tone: 'tone-' + tone, icon, mobileIcon}
+}
+
+export const buttonActions = {
+  add: action('新增', 'green', 'Plus', 'plusempty'),
+  edit: action('修改', 'yellow', 'Edit', 'compose'),
+  detail: action('详情', 'blue', 'View', 'eye'),
+  remove: action('删除', 'red', 'Delete', 'trash'),
+  batchRemove: action('批量删除', 'red', 'Delete', 'trash'),
+  clear: action('清空', 'red', 'Delete', 'trash'),
+  logout: action('强退', 'red', 'SwitchButton', 'redo'),
+  import: action('导入', 'violet', 'Upload', 'upload'),
+  export: action('导出', 'cyan', 'Download', 'download'),
+  upload: action('上传文件', 'violet', 'Upload', 'upload'),
+  cancelUpload: action('取消上传', 'red', 'Close', 'closeempty'),
+  retry: action('重试', 'blue', 'RefreshRight', 'reload'),
+  preview: action('预览', 'blue', 'View', 'eye'),
+  rename: action('重命名', 'yellow', 'Edit', 'compose'),
+  download: action('下载', 'cyan', 'Download', 'download'),
+  archive: action('打包下载', 'cyan', 'FolderOpened', 'download'),
+  trash: action('移入回收站', 'red', 'Delete', 'trash'),
+  purge: action('彻底删除', 'red', 'DeleteFilled', 'trash'),
+  restore: action('恢复', 'green', 'RefreshLeft', 'undo'),
+  history: action('变更历史', 'slate', 'Clock', 'calendar'),
+  changes: action('变更日志', 'slate', 'Clock', 'calendar'),
+  assignRole: action('分配角色', 'violet', 'User', 'person'),
+  assignUser: action('分配用户', 'violet', 'User', 'person'),
+  revoke: action('取消授权', 'red', 'Remove', 'minus'),
+  scope: action('数据权限', 'violet', 'Lock', 'locked'),
+  password: action('重置密码', 'yellow', 'Key', 'locked'),
+  readers: action('阅读用户', 'violet', 'User', 'person'),
+  dictData: action('字典数据', 'violet', 'Operation', 'list'),
+  run: action('执行一次', 'green', 'VideoPlay', 'forward'),
+  jobLog: action('调度日志', 'slate', 'Clock', 'calendar'),
+  topology: action('调用拓扑', 'violet', 'Share', 'redo'),
+  expand: action('展开/折叠', 'violet', 'Sort', 'list'),
+  sort: action('排序', 'violet', 'Sort', 'list'),
+  cron: action('生成表达式', 'violet', 'Clock', 'calendar'),
+  zoomIn: action('放大', 'gray', 'Plus', 'plusempty'),
+  zoomOut: action('缩小', 'gray', 'Minus', 'minus'),
+  rotateLeft: action('向左旋转', 'gray', 'RefreshLeft', 'undo'),
+  rotateRight: action('向右旋转', 'gray', 'RefreshRight', 'redo'),
+  saveOrder: action('保存排序', 'blue', 'Check', 'checkmarkempty'),
+  filter: action('更多筛选', 'violet', 'Filter', 'tune'),
+  collapse: action('收起', 'violet', 'ArrowUp', 'up'),
+  search: action('搜索', 'blue', 'Search', 'search'),
+  reset: action('重置', 'gray', 'RefreshLeft', 'undo'),
+  refresh: action('刷新', 'teal', 'Refresh', 'refresh'),
+  columns: action('显隐列', 'violet', 'SetUp', 'list'),
+  all: action('全选', 'blue', 'Select', 'checkbox'),
+  invert: action('反选', 'violet', 'Switch', 'loop'),
+  deselect: action('清空', 'gray', 'Close', 'closeempty'),
+  more: action('更多', 'gray', 'MoreFilled', 'more'),
+  back: action('返回', 'gray', 'ArrowLeft', 'back'),
+  copy: action('复制', 'blue', 'DocumentCopy', 'paperclip'),
+  unlock: action('解锁', 'green', 'Unlock', 'locked'),
+  confirm: action('确定', 'primary'),
+  save: action('保存', 'primary'),
+  cancel: action('取消', 'gray'),
+  close: action('关闭', 'gray'),
+  destructive: action('删除', 'destructive')
+}
+
+// 调用方先按记录状态和权限过滤。单项业务操作直接展示，删除始终独立且排在末尾。
+/** @param {(keyof typeof buttonActions)[]} available */
+export function rowActionOrder(available) {
+  const leading = /** @type {const} */ (['detail', 'edit', 'rename'])
+  const trailing = /** @type {const} */ (['remove', 'trash', 'purge', 'logout', 'revoke'])
+  const business = available.filter(key => ![...leading, ...trailing].some(item => key === item))
+  const menu = business.length > 1 ? business : []
+  /** @type {(keyof typeof buttonActions)[]} */
+  const visible = leading.filter(key => available.includes(key))
+  if (menu.length) visible.push('more')
+  else visible.push(...business)
+  visible.push(...trailing.filter(key => available.includes(key)))
+  return {visible, menu}
+}

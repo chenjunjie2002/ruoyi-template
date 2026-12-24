@@ -128,6 +128,7 @@
         </el-tab-pane>
       </el-tabs>
     </div>
+    <template #footer><async-button kind="close" @click="handleClose"/></template>
   </el-dialog>
 </template>
 

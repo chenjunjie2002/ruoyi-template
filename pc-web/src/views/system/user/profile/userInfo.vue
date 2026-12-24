@@ -16,8 +16,8 @@
       </el-radio-group>
     </el-form-item>
     <el-form-item>
-      <async-button ref="confirm" v-model:busy="saving" type="primary" icon="Check" :action="submit">保存</async-button>
-      <el-button icon="Close" @click="close">关闭</el-button>
+      <async-button kind="close" @click="close" :disabled="saving">关闭</async-button>
+      <async-button kind="save" ref="confirm" v-model:busy="saving" :action="submit">保存</async-button>
     </el-form-item>
   </el-form>
 </template>

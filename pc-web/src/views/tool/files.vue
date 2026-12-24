@@ -20,21 +20,14 @@
                    :exclude="trash ? [] : ['trashTime']" @search="search" @reset="reset"/>
     <el-row class="mb8 library-tools">
       <template v-if="!trash">
-        <el-button v-if="can('upload')" :disabled="!configured" type="primary" plain icon="Upload"
-                   @click="picker?.click()">上传文件</el-button>
-        <el-button v-if="can('download') && (!compact || selection.length)" type="success" plain icon="Download"
-                   :disabled="!selection.length || downloading" @click="download(selection)">下载</el-button>
-        <el-button v-if="can('download') && (!compact || selection.length)" type="warning" plain icon="FolderOpened"
-                   :disabled="!selection.length || downloading" @click="download(selection, true)">打包下载</el-button>
-        <el-button v-if="can('remove') && (!compact || selection.length)" type="danger" plain icon="Delete"
-                   :disabled="!canRemove" @click="move(selection)">移入回收站</el-button>
+        <async-button kind="upload" v-if="can('upload')" :disabled="!configured" @click="picker?.click()">上传文件</async-button>
+        <async-button kind="download" v-if="can('download') && (!compact || selection.length)" :disabled="!selection.length || downloading" @click="download(selection)">下载</async-button>
+        <async-button kind="archive" v-if="can('download') && (!compact || selection.length)" :disabled="!selection.length || downloading" @click="download(selection, true)">打包下载</async-button>
+        <async-button kind="trash" v-if="can('remove') && (!compact || selection.length)" :disabled="!canRemove" @click="move(selection)">移入回收站</async-button>
       </template>
       <template v-else>
-        <el-button v-if="can('restore')" type="success" plain icon="RefreshLeft" :disabled="!canRemove"
-                   @click="move(selection, true)">恢复</el-button>
-        <el-button v-if="can('purge')" type="danger" plain icon="DeleteFilled"
-                   :disabled="!canRemove || selection.length !== 1 || !selection[0].uploadTime"
-                   @click="purge(selection[0])">彻底删除</el-button>
+        <async-button kind="restore" v-if="can('restore')" :disabled="!canRemove" @click="move(selection, true)">恢复</async-button>
+        <async-button kind="purge" v-if="can('purge')" :disabled="!canRemove || selection.length !== 1 || !selection[0].uploadTime" @click="purge(selection[0])">彻底删除</async-button>
       </template>
       <span v-if="downloading" class="library-info" role="status">{{ downloadProgress }}</span>
       <span v-else-if="selection.length" class="library-info">已选 {{ selection.length }} 项</span>
@@ -42,7 +35,7 @@
       <span v-else-if="syncing" class="library-info" role="status">正在读取文件目录</span>
       <span v-else-if="!configured && can('upload')" class="library-info">OSS 配置不完整</span>
       <el-dropdown v-if="compact && view === 'list'" trigger="click" @command="gallerySort">
-        <el-button icon="Sort" aria-label="排序"/>
+        <async-button kind="sort" aria-label="排序" icon-only/>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item v-for="item in sortableColumns" :key="item.key" :command="item.key">
@@ -57,7 +50,8 @@
     </el-row>
     <virtual-table v-if="view === 'list' || failure" :failure="failure" :keywords="applied" @retry="getFiles()" ref="grid" v-model:selection="selection" v-loading="loading"
                    :data="rows" :columns="listColumns" :table-id="trash ? 'tool-files-trash' : 'tool-files'"
-                   row-key="fileId" external-tools reserve-selection :sort-by="sortBy" :row-props="fileProps" @sort-change="sort">
+                   row-key="fileId" external-tools reserve-selection :sort-by="sortBy" :row-actions="rowActions"
+                   :row-props="fileProps" @sort-change="sort">
       <template #fileName="{row}">
         <button class="file-identity" type="button" :title="row.fileName" @click="openFile(row)">
           <span class="format-tile" :data-ext="row.extension">{{ row.extension }}</span>
@@ -76,20 +70,13 @@
         <span v-else class="library-info">未引用</span>
       </template>
       <template #uploadTime="{row}">{{ row.uploadTime || '—' }}</template>
-      <template #actions="{row}">
-        <el-button v-if="!trash && can('download')" link type="primary" icon="Download" aria-label="下载"
-                   title="下载" :disabled="downloading" @click="download([row])"/>
-        <el-button v-if="trash && can('restore') && row.manageable" link type="success" icon="RefreshLeft"
-                   aria-label="恢复" title="恢复" @click="move([row], true)"/>
-        <el-button link type="primary" icon="MoreFilled" title="更多操作" aria-label="更多操作" @click="showMenu($event, row)"/>
-      </template>
     </virtual-table>
     <section v-else ref="gallery" v-loading="loading" class="file-gallery" aria-label="文件缩略图">
       <div class="gallery-bar">
         <el-checkbox :model-value="allSelected" :disabled="!rows.length" :indeterminate="selection.length > 0 && !allSelected"
                      @change="selection = $event ? [...rows] : []">全选</el-checkbox>
         <el-dropdown trigger="click" @command="gallerySort">
-          <el-button text icon="Sort">{{ sortLabel }}<el-icon><ArrowDown/></el-icon></el-button>
+          <async-button kind="sort">{{ sortLabel }}<el-icon><ArrowDown/></el-icon></async-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item v-for="item in sortableColumns" :key="item.key" :command="item.key">
@@ -108,7 +95,7 @@
             <div class="thumbnail-actions">
               <el-checkbox :aria-label="'选择 ' + file.fileName" :model-value="checked.has(file.fileId)"
                            @change="toggle(file)"/>
-              <el-button text circle icon="MoreFilled" aria-label="更多操作" @click="showMenu($event, file)"/>
+              <async-button kind="more" aria-label="更多操作" @click="showMenu($event, file)" icon-only/>
             </div>
             <button type="button" class="thumbnail" :title="file.fileName" @click="openFile(file)">
               <img v-if="thumbs[file.fileId]" :src="thumbs[file.fileId]" alt="" referrerpolicy="no-referrer"
@@ -125,22 +112,22 @@
     <input ref="picker" type="file" multiple hidden :accept="accept" @change="choose"/>
 
     <el-dropdown v-if="context" ref="menu" virtual-triggering :virtual-ref="context.anchor"
-                 trigger="contextmenu" placement="bottom-start" popper-class="table-cell-menu"
+                 trigger="contextmenu" placement="bottom-start" popper-class="table-cell-menu row-action-menu"
                  :show-arrow="false" @command="command">
       <template #dropdown>
         <el-dropdown-menu>
           <el-dropdown-item v-if="!trash && can('download') && previewKind(context.file)"
-                            command="preview" icon="View">预览</el-dropdown-item>
-          <el-dropdown-item v-if="!trash && can('download')" command="download" icon="Download"
+                            class="tone-blue" command="preview" icon="View">预览</el-dropdown-item>
+          <el-dropdown-item v-if="!trash && can('download')" class="tone-cyan" command="download" icon="Download"
                             :disabled="downloading">下载</el-dropdown-item>
-          <el-dropdown-item command="details" icon="InfoFilled">文件详情</el-dropdown-item>
+          <el-dropdown-item class="tone-blue" command="details" icon="View">文件详情</el-dropdown-item>
           <el-dropdown-item v-if="context.file.manageable && !trash && can('rename')"
-                            command="rename" icon="EditPen">重命名</el-dropdown-item>
-          <el-dropdown-item v-if="context.file.manageable && !trash && can('remove')" command="trash" icon="Delete"
+                            class="tone-yellow" command="rename" icon="Edit">重命名</el-dropdown-item>
+          <el-dropdown-item v-if="context.file.manageable && !trash && can('remove')" class="tone-red" command="trash" icon="Delete"
                             :disabled="!!context.file.referenceCount" divided>移入回收站</el-dropdown-item>
           <el-dropdown-item v-if="context.file.manageable && trash && can('restore')"
-                            command="restore" icon="RefreshLeft">恢复</el-dropdown-item>
-          <el-dropdown-item v-if="context.file.manageable && trash && can('purge')" command="purge"
+                            class="tone-green" command="restore" icon="RefreshLeft">恢复</el-dropdown-item>
+          <el-dropdown-item v-if="context.file.manageable && trash && can('purge')" class="tone-red" command="purge"
                             :disabled="!context.file.uploadTime || !!context.file.referenceCount"
                             icon="DeleteFilled" divided>彻底删除</el-dropdown-item>
         </el-dropdown-menu>
@@ -182,6 +169,7 @@
           </div>
         </el-tab-pane>
       </el-tabs>
+      <template #footer><async-button kind="close" @click="detailsOpen = false"/></template>
     </el-dialog>
 
     <user-detail ref="userDetail"/>
@@ -201,8 +189,8 @@
         </section>
       </div>
       <template #footer>
-        <el-button @click="previewOpen = false">关闭</el-button>
-        <el-button type="primary" icon="Download" :disabled="downloading" @click="download([selectedFile!])">下载</el-button>
+        <async-button kind="close" @click="previewOpen = false">关闭</async-button>
+        <async-button kind="download" :disabled="downloading" @click="download([selectedFile!])">下载</async-button>
       </template>
     </el-dialog>
   </div>
@@ -478,16 +466,30 @@ async function showMenu(event: MouseEvent, file: FileResource) {
 const selectedFile = ref<FileResource>()
 const renameOpen = ref(false)
 const newName = ref('')
+function rowActions(file: FileResource) {
+  const active = !trash.value
+  const downloadable = active && can('download')
+  return {
+    detail: () => details(file),
+    rename: active && file.manageable && can('rename') && (() => startRename(file)),
+    preview: downloadable && !!previewKind(file) && (() => openFile(file)),
+    download: downloadable && (downloading.value ? null : () => download([file])),
+    restore: !active && file.manageable && can('restore') && (() => move([file], true)),
+    trash: active && file.manageable && can('remove') && (file.referenceCount ? null : () => move([file])),
+    purge: !active && file.manageable && can('purge') && (!file.uploadTime || file.referenceCount ? null : () => purge(file))
+  }
+}
+function startRename(file: FileResource) {
+  selectedFile.value = file
+  newName.value = file.fileName
+  renameOpen.value = true
+}
 function command(action: string) {
   const file = context.value?.file
   if (!file) return
   if (action === 'preview') openFile(file)
   if (action === 'details') void details(file)
-  if (action === 'rename') {
-    selectedFile.value = file
-    newName.value = file.fileName
-    renameOpen.value = true
-  }
+  if (action === 'rename') startRename(file)
   if (action === 'trash' || action === 'restore') void move([file], action === 'restore')
   if (action === 'purge') void purge(file)
   if (action === 'download') void download([file])

@@ -2,17 +2,17 @@
   <div class="top-right-btn">
     <div class="table-tool-actions">
       <el-tooltip v-if="search" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top">
-        <el-button :aria-expanded="showSearch" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'"
-                   icon="Search" @click="toggleSearch"/>
+        <async-button kind="search" icon-only :aria-expanded="showSearch" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'"
+                      @click="toggleSearch"/>
       </el-tooltip>
       <el-tooltip v-if="refresh" content="刷新" placement="top">
-        <el-button aria-label="刷新" icon="Refresh" @click="emits('queryTable')"/>
+        <async-button kind="refresh" icon-only @click="emits('queryTable')"/>
       </el-tooltip>
-      <el-popover v-if="columns?.items.length" v-model:visible="open" placement="bottom-end" trigger="click"
+      <el-popover v-if="columns?.items.length" ref="columnPopover" v-model:visible="open" placement="bottom-end" trigger="click"
                   width="min(88vw, 17rem)" :show-arrow="false" popper-class="table-columns-popover">
         <template #reference>
-          <el-button aria-label="显隐列" title="显隐列" icon="SetUp" :aria-expanded="open"
-                     class="column-trigger" :class="{ 'is-active': open || hiddenCount }"/>
+          <async-button kind="columns" icon-only title="显隐列" :aria-expanded="open"
+                        class="column-trigger" :class="{ 'is-active': open || hiddenCount }"/>
         </template>
         <div class="column-settings" role="group" aria-label="显隐列" @keydown.esc="open = false">
           <div class="column-title">
@@ -34,6 +34,7 @@
 
 <script setup lang="ts">
 import type {TableColumnMenu} from '@/types/api/common'
+import type {PopoverInstance} from 'element-plus/es/components/popover'
 
 const props = withDefaults(defineProps<{
   showSearch?: boolean
@@ -44,6 +45,7 @@ const props = withDefaults(defineProps<{
 
 const emits = defineEmits(['update:showSearch', 'queryTable'])
 const open = ref(false)
+const columnPopover = ref<PopoverInstance>()
 const hiddenCount = computed(() => props.columns?.items.filter((item: TableColumnMenu['items'][number]) => !item.visible).length ?? 0)
 onDeactivated(() => { open.value = false })
 
@@ -62,7 +64,11 @@ function toggleSearch(): void {
 function animateSearch(el: HTMLElement, isHide: boolean): void {
   const DURATION = 260
   const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
-  const clear = () => Object.assign(el.style, {transition: '', maxHeight: '', opacity: '', overflow: ''})
+  const clear = () => {
+    Object.assign(el.style, {transition: '', maxHeight: '', opacity: '', overflow: ''})
+    // 搜索栏展开期间打开列面板时，触发按钮还在移动。
+    if (open.value) nextTick(() => columnPopover.value?.popperRef?.popperInstanceRef?.update())
+  }
   Object.assign(el.style, {overflow: 'hidden', transition: ''})
   if (isHide) {
     Object.assign(el.style, {maxHeight: el.scrollHeight + 'px', opacity: '1', transition: TRANSITION})

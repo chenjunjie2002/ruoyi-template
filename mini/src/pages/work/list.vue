@@ -4,7 +4,7 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="work-list">
+  <view class="work-list" :class="{'actions-dark': $appearance.dark}">
     <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
     <template v-else>
       <view v-if="logs.length > 1" class="log-tabs">
@@ -42,27 +42,27 @@
           </view>
         </view>
         <view class="query-actions">
-          <button class="action" :aria-expanded="more" @click="toggleMore">
-            <uni-icons :type="more ? 'up' : 'settings'" size="16" color="inherit"/>
-            {{ more ? '收起' : '更多筛选' }}{{ !more && hiddenFilterCount ? ' ' + hiddenFilterCount : '' }}
+          <button class="mobile-action" :class="filterButton.tone" :aria-expanded="more" @click="toggleMore">
+            <uni-icons :type="filterButton.mobileIcon" size="18" color="inherit"/>
+            {{ filterButton.label }}{{ !more && hiddenFilterCount ? ' ' + hiddenFilterCount : '' }}
           </button>
-          <button class="action" :disabled="loading" @click="search">
-            <uni-icons type="search" size="17" color="inherit"/>搜索
+          <button class="mobile-action" :class="buttonActions.reset.tone" :disabled="loading" @click="resetSearch">
+            <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="inherit"/>重置
           </button>
-          <button class="action" :disabled="loading" @click="resetSearch">
-            <uni-icons type="refresh" size="17" color="inherit"/>重置
+          <button class="mobile-action" :class="buttonActions.search.tone" :disabled="loading" @click="search">
+            <uni-icons :type="buttonActions.search.mobileIcon" size="18" color="inherit"/>搜索
           </button>
         </view>
       </view>
       <view class="list-toolbar">
-        <button v-if="canAdd" class="action" @click="edit()">
-          <uni-icons type="plusempty" size="17" color="inherit"/>新增
+        <button v-if="canAdd" class="mobile-action" :class="buttonActions.add.tone" @click="edit()">
+          <uni-icons :type="buttonActions.add.mobileIcon" size="18" color="inherit"/>新增
         </button>
-        <button v-if="canViewChanges" class="action" @click="openChanges()">
-          <uni-icons type="calendar" size="17" color="inherit"/>变更日志
+        <button v-if="canViewChanges" class="mobile-action" :class="buttonActions.changes.tone" @click="openChanges()">
+          <uni-icons :type="buttonActions.changes.mobileIcon" size="18" color="inherit"/>变更日志
         </button>
-        <button class="action column-button" :aria-expanded="showColumns" @click="toggleColumns">
-          <uni-icons type="list" size="17" color="inherit"/>显隐列
+        <button class="mobile-action column-button" :class="buttonActions.columns.tone" :aria-expanded="showColumns" @click="toggleColumns">
+          <uni-icons :type="buttonActions.columns.mobileIcon" size="18" color="inherit"/>显隐列
         </button>
       </view>
       <view v-if="showColumns" class="column-settings">
@@ -79,10 +79,12 @@
       </view>
       <view v-if="loading" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-      <button v-else-if="failed" class="page-retry" @click="loadRows">重新加载</button>
+      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadRows">
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
+      </button>
       <view v-else-if="!rows.length" class="page-state">暂无数据</view>
       <view v-else class="result-list">
-        <view v-for="row in rows" :key="row[page.id]" class="record" :class="{ expanded: expanded === row[page.id] }">
+        <view v-for="(row, index) in rows" :key="row[page.id]" class="record" :class="{ expanded: expanded === row[page.id] }">
           <button class="summary" :aria-expanded="expanded === row[page.id]" @click="toggle(row)">
             <view class="record-info">
               <view class="record-heading">
@@ -108,22 +110,25 @@
             <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row[page.id] ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
           </button>
           <view v-if="expanded === row[page.id]" class="detail">
+            <view v-if="detailLoading" class="page-state">加载中</view>
+            <view v-else-if="detailFailed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
+            <button v-else-if="detailFailed" class="page-retry mobile-action" :class="buttonActions.refresh.tone"
+                    @click="loadDetail(row, detailPage)">
+              <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
+            </button>
             <view v-for="column in detailColumns" :key="column.key" class="detail-row">
               <text class="detail-label">{{ column.label }}</text>
               <view class="detail-value">
                 <text selectable :class="{'log-message': type === 'operlog' && column.key === 'errorMsg'}">
-                  <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
+                  <text v-for="(part, i) in parts(detailRecord, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
                 </text>
-                <button v-if="canCopy(row, column)" class="copy-value" :aria-label="'复制' + column.label"
-                        @click="copyValue(row, column)">复制</button>
+                <button v-if="canCopy(detailRecord, column)" class="copy-value" :aria-label="'复制' + column.label"
+                        @click="copyValue(detailRecord, column)">复制</button>
               </view>
             </view>
-            <rich-text v-if="type === 'notice'" class="article" :nodes="row.noticeContent || ''"/>
-            <view v-if="type === 'changes' && row.eventId" class="audit-detail">
-              <view v-if="detailLoading" class="page-state">加载中</view>
-              <view v-else-if="detailFailed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-              <button v-else-if="detailFailed" class="page-retry" @click="loadDetail(row, detailPage)">重新加载</button>
-              <template v-else-if="detail">
+            <rich-text v-if="type === 'notice' && detail?.noticeContent" class="article" :nodes="detail.noticeContent"/>
+            <view v-if="type === 'changes' && row.eventId && !detailLoading && !detailFailed" class="audit-detail">
+              <template v-if="detail">
                 <view v-if="row.recordCount > 1" class="audit-person">
                   <text>{{ detail.objectName }}</text>
                   <text>{{ detail.objectLabel }} #{{ detail.objectId }}</text>
@@ -141,32 +146,30 @@
               </template>
               <view v-else class="page-state">暂无数据</view>
             </view>
-            <view v-if="type !== 'changes'" class="record-actions">
-              <button v-if="type === 'operlog' && row.changeEventId && canOpen('changes')" class="action"
-                      @click="tab.navigateTo('/pages/work/list?type=changes&operationId=' + row.changeEventId)">
-                <uni-icons type="calendar" size="17" color="inherit"/>变更日志
-              </button>
-              <button v-if="canViewChanges" class="action" @click="openChanges(row)">
-                <uni-icons type="calendar" size="17" color="inherit"/>变更历史
-              </button>
-              <button v-if="type === 'dict'" class="action dict-action" @click="openData(row)">
-                <uni-icons type="list" size="17" color="inherit"/>字典数据
-              </button>
-              <button v-if="canEdit && !row.admin" class="action" @click="edit(row)">
-                <uni-icons type="compose" size="17" color="inherit"/>修改
-              </button>
-              <button v-if="allowRemove(row)"
-                      class="action danger" :disabled="removing" @click="remove(row)">
-                <uni-icons type="trash" size="17" color="inherit"/>删除
-              </button>
-            </view>
+          </view>
+          <view v-if="rowButtons[index].visible.length" class="record-actions">
+            <button v-for="item in rowButtons[index].visible" :key="item.key" class="mobile-action"
+                    :class="item.tone" :aria-label="item.label" :aria-expanded="expandedState(row, item.key)"
+                    :disabled="item.key === 'remove' && removing" @click="runRowAction(row, item.key)">
+              <uni-icons :type="item.mobileIcon" size="18" color="inherit"/>
+              <text class="button-label">{{ item.label }}</text>
+            </button>
+          </view>
+          <view v-if="menuId === row[page.id] && rowButtons[index].menu.length" class="record-menu">
+            <button v-for="item in rowButtons[index].menu" :key="item.key" class="mobile-action"
+                    :class="item.tone" @click="runRowAction(row, item.key)">
+              <uni-icons :type="item.mobileIcon" size="18" color="inherit"/>{{ item.label }}
+            </button>
           </view>
         </view>
       </view>
       <uni-pagination v-if="!loading && total > pageSize" :current="current" :total="total"
                       :page-size="pageSize" @change="changePage"/>
     </template>
-    <button v-if="standalone" class="page-retry" @click="tab.switchTab('/pages/work/index')">工作台</button>
+    <button v-if="standalone" class="page-retry mobile-action" :class="buttonActions.back.tone"
+            @click="tab.switchTab('/pages/work/index')">
+      <uni-icons :type="buttonActions.back.mobileIcon" size="18" color="inherit"/>工作台
+    </button>
   </view>
   <page-feedback :show-top="showTop"/>
 </template>
@@ -175,7 +178,8 @@
 import {loadFailure, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
-import {formatLogJson, textParts} from '@shared/ui-fields.js'
+import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields.js'
+import {buttonActions, rowActionOrder} from '@shared/button-actions.js'
 import {computed, ref} from 'vue'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
 import {filterFields, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters.js'
@@ -208,6 +212,8 @@ const loading = ref(false)
 const failed = ref(false)
 const removing = ref(false)
 const expanded = ref()
+const menuId = ref()
+const filterButton = computed(() => more.value ? buttonActions.collapse : buttonActions.filter)
 const standalone = ref(false)
 const dictionaries = ref({})
 const changeSource = ref('')
@@ -255,14 +261,24 @@ function displayChange(value) {
   return value === '' ? '""' : value
 }
 
-async function loadDetail(row, number) {
-  if (!row.eventId || type.value !== 'changes') return
+async function loadDetail(row, number = 1) {
   const request = ++detailRequest
   detailPage.value = number
   detail.value = undefined
   detailFailed.value = false
   detailLoading.value = true
   try {
+    if (type.value !== 'changes') {
+      const {data} = await api.value.get(row[page.value.id])
+      if (request !== detailRequest) return
+      const record = type.value === 'user' ? data.user : data
+      if (!record) {
+        detailFailed.value = true
+        return
+      }
+      detail.value = record
+      return
+    }
     const result = await workApi.changes.list({...applied.value, ...context.value, eventId: row.eventId,
       pageNum: number, pageSize: 1})
     if (request !== detailRequest) return
@@ -349,10 +365,15 @@ const allColumns = computed(() => fields[type.value].map(([key, label, dict], in
 })))
 const columns = computed(() => allColumns.value.filter(column => column.visible))
 const visibleKeys = computed(() => Object.fromEntries(columns.value.map(column => [column.key, true])))
+const detailRecord = computed(() => {
+  const row = rows.value.find(item => item[page.value.id] === expanded.value)
+  if (!detail.value || type.value === 'changes') return row
+  return {...row, ...detail.value, parentName: detail.value.parentName || row?.parentName}
+})
 const detailColumns = computed(() => {
+  if (detailLoading.value || detailFailed.value) return []
   if (type.value !== 'changes') return columns.value
-  const row = rows.value.find(item => item.rowKey === expanded.value)
-  return columns.value.filter(({key}) => row?.[key] != null
+  return columns.value.filter(({key}) => detailRecord.value?.[key] != null
       && !['actorName', 'actionName', 'objectName', 'createTime'].includes(key))
 })
 const columnKey = computed(() => 'ruoyi:columns:' + user.id + ':work-' + type.value)
@@ -379,6 +400,7 @@ const primary = computed(() => columns.value[0])
 const summary = computed(() => columns.value.slice(1).filter(item => item.key !== 'status').slice(0, 2))
 const status = computed(() => columns.value.find(item => item.key === 'status'))
 const logs = computed(() => !changeSource.value && logPages.includes(type.value) ? logPages.filter(canOpen) : [])
+const canQuery = computed(() => auth.hasPermi(page.value.permission + ':query'))
 const canAdd = computed(() => api.value.add && auth.hasPermi(page.value.permission + ':add')
     && (type.value !== 'user' || auth.hasPermi('system:user:query')))
 const canEdit = computed(() => api.value.update && auth.hasPermiAnd([
@@ -444,6 +466,7 @@ async function loadRows() {
   loading.value = true
   failed.value = false
   expanded.value = undefined
+  menuId.value = undefined
   ++detailRequest
   detail.value = undefined
   try {
@@ -565,23 +588,69 @@ function saveColumns(keys) {
   uni.setStorage({key: columnKey.value, data: keys})
 }
 
+function protectedRecord(row) {
+  return row.admin || (type.value === 'user' && row.userId === adminUserId)
+      || (type.value === 'role' && row.roleId === adminRoleId)
+}
+
+const rowButtons = computed(() => rows.value.map(row => {
+  const keys = []
+  if (type.value === 'changes') {
+    if (row.eventId) keys.push('detail')
+  } else {
+    if (canQuery.value) keys.push('detail')
+    if (canEdit.value && !protectedRecord(row)) keys.push('edit')
+    if (type.value === 'dict' && canOpen('data')) keys.push('dictData')
+    if (type.value === 'operlog' && row.changeEventId && canOpen('changes')) keys.push('changes')
+    if (canViewChanges.value) keys.push('history')
+    if (allowRemove(row)) keys.push('remove')
+  }
+  const {visible, menu} = rowActionOrder(keys)
+  const item = key => ({key, ...buttonActions[key]})
+  return {visible: visible.map(item), menu: menu.map(item)}
+}))
+
+function expandedState(row, key) {
+  if (key === 'more') return menuId.value === row[page.value.id]
+  if (key === 'detail') return expanded.value === row[page.value.id]
+}
+
+function runRowAction(row, key) {
+  const id = row[page.value.id]
+  if (key === 'more') {
+    menuId.value = menuId.value === id ? undefined : id
+    return
+  }
+  menuId.value = undefined
+  if (key === 'detail') return toggle(row)
+  if (key === 'edit') return edit(row)
+  if (key === 'dictData') return openData(row)
+  if (key === 'history') return openChanges(row)
+  if (key === 'changes') return tab.navigateTo('/pages/work/list?type=changes&operationId=' + row.changeEventId)
+  if (key === 'remove') return remove(row)
+}
+
 function toggle(row) {
+  menuId.value = undefined
   if (type.value === 'changes' && !row.eventId) return
   const id = row[page.value.id]
   expanded.value = expanded.value === id ? undefined : id
-  if (type.value === 'operlog' && expanded.value && String(row.status) !== normalStatus
-      && visibleKeys.value.errorMsg && row.errorMsg === undefined && auth.hasPermi(page.value.permission + ':query')) {
+  ++detailRequest
+  detail.value = undefined
+  detailLoading.value = false
+  detailFailed.value = false
+  if (expanded.value === undefined) return
+  if (type.value === 'changes' || (api.value.get && canQuery.value)) {
+    return loadDetail(row)
+  }
+  if (type.value === 'operlog' && String(row.status) !== normalStatus
+      && visibleKeys.value.errorMsg && row.errorMsg === undefined && canQuery.value) {
     // 列表只返回摘要，展开失败记录时仅把错误消息同步到页面。
     workApi.operlog.detail(id).then(result => {
       row.errorMsg = result.data?.errorMsg || null
     }).catch(() => {
       row.errorMsg = undefined
     })
-  }
-  if (type.value === 'changes') {
-    ++detailRequest
-    detail.value = undefined
-    if (expanded.value && row.eventId) loadDetail(row, 1)
   }
 }
 
@@ -597,7 +666,8 @@ function edit(row) {
 }
 
 function allowRemove(row) {
-  if (!canRemove.value || row.admin) return false
+  if (!api.value.remove || !canRemove.value || protectedRecord(row)) return false
+  if (type.value === 'dept' && row.parentId === rootId) return false
   if (type.value === 'operlog' && !row.clearable) return false
   if (type.value === 'user' && row.userId === user.id) return false
   return type.value !== 'config' || row.configType !== yesNo.yes
@@ -605,7 +675,7 @@ function allowRemove(row) {
 
 async function remove(row) {
   if (removing.value || !allowRemove(row)) return
-  const result = await showConfirm('是否确认删除“' + row[primary.value.key] + '”？')
+  const result = await showConfirm('是否确认删除“' + row[primary.value.key] + '”？', '删除')
   if (!result.confirm) return
   removing.value = true
   try {
@@ -614,7 +684,7 @@ async function remove(row) {
     await loadRows()
     modal.msgSuccess('删除成功')
   } catch {
-    expanded.value = row[page.value.id]
+    if (expanded.value !== row[page.value.id] && rows.value.includes(row)) toggle(row)
   } finally {
     removing.value = false
   }
@@ -649,7 +719,7 @@ onPageScroll(scroll)
   font-size: 15px;
 }
 
-button {
+button:not(.mobile-action) {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
@@ -804,19 +874,14 @@ button::after {
   flex-wrap: wrap;
 }
 
-.query-actions .action {
+.query-actions .mobile-action {
   flex: 1 1 auto;
   padding-inline: 6px;
   font-size: 14px;
 }
 
-.query-actions .action:first-child, .list-toolbar .column-button {
-  background: var(--mac-violet-fill);
-  color: var(--mac-violet);
-  border-color: var(--admin-border);
-}
-
 .list-toolbar {
+  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 
@@ -869,46 +934,6 @@ button::after {
   .query-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-.action, .page-retry {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex: none;
-  padding: 0 clamp(8px, 2.4vw, 14px);
-  border-radius: 11px;
-  background: var(--mac-blue-fill);
-  color: var(--mac-blue);
-  font-weight: 550;
-  border: 1px solid rgba(30,110,205,.18);
-  box-shadow: var(--control-shadow);
-}
-
-.page-retry {
-  margin: 14px auto;
-}
-
-.action:active {
-  background: var(--control-pressed);
-  box-shadow: inset 0 1px 2px rgba(20,20,30,.08);
-}
-
-.action[disabled] {
-  opacity: .52;
-}
-
-.dict-action {
-  color: var(--mac-violet);
-  background: var(--mac-violet-fill);
-  border-color: rgba(118,80,204,.24);
-}
-
-.danger {
-  color: var(--admin-danger);
-  background: var(--mac-red-fill);
-  border-color: rgba(213,64,70,.24);
 }
 
 .result-list {
@@ -1037,13 +1062,51 @@ button::after {
 }
 
 /* #endif */
-.record-actions {
-  justify-content: flex-end;
+.record-actions, .record-menu {
+  display: flex;
+  gap: 8px;
   flex-wrap: wrap;
+  justify-content: flex-end;
+  padding: 0 10px 10px;
 }
 
-.record-actions button {
-  margin-top: 12px;
+.record-actions .mobile-action, .list-toolbar .mobile-action {
+  min-width: 44px;
+  padding: 0 8px;
+}
+
+.record-actions .tone-red { margin-left: 3px; }
+.record-actions .mobile-action:only-child { flex: none; padding-inline: 12px; }
+
+.record-menu {
+  margin: 0 10px 10px;
+  padding: 6px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass-dense);
+  border-radius: 14px;
+}
+
+.record-menu .mobile-action { flex: 1 1 auto; }
+
+@media (max-width: 440px) {
+  .record-actions .mobile-action {
+    flex: 1 1 0;
+    font-size: 14px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .record-actions .button-label { white-space: nowrap; }
+  .record-actions .mobile-action.tone-slate { flex-grow: 1.45; }
+}
+
+@media (max-width: 385px) {
+  .record-actions .mobile-action { font-size: 13px; gap: 3px; padding-inline: 2px; }
+  .list-toolbar .mobile-action, .query-actions .mobile-action { font-size: 14px; gap: 3px; padding-inline: 6px; }
+}
+
+@media (max-width: 345px) {
+  .record-actions { gap: 5px; padding-inline: 6px; }
+  .record-actions .mobile-action.tone-slate { flex-grow: 1.55; }
 }
 
 button.change-filter {

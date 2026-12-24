@@ -4,8 +4,7 @@
       <div class="trace-header">
         <span class="trace-key">Trace ID</span>
         <code>{{ row.traceId }}</code>
-        <el-button v-if="row.traceId" link type="primary" title="复制 Trace ID" aria-label="复制 Trace ID"
-                   icon="CopyDocument" @click="copyText(row.traceId)"/>
+        <async-button kind="copy" v-if="row.traceId" title="复制 Trace ID" aria-label="复制 Trace ID" @click="copyText(row.traceId)" icon-only/>
       </div>
       <el-tabs v-model="tab">
         <el-tab-pane label="基本信息" name="overview"/>
@@ -17,7 +16,7 @@
       <section v-if="tab === 'topology'" class="topology" v-loading="traceLoading">
         <div class="trace-tools">
           <span>{{ nodes.length }} 个调用</span>
-          <el-button type="primary" plain icon="Refresh" :loading="traceLoading" @click="refreshTrace">刷新</el-button>
+          <async-button kind="refresh" :loading="traceLoading" @click="refreshTrace">刷新</async-button>
         </div>
         <el-scrollbar class="graph" max-height="41dvh" v-if="nodes.length">
           <svg :viewBox="'0 0 ' + graph.width + ' ' + graph.height"
@@ -58,11 +57,11 @@
         <div v-if="selected" class="node-detail">
           <el-tag :type="selected.status === 0 ? 'success' : 'danger'">{{ selected.status === 0 ? '正常' : '异常' }}</el-tag>
           <span>{{ selected.serviceName }} · {{ selected.method }}</span>
-          <el-button type="primary" plain icon="View" @click="tab = 'overview'">详细</el-button>
+          <async-button kind="detail" @click="tab = 'overview'">详情</async-button>
         </div>
       </section>
       <section v-else v-loading="loading" class="log-detail">
-        <el-button v-if="!loading && !form.operId" type="primary" icon="Refresh" @click="loadDetail">刷新</el-button>
+        <async-button kind="refresh" v-if="!loading && !form.operId" @click="loadDetail">刷新</async-button>
         <template v-else-if="form.operId">
           <div class="node-detail">
             <el-tag :type="form.status === 0 ? 'success' : 'danger'">{{ form.status === 0 ? '正常' : '异常' }}</el-tag>
@@ -79,9 +78,9 @@
             <div v-if="form.changeEventId" class="wide">
               <dt>变更操作编号</dt>
               <dd>
-                <el-button v-if="canOpenChanges" type="primary" link icon="Clock" @click="openChanges">
+                <async-button kind="history" v-if="canOpenChanges" @click="openChanges">
                   {{ form.changeEventId }}
-                </el-button>
+                </async-button>
                 <template v-else>{{ form.changeEventId }}</template>
               </dd>
             </div>
@@ -91,7 +90,7 @@
               <el-radio-group v-if="tab !== 'error'" v-model="part" :aria-label="tab === 'request' ? '请求信息' : '响应信息'">
                 <el-radio-button v-for="[key, label] in options" :key="key" :value="key">{{ label }}</el-radio-button>
               </el-radio-group>
-              <el-button plain icon="CopyDocument" :disabled="!content" @click="copyText(content)">复制</el-button>
+              <async-button kind="copy" :disabled="!content" @click="copyText(content)">复制</async-button>
             </div>
             <el-scrollbar :key="tab + part" max-height="42dvh" class="payload">
               <pre>{{ displayContent || '（无数据）' }}</pre>
@@ -100,6 +99,7 @@
         </template>
       </section>
     </div>
+    <template #footer><async-button kind="close" @click="dialogVisible = false"/></template>
   </el-dialog>
 </template>
 

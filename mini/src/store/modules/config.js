@@ -4,6 +4,7 @@ import {computed, nextTick, ref} from 'vue'
 const themeKey = 'appearance-mode'
 const night = {
     '--admin-primary': '#97caff',
+    '--primary-fill': '#1264c2',
     '--admin-active': '#2b415b',
     '--mac-blue': '#9ed0ff',
     '--field-focus': '#77abe3',

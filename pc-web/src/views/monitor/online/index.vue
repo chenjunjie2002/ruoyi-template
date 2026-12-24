@@ -2,7 +2,7 @@
   <div class="app-container">
     <table-filters :loading="loading" ref="queryRef" resource="online" :model="queryParams"
                    @search="handleQuery" @reset="resetQuery"/>
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-online" v-loading="loading" :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
                    row-key="tokenId" :columns="tableColumns">
       <template #index="{ index }">
@@ -11,12 +11,10 @@
       <template #loginTime="{ row }">
         <span>{{ parseTime(row.loginTime) }}</span>
       </template>
-      <template #actions="{ row }">
-        <async-button aria-label="强退" title="强退" link type="danger" icon="Delete" :action="() => handleForceLogout(row)"
-                   v-hasPermi="['monitor:online:forceLogout']">强退
-        </async-button>
-      </template>
     </virtual-table>
+
+    <edit-dialog v-if="inspection" :model-value="true" title="在线用户详情" detail="online"
+                 :record="inspection" @cancel="inspection = undefined"/>
 
     <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
   </div>
@@ -24,8 +22,17 @@
 
 <script setup lang="ts" name="Online">
 import {useTableQuery} from '@/utils/ruoyi'
+import {checkPermi} from '@/utils/permission'
 import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
+
+const inspection = ref<SysUserOnline>()
+function rowActions(row: SysUserOnline) {
+  return {
+    detail: checkPermi(['monitor:online:query']) && (() => { inspection.value = row }),
+    logout: checkPermi(['monitor:online:forceLogout']) && (() => handleForceLogout(row))
+  }
+}
 
 const tableColumns = [
   {key: 'index', title: '序号', weight: 0.62},
@@ -78,7 +85,7 @@ function resetQuery() {
 
 /** 强退按钮操作 */
 function handleForceLogout(row: SysUserOnline) {
-  return proxy.$modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?').then(function () {
+  return proxy.$modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?', '强退').then(function () {
     return forceLogout(row.tokenId!)
   }).then(() => {
     getList()

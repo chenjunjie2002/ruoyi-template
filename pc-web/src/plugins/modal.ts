@@ -53,9 +53,9 @@ export default {
         ElNotification.warning(content)
     },
     // 确认窗体
-    confirm(content: string) {
+    confirm(content: string, confirmButtonText = '确定') {
         return confirmAction(content, "系统提示", {
-            confirmButtonText: '确定',
+            confirmButtonText,
             cancelButtonText: '取消',
             type: "warning",
         })

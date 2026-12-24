@@ -4,9 +4,11 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="avatar-page">
+  <view class="avatar-page" :class="{'actions-dark': $appearance.dark}">
     <image-cropper ref="cropper" :disabled="busy" :ratio="[1, 1]" @change="selection = $event">
-      <button :disabled="busy" @click="choose">选择头像</button>
+      <button class="mobile-action" :class="buttonActions.upload.tone" :disabled="busy" @click="choose">
+        <uni-icons :type="buttonActions.upload.mobileIcon" size="18" color="inherit"/>选择头像
+      </button>
       <button type="primary" :disabled="busy || !ready" :loading="busy" @click="submit">提交</button>
     </image-cropper>
   </view>
@@ -14,6 +16,7 @@
 </template>
 
 <script setup>
+import {buttonActions} from '@shared/button-actions.js'
 import {ref} from 'vue'
 import {onReady, onResize} from '@dcloudio/uni-app'
 import {useUserStore} from '@/store'

@@ -10,14 +10,7 @@
               <span>{{ nameFormatter(row) }}</span>
             </template>
             <template #actions="{ row }">
-              <async-button
-                  link
-                  type="danger"
-                  icon="Delete"
-                  aria-label="清理"
-                  :disabled="!row.cacheName"
-                  @click.stop :action="() => handleClearCacheName(row)"
-              ></async-button>
+              <async-button kind="clear" aria-label="清理" title="清理" :disabled="!row.cacheName" @click.stop :action="() => handleClearCacheName(row)" icon-only/>
             </template>
           </virtual-table>
         </el-tab-pane>
@@ -30,13 +23,7 @@
               <span>{{ keyFormatter(row.cacheKey) }}</span>
             </template>
             <template #actions="{ row }">
-              <async-button
-                  link
-                  type="danger"
-                  icon="Delete"
-                  aria-label="清理"
-                  @click.stop :action="() => handleClearCacheKey(row.cacheKey)"
-              ></async-button>
+              <async-button kind="clear" aria-label="清理" title="清理" @click.stop :action="() => handleClearCacheKey(row.cacheKey)" icon-only/>
             </template>
           </virtual-table>
         </el-tab-pane>
@@ -60,14 +47,12 @@
             </el-form-item>
           </el-form>
           <div class="clear-actions">
-            <async-button type="danger" plain icon="Delete" :action="() => handleClearCacheAll()">清理全部</async-button>
+            <async-button kind="clear" :action="() => handleClearCacheAll()">清理全部</async-button>
           </div>
         </el-tab-pane>
       </el-tabs>
-      <el-button v-if="activeTab === 'names'" plain type="primary" icon="Refresh" aria-label="刷新"
-                 title="刷新" @click="refreshCacheNames()"/>
-      <el-button v-else-if="activeTab === 'keys'" plain type="primary" icon="Refresh" aria-label="刷新"
-                 title="刷新" @click="refreshCacheKeys()"/>
+      <async-button kind="refresh" v-if="activeTab === 'names'" aria-label="刷新" title="刷新" @click="refreshCacheNames()" icon-only/>
+      <async-button kind="refresh" v-else-if="activeTab === 'keys'" aria-label="刷新" title="刷新" @click="refreshCacheKeys()" icon-only/>
     </section>
   </div>
 </template>

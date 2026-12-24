@@ -4,41 +4,19 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['monitor:operlog:remove']"
-        >删除
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:operlog:export']">
+        <async-button kind="export" :action="handleExport"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :action="handleClean"
-            v-hasPermi="['monitor:operlog:remove']"
-        >清空
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:operlog:remove']">
+        <async-button kind="clear" :action="handleClean"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="warning"
-            plain
-            icon="Download"
-            :action="handleExport"
-            v-hasPermi="['monitor:operlog:export']"
-        >导出
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:operlog:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :selectable="canDelete" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
@@ -63,14 +41,6 @@
       <template #costTime="{ row }">
         <span>{{ row.costTime }}毫秒</span>
       </template>
-      <template #actions="{ row }">
-        <el-button aria-label="调用拓扑" title="调用拓扑" link type="success" icon="Share" @click="handleDetail(row, 'topology')"
-                   v-hasPermi="['monitor:operlog:query']">调用拓扑
-        </el-button>
-        <el-button aria-label="详细" title="详细" link type="primary" icon="View" @click="handleDetail(row)"
-                   v-hasPermi="['monitor:operlog:query']">详细
-        </el-button>
-      </template>
     </virtual-table>
 
     <pagination
@@ -86,6 +56,7 @@
 </template>
 
 <script setup lang="ts" name="Operlog">
+import {checkPermi} from '@/utils/permission'
 import {operLogSources} from '@shared/table-filters.js'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {R, TableColumnMenu} from '@/types/api/common'
@@ -93,9 +64,17 @@ import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
 
+function rowActions(row: SysOperLog) {
+  return {
+    detail: checkPermi(['monitor:operlog:query']) && (() => handleDetail(row)),
+    topology: checkPermi(['monitor:operlog:query']) && (() => handleDetail(row, 'topology')),
+    remove: canDelete(row) && checkPermi(['monitor:operlog:remove']) && (() => handleDelete([row.operId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['monitor:operlog:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'operId', title: '日志编号', weight: 1.3},
   {key: 'title', icon: 'form', title: '系统模块'},
   {key: 'businessType', title: '操作类型', weight: .8},
@@ -183,9 +162,8 @@ function handleDetail(row: SysOperLog, tab: 'overview' | 'topology' = 'overview'
 }
 
 /** 删除按钮操作 */
-function handleDelete() {
-  const operIds = ids.value
-  return proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?').then(function () {
+function handleDelete(operIds: string[]) {
+  return proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?', '删除').then(function () {
     return delOperlog(operIds)
   }).then(({data}: R<number>) => {
     getList()
@@ -196,7 +174,7 @@ function handleDelete() {
 
 /** 清空按钮操作 */
 function handleClean() {
-  return proxy.$modal.confirm("是否确认清空所有可清除的操作日志？").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有可清除的操作日志？", "清空").then(function () {
     return cleanOperlog()
   }).then(({data}: R<number>) => {
     getList()

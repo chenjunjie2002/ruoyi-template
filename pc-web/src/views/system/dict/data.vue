@@ -4,64 +4,25 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button
-            type="primary"
-            plain
-            icon="Plus"
-            @click="handleAdd"
-            v-hasPermi="['system:dict:add']"
-        >新增
-        </el-button>
+      <el-col :span="1.5" v-hasPermi="['system:dict:add']">
+        <async-button kind="add" @click="handleAdd"/>
+      </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:dict:export']">
+        <async-button kind="export" :action="handleExport"/>
       </el-col>
       <el-col :span="1.5">
-        <async-button
-            type="success"
-            plain
-            icon="Edit"
-            :disabled="single"
-            :action="handleUpdate"
-            v-hasPermi="['system:dict:edit']"
-        >修改
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['system:dict:remove']"
-        >删除
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="warning"
-            plain
-            icon="Download"
-            :action="handleExport"
-            v-hasPermi="['system:dict:export']"
-        >导出
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="warning"
-            plain
-            icon="Close"
-            @click="handleClose"
-        >关闭
-        </el-button>
+        <async-button kind="close" @click="handleClose"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dict:query']">
-        <el-button type="primary" plain icon="Clock" @click="router.push({path: '/system/data-changes/index', query: {dictId: route.params.dictId}})">变更日志</el-button>
+        <async-button kind="changes" @click="router.push({path: '/system/data-changes/index', query: {dictId: route.params.dictId}})"/>
+      </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:dict:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-dict-data" ref="grid" external-tools v-loading="loading" :data="dataList" row-key="dictCode" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictLabel="{ row }">
@@ -79,18 +40,6 @@
       <template #createTime="{ row }">
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
-      <template #actions="{ row }">
-        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)" v-hasPermi="['system:dict:edit']">
-          修改
-        </async-button>
-        <async-button aria-label="删除" title="删除" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                   v-hasPermi="['system:dict:remove']">删除
-        </async-button>
-        <el-tooltip content="变更历史" placement="top">
-          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:dict:query']"
-                     @click="router.push({path: '/system/data-changes/index/' + row.dictCode, query: {dictId: route.params.dictId}})"/>
-        </el-tooltip>
-      </template>
     </virtual-table>
 
     <pagination
@@ -100,6 +49,9 @@
         v-model:limit="queryParams.pageSize"
         @pagination="getList"
     />
+
+    <edit-dialog v-if="detailId" :model-value="true" title="字典数据详情" detail="data"
+                 :detail-id="detailId" :load-detail="getData" :dicts="{sys_normal_disable, sys_yes_no, dictTypes: dictNames}" @cancel="detailId = undefined"/>
 
     <!-- 添加或修改参数配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -148,6 +100,7 @@
 </template>
 
 <script setup lang="ts" name="Data">
+import {checkPermi} from '@/utils/permission'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -162,9 +115,20 @@ interface ListClassOption {
 }
 
 const router = useRouter()
+const detailId = ref<string>()
+const canQuery = computed(() => checkPermi(['system:dict:query']))
+function rowActions(row: SysDictData) {
+  return {
+    detail: canQuery.value && (() => { detailId.value = row.dictCode }),
+    edit: canQuery.value && checkPermi(['system:dict:edit']) && (() => handleUpdate(row)),
+    history: canQuery.value && (() => router.push({path: '/system/data-changes/index/' + row.dictCode, query: {dictId: route.params.dictId}})),
+    remove: checkPermi(['system:dict:remove']) && (() => handleDelete([row.dictCode!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['system:dict:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'dictCode', title: '字典编码'},
   {key: 'dictLabel', title: '字典标签', weight: 1.3},
   {key: 'dictValue', title: '字典键值'},
@@ -183,12 +147,12 @@ const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<string[]>([])
-const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
 const defaultDictType = ref<string>("")
 const typeOptions = ref<SysDictType[]>([])
+const dictNames = computed(() => typeOptions.value.map((item: SysDictType) => ({value: item.dictType, label: item.dictName})))
 const route = useRoute()
 // 数据标签回显样式
 const listClassOptions = ref<ListClassOption[]>([
@@ -296,14 +260,13 @@ function handleAdd() {
 /** 多选框选中数据 */
 function handleSelectionChange(selection: SysDictData[]) {
   ids.value = selection.map(item => item.dictCode!)
-  single.value = selection.length != 1
   multiple.value = !selection.length
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row?: SysDictData) {
+function handleUpdate(row: SysDictData) {
   reset()
-  const dictCode = row?.dictCode || ids.value[0]
+  const dictCode = row.dictCode!
   return getData(dictCode).then(response => {
     form.value = response.data!
     open.value = true
@@ -323,9 +286,8 @@ async function submitForm() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysDictData) {
-  const dictCodes = row?.dictCode || ids.value
-  return proxy.$modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？').then(function () {
+function handleDelete(dictCodes: string[]) {
+  return proxy.$modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？', '删除').then(function () {
     return delData(dictCodes)
   }).then(() => {
     getList()

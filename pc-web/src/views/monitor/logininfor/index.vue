@@ -4,52 +4,19 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :disabled="multiple"
-            :action="handleDelete"
-            v-hasPermi="['monitor:logininfor:remove']"
-        >删除
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:logininfor:export']">
+        <async-button kind="export" :action="handleExport"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="danger"
-            plain
-            icon="Delete"
-            :action="handleClean"
-            v-hasPermi="['monitor:logininfor:remove']"
-        >清空
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:logininfor:remove']">
+        <async-button kind="clear" :action="handleClean"/>
       </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="primary"
-            plain
-            icon="Unlock"
-            :disabled="single"
-            :action="handleUnlock"
-            v-hasPermi="['monitor:logininfor:unlock']"
-        >解锁
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <async-button
-            type="warning"
-            plain
-            icon="Download"
-            :action="handleExport"
-            v-hasPermi="['monitor:logininfor:export']"
-        >导出
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['monitor:logininfor:remove']">
+        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-logininfor" ref="grid" external-tools v-loading="loading" :data="logininforList" row-key="infoId" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
@@ -60,6 +27,9 @@
         <span>{{ parseTime(row.loginTime) }}</span>
       </template>
     </virtual-table>
+
+    <edit-dialog v-if="inspection" :model-value="true" title="登录日志详情" detail="logininfor"
+                 :record="inspection" :dicts="{sys_common_status}" @cancel="inspection = undefined"/>
 
     <pagination
         v-show="total > 0"
@@ -72,14 +42,24 @@
 </template>
 
 <script setup lang="ts" name="Logininfor">
+import {checkPermi} from '@/utils/permission'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/monitor/logininfor"
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
 
+const inspection = ref<SysLogininfor>()
+function rowActions(row: SysLogininfor) {
+  return {
+    detail: checkPermi(['monitor:logininfor:query']) && (() => { inspection.value = row }),
+    unlock: !!row.userName && checkPermi(['monitor:logininfor:unlock']) && (() => handleUnlock(row.userName!)),
+    remove: checkPermi(['monitor:logininfor:remove']) && (() => handleDelete([row.infoId!]))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  {key: 'selection', weight: 0.46},
+  ...(checkPermi(['monitor:logininfor:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'infoId', title: '访问编号'},
   {key: 'userName', icon: 'logininfor', title: '用户名称', sortable: true},
   {key: 'ipaddr', title: '地址', weight: 1.25},
@@ -88,7 +68,8 @@ const tableColumns = [
   {key: 'browser', title: '浏览器'},
   {key: 'status', title: '登录状态', weight: 0.78},
   {key: 'msg', title: '描述'},
-  {key: 'loginTime', title: '访问时间', weight: 1.65, sortable: true}
+  {key: 'loginTime', title: '访问时间', weight: 1.65, sortable: true},
+  {key: 'actions', title: '操作'}
 ]
 
 const {proxy} = getCurrentInstance()
@@ -98,9 +79,7 @@ const logininforList = ref<SysLogininfor[]>([])
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<string[]>([])
-const single = ref<boolean>(true)
 const multiple = ref<boolean>(true)
-const selectName = ref<string[]>([])
 const total = ref<number>(0)
 const defaultSort = ref({prop: "loginTime", order: "descending"})
 
@@ -143,8 +122,6 @@ function resetQuery() {
 function handleSelectionChange(selection: SysLogininfor[]) {
   ids.value = selection.map(item => item.infoId!)
   multiple.value = !selection.length
-  single.value = selection.length != 1
-  selectName.value = selection.map(item => item.userName!)
 }
 
 /** 排序触发事件 */
@@ -155,9 +132,8 @@ function handleSortChange(column: any) {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row?: SysLogininfor) {
-  const infoIds = row?.infoId || ids.value
-  return proxy.$modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?').then(function () {
+function handleDelete(infoIds: string[]) {
+  return proxy.$modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?', '删除').then(function () {
     return delLogininfor(infoIds)
   }).then(() => {
     getList()
@@ -168,7 +144,7 @@ function handleDelete(row?: SysLogininfor) {
 
 /** 清空按钮操作 */
 function handleClean() {
-  return proxy.$modal.confirm("是否确认清空所有登录日志数据项?").then(function () {
+  return proxy.$modal.confirm("是否确认清空所有登录日志数据项?", "清空").then(function () {
     return cleanLogininfor()
   }).then(() => {
     getList()
@@ -178,8 +154,7 @@ function handleClean() {
 }
 
 /** 解锁按钮操作 */
-function handleUnlock() {
-  const username = selectName.value
+function handleUnlock(username: string) {
   return proxy.$modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
     return unlockLogininfor(username)
   }).then(() => {

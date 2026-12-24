@@ -20,17 +20,13 @@
             :before-upload="beforeUpload"
             :disabled="uploading"
         >
-          <el-button :disabled="uploading">选择
-            <el-icon class="el-icon--right">
-              <Upload/>
-            </el-icon>
-          </el-button>
+          <async-button kind="upload" :disabled="uploading">选择</async-button>
         </el-upload>
-        <el-button :disabled="!ready" aria-label="放大" icon="Plus" @click="changeScale(1)"/>
-        <el-button :disabled="!ready" aria-label="缩小" icon="Minus" @click="changeScale(-1)"/>
-        <el-button :disabled="!ready" aria-label="向左旋转" icon="RefreshLeft" @click="rotateLeft"/>
-        <el-button :disabled="!ready" aria-label="向右旋转" icon="RefreshRight" @click="rotateRight"/>
-        <el-button type="primary" :disabled="!ready" :loading="uploading" @click="uploadImg">提 交</el-button>
+        <async-button kind="zoomIn" :disabled="!ready" aria-label="放大" @click="changeScale(1)" icon-only/>
+        <async-button kind="zoomOut" :disabled="!ready" aria-label="缩小" @click="changeScale(-1)" icon-only/>
+        <async-button kind="rotateLeft" :disabled="!ready" aria-label="向左旋转" @click="rotateLeft" icon-only/>
+        <async-button kind="rotateRight" :disabled="!ready" aria-label="向右旋转" @click="rotateRight" icon-only/>
+        <async-button kind="confirm" :disabled="!ready" :loading="uploading" @click="uploadImg">提交</async-button>
       </div>
     </el-dialog>
   </div>

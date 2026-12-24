@@ -4,46 +4,26 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <async-button
-            type="primary"
-            plain
-            icon="Plus"
-            :action="handleAdd"
-            v-hasPermi="['system:dept:add']"
-        >新增
-        </async-button>
+      <el-col :span="1.5" v-hasPermi="['system:dept:add']">
+        <async-button kind="add" :action="handleAdd"/>
+      </el-col>
+      <el-col :span="1.5" v-hasPermi="['system:dept:edit']">
+        <async-button kind="saveOrder" :action="handleSaveSort"/>
       </el-col>
       <el-col :span="1.5">
-        <async-button
-            type="success"
-            plain
-            icon="Check"
-            :action="handleSaveSort"
-            v-hasPermi="['system:dept:edit']"
-        >保存排序
-        </async-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="info"
-            plain
-            icon="Sort"
-            @click="toggleExpandAll"
-        >展开/折叠
-        </el-button>
+        <async-button kind="expand" @click="toggleExpandAll"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dept:query']">
-        <el-button type="primary" plain icon="Clock" @click="router.push('/system/dept-changes/index')">变更日志</el-button>
+        <async-button kind="changes" @click="router.push('/system/dept-changes/index')"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="!checkPermi(['system:dept:edit'])" controls-position="right" :min="0"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -51,22 +31,10 @@
       <template #createTime="{ row }">
         <span>{{ parseTime(row.createTime) }}</span>
       </template>
-      <template #actions="{ row }">
-        <async-button aria-label="修改" title="修改" link type="primary" icon="Edit" :action="() => handleUpdate(row)" v-hasPermi="['system:dept:edit']">
-          修改
-        </async-button>
-        <async-button aria-label="新增" title="新增" link type="success" icon="Plus" :action="() => handleAdd(row)" v-hasPermi="['system:dept:add']">
-          新增
-        </async-button>
-        <async-button aria-label="删除" title="删除" v-if="row.parentId !== rootId" link type="danger" icon="Delete" :action="() => handleDelete(row)"
-                   v-hasPermi="['system:dept:remove']">删除
-        </async-button>
-        <el-tooltip content="变更历史" placement="top">
-          <el-button aria-label="变更历史" link type="primary" icon="Clock" v-hasPermi="['system:dept:query']"
-                     @click="router.push('/system/dept-changes/index/' + row.deptId)"/>
-        </el-tooltip>
-      </template>
     </virtual-table>
+
+    <edit-dialog v-if="detailId" :model-value="true" title="部门详情" detail="dept"
+                 :detail-id="detailId" :load-detail="getDept" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
 
     <!-- 添加或修改部门对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -128,6 +96,7 @@
 </template>
 
 <script setup lang="ts" name="Dept">
+import {checkPermi} from '@/utils/permission'
 import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields.js'
 import {validForm} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
@@ -137,6 +106,18 @@ import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 import type {TreeSelect} from '@/types/api/common'
 
 const router = useRouter()
+const detailId = ref<string>()
+const canQuery = computed(() => checkPermi(['system:dept:query']))
+function rowActions(row: SysDept) {
+  return {
+    detail: canQuery.value && (() => { detailId.value = row.deptId }),
+    edit: canQuery.value && checkPermi(['system:dept:edit']) && (() => handleUpdate(row)),
+    add: checkPermi(['system:dept:add']) && (() => handleAdd(row)),
+    history: canQuery.value && (() => router.push('/system/dept-changes/index/' + row.deptId)),
+    remove: row.parentId !== rootId && checkPermi(['system:dept:remove']) && (() => handleDelete(row))
+  }
+}
+
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
@@ -289,7 +270,7 @@ function handleSaveSort() {
 
 /** 删除按钮操作 */
 function handleDelete(row: SysDept) {
-  return proxy.$modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?').then(function () {
+  return proxy.$modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function () {
     return delDept(row.deptId!)
   }).then(() => {
     getList()

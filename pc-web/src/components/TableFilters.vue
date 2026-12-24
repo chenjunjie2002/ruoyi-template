@@ -45,13 +45,13 @@
     </el-scrollbar>
     <div class="filter-actions">
       <slot/>
-      <el-button v-if="fields.length > compact.length" :aria-controls="id" :aria-expanded="expanded"
+      <async-button v-if="fields.length > compact.length" :aria-controls="id" :aria-expanded="expanded"
                  class="filter-more" :class="{'is-active': hiddenCount || expanded}"
-                 :icon="expanded ? 'ArrowUp' : 'Filter'" @click="expanded = !expanded">
+                 :kind="expanded ? 'collapse' : 'filter'" @click="expanded = !expanded">
         {{ expanded ? '收起' : '更多筛选' }}<span v-if="hiddenCount && !expanded">{{ hiddenCount }}</span>
-      </el-button>
-      <el-button type="primary" icon="Search" :disabled="loading" @click="search">搜索</el-button>
-      <el-button icon="Refresh" :disabled="loading" @click="emit('reset')">重置</el-button>
+      </async-button>
+      <async-button kind="reset" :disabled="loading" @click="emit('reset')"/>
+      <async-button kind="search" :disabled="loading" @click="search"/>
     </div>
   </el-form>
 </template>
@@ -215,14 +215,13 @@ defineExpose({resetFields})
     justify-content: flex-end;
     .el-button { margin: 0; }
     .filter-more {
-      --action-tone: var(--mac-violet);
-      &.is-active { --action-tone: var(--mac-blue); }
+      &.is-active { border-color: var(--action-tone); }
       span {
         padding-inline: .3rem;
         margin-inline-start: .35rem;
         border-radius: .5rem;
         color: var(--el-color-white);
-        background: var(--mac-blue);
+        background: var(--btn-primary-bg);
       }
     }
   }

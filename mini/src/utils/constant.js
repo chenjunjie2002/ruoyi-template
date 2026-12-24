@@ -58,7 +58,7 @@ export const changePages = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'dat
 export const changePermissions = [...new Set(changePages.map(key => workPages[key].permission + ':query'))]
 export const menuType = {directory: 'M', page: 'C', button: 'F'}
 export const normalStatus = '0'
-export const yesNo = {yes: 'Y', no: 'N'}
+export {yesNo} from '@shared/ui-fields.js'
 export const menuSwitch = {yes: '0', no: '1'}
 export {passwordLength, rootId} from '@shared/ui-fields.js'
 export const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

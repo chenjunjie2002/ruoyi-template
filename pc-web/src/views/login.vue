@@ -61,16 +61,10 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item style="width:100%;">
-          <el-button
-              :loading="loading"
-              size="large"
-              type="primary"
-              style="width:100%;"
-              @click.prevent="handleLogin"
-          >
+          <async-button kind="confirm" :loading="loading" size="large" style="width:100%;" @click.prevent="handleLogin">
             <span v-if="!loading">登 录</span>
             <span v-else>登 录 中...</span>
-          </el-button>
+          </async-button>
           <div style="float: right;" v-if="register">
             <router-link class="link-type" :to="'/register'">立即注册</router-link>
           </div>

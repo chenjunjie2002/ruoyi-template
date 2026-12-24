@@ -18,11 +18,13 @@
       </view>
     </view>
     <view class="crop-actions">
-      <button :disabled="disabled || !imageSrc" aria-label="向左旋转" @click="rotate(-1)">
-        <uni-icons type="undo" size="21" color="var(--admin-primary)"/>
+      <button class="mobile-action" :class="rotateLeft.tone" :disabled="disabled || !imageSrc"
+              :aria-label="rotateLeft.label" @click="rotate(-1)">
+        <uni-icons :type="rotateLeft.mobileIcon" size="21" color="inherit"/>
       </button>
-      <button :disabled="disabled || !imageSrc" aria-label="向右旋转" @click="rotate(1)">
-        <uni-icons type="redo" size="21" color="var(--admin-primary)"/>
+      <button class="mobile-action" :class="rotateRight.tone" :disabled="disabled || !imageSrc"
+              :aria-label="rotateRight.label" @click="rotate(1)">
+        <uni-icons :type="rotateRight.mobileIcon" size="21" color="inherit"/>
       </button>
       <slot/>
     </view>
@@ -33,6 +35,8 @@
 </template>
 
 <script>
+import {buttonActions} from '@shared/button-actions.js'
+
 const MIN_CROP_SIZE = 44
 const ACTIONS_SPACE = 110
 let serial = 0
@@ -49,6 +53,8 @@ export default {
   emits: ['change'],
   data() {
     return {
+      rotateLeft: buttonActions.rotateLeft,
+      rotateRight: buttonActions.rotateRight,
       canvasId: 'crop' + ++serial,
       frameSize: cropFrameSize(uni.getSystemInfoSync()),
       imageSrc: '',
