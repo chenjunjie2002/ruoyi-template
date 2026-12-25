@@ -1,24 +1,11 @@
 package com.ruoyi.system.service.impl;
 
-import cn.hutool.core.codec.Base64;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.NumberUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
 import cn.hutool.crypto.digest.DigestUtil;
-import com.aliyun.oss.ClientException;
-import com.aliyun.oss.HttpMethod;
-import com.aliyun.oss.OSS;
-import com.aliyun.oss.OSSException;
-import com.aliyun.oss.model.CannedAccessControlList;
-import com.aliyun.oss.model.GeneratePresignedUrlRequest;
-import com.aliyun.oss.model.ListObjectsV2Request;
-import com.aliyun.oss.model.ListObjectsV2Result;
-import com.aliyun.oss.model.OSSObjectSummary;
-import com.aliyun.oss.model.PolicyConditions;
-import com.aliyun.oss.model.ResponseHeaderOverrides;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.pagehelper.PageHelper;
@@ -31,17 +18,17 @@ import com.ruoyi.common.core.domain.dto.CommonResourceDownloadDto;
 import com.ruoyi.common.core.domain.dto.FileLinkDto;
 import com.ruoyi.common.core.domain.dto.FileQueryDto;
 import com.ruoyi.common.core.domain.dto.FileRenameDto;
-import com.ruoyi.common.core.domain.dto.OssUploadDto;
+import com.ruoyi.common.core.domain.dto.FileUploadDto;
 import com.ruoyi.common.core.domain.entity.SysFileReference;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileSyncVo;
-import com.ruoyi.common.core.domain.vo.OssUploadVo;
+import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.common.interf.IOssConfig;
+import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
@@ -52,7 +39,6 @@ import com.ruoyi.system.service.impl.facility.SysFileResourceServiceImplFacility
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -62,9 +48,6 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -105,11 +88,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     private ISysFileReferenceService references;
 
     @Autowired
-    private IOssConfig config;
-
-    @Lazy
-    @Autowired
-    private OSS oss;
+    private IFileStorage storage;
 
     @Override
     public TableDataInfo<FileItemVo> selectFiles(FileQueryDto query) {
@@ -125,7 +104,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     @Override
     @EventListener(ApplicationReadyEvent.class)
     public void registerHistory() {
-        if (!config.isConfigured()) {
+        if (!storage.isConfigured()) {
             return;
         }
         // 只分页读取本站已有业务记录。每批在引用服务的独立事务中完成，避免全程持有业务行锁。
@@ -139,29 +118,17 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
 
     @Override
     public FileSyncVo sync(String continuationToken) {
-        if (!config.isConfigured()) {
+        if (!storage.isConfigured()) {
             return new FileSyncVo().setConfigured(false);
         }
         FileAccessPojo access = references.access(new SysFileResource());
         String prefix = access.isManage() ? RESOURCE_PREFIX : RESOURCE_PREFIX + access.getUserId() + "/";
-        ListObjectsV2Request request = new ListObjectsV2Request(config.getBucket(), prefix);
-        request.setMaxKeys(LIST_BATCH);
-        if (StrUtil.isNotBlank(continuationToken)) {
-            request.setContinuationToken(continuationToken);
-        }
-        ListObjectsV2Result result;
-        try {
-            result = oss.listObjectsV2(request);
-        } catch (OSSException | ClientException ex) {
-            ServiceException failure = new ServiceException("读取 OSS 文件目录失败");
-            failure.initCause(ex);
-            throw failure;
-        }
+        var result = storage.list(prefix, continuationToken, LIST_BATCH);
         List<SysFileResource> files = new ArrayList<>();
-        for (OSSObjectSummary item : result.getObjectSummaries()) {
+        for (var item : result.getObjects()) {
             Matcher match = RESOURCE_OBJECT.matcher(item.getKey());
             if (!item.getKey().startsWith(prefix) || !match.matches() || !NumberUtil.isLong(match.group(1))
-                    || item.getSize() <= 0 || item.getSize() > Constants.OSS_MAX_BYTES) {
+                    || item.getSize() <= 0 || item.getSize() > Constants.FILE_MAX_BYTES) {
                 continue;
             }
             String name = match.group(3);
@@ -169,14 +136,14 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
             if (!ArrayUtil.contains(MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION, ext)) {
                 continue;
             }
-            files.add(new SysFileResource().setBucketName(config.getBucket())
+            files.add(new SysFileResource().setBucketName(storage.getBucket())
                     .setObjectKey(item.getKey()).setOwnerId(match.group(1)).setSourceKey(RESOURCE)
                     .setFileName(name).setExtension(ext).setFileSize(item.getSize())
-                    .setUploadTime(LocalDateTime.ofInstant(item.getLastModified().toInstant(), ZoneId.systemDefault())));
+                    .setUploadTime(LocalDateTime.ofInstant(item.getModified(), ZoneId.systemDefault())));
         }
         references.register(files);
         return new FileSyncVo().setConfigured(true)
-                .setContinuationToken(result.isTruncated() ? result.getNextContinuationToken() : null);
+                .setContinuationToken(result.getNext());
     }
 
     @Override
@@ -187,22 +154,13 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         Date expiration = Date.from(Instant.now().plusSeconds(SIGNED_SECONDS));
         List<FileLinkVo> links = new ArrayList<>();
         for (SysFileResource file : files) {
-            SysFileResourceServiceImplFacility.verifyObject(file, config.isConfigured(), config.getBucket());
-            GeneratePresignedUrlRequest sign = new GeneratePresignedUrlRequest(file.getBucketName(), file.getObjectKey());
-            sign.setExpiration(expiration);
-            ResponseHeaderOverrides headers = new ResponseHeaderOverrides();
-            String disposition = request.isPreview() ? "inline" : "attachment";
-            headers.setContentDisposition(disposition + "; filename*=UTF-8''" + URLUtil.encodeAll(file.getFileName()));
-            headers.setCacheControl("private, no-store");
-            headers.setContentType(request.isPreview() ? SysFileResourceServiceImplFacility.previewType(file.getExtension()) : "application/octet-stream");
-            sign.setResponseHeaders(headers);
-            try {
-                links.add(new FileLinkVo(file.getFileId(), oss.generatePresignedUrl(sign).toExternalForm(), expiration.getTime()));
-            } catch (OSSException | ClientException ex) {
-                ServiceException failure = new ServiceException("生成文件访问地址失败");
-                failure.initCause(ex);
-                throw failure;
-            }
+            SysFileResourceServiceImplFacility.verifyObject(file, storage.isConfigured(), storage.getBucket());
+            String disposition = (request.isPreview() ? "inline" : "attachment")
+                    + "; filename*=UTF-8''" + URLUtil.encodeAll(file.getFileName());
+            String type = request.isPreview() ? SysFileResourceServiceImplFacility.previewType(file.getExtension())
+                    : MediaType.APPLICATION_OCTET_STREAM_VALUE;
+            String url = storage.signRead(file.getObjectKey(), disposition, type, expiration);
+            links.add(new FileLinkVo(file.getFileId(), url, expiration.getTime()));
         }
         return links;
     }
@@ -251,20 +209,14 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         SysFileResource file = lockFiles(List.of(fileId)).get(0);
         SysFileResourceServiceImplFacility.checkPurge(file);
         requireUnused(List.of(fileId));
-        SysFileResourceServiceImplFacility.verifyObject(file, config.isConfigured(), config.getBucket());
+        SysFileResourceServiceImplFacility.verifyObject(file, storage.isConfigured(), storage.getBucket());
         SysFileResourceServiceImplFacility.requireUpdated(removeById(fileId));
-        try {
-            oss.deleteObject(file.getBucketName(), file.getObjectKey());
-        } catch (OSSException | ClientException ex) {
-            ServiceException failure = new ServiceException("删除 OSS 文件失败");
-            failure.initCause(ex);
-            throw failure;
-        }
+        storage.delete(file.getObjectKey());
     }
 
     @Override
-    public OssUploadVo uploadToken(OssUploadDto ossUploadDto) {
-        String source = ossUploadDto.getSourceKey();
+    public FileUploadVo uploadToken(FileUploadDto fileUploadDto) {
+        String source = fileUploadDto.getSourceKey();
         boolean resource = RESOURCE.equals(source);
         boolean avatar = AVATAR.equals(source);
         if (!SecurityUtils.isAdmin()) {
@@ -275,71 +227,23 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                 SysFileResourceServiceImplFacility.checkNoticeUpload(SecurityUtils.hasPermi(NOTICE_ADD), SecurityUtils.hasPermi(NOTICE_EDIT));
             }
         }
-        String host = config.getUploadHost();
-        String bucket = config.getBucket();
-        String fileName = ossUploadDto.getFileName();
+        String fileName = fileUploadDto.getFileName();
         String ext = FileUtil.extName(fileName).toLowerCase(Locale.ROOT);
         SysFileResourceServiceImplFacility.checkUpload(source, fileName, ext);
         String userId = SecurityUtils.getUserId();
         // 浏览器重试只获得同一对象的签名，客户端不能直接指定对象键。移动端每次选择独立签名。
-        String uploadId = ossUploadDto.getUploadId();
+        String uploadId = fileUploadDto.getUploadId();
         String id = uploadId == null ? IdUtil.fastSimpleUUID() : DigestUtil.sha256Hex(userId + "/" + source
-                + "/" + uploadId + "/" + ossUploadDto.getFileSize() + "/" + fileName).substring(0, 32);
-        String prefix = avatar ? Constants.OSS_AVATAR_PREFIX : Constants.OSS_UPLOAD_PREFIX;
+                + "/" + uploadId + "/" + fileUploadDto.getFileSize() + "/" + fileName).substring(0, 32);
+        String prefix = avatar ? Constants.FILE_AVATAR_PREFIX : Constants.FILE_UPLOAD_PREFIX;
         String base = (resource ? RESOURCE_PREFIX : prefix) + userId + "/" + id;
         String key = avatar ? base + "." + ext : base + "/" + fileName;
         String publicKey = avatar ? key : base + "/" + URLUtil.encodeAll(fileName);
-        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
-        String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(now);
-        String date = timestamp.substring(0, 8);
-        String region = config.getRegion();
         String contentType = ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)
                 ? "image/" + ("jpg".equals(ext) ? "jpeg" : ext) : MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
-        OssUploadVo token = new OssUploadVo()
-                .setHost(host)
-                .setUrl(resource ? null : config.getResourceHost() + "/" + publicKey)
-                .setKey(key)
-                .setSignatureVersion("OSS4-HMAC-SHA256")
-                .setCredential(config.getAccessKeyId() + "/" + date + "/" + region + "/oss/aliyun_v4_request")
-                .setOssDate(timestamp)
-                .setSuccessActionStatus(String.valueOf(HttpStatus.SUCCESS))
-                .setContentType(contentType)
-                .setForbidOverwrite("true");
-
-        PolicyConditions conditions = new PolicyConditions();
-        conditions.addConditionItem("bucket", bucket);
-        if (resource) {
-            // 资源文件和头像共用桶，签名限定资源文件的对象权限，避免继承桶的公共读设置。
-            token.setObjectAcl(CannedAccessControlList.Private.toString());
-            conditions.addConditionItem("x-oss-object-acl", token.getObjectAcl());
-        }
-        Long size = ossUploadDto.getFileSize();
-        conditions.addConditionItem(PolicyConditions.COND_CONTENT_LENGTH_RANGE, size == null ? 1 : size,
-                size == null ? Constants.OSS_MAX_BYTES : size);
-        conditions.addConditionItem(PolicyConditions.COND_KEY, token.getKey());
-        conditions.addConditionItem("x-oss-signature-version", token.getSignatureVersion());
-        conditions.addConditionItem("x-oss-credential", token.getCredential());
-        conditions.addConditionItem("x-oss-date", token.getOssDate());
-        conditions.addConditionItem(PolicyConditions.COND_SUCCESS_ACTION_STATUS, token.getSuccessActionStatus());
-        conditions.addConditionItem("content-type", token.getContentType());
-        conditions.addConditionItem("x-oss-forbid-overwrite", token.getForbidOverwrite());
-        try {
-            Date expiration = Date.from(now.plusSeconds(Constants.OSS_POLICY_SECONDS));
-            if (uploadId != null) {
-                GeneratePresignedUrlRequest probe = new GeneratePresignedUrlRequest(bucket, key, HttpMethod.HEAD);
-                probe.setExpiration(expiration);
-                token.setProbeUrl(oss.generatePresignedUrl(probe).toExternalForm());
-            }
-            String policy = oss.generatePostPolicy(expiration, conditions);
-            token.setPolicy(Base64.encode(policy));
-            token.setSignature(oss.calculatePostSignature(policy, Date.from(now)));
-        } catch (OSSException | ClientException ex) {
-            ServiceException failure = new ServiceException("OSS 上传签名失败");
-            failure.initCause(ex);
-            throw failure;
-        }
-        return token;
+        return storage.signUpload(key, contentType, fileUploadDto.getFileSize(), uploadId != null)
+                .setKey(key).setUrl(resource ? null : storage.getResourceHost() + "/" + publicKey);
     }
 
     @Override

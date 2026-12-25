@@ -1,5 +1,12 @@
-# 数据源配置
 spring:
+  # 生产控制台保留原生请求行、状态码及耗时，避免输出请求头和完整报文。
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            loggerLevel: BASIC
+  # 数据源配置
   datasource:
     type: com.alibaba.druid.pool.DruidDataSource
     driverClassName: com.mysql.cj.jdbc.Driver

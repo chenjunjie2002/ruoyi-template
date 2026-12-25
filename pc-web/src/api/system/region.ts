@@ -5,6 +5,10 @@ export interface RegionOption {
     regionCode: string
     parentCode: string
     regionName: string
+    regionAbbr?: string | null
+    postalCode?: string | null
+    centerLongitude?: number | null
+    centerLatitude?: number | null
     regionLevel: number
     status: string
 }
@@ -36,7 +40,13 @@ export function regionDetail(code: string): Promise<R<Region>> {
 
 export function saveRegion(form: Region, editing: boolean): Promise<R> {
     const {regionCode, parentCode, regionName, regionLevel, orderNum, remark, version, status} = form
-    const common = {parentCode, regionName, regionLevel, orderNum, remark}
+    const common = {
+        parentCode, regionName, regionLevel, orderNum, remark,
+        regionAbbr: form.regionAbbr?.trim() || null,
+        postalCode: form.postalCode?.trim() || null,
+        centerLongitude: form.centerLongitude ?? null,
+        centerLatitude: form.centerLatitude ?? null
+    }
     return editing
         ? request.put(path + '/' + regionCode, {...common, version})
         : request.post(path, {...common, regionCode, status})

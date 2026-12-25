@@ -33,7 +33,7 @@
       <span v-else-if="selection.length" class="library-info">已选 {{ selection.length }} 项</span>
       <span v-else-if="dropping" class="library-info">松开上传</span>
       <span v-else-if="syncing" class="library-info" role="status">正在读取文件目录</span>
-      <span v-else-if="!configured && can('upload')" class="library-info">OSS 配置不完整</span>
+      <span v-else-if="!configured && can('upload')" class="library-info">文件存储配置不完整</span>
       <el-dropdown v-if="compact && view === 'list'" trigger="click" @command="gallerySort">
         <async-button kind="sort" aria-label="排序" icon-only/>
         <template #dropdown>

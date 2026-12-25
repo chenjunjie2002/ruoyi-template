@@ -10,8 +10,12 @@ import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.enums.BusinessStatus;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.enums.OperatorType;
 import com.ruoyi.common.utils.ip.IpUtils;
 import com.ruoyi.framework.manager.factory.AsyncFactory;
+import com.xxl.job.core.context.XxlJobContext;
+import com.xxl.job.core.handler.annotation.XxlJob;
 import feign.Capability;
 import feign.Client;
 import feign.InvocationHandlerFactory;
@@ -23,13 +27,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.Part;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.apache.logging.log4j.MarkerManager;
 import org.apache.skywalking.apm.toolkit.trace.TraceContext;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.context.annotation.Description;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
@@ -49,14 +59,17 @@ import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 import static com.ruoyi.common.constant.OperLogConstants.*;
 
-/** MVC 和 OpenFeign 共享调用节点。只有显式标注的方法产生记录。 */
+/** MVC 和 OpenFeign 仅记录 @Log 方法。XXL-JOB 执行器以 @XxlJob 方法为调用入口。 */
 @Component
+@Aspect
 @Log4j2
 @RequiredArgsConstructor
 public class LogAspect implements HandlerInterceptor, Capability, SmartInitializingSingleton {
@@ -72,13 +85,13 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
 
     /** 只保存不可变值。子任务继承提交瞬间的前序节点，完成后仅推进本分支。 */
     public record CallContext(String traceId, String parentId, String previousId,
-                              String ip, String userName, String deptName) {
+                              String ip, String userName, String deptName, boolean job) {
         CallContext enter(String nodeId) {
-            return new CallContext(traceId, nodeId, nodeId, ip, userName, deptName);
+            return new CallContext(traceId, nodeId, nodeId, ip, userName, deptName, job);
         }
 
         CallContext advance(String nodeId) {
-            return new CallContext(traceId, parentId, nodeId, ip, userName, deptName);
+            return new CallContext(traceId, parentId, nodeId, ip, userName, deptName, job);
         }
     }
 
@@ -122,11 +135,15 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
-    private CallContext root(String ip) {
+    private static String traceId() {
         String traceId = TraceContext.traceId();
         if (StrUtil.isBlank(traceId) || StrUtil.equalsAnyIgnoreCase(traceId, "N/A", "Ignored_Trace")) {
-            traceId = IdWorker.getIdStr();
+            return IdWorker.getIdStr();
         }
+        return traceId;
+    }
+
+    private CallContext root(String ip) {
         String userName = null;
         String deptName = null;
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -136,10 +153,10 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 deptName = user.getUser().getDept().getDeptName();
             }
         }
-        return new CallContext(traceId, null, null, StrUtil.subPre(ip, 128), userName, deptName);
+        return new CallContext(traceId(), null, null, StrUtil.subPre(ip, 128), userName, deptName, false);
     }
 
-    private SysOperLog start(CallContext context, Method method, Log annotation, String source, String service) {
+    private SysOperLog start(CallContext context, Method method, String source, String service) {
         SysOperLog entry = new SysOperLog();
         entry.setOperId(IdWorker.getIdStr());
         entry.setOperTime(new Date());
@@ -151,12 +168,63 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         entry.setOperIp(context.ip());
         entry.setOperName(context.userName());
         entry.setDeptName(context.deptName());
-        entry.setTitle(annotation.title());
         entry.setMethod(method.getDeclaringClass().getName() + "." + method.getName() + "()");
+        return entry;
+    }
+
+    private SysOperLog start(CallContext context, Method method, Log annotation, String source, String service) {
+        SysOperLog entry = start(context, method, source, service);
+        entry.setTitle(annotation.title());
         entry.setBusinessType(annotation.businessType().getValue());
-        entry.setOperatorType(annotation.operatorType().getValue());
+        entry.setOperatorType((context.job() ? OperatorType.JOB : annotation.operatorType()).getValue());
         entry.setClearable(annotation.clearable());
         return entry;
+    }
+
+    /** 调度器会复用执行线程。每次执行建立独立入口，显式失败和抛出异常都要记下。 */
+    @Around(value = "@annotation(job)", argNames = "point,job")
+    public Object recordJob(ProceedingJoinPoint point, XxlJob job) throws Throwable {
+        XxlJobContext execution = XxlJobContext.getXxlJobContext();
+        if (execution == null) {
+            return point.proceed();
+        }
+        CallContext outer = currentCall();
+        String oldTrace = MDC.get(TRACE_ID);
+        CallContext context = new CallContext(traceId(), null, null, null, JOB_OPERATOR, null, true);
+        Method method = ((MethodSignature) point.getSignature()).getMethod();
+        SysOperLog entry = start(context, method, XXL_JOB, serviceName);
+        Description description = method.getAnnotation(Description.class);
+        entry.setTitle(StrUtil.subPre(description == null ? job.value() : description.value(), TITLE_MAX_LENGTH));
+        entry.setBusinessType(BusinessType.OTHER.getValue());
+        entry.setOperatorType(OperatorType.JOB.getValue());
+        entry.setClearable(true);
+        entry.setOperParam(json(Map.of("handler", job.value(), "jobId", String.valueOf(execution.getJobId()),
+                "logId", String.valueOf(execution.getLogId()), "param", StrUtil.nullToEmpty(execution.getJobParam()),
+                "shardIndex", execution.getShardIndex(), "shardTotal", execution.getShardTotal())));
+        setCall(context.enter(entry.getOperId()));
+        MDC.put(TRACE_ID, context.traceId());
+        Throwable failure = null;
+        try {
+            return point.proceed();
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
+        } finally {
+            restoreCall(outer, oldTrace);
+            int code = failure == null ? execution.getHandleCode() : XxlJobContext.HANDLE_CODE_FAIL;
+            String message = failure == null ? execution.getHandleMsg() : failure.getMessage();
+            entry.setJsonResult(json(Map.of("code", code, "msg", StrUtil.nullToEmpty(message))));
+            finish(entry, failure);
+        }
+    }
+
+    private static void restoreCall(CallContext context, String trace) {
+        setCall(context);
+        if (trace == null) {
+            MDC.remove(TRACE_ID);
+        } else {
+            MDC.put(TRACE_ID, trace);
+        }
     }
 
     @Override
@@ -317,12 +385,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                     } else {
                         OUTBOUND.set(previous);
                     }
-                    setCall(outer == null ? null : outer.advance(entry.getOperId()));
-                    if (oldTrace == null) {
-                        MDC.remove(TRACE_ID);
-                    } else {
-                        MDC.put(TRACE_ID, oldTrace);
-                    }
+                    restoreCall(outer == null ? null : outer.advance(entry.getOperId()), oldTrace);
                     finish(entry, failure);
                 }
             };
@@ -350,6 +413,9 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             }
             if (!path.isEmpty()) {
                 entry.setOperParam(json(Map.of("path", path)));
+                if (entry.getTitle().contains("{")) {
+                    entry.setTitle(StrUtil.subPre(StrUtil.format(entry.getTitle(), path), TITLE_MAX_LENGTH));
+                }
             }
             if (!parts.isEmpty()) {
                 entry.setRequestBody(json(parts));
@@ -385,7 +451,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             CallContext context = currentCall();
             SysOperLog entry = OUTBOUND.get();
             if (context == null || entry == null) {
-                return client.execute(request, options);
+                return execute(client, request, options);
             }
             Map<String, Collection<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             headers.putAll(request.headers());
@@ -415,7 +481,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             } catch (Exception e) {
                 log.warn("Feign 请求采集失败，编号 {}", entry.getOperId(), e);
             }
-            Response response = client.execute(outgoing, options);
+            Response response = execute(client, outgoing, options);
             entry.setHttpStatus(response.status());
             entry.setResponseHeaders(json(response.headers()));
             if (response.body() == null) {
@@ -438,6 +504,32 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 return response.toBuilder().body(data).build();
             }
         };
+    }
+
+    /** 彩色摘要关联 Trace ID。请求和响应详情由 OpenFeign 按 loggerLevel 输出。 */
+    private Response execute(Client client, Request request, Request.Options options) throws IOException {
+        var template = request.requestTemplate();
+        String method = template == null || template.methodMetadata() == null
+                ? "-" : template.methodMetadata().configKey();
+        String trace = StrUtil.blankToDefault(MDC.get(TRACE_ID), "-");
+        long start = System.nanoTime();
+        log.info(MarkerManager.getMarker(FEIGN_REQUEST), "[Feign] → {} {} traceId={}", request.httpMethod(), method, trace);
+        try {
+            Response response = client.execute(request, options);
+            long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            if (response.status() >= 400) {
+                log.warn(MarkerManager.getMarker(FEIGN_FAILURE), "[Feign] ← {} HTTP {} {}ms traceId={}",
+                        method, response.status(), ms, trace);
+            } else {
+                log.info(MarkerManager.getMarker(FEIGN_SUCCESS), "[Feign] ← {} HTTP {} {}ms traceId={}",
+                        method, response.status(), ms, trace);
+            }
+            return response;
+        } catch (IOException | RuntimeException e) {
+            log.warn(MarkerManager.getMarker(FEIGN_FAILURE), "[Feign] ← {} {} {}ms traceId={}",
+                    method, e.getClass().getSimpleName(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), trace);
+            throw e;
+        }
     }
 
     private static String header(Map<String, Collection<String>> headers, String name) {

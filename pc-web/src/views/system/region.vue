@@ -17,6 +17,7 @@
                    :keywords="applied" :failure="failure" @retry="getList">
       <template #regionLevel="{row}">{{ levelName.get(row.regionLevel) }}</template>
       <template #parentCode="{row}">{{ index.byCode.get(row.parentCode)?.regionName || '—' }}</template>
+      <template #center="{row}">{{ centerValue(row) }}</template>
       <template #status="{row}">
         <el-switch v-if="canChange" :model-value="row.status" active-value="0" inactive-value="1"
                    :aria-label="row.regionName + '状态'" :loading="changing === row.regionCode"
@@ -25,7 +26,7 @@
       </template>
     </virtual-table>
 
-    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form" :submit="save">
+    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form" :selection="() => [longitude, latitude]" :submit="save">
       <el-form ref="editor" :model="form" :rules="rules" label-position="top" @submit.prevent>
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
@@ -48,6 +49,26 @@
           <el-col v-if="form.regionLevel !== PROVINCE" :xs="24" :sm="12">
             <el-form-item label="上级地区" prop="parentCode">
               <el-select-v2 v-model="form.parentCode" filterable :options="parents" placeholder="请选择上级地区"/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="地区简称" prop="regionAbbr">
+              <el-input v-model.trim="form.regionAbbr" maxlength="8" clearable/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="默认邮编" prop="postalCode">
+              <el-input v-model.trim="form.postalCode" inputmode="numeric" maxlength="6" clearable/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="中心经度（GCJ-02）" prop="centerLongitude">
+              <el-input v-model.trim="longitude" inputmode="decimal" placeholder="-180 ~ 180" clearable/>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="中心纬度（GCJ-02）" prop="centerLatitude">
+              <el-input v-model.trim="latitude" inputmode="decimal" placeholder="-90 ~ 90" clearable/>
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12">
@@ -98,6 +119,9 @@ const columns = [
   {key: 'regionCode', title: '行政区划代码', weight: 1.58},
   {key: 'regionLevel', title: '行政级别'},
   {key: 'parentCode', title: '上级地区', weight: 1.18},
+  {key: 'regionAbbr', title: '简称', weight: .88},
+  {key: 'postalCode', title: '默认邮编', weight: .9},
+  {key: 'center', title: '中心经纬度（GCJ-02）', weight: 2.6},
   {key: 'orderNum', title: '显示顺序'},
   {key: 'status', title: '状态', weight: .86},
   {key: 'remark', title: '备注', weight: .8},
@@ -143,7 +167,8 @@ function matches(row: Region) {
       return (!filter || String(actual) >= filter) && (!end || String(actual) <= end)
     }
     if (filter === '') return true
-    return field.kind === 'text' ? String(actual ?? '').includes(filter) : String(actual) === filter
+    if (field.kind === 'decimal') return actual != null && Number(filter) === actual
+    return field.kind === 'text' ? String(actual ?? '').toUpperCase().includes(filter.toUpperCase()) : String(actual) === filter
   })
 }
 const tree = computed(() => {
@@ -173,7 +198,42 @@ function blank(parent?: Region): Region {
     regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: '0', remark: ''}
 }
 const form = ref<Region>(blank())
+const longitude = ref('')
+const latitude = ref('')
+
+function coordinateText(value?: number | null) {
+  return value == null ? '' : value.toFixed(8).replace(/\.?0+$/, '')
+}
+
+function centerValue(row: Region) {
+  return row.centerLongitude == null || row.centerLatitude == null ? '—'
+    : coordinateText(row.centerLongitude) + ', ' + coordinateText(row.centerLatitude)
+}
+
+function coordinateRule(isLongitude: boolean) {
+  return {validator: (_rule: unknown, _value: unknown, done: (err?: Error) => void) => {
+    const value = isLongitude ? longitude.value : latitude.value
+    const limit = isLongitude ? 180 : 90
+    if (!value && (longitude.value || latitude.value)) return done(new Error('请同时填写经度和纬度'))
+    if (value && (!/^-?\d{1,3}(\.\d{1,8})?$/.test(value) || Math.abs(Number(value)) > limit)) {
+      return done(new Error('范围为 -' + limit + ' 至 ' + limit + '，最多8位小数'))
+    }
+    done()
+  }, trigger: 'blur'}
+}
+
+function startEditing(data: Region, existing: boolean) {
+  form.value = data
+  longitude.value = coordinateText(data.centerLongitude)
+  latitude.value = coordinateText(data.centerLatitude)
+  editing.value = existing
+  open.value = true
+  nextTick(() => editor.value?.clearValidate())
+}
 const rules = {
+  postalCode: [{pattern: /^\d{6}$/, message: '默认邮编应为六位数字', trigger: 'blur'}],
+  centerLongitude: [coordinateRule(true)],
+  centerLatitude: [coordinateRule(false)],
   regionName: [{required: true, whitespace: true, message: '请输入地区名称'}],
   regionCode: [{required: true, pattern: /^[1-9]\d{5}$/, message: '行政区划代码应为六位数字'}],
   parentCode: [{required: true, message: '请选择上级地区'}],
@@ -189,10 +249,7 @@ function resetParent() {
   form.value.parentCode = form.value.regionLevel === PROVINCE ? rootRegion : ''
 }
 function add(parent?: Region) {
-  form.value = blank(parent)
-  editing.value = false
-  open.value = true
-  nextTick(() => editor.value?.clearValidate())
+  startEditing(blank(parent), false)
 }
 async function viewRegion(row: Region) {
   form.value = (await regionDetail(row.regionCode)).data!
@@ -200,13 +257,11 @@ async function viewRegion(row: Region) {
 }
 async function edit(row: Region) {
   const data = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
-  form.value = {...data, children: undefined}
-  editing.value = true
-  open.value = true
-  nextTick(() => editor.value?.clearValidate())
+  startEditing({...data, children: undefined}, true)
 }
 function detailValue(key: string) {
   const data = form.value
+  if (key === 'center') return centerValue(data)
   if (key === 'regionLevel') return levelName.get(data.regionLevel)
   if (key === 'parentCode') return index.value.byCode.get(data.parentCode)?.regionName || '—'
   if (key === 'status') return data.status === '0' ? '正常' : '停用'
@@ -214,7 +269,10 @@ function detailValue(key: string) {
 }
 async function save() {
   if (!await validForm(editor.value)) return
-  await saveRegion(form.value, editing.value)
+  await saveRegion({...form.value,
+    centerLongitude: longitude.value === '' ? null : Number(longitude.value),
+    centerLatitude: latitude.value === '' ? null : Number(latitude.value)
+  }, editing.value)
   open.value = false
   modal.msgSuccess(editing.value ? '修改成功' : '新增成功')
   await getList()

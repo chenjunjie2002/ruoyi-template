@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <conversionRule conversionWord="clr" class="org.springframework.boot.logging.logback.ColorConverter"/>
-    <conversionRule conversionWord="levelClr" class="com.ruoyi.DebugGrayColorConverter"/>
+    <conversionRule conversionWord="consoleClr" class="com.ruoyi.ConsoleColorConverter"/>
     <!-- 日志存放路径 -->
     <property name="log.path" value="/home/ruoyi/logs"/>
     <!-- 日志输出格式 -->
-    <property name="log.pattern"
-              value="%clr(%d{yyyy/MM/dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %levelClr(%-5level) %clr(%logger{20}){cyan} %clr(-){faint} %clr([%method,%line]){faint} %clr(-){faint} %msg%n"/>
+    <property name="log.pattern" value="%d{yyyy/MM/dd HH:mm:ss.SSS} [%thread] %-5level %logger{20} - [%method,%line] - %msg%n"/>
 
     <!-- 控制台输出 -->
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>${log.pattern}</pattern>
+            <pattern>%clr(%d{yyyy/MM/dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %consoleClr(%-5level) %clr(%logger{20}){cyan} %clr(-){faint} %clr([%method,%line]){faint} %clr(-){faint} %consoleClr(%msg){message}%n</pattern>
         </encoder>
     </appender>
 

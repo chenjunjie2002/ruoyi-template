@@ -68,7 +68,8 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     @Override
     public List<RegionOptionVo> options() {
         return lambdaQuery().select(SysRegion::getRegionCode, SysRegion::getParentCode, SysRegion::getRegionName,
-                        SysRegion::getRegionLevel, SysRegion::getStatus)
+                        SysRegion::getRegionLevel, SysRegion::getStatus, SysRegion::getRegionAbbr,
+                        SysRegion::getPostalCode, SysRegion::getCenterLongitude, SysRegion::getCenterLatitude)
                 .orderByAsc(SysRegion::getOrderNum, SysRegion::getRegionCode).list()
                 .stream().map(SysRegionConverter::sysRegionToRegionOptionVo).toList();
     }
@@ -85,6 +86,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     public void addRegion(RegionCreateDto regionCreateDto) {
         SysRegionServiceImplFacility.checkParameters(validator, regionCreateDto);
         SysRegion region = SysRegionConverter.regionCreateDtoToSysRegion(regionCreateDto).setVersion(0);
+        SysRegionServiceImplFacility.checkCenter(region);
         List<SysRegion> rows = baseMapper.lockRegionAndParent(region.getRegionCode(), region.getParentCode(), NOT_DELETED);
         SysRegionServiceImplFacility.validateHierarchy(region, rows, true);
         try {
@@ -102,24 +104,30 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         SysRegionServiceImplFacility.checkParameters(validator, regionEditDto);
         SysRegionServiceImplFacility.checkCode(code, regionEditDto.getRegionCode());
         SysRegion patch = SysRegionConverter.regionEditDtoToSysRegion(regionEditDto).setRegionCode(code);
+        SysRegionServiceImplFacility.checkCenter(patch);
         List<SysRegion> rows = baseMapper.lockRegionAndParent(code, patch.getParentCode(), NOT_DELETED);
         if (SysRegionServiceImplFacility.validateHierarchy(patch, rows, false)) {
             boolean conflict = lambdaQuery().eq(SysRegion::getParentCode, code)
                     .le(SysRegion::getRegionLevel, patch.getRegionLevel()).exists();
             SysRegionServiceImplFacility.checkChildLevel(conflict);
         }
-        applyChange(patch);
+        // 编辑表单可清空资料。仅在此处显式写入 NULL，启停接口仍按非空字段更新。
+        boolean updated = lambdaUpdate().eq(SysRegion::getRegionCode, code)
+                .set(patch.getRegionAbbr() == null, SysRegion::getRegionAbbr, null)
+                .set(patch.getPostalCode() == null, SysRegion::getPostalCode, null)
+                .set(patch.getCenterLongitude() == null, SysRegion::getCenterLongitude, null)
+                .set(patch.getCenterLatitude() == null, SysRegion::getCenterLatitude, null)
+                .update(patch);
+        if (!updated) {
+            throw new ServiceException(ErrorCodeEnums.REGION_VERSION_CONFLICT);
+        }
     }
 
     @Override
     public void changeStatus(String code, RegionStatusDto regionStatusDto) {
         SysRegionServiceImplFacility.checkParameters(validator, regionStatusDto);
         SysRegionServiceImplFacility.checkCode(code, regionStatusDto.getRegionCode());
-        applyChange(SysRegionConverter.regionStatusDtoToSysRegion(regionStatusDto).setRegionCode(code));
-    }
-
-    private void applyChange(SysRegion patch) {
-        if (!updateById(patch)) {
+        if (!updateById(SysRegionConverter.regionStatusDtoToSysRegion(regionStatusDto).setRegionCode(code))) {
             throw new ServiceException(ErrorCodeEnums.REGION_VERSION_CONFLICT);
         }
     }

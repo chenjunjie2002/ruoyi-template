@@ -17,6 +17,10 @@ public class SysRegionConverter {
         SysRegion target = new SysRegion();
         target.setRegionCode(source.getRegionCode());
         target.setRegionName(source.getRegionName());
+        target.setRegionAbbr(StrUtil.emptyToNull(StrUtil.trim(source.getRegionAbbr())));
+        target.setPostalCode(source.getPostalCode());
+        target.setCenterLongitude(source.getCenterLongitude());
+        target.setCenterLatitude(source.getCenterLatitude());
         target.setParentCode(source.getParentCode());
         target.setRegionLevel(source.getRegionLevel());
         target.setOrderNum(source.getOrderNum());
@@ -28,6 +32,10 @@ public class SysRegionConverter {
     public SysRegion regionEditDtoToSysRegion(RegionEditDto source) {
         SysRegion target = new SysRegion();
         target.setRegionName(source.getRegionName());
+        target.setRegionAbbr(StrUtil.emptyToNull(StrUtil.trim(source.getRegionAbbr())));
+        target.setPostalCode(source.getPostalCode());
+        target.setCenterLongitude(source.getCenterLongitude());
+        target.setCenterLatitude(source.getCenterLatitude());
         target.setParentCode(source.getParentCode());
         target.setRegionLevel(source.getRegionLevel());
         target.setOrderNum(source.getOrderNum());
@@ -47,6 +55,10 @@ public class SysRegionConverter {
         RegionListVo target = new RegionListVo();
         target.setRegionCode(source.getRegionCode());
         target.setRegionName(source.getRegionName());
+        target.setRegionAbbr(source.getRegionAbbr());
+        target.setPostalCode(source.getPostalCode());
+        target.setCenterLongitude(source.getCenterLongitude());
+        target.setCenterLatitude(source.getCenterLatitude());
         target.setParentCode(source.getParentCode());
         target.setRegionLevel(source.getRegionLevel());
         target.setOrderNum(source.getOrderNum());
@@ -64,6 +76,10 @@ public class SysRegionConverter {
         RegionDetailVo target = new RegionDetailVo();
         target.setRegionCode(source.getRegionCode());
         target.setRegionName(source.getRegionName());
+        target.setRegionAbbr(source.getRegionAbbr());
+        target.setPostalCode(source.getPostalCode());
+        target.setCenterLongitude(source.getCenterLongitude());
+        target.setCenterLatitude(source.getCenterLatitude());
         target.setParentCode(source.getParentCode());
         target.setRegionLevel(source.getRegionLevel());
         target.setOrderNum(source.getOrderNum());
@@ -78,6 +94,10 @@ public class SysRegionConverter {
         target.setRegionCode(source.getRegionCode());
         target.setParentCode(source.getParentCode());
         target.setRegionName(source.getRegionName());
+        target.setRegionAbbr(source.getRegionAbbr());
+        target.setPostalCode(source.getPostalCode());
+        target.setCenterLongitude(source.getCenterLongitude());
+        target.setCenterLatitude(source.getCenterLatitude());
         target.setRegionLevel(source.getRegionLevel());
         target.setStatus(source.getStatus());
         return target;

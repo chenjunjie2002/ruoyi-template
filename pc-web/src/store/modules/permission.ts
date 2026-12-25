@@ -5,12 +5,8 @@ import Layout from '@/layout/index.vue'
 import ParentView from '@/components/ParentView/index.vue'
 import InnerLink from '@/layout/components/InnerLink/index.vue'
 
-// 源码保留，未启用的工具不生成动态路由分包。
-const modules = import.meta.glob([
-    './../../views/**/*.vue',
-    '!./../../views/tool/gen/**/*.vue',
-    '!./../../views/tool/build/**/*.vue'
-])
+// 将排除条件写在同一条 glob 内，避免 Vite 6 在新增、删除页面时漏掉路由更新。
+const modules = import.meta.glob('/src/views/!(tool/build/**).vue')
 
 const usePermissionStore = defineStore(
     'permission',
@@ -122,15 +118,8 @@ export function filterDynamicRoutes(routes: any[]): any[] {
     return res
 }
 
-export const loadView = (view: string): any => {
-    let res
-    for (const path in modules) {
-        const dir = path.split('views/')[1].split('.vue')[0]
-        if (dir === view) {
-            res = () => modules[path]()
-        }
-    }
-    return res
+export const loadView = (view: string) => {
+    return modules[`/src/views/${view}.vue`] ?? modules['/src/views/error/404.vue']
 }
 
 export default usePermissionStore

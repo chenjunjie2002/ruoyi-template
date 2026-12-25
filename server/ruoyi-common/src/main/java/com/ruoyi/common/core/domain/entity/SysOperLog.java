@@ -55,7 +55,7 @@ public class SysOperLog extends BaseEntity {
     @TableField(value = "`previous_oper_id`")
     private String previousOperId;
 
-    @Excel(name = "日志来源")
+    @Excel(name = "日志来源", readConverterExp = "CONTROLLER=Controller,FEIGN=Feign,XXL_JOB=定时任务")
     @TableField(value = "`log_source`")
     private String logSource;
 
@@ -119,9 +119,9 @@ public class SysOperLog extends BaseEntity {
     private String requestMethod;
 
     /**
-     * 操作类别（0其它 1后台用户 2手机端用户）
+     * 操作类别（0其它 1后台用户 2手机端用户 3定时任务）
      */
-    @Excel(name = "操作类别", readConverterExp = "0=其它,1=后台用户,2=手机端用户")
+    @Excel(name = "操作类别", readConverterExp = "0=其它,1=后台用户,2=手机端用户,3=定时任务")
     @TableField(value = "`operator_type`")
     private Integer operatorType;
 

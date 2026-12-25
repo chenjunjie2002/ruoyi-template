@@ -1194,7 +1194,7 @@
   --el-radio-font-weight: 450;
 }
 
-.el-form--inline, .auth-form, .virtual-table, .el-dialog, .el-card, .profile-tabs, .library-navigation {
+.el-form--inline, .auth-form, .virtual-table, .el-dialog, .el-card, .profile-tabs, .library-navigation, .holiday-page {
   .el-radio-group:has(> :is(.el-radio, .el-radio-button):nth-child(2)):not(:has(> :is(.el-radio, .el-radio-button):nth-child(4))) {
     display: inline-flex;
     gap: 0;

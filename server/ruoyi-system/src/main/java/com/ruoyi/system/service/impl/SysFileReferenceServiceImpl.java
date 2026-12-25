@@ -6,11 +6,6 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
-import com.aliyun.oss.ClientException;
-import com.aliyun.oss.OSS;
-import com.aliyun.oss.OSSErrorCode;
-import com.aliyun.oss.OSSException;
-import com.aliyun.oss.model.ObjectMetadata;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.DataScope;
@@ -21,8 +16,7 @@ import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
-import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.common.interf.IOssConfig;
+import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
 import com.ruoyi.system.mapper.SysFileReferenceMapper;
@@ -30,7 +24,6 @@ import com.ruoyi.system.mapper.SysFileResourceMapper;
 import com.ruoyi.system.service.ISysFileReferenceService;
 import com.ruoyi.system.service.impl.facility.SysFileReferenceServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,17 +69,14 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     private SysFileResourceMapper resourceMapper;
 
     @Autowired
-    private IOssConfig config;
-
-    @Lazy
-    @Autowired
-    private OSS oss;
+    private IFileStorage storage;
 
     @Override
     @DataScope(deptAlias = "u", userAlias = "u", permission = USER_QUERY)
     public FileAccessPojo access(SysFileResource scope) {
         boolean admin = SecurityUtils.isAdmin();
         return new FileAccessPojo()
+                .setBucketName(storage.getBucket())
                 .setUserId(SecurityUtils.getUserId())
                 .setManage(admin || SecurityUtils.hasPermi(MANAGE))
                 .setReadUser(admin || SecurityUtils.hasPermi(USER_QUERY))
@@ -170,11 +160,11 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 
     private void link(String type, Map<String, String> records, boolean history) {
-        if (!config.isConfigured()) {
+        if (!storage.isConfigured()) {
             return;
         }
-        String host = config.getResourceHost() + "/";
-        String uploadHost = config.getUploadHost() + "/";
+        String host = storage.getResourceHost() + "/";
+        String uploadHost = storage.getUploadHost() + "/";
         Map<String, SysFileResource> files = new TreeMap<>();
         Map<String, Set<String>> references = new HashMap<>();
         records.forEach((id, text) -> {
@@ -191,7 +181,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                     continue;
                 }
                 String owner = match.group(2);
-                boolean avatar = key.startsWith(Constants.OSS_AVATAR_PREFIX);
+                boolean avatar = key.startsWith(Constants.FILE_AVATAR_PREFIX);
                 if (AVATAR.equals(type) && (!avatar || !owner.equals(id))) {
                     continue;
                 }
@@ -204,7 +194,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
                 files.computeIfAbsent(key, ignored -> new SysFileResource()
                         .setObjectKey(key).setFileName(avatar && !history ? AVATAR_NAME : name)
                         .setExtension(extension).setOwnerId(owner)
-                        .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(config.getBucket()));
+                        .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(storage.getBucket()));
             }
         });
         SysFileReferenceServiceImplFacility.checkAvatar(type, history, files.isEmpty());
@@ -213,7 +203,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         }
         register(new ArrayList<>(files.values()), !history, AVATAR.equals(type));
         // 与回收及彻底删除申请同一行锁，避免在检查引用之后又新增关联。
-        List<SysFileResource> stored = resourceMapper.lockObjects(config.getBucket(), new ArrayList<>(files.keySet()));
+        List<SysFileResource> stored = resourceMapper.lockObjects(storage.getBucket(), new ArrayList<>(files.keySet()));
         SysFileReferenceServiceImplFacility.checkStored(files.size(), stored);
         List<SysFileReference> links = new ArrayList<>();
         for (SysFileResource file : stored) {
@@ -226,19 +216,10 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 
     private void loadImageMetadata(SysFileResource file) {
-        try {
-            ObjectMetadata metadata = oss.getObjectMetadata(file.getBucketName(), file.getObjectKey());
-            SysFileReferenceServiceImplFacility.checkImage(file.getSourceKey(), metadata.getContentType(), metadata.getContentLength());
-            file.setFileSize(metadata.getContentLength())
-                    .setUploadTime(LocalDateTime.ofInstant(metadata.getLastModified().toInstant(), ZoneId.systemDefault()));
-        } catch (OSSException | ClientException ex) {
-            if (ex instanceof OSSException error && OSSErrorCode.NO_SUCH_KEY.equals(error.getErrorCode())) {
-                throw new ServiceException("图片文件不存在");
-            }
-            ServiceException failure = new ServiceException("图片文件校验失败");
-            failure.initCause(ex);
-            throw failure;
-        }
+        var metadata = storage.metadata(file.getObjectKey());
+        SysFileReferenceServiceImplFacility.checkImage(file.getSourceKey(), metadata.getContentType(), metadata.getSize());
+        file.setFileSize(metadata.getSize())
+                .setUploadTime(LocalDateTime.ofInstant(metadata.getModified(), ZoneId.systemDefault()));
     }
 }
 

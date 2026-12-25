@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+import java.math.BigDecimal;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -17,6 +19,14 @@ public class RegionOptionVo {
     private String parentCode;
 
     private String regionName;
+
+    private String regionAbbr;
+
+    private String postalCode;
+
+    private BigDecimal centerLongitude;
+
+    private BigDecimal centerLatitude;
 
     private Integer regionLevel;
 

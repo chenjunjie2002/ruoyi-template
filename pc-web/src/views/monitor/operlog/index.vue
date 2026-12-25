@@ -27,7 +27,7 @@
         <dict-tag :options="sys_oper_type" :value="row.businessType"/>
       </template>
       <template #logSource="{ row }">
-        <span class="log-source" :class="{ feign: row.logSource === 'FEIGN' }" :title="row.serviceName">
+        <span class="log-source" :class="{ feign: row.logSource === 'FEIGN', job: row.logSource === 'XXL_JOB' }" :title="row.serviceName">
           {{ operLogSources[row.logSource as keyof typeof operLogSources] }}
           <el-icon v-if="!row.clearable" title="不可清除" aria-label="不可清除"><Lock/></el-icon>
         </span>
@@ -209,5 +209,6 @@ getList()
   color: var(--mac-blue);
 }
 .log-source.feign { color: var(--mac-violet); }
+.log-source.job { color: var(--mac-teal); }
 .log-source .el-icon { color: var(--mac-orange); }
 </style>

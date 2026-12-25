@@ -12,24 +12,20 @@ const schema = {
     "isFrame": {"0":"是","1":"否"},
     "isCache": {"0":"缓存","1":"不缓存"},
     "listClass": {"default":"默认","primary":"主要","success":"成功","info":"信息","warning":"警告","danger":"危险"},
-    "logSource": {"CONTROLLER":"Controller","FEIGN":"Feign"},
+    "logSource": {"CONTROLLER":"Controller","FEIGN":"Feign","XXL_JOB":"定时任务"},
     "clearable": {"1":"可清除","0":"不可清除"},
-    "operatorType": {"0":"其它","1":"后台用户","2":"手机端用户"},
-    "requestMethod": {"GET":"GET","POST":"POST","PUT":"PUT","DELETE":"DELETE","PATCH":"PATCH","HEAD":"HEAD","OPTIONS":"OPTIONS"},
-    "misfirePolicy": {"0":"默认","1":"立即执行","2":"执行一次","3":"放弃执行"},
-    "concurrent": {"0":"允许","1":"禁止"},
-    "tplCategory": {"crud":"单表","tree":"树表","sub":"主子表"},
-    "tplWebType": {"element-ui":"Vue2 Element UI","element-plus":"Vue3 Element Plus","element-plus-typescript":"Vue3 Element Plus TypeScript"},
-    "formColNum": {"1":"单列","2":"双列","3":"三列"},
-    "genType": {"0":"zip压缩包","1":"自定义路径"}
+    "operatorType": {"0":"其它","1":"后台用户","2":"手机端用户","3":"定时任务"},
+    "requestMethod": {"GET":"GET","POST":"POST","PUT":"PUT","DELETE":"DELETE","PATCH":"PATCH","HEAD":"HEAD","OPTIONS":"OPTIONS"}
   },
   "tables": {
     "region": {
       "quick": ["regionName","regionCode","status"],
-      "direct": ["regionName","regionCode","regionLevel","parentCode","orderNum","status","remark","createBy","createTime","updateBy","updateTime"],
+      "direct": ["regionName","regionCode","regionLevel","parentCode","regionAbbr","postalCode","centerLongitude","centerLatitude","orderNum","status","remark","createBy","createTime","updateBy","updateTime"],
       "fields": [
         ["regionName","地区名称","text"], ["regionCode","地区代码","text"],
         ["regionLevel","行政级别","regionLevel"], ["parentCode","上级代码","text"],
+        ["regionAbbr","地区简称","text"], ["postalCode","默认邮编","text"],
+        ["centerLongitude","中心经度","decimal"], ["centerLatitude","中心纬度","decimal"],
         ["orderNum","显示顺序","integer"], ["status","状态","sys_normal_disable"],
         ["remark","备注","text"], ["createBy","创建者","text"], ["createTime","创建时间","time"],
         ["updateBy","更新者","text"], ["updateTime","更新时间","time"]
@@ -315,41 +311,6 @@ const schema = {
         ["loginTime","登录时间","time"]
       ]
     },
-    "job": {
-      "quick": ["jobName","jobGroup","status"],
-      "direct": ["jobName","jobGroup","status","invokeTarget"],
-      "fields": [
-        ["jobId","任务编号","integer"],
-        ["jobName","任务名称","text"],
-        ["jobGroup","任务组名","sys_job_group"],
-        ["invokeTarget","调用目标","text"],
-        ["cronExpression","执行表达式","text"],
-        ["status","任务状态","sys_job_status"],
-        ["misfirePolicy","执行策略","misfirePolicy"],
-        ["concurrent","并发执行","concurrent"],
-        ["createBy","创建者","text"],
-        ["createTime","创建时间","time"],
-        ["updateBy","更新者","text"],
-        ["updateTime","更新时间","time"],
-        ["remark","备注","text"]
-      ]
-    },
-    "jobLog": {
-      "quick": ["jobName","jobGroup","status"],
-      "direct": ["jobName","jobGroup","status","invokeTarget"],
-      "fields": [
-        ["jobLogId","日志编号","integer"],
-        ["jobName","任务名称","text"],
-        ["jobGroup","任务组名","sys_job_group"],
-        ["invokeTarget","调用目标","text"],
-        ["jobMessage","日志信息","text"],
-        ["status","执行状态","sys_common_status"],
-        ["createTime","执行时间","time"],
-        ["startTime","开始时间","time"],
-        ["endTime","结束时间","time"],
-        ["exceptionInfo","异常信息","text"]
-      ]
-    },
     "online": {
       "quick": ["userName","ipaddr","deptName"],
       "direct": ["tokenId","userName","ipaddr","deptName","loginLocation","os","browser"],
@@ -363,44 +324,6 @@ const schema = {
         ["browser","浏览器","text"],
         ["loginTime","登录时间","time"]
       ]
-    },
-    "gen": {
-      "quick": ["tableName","tableComment","className"],
-      "direct": ["tableName","tableComment"],
-      "fields": [
-        ["tableId","表编号","integer"],
-        ["tableName","表名称","text"],
-        ["tableComment","表描述","text"],
-        ["className","实体类名称","text"],
-        ["createTime","创建时间","time"],
-        ["updateTime","更新时间","time"],
-        ["subTableName","子表名称","text"],
-        ["subTableFkName","子表外键","text"],
-        ["tplCategory","生成模板","tplCategory"],
-        ["tplWebType","前端模板","tplWebType"],
-        ["packageName","生成包路径","text"],
-        ["moduleName","生成模块名","text"],
-        ["businessName","生成业务名","text"],
-        ["functionName","生成功能名","text"],
-        ["functionAuthor","作者","text"],
-        ["formColNum","表单布局","formColNum"],
-        ["genType","生成方式","genType"],
-        ["genPath","生成路径","text"],
-        ["options","其他选项","text"],
-        ["createBy","创建者","text"],
-        ["updateBy","更新者","text"],
-        ["remark","备注","text"]
-      ]
-    },
-    "dbTable": {
-      "quick": ["tableName","tableComment","createTime"],
-      "direct": ["tableName","tableComment"],
-      "fields": [
-        ["tableName","表名称","text"],
-        ["tableComment","表描述","text"],
-        ["createTime","创建时间","time"],
-        ["updateTime","更新时间","time"]
-      ]
     }
   }
 }
@@ -409,6 +332,7 @@ const schema = {
 export const uploadSources = schema.options.fileSource
 export const uploadStatuses = schema.options.transferState
 export const operLogSources = schema.options.logSource
+export const operLogOperators = schema.options.operatorType
 export const operLogClearable = schema.options.clearable
 
 // 三端使用相同的字段顺序和参数名。表名、列名和操作符只由服务端的固定查询决定。

@@ -1,12 +1,22 @@
 package com.ruoyi.framework.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ruoyi.common.constant.HolidayConstants;
+import com.ruoyi.common.core.domain.vo.HolidayCalendarVo;
+import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
 import org.springframework.cache.annotation.CachingConfigurerSupport;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.interceptor.CacheErrorHandler;
+import org.springframework.cache.interceptor.LoggingCacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 /**
@@ -16,7 +26,7 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
  */
 @SuppressWarnings("deprecation")
 @Configuration
-@EnableCaching
+@EnableCaching(order = Ordered.LOWEST_PRECEDENCE - 2)
 public class RedisConfig extends CachingConfigurerSupport {
     @Bean
     @SuppressWarnings(value = {"unchecked", "rawtypes"})
@@ -36,6 +46,22 @@ public class RedisConfig extends CachingConfigurerSupport {
 
         template.afterPropertiesSet();
         return template;
+    }
+
+    /** 缓存读写失败只记录告警，查询仍能读库，已提交的同步不会误报失败。 */
+    @Override
+    public CacheErrorHandler errorHandler() {
+        return new LoggingCacheErrorHandler();
+    }
+
+    /** 缓存通知在事务外层执行。调用方已有事务时也要等到提交后再写缓存。 */
+    @Bean
+    public RedisCacheManagerBuilderCustomizer holidayCache(ObjectMapper mapper) {
+        var serializer = new Jackson2JsonRedisSerializer<>(mapper, HolidayCalendarVo.class);
+        var config = RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues()
+                .entryTtl(HolidayConstants.CACHE_TTL)
+                .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(serializer));
+        return builder -> builder.transactionAware().withCacheConfiguration(HolidayConstants.CACHE, config);
     }
 
     @Bean

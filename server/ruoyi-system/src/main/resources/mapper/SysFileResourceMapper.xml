@@ -549,7 +549,7 @@
 
   <select id="lockOwnedFiles" resultMap="BaseResultMap">
     <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    select * from sys_file_resource where del_flag = #{normal} and file_id in
+    select * from sys_file_resource where bucket_name = #{access.bucketName} and del_flag = #{normal} and file_id in
     <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
     <if test="!access.manage">and owner_id = #{access.userId}</if>
     order by file_id for update
@@ -560,7 +560,7 @@
     <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
     <bind name="avatar" value="@com.ruoyi.common.constant.FileConstants@AVATAR"/>
     <bind name="notice" value="@com.ruoyi.common.constant.FileConstants@NOTICE"/>
-    f.del_flag = #{normal}
+    f.bucket_name = #{access.bucketName} and f.del_flag = #{normal}
     <if test="!access.manage">
       and (f.owner_id = #{access.userId}
       <if test="access.readUser or access.readNotice">

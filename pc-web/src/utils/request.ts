@@ -111,7 +111,7 @@ service.interceptors.response.use((res: any) => {
         if (res.request?.responseType === 'blob' || res.request?.responseType === 'arraybuffer') {
             return res.data
         }
-        return checkResponse(res.data)
+        return checkResponse(res.data, res.config?.silentError ? () => {} : reportError)
     },
     (error: any) => {
         if (axios.isCancel(error)) return Promise.reject(error)
@@ -124,8 +124,8 @@ service.interceptors.response.use((res: any) => {
         } else if (message.includes("Request failed with status code")) {
             message = "系统接口" + message.slice(-3) + "异常"
         }
-        reportError(message)
-        return Promise.reject(Object.assign(error, {notified: true}))
+        if (!error.config?.silentError) reportError(message)
+        return Promise.reject(Object.assign(error, {notified: !error.config?.silentError}))
     }
 )
 

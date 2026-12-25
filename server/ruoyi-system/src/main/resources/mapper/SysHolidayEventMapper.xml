@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysHolidayEventMapper">
+  <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysHolidayEvent">
+    <!--@mbg.generated-->
+    <!--@Table `sys_holiday_event`-->
+    <id column="id" jdbcType="VARCHAR" property="id" />
+    <result column="holiday_id" jdbcType="VARCHAR" property="holidayId" />
+    <result column="event_type" jdbcType="TINYINT" property="eventType" />
+    <result column="event_name" jdbcType="VARCHAR" property="eventName" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    `id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
+    `update_time`, `del_flag`, `version`, `remark`
+  </sql>
+  <insert id="batchInsertOrUpdate" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_holiday_event`
+    (`id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
+      `update_time`, `del_flag`, `version`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id,jdbcType=VARCHAR}, #{item.holidayId,jdbcType=VARCHAR}, #{item.eventType,jdbcType=TINYINT},
+        #{item.eventName,jdbcType=VARCHAR}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP},
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.delFlag,jdbcType=CHAR},
+        #{item.version,jdbcType=INTEGER}, #{item.remark,jdbcType=VARCHAR})
+    </foreach>
+    on duplicate key update
+    `id`=values(`id`),
+    `holiday_id`=values(`holiday_id`),
+    `event_type`=values(`event_type`),
+    `event_name`=values(`event_name`),
+    `create_by`=values(`create_by`),
+    `create_time`=values(`create_time`),
+    `update_by`=values(`update_by`),
+    `update_time`=values(`update_time`),
+    `del_flag`=values(`del_flag`),
+    `version`=values(`version`),
+    `remark`=values(`remark`)
+  </insert>
+  <delete id="deleteByPrimaryKeyIn">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    delete from `sys_holiday_event` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
+    </foreach>
+  </delete>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    <foreach collection="list" item="item" separator=";">
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.holidayId != null and item.holidayId != '') or (item.eventType != null) or (item.eventName != null and item.eventName != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.version != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      update `sys_holiday_event`
+      <set>
+        <if test="item.holidayId != null and item.holidayId != ''">
+          `holiday_id` = #{item.holidayId,jdbcType=VARCHAR},
+        </if>
+        <if test="item.eventType != null">
+          `event_type` = #{item.eventType,jdbcType=TINYINT},
+        </if>
+        <if test="item.eventName != null and item.eventName != ''">
+          `event_name` = #{item.eventName,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createBy != null and item.createBy != ''">
+          `create_by` = #{item.createBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.createTime != null">
+          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.updateBy != null and item.updateBy != ''">
+          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
+        </if>
+        <if test="item.updateTime != null">
+          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
+        </if>
+        <if test="item.delFlag != null and item.delFlag != ''">
+          `del_flag` = #{item.delFlag,jdbcType=CHAR},
+        </if>
+        <if test="item.version != null">
+          `version` = #{item.version,jdbcType=INTEGER},
+        </if>
+        <if test="item.remark != null and item.remark != ''">
+          `remark` = #{item.remark,jdbcType=VARCHAR},
+        </if>
+      </set>
+      where `id` = #{item.id,jdbcType=VARCHAR}
+    </foreach>
+  </update>
+  <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
+    <!--@mbg.generated-->
+    <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
+    insert into `sys_holiday_event`
+    (`id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
+      `update_time`, `del_flag`, `version`, `remark`)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (
+      <choose>
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.holidayId != null">
+          #{item.holidayId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.eventType != null">
+          #{item.eventType,jdbcType=TINYINT},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.eventName != null">
+          #{item.eventName,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR}
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT
+        </otherwise>
+      </choose>
+      )
+    </foreach>
+  </insert>
+  <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysHolidayEvent">
+    <!--@mbg.generated-->
+    insert into `sys_holiday_event`
+    (`id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
+      `update_time`, `del_flag`, `version`, `remark`)
+    values
+    (#{id,jdbcType=VARCHAR}, #{holidayId,jdbcType=VARCHAR}, #{eventType,jdbcType=TINYINT},
+      #{eventName,jdbcType=VARCHAR}, #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=CHAR},
+      #{version,jdbcType=INTEGER}, #{remark,jdbcType=VARCHAR})
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `holiday_id` = #{holidayId,jdbcType=VARCHAR},
+    `event_type` = #{eventType,jdbcType=TINYINT},
+    `event_name` = #{eventName,jdbcType=VARCHAR},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `remark` = #{remark,jdbcType=VARCHAR}
+  </insert>
+  <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysHolidayEvent">
+    <!--@mbg.generated-->
+    insert into `sys_holiday_event`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="id != null and id != ''">
+        `id`,
+      </if>
+      <if test="holidayId != null and holidayId != ''">
+        `holiday_id`,
+      </if>
+      <if test="eventType != null">
+        `event_type`,
+      </if>
+      <if test="eventName != null and eventName != ''">
+        `event_name`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
+    </trim>
+    values
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
+      </if>
+      <if test="holidayId != null and holidayId != ''">
+        #{holidayId,jdbcType=VARCHAR},
+      </if>
+      <if test="eventType != null">
+        #{eventType,jdbcType=TINYINT},
+      </if>
+      <if test="eventName != null and eventName != ''">
+        #{eventName,jdbcType=VARCHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+    on duplicate key update
+    <trim suffixOverrides=",">
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
+      </if>
+      <if test="holidayId != null and holidayId != ''">
+        `holiday_id` = #{holidayId,jdbcType=VARCHAR},
+      </if>
+      <if test="eventType != null">
+        `event_type` = #{eventType,jdbcType=TINYINT},
+      </if>
+      <if test="eventName != null and eventName != ''">
+        `event_name` = #{eventName,jdbcType=VARCHAR},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+
+  <!-- 已撤回的同名事件可以复用原编号。自动同步不触碰自定义事件。 -->
+  <select id="lockEvents" resultMap="BaseResultMap">
+    SELECT <include refid="Base_Column_List"/>
+    FROM sys_holiday_event
+    WHERE event_type &lt;&gt; #{customType,jdbcType=TINYINT}
+      AND holiday_id IN
+      <foreach collection="holidayIds" item="id" open="(" separator="," close=")">
+        #{id,jdbcType=VARCHAR}
+      </foreach>
+    FOR UPDATE
+  </select>
+
+  <update id="changeVisibility">
+    UPDATE sys_holiday_event
+    SET del_flag = #{et.delFlag,jdbcType=CHAR}, version = version + 1,
+        update_time = #{et.updateTime,jdbcType=TIMESTAMP}, update_by = #{et.updateBy,jdbcType=VARCHAR}
+    WHERE del_flag = #{previous,jdbcType=CHAR} AND id IN
+      <foreach collection="ids" item="id" open="(" separator="," close=")">
+        #{id,jdbcType=VARCHAR}
+      </foreach>
+  </update>
+</mapper>

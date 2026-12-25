@@ -8,7 +8,7 @@
         <div v-for="item in visible" :key="item.key" class="filter-field"
              :class="{ 'filter-range': item.end, 'has-value': active(item) }">
           <label :for="id + item.key">{{ item.label }}</label>
-          <el-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
+          <holiday-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
                           :popper-options="rangePopper"
                           :id="[id + item.key, id + item.key + '-end']"
                           :model-value="rangeValue(item)" :default-time="dayBounds" :single-panel="singleMonth" clearable
@@ -16,9 +16,9 @@
                           :format="width < 550 ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
                           value-format="YYYY-MM-DD HH:mm:ss"
                           @update:model-value="setRange(item, $event)"/>
-          <el-input v-else-if="['text', 'integer', 'context'].includes(item.kind)"
+          <el-input v-else-if="['text', 'integer', 'decimal', 'context'].includes(item.kind)"
                     :id="id + item.key" :disabled="item.kind === 'context'" clearable
-                    :inputmode="item.kind === 'integer' ? 'numeric' : 'text'"
+                    :inputmode="item.kind === 'integer' ? 'numeric' : item.kind === 'decimal' ? 'decimal' : 'text'"
                     :pattern="item.kind === 'integer' ? '-?[0-9]{1,20}' : undefined"
                     :aria-invalid="invalidInteger(model, item)"
                     :model-value="filterValue(model, item)"
@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import {useId} from 'vue'
+import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize, useMediaQuery} from '@vueuse/core'
 import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters.js'
 

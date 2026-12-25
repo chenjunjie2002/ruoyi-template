@@ -251,7 +251,7 @@ const useAppStore = defineStore(
                         if (signal.aborted) return
                         task.status = 'failed'
                         task.error = axios.isAxiosError(error)
-                            ? (error.response ? 'OSS 请求失败 (' + error.response.status + ')' : '网络异常')
+                            ? (error.response ? '文件存储请求失败 (' + error.response.status + ')' : '网络异常')
                             : error instanceof Error ? error.message : '上传失败'
                         retryFiles.set(task.id, job.file)
                         job.reject(new Error(task.error))

@@ -9,6 +9,7 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 public @interface Log {
+    /** Feign 标题可显式引用非敏感路径变量，例如“获取{year}年节假日”。 */
     String title() default "";
 
     BusinessType businessType() default BusinessType.OTHER;

@@ -48,12 +48,12 @@ public class SysFileResourceServiceImplFacility {
 
     public void verifyObject(SysFileResource file, boolean configured, String bucket) {
         if (!configured) {
-            throw new ServiceException("OSS 配置不完整");
+            throw new ServiceException("文件存储配置不完整");
         }
         boolean resource = FileConstants.RESOURCE.equals(file.getSourceKey());
         if (!file.getBucketName().equals(bucket)
                 || !(resource ? FileConstants.RESOURCE_OBJECT : FileConstants.BUSINESS_OBJECT).matcher(file.getObjectKey()).matches()) {
-            throw new ServiceException("文件不属于当前存储桶");
+            throw new ServiceException("该文件位于其他存储空间或路径无效");
         }
     }
 

@@ -13,7 +13,7 @@
       </button>
     </view>
     <view v-if="open && !disabled" class="region-options">
-      <uni-easyinput v-model="keyword" placeholder="地区名称或代码" prefix-icon="search"/>
+      <uni-easyinput v-model="keyword" placeholder="名称、代码、简称或邮编" prefix-icon="search"/>
       <view v-if="!keyword" class="region-path">
         <button :class="{selected: !path.length}" @click="browse(rootRegion)">省级</button>
         <button v-for="part in path" :key="part.regionCode" :class="{selected: parent === part.regionCode}"
@@ -43,7 +43,7 @@ const props = defineProps({
   disabled: Boolean,
   placeholder: {type: String, default: '请选择地区'}
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'change'])
 const rows = shallowRef([])
 const open = ref(false)
 const loading = ref(false)
@@ -55,8 +55,7 @@ const path = computed(() => index.value.path(parent.value))
 const options = computed(() => {
   const data = index.value
   if (!keyword.value) return data.branches(parent.value)
-  return data.leaves.filter(row => row.regionCode.includes(keyword.value) ||
-    data.path(row.regionCode).map(item => item.regionName).join('').includes(keyword.value))
+  return data.leaves.filter(row => data.matches(row.regionCode, keyword.value))
 })
 
 async function load() {
@@ -95,6 +94,7 @@ function select(item) {
 }
 function choose(code) {
   emit('update:modelValue', code)
+  emit('change', index.value.byCode.get(code) ?? null)
   open.value = false
 }
 

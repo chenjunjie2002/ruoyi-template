@@ -32,7 +32,7 @@ import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
 import com.ruoyi.common.core.domain.vo.TestUserListVo;
 import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
 import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.common.interf.IOssConfig;
+import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -92,7 +92,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private ISysFileReferenceService fileReferences;
 
     @Autowired
-    private IOssConfig ossConfig;
+    private IFileStorage storage;
 
     @Autowired
     private SysRoleMapper roleMapper;
@@ -755,7 +755,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public UpdateAvatarVo updateCurrentAvatar(LoginUser loginUser, UpdateAvatarDto updateAvatarDto) {
         String key = updateAvatarDto.getKey();
         SysUserServiceImplFacility.checkAvatar(key, loginUser.getUserId());
-        String avatar = ossConfig.getResourceHost() + "/" + key;
+        String avatar = storage.getResourceHost() + "/" + key;
         if (!SpringUtils.getAopProxy(this).updateUserAvatar(loginUser.getUserId(), avatar)) {
             throw new ServiceException("上传图片异常，请联系管理员");
         }

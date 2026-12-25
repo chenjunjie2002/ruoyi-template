@@ -5,11 +5,14 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -82,6 +85,34 @@ public class SysRegion extends BaseEntity implements Serializable {
     @NotNull(message = "乐观锁版本号不能为null")
     private Integer version;
 
+    /**
+     * 地区简称
+     */
+    @TableField(value = "`region_abbr`")
+    @Size(max = 8,message = "地区简称最大长度要小于 8")
+    private String regionAbbr;
+
+    /**
+     * 默认邮编
+     */
+    @TableField(value = "`postal_code`")
+    @Size(max = 6,message = "默认邮编最大长度要小于 6")
+    private String postalCode;
+
+    /**
+     * 中心经度（GCJ-02）
+     */
+    @TableField(value = "`center_longitude`")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private BigDecimal centerLongitude;
+
+    /**
+     * 中心纬度（GCJ-02）
+     */
+    @TableField(value = "`center_latitude`")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private BigDecimal centerLatitude;
+
     public static final String COL_REGION_CODE = "region_code";
 
     public static final String COL_PARENT_CODE = "parent_code";
@@ -107,4 +138,12 @@ public class SysRegion extends BaseEntity implements Serializable {
     public static final String COL_DEL_FLAG = "del_flag";
 
     public static final String COL_REMARK = "remark";
+
+    public static final String COL_REGION_ABBR = "region_abbr";
+
+    public static final String COL_POSTAL_CODE = "postal_code";
+
+    public static final String COL_CENTER_LONGITUDE = "center_longitude";
+
+    public static final String COL_CENTER_LATITUDE = "center_latitude";
 }

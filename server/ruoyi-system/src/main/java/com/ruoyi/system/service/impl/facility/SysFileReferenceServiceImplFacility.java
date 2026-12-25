@@ -36,7 +36,7 @@ public class SysFileReferenceServiceImplFacility {
                 || FileConstants.AVATAR.equals(sourceKey) && !MimeTypeUtils.IMAGE_PNG.equalsIgnoreCase(type)) {
             throw new ServiceException("文件格式不正确");
         }
-        if (size < 1 || size > Constants.OSS_MAX_BYTES) {
+        if (size < 1 || size > Constants.FILE_MAX_BYTES) {
             throw new ServiceException("图片文件大小不正确");
         }
     }

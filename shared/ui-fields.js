@@ -127,7 +127,16 @@ export function regionIndex(rows) {
   })
   const branches = parent => (children.get(parent) || []).filter(child => selectable.has(child.regionCode))
   const label = code => path(code).map(item => item.regionName).join(' / ')
-  return {byCode, children, path, selectable, leaves, branches, label}
+  function matches(code, word) {
+    const keyword = word.trim().toUpperCase()
+    const row = byCode.get(code)
+    if (!row) return false
+    if (code.includes(keyword) || row.postalCode?.includes(keyword)) return true
+    const chain = path(code)
+    return chain.map(item => item.regionName).join('').includes(keyword)
+      || chain.some(item => item.regionAbbr?.toUpperCase().includes(keyword))
+  }
+  return {byCode, children, path, selectable, leaves, branches, label, matches}
 }
 
 /** @param {any} time @param {string} [pattern] */

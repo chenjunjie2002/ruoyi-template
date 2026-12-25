@@ -1,9 +1,10 @@
 import type {BaseEntity, PageDomain} from "../common";
+import type {operLogSources} from '@shared/table-filters.js';
 
 /** 操作日志分页查询参数 */
 export interface OperlogQueryParams extends PageDomain {
     traceId?: string;
-    logSource?: 'CONTROLLER' | 'FEIGN';
+    logSource?: keyof typeof operLogSources;
     clearable?: '0' | '1';
     changeEventId?: string;
     /** 操作地址 */
@@ -50,7 +51,7 @@ export interface SysOperLog extends BaseEntity {
     traceId?: string;
     parentOperId?: string;
     previousOperId?: string;
-    logSource?: 'CONTROLLER' | 'FEIGN';
+    logSource?: keyof typeof operLogSources;
     serviceName?: string;
     clearable?: boolean;
     httpStatus?: number;

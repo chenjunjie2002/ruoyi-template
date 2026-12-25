@@ -16,7 +16,6 @@ public enum BusinessType implements IEnums<String, Integer> {
     EXPORT("导出", 5),
     IMPORT("导入", 6),
     FORCE("强退", 7),
-    GENCODE("生成代码", 8),
     CLEAN("清空数据", 9);
 
     private final String label;

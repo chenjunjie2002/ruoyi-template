@@ -153,7 +153,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         List<RouterVo> routers = new LinkedList<RouterVo>();
         for (SysMenu menu : menus) {
             // 仅裁剪下发的导航，不修改数据库中的菜单、授权或业务表单。
-            if (StringUtils.startsWithAny(menu.getComponent(), UserConstants.CODE_GENERATOR_COMPONENT, UserConstants.FORM_BUILDER_COMPONENT)) {
+            if (StringUtils.startsWith(menu.getComponent(), UserConstants.FORM_BUILDER_COMPONENT)) {
                 continue;
             }
             RouterVo router = new RouterVo();

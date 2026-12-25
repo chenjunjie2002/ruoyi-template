@@ -9,8 +9,8 @@
       <el-tabs v-model="tab">
         <el-tab-pane label="基本信息" name="overview"/>
         <el-tab-pane label="调用拓扑" name="topology"/>
-        <el-tab-pane label="请求信息" name="request"/>
-        <el-tab-pane label="响应信息" name="response"/>
+        <el-tab-pane :label="isJob ? '调度参数' : '请求信息'" name="request"/>
+        <el-tab-pane :label="isJob ? '执行结果' : '响应信息'" name="response"/>
         <el-tab-pane v-if="form.errorMsg" label="异常信息" name="error"/>
       </el-tabs>
       <section v-if="tab === 'topology'" class="topology" v-loading="traceLoading">
@@ -32,7 +32,8 @@
                   marker-end="url(#operlog-arrow)"/>
             <g v-for="node in graph.vertices" :key="node.id" :transform="'translate(' + node.x + ' ' + node.y + ')'"
                :class="['node', {selected: node.id === selectedId, missing: !node.log,
-                         feign: node.log?.logSource === 'FEIGN', failed: node.log?.status === 1}]"
+                         feign: node.log?.logSource === 'FEIGN', job: node.log?.logSource === 'XXL_JOB',
+                         failed: node.log?.status === 1}]"
                :tabindex="node.log ? 0 : undefined" :role="node.log ? 'button' : 'img'"
                :aria-label="nodeLabel(node)" :aria-pressed="node.log && node.id === selectedId"
                @click="choose(node)" @keydown.enter.prevent="choose(node)" @keydown.space.prevent="choose(node)">
@@ -87,7 +88,7 @@
           </dl>
           <template v-else>
             <div class="payload-tools">
-              <el-radio-group v-if="tab !== 'error'" v-model="part" :aria-label="tab === 'request' ? '请求信息' : '响应信息'">
+              <el-radio-group v-if="tab !== 'error' && !isJob" v-model="part" :aria-label="tab === 'request' ? '请求信息' : '响应信息'">
                 <el-radio-button v-for="[key, label] in options" :key="key" :value="key">{{ label }}</el-radio-button>
               </el-radio-group>
               <async-button kind="copy" :disabled="!content" @click="copyText(content)">复制</async-button>
@@ -104,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import {operLogSources, operLogClearable} from '@shared/table-filters.js'
+import {operLogSources, operLogClearable, operLogOperators} from '@shared/table-filters.js'
 import {formatLogJson} from '@shared/ui-fields.js'
 import {useClipboard} from '@vueuse/core'
 import {getOperlog, getTrace} from '@/api/monitor/operlog'
@@ -128,6 +129,7 @@ const selectedId = ref('')
 const form = ref<SysOperLog>({})
 const nodes = ref<SysOperLog[]>([])
 const selected = computed(() => nodes.value.find((item: SysOperLog) => item.operId === selectedId.value))
+const isJob = computed(() => (form.value.logSource ?? selected.value?.logSource ?? props.row.logSource) === 'XXL_JOB')
 const loading = ref(false)
 const traceLoading = ref(false)
 const requestParts = [['operParam', '请求参数'], ['requestHeaders', '请求头'], ['requestBody', '请求体']] as const
@@ -138,8 +140,17 @@ const content = computed(() => (tab.value === 'error' ? form.value.errorMsg : fo
 const displayContent = computed(() => formatLogJson(content.value))
 const fields = computed(() => {
   const item = form.value
+  const operator = operLogOperators[String(item.operatorType) as keyof typeof operLogOperators]
+  if (isJob.value) {
+    return [
+      ['日志编号', item.operId], ['触发方式', operator], ['调度平台', item.operName],
+      ['执行时间', item.operTime], ['执行结果码', item.businessCode], ['清除类型', operLogClearable[item.clearable ? 1 : 0]],
+      ['执行方法', item.method, true]
+    ] as const
+  }
   return [
     ['日志编号', item.operId], ['操作类型', selectDictLabel(sys_oper_type.value, item.businessType)],
+    ['操作类别', operator],
     ['操作人员', item.operName], ['所属部门', item.deptName], ['操作地址', item.operIp],
     ['操作地点', item.operLocation], ['操作时间', item.operTime], ['清除类型', operLogClearable[item.clearable ? 1 : 0]],
     ['HTTP 状态码', item.httpStatus], ['业务码', item.businessCode],
@@ -380,6 +391,7 @@ function choose(node: Vertex) {
     .source { fill: var(--tone); font-weight: 600; }
     .node-name { fill: var(--admin-fg); font-size: 14px; font-weight: 600; }
     &.feign { --tone: var(--mac-violet); }
+    &.job { --tone: var(--mac-teal); }
     &.failed {
       --tone: var(--admin-danger);
       .duration { fill: var(--tone); }

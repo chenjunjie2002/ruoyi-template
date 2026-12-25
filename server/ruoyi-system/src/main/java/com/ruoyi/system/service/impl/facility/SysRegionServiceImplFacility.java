@@ -25,6 +25,12 @@ public class SysRegionServiceImplFacility {
         throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT).setMessage(errors.iterator().next().getMessage());
     }
 
+    public void checkCenter(SysRegion region) {
+        if ((region.getCenterLongitude() == null) != (region.getCenterLatitude() == null)) {
+            throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT).setMessage("中心经度和纬度须同时填写或同时清空");
+        }
+    }
+
     public void checkCode(String code, String submittedCode) {
         if (!ReUtil.isMatch(CODE, code)) {
             throw new ServiceException(ErrorCodeEnums.REGION_CODE_INVALID);

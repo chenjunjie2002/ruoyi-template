@@ -3,8 +3,8 @@ package com.ruoyi.web.controller.business;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.dto.CommonDownloadDto;
 import com.ruoyi.common.core.domain.dto.CommonResourceDownloadDto;
-import com.ruoyi.common.core.domain.dto.OssUploadDto;
-import com.ruoyi.common.core.domain.vo.OssUploadVo;
+import com.ruoyi.common.core.domain.dto.FileUploadDto;
+import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.system.service.ISysFileResourceService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -28,11 +28,11 @@ public class CommonController {
     }
 
     /**
-     * 每次只签发一个当前用户的对象，文件内容不经过应用服务器。
+     * 为当前用户的单个文件签发上传表单，云存储由客户端直传。
      */
     @PostMapping("/uploadToken")
-    public R<OssUploadVo> uploadToken(@Valid @RequestBody OssUploadDto ossUploadDto) {
-        return R.ok(fileResourceService.uploadToken(ossUploadDto));
+    public R<FileUploadVo> uploadToken(@Valid @RequestBody FileUploadDto fileUploadDto) {
+        return R.ok(fileResourceService.uploadToken(fileUploadDto));
     }
 
     /**

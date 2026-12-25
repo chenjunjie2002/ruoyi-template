@@ -27,7 +27,6 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,25 +37,22 @@ class ApiContractTest extends BaseController {
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
         Map<Class<?>, Method> owners = new HashMap<>();
-        for (String root : List.of("com.ruoyi.web.controller.business", "com.ruoyi.quartz.controller",
-                "com.ruoyi.generator.controller")) {
-            for (var candidate : scanner.findCandidateComponents(root)) {
-                Class<?> controller = Class.forName(candidate.getBeanClassName(), false, getClass().getClassLoader());
-                for (Method method : controller.getDeclaredMethods()) {
-                    if (!AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) {
-                        continue;
-                    }
-                    for (Type type : method.getGenericParameterTypes()) {
-                        checkType(type, method, owners);
-                    }
-                    if (method.getReturnType() == void.class) {
-                        assertThat(method.getParameterTypes()).as(method.toString()).contains(HttpServletResponse.class);
-                        continue;
-                    }
-                    assertThat(method.getReturnType()).as(method.toString()).isIn(R.class, TableDataInfo.class);
-                    assertThat(method.getGenericReturnType()).as(method.toString()).isInstanceOf(ParameterizedType.class);
-                    checkType(method.getGenericReturnType(), method, owners);
+        for (var candidate : scanner.findCandidateComponents("com.ruoyi.web.controller.business")) {
+            Class<?> controller = Class.forName(candidate.getBeanClassName(), false, getClass().getClassLoader());
+            for (Method method : controller.getDeclaredMethods()) {
+                if (!AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) {
+                    continue;
                 }
+                for (Type type : method.getGenericParameterTypes()) {
+                    checkType(type, method, owners);
+                }
+                if (method.getReturnType() == void.class) {
+                    assertThat(method.getParameterTypes()).as(method.toString()).contains(HttpServletResponse.class);
+                    continue;
+                }
+                assertThat(method.getReturnType()).as(method.toString()).isIn(R.class, TableDataInfo.class);
+                assertThat(method.getGenericReturnType()).as(method.toString()).isInstanceOf(ParameterizedType.class);
+                checkType(method.getGenericReturnType(), method, owners);
             }
         }
         assertThat(owners).containsKeys(SysUserListDto.class, SysUserListVo.class);

@@ -8,6 +8,7 @@ import com.aliyun.oss.common.comm.SignVersion;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.framework.config.properties.OssProperties;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ServerConfig {
     @Lazy
+    @ConditionalOnProperty(name = "storage.type", havingValue = "oss", matchIfMissing = true)
     @Bean(destroyMethod = "shutdown")
     public OSS ossClient(OssProperties properties) {
         String region = properties.getRegion();

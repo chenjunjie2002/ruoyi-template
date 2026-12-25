@@ -1,12 +1,14 @@
 package com.ruoyi.common.core.domain.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Data
 @AllArgsConstructor
@@ -17,6 +19,14 @@ public class RegionListVo {
     private String regionCode;
 
     private String regionName;
+
+    private String regionAbbr;
+
+    private String postalCode;
+
+    private BigDecimal centerLongitude;
+
+    private BigDecimal centerLatitude;
 
     private String parentCode;
 

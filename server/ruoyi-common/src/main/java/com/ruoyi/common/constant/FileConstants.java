@@ -2,7 +2,7 @@ package com.ruoyi.common.constant;
 
 import java.util.regex.Pattern;
 
-/** 文件资源的来源、可见范围和 OSS 对象约束。 */
+/** 文件资源的来源、可见范围和存储对象约束。 */
 public final class FileConstants {
     private FileConstants() {
     }
@@ -15,7 +15,7 @@ public final class FileConstants {
     public static final String RESOURCE_PREFIX = "resources/";
     public static final String FILE_NAME_PATTERN = "[^/\\\\:*?\"<>|\\p{Cntrl}]{1,255}";
     public static final Pattern RESOURCE_OBJECT = Pattern.compile(RESOURCE_PREFIX + "([1-9][0-9]{0,18})/([a-f0-9]{32})/(" + FILE_NAME_PATTERN + ")");
-    public static final Pattern BUSINESS_OBJECT = Pattern.compile("(" + Constants.OSS_AVATAR_PREFIX + "|" + Constants.OSS_UPLOAD_PREFIX
+    public static final Pattern BUSINESS_OBJECT = Pattern.compile("(" + Constants.FILE_AVATAR_PREFIX + "|" + Constants.FILE_UPLOAD_PREFIX
             + ")([1-9][0-9]{0,18})/[a-f0-9]{32}(?:\\.([a-z0-9]{1,16})|/(" + FILE_NAME_PATTERN + "))");
     public static final Pattern IMAGE_URL = Pattern.compile("(?i)<img\\b[^>]*?\\s+src\\s*=\\s*[\"']([^\"']+)[\"']");
     public static final String MINE = "mine";
@@ -39,4 +39,8 @@ public final class FileConstants {
     public static final int MAX_SELECTION = 100;
     public static final int LIST_BATCH = 500;
     public static final int SIGNED_SECONDS = 120;
+    public static final String LOCAL_API = "/common/storage";
+    public static final String LOCAL_UPLOAD = "file:upload:";
+    public static final String LOCAL_READ = "file:read:";
+    public static final String LOCAL_PROBE = "file:probe:";
 }

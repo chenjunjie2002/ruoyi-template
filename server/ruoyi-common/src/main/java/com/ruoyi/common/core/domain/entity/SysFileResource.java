@@ -42,11 +42,11 @@ public class SysFileResource extends BaseEntity implements Serializable {
     private String fileId;
 
     /**
-     * 存储桶
+     * 存储空间标识
      */
     @TableField(value = "`bucket_name`")
-    @Size(max = 63,message = "存储桶最大长度要小于 63")
-    @NotBlank(message = "存储桶不能为空")
+    @Size(max = 128,message = "存储空间标识最大长度要小于 128")
+    @NotBlank(message = "存储空间标识不能为空")
     private String bucketName;
 
     /**

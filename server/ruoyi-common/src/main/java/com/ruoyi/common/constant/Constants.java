@@ -10,13 +10,13 @@ import java.util.Locale;
  * @author ruoyi
  */
 public class Constants {
-    public static final String OSS_AVATAR_PREFIX = "avatar/";
-    public static final String OSS_UPLOAD_PREFIX = "upload/";
-    public static final String OSS_AVATAR_KEY_PATTERN = OSS_AVATAR_PREFIX + "[0-9]+/[a-f0-9]{32}[.]png";
-    public static final int OSS_FILE_NAME_MAX_LENGTH = 255;
-    public static final int OSS_AVATAR_KEY_MAX_LENGTH = 128;
-    public static final int OSS_POLICY_SECONDS = 300;
-    public static final int OSS_MAX_BYTES = 10 * 1024 * 1024;
+    public static final String FILE_AVATAR_PREFIX = "avatar/";
+    public static final String FILE_UPLOAD_PREFIX = "upload/";
+    public static final String FILE_AVATAR_KEY_PATTERN = FILE_AVATAR_PREFIX + "[0-9]+/[a-f0-9]{32}[.]png";
+    public static final int FILE_NAME_MAX_LENGTH = 255;
+    public static final int FILE_AVATAR_KEY_MAX_LENGTH = 128;
+    public static final int FILE_POLICY_SECONDS = 300;
+    public static final int FILE_MAX_BYTES = 10 * 1024 * 1024;
 
     /**
      * UTF-8 字符集
@@ -167,17 +167,6 @@ public class Constants {
      * 自动识别json对象白名单配置（仅允许解析的包名，范围越小越安全）
      */
     public static final String[] JSON_WHITELIST_STR = {"com.ruoyi"};
-
-    /**
-     * 定时任务白名单配置（仅允许访问的包名，如其他需要可以自行添加）
-     */
-    public static final String[] JOB_WHITELIST_STR = {"com.ruoyi.quartz.task"};
-
-    /**
-     * 定时任务违规的字符
-     */
-    public static final String[] JOB_ERROR_STR = {"java.net.URL", "javax.naming.InitialContext", "org.yaml.snakeyaml",
-            "org.springframework", "org.apache", "com.ruoyi.common.utils.file", "com.ruoyi.common.config", "com.ruoyi.generator"};
 
     /**
      * 部门相关常量

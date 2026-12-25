@@ -123,7 +123,7 @@ function handleSelect(key: string, keyPath: string[]): void {
   } else if (!route || !route.children) {
     // 没有子路由路径内部打开
     const routeMenu = childrenMenus.value.find((item: any) => item.path === key)
-    if (routeMenu && routeMenu.query) {
+    if (routeMenu && 'query' in routeMenu && typeof routeMenu.query === 'string' && routeMenu.query) {
       const query = JSON.parse(routeMenu.query)
       router.push({path: key, query: query})
     } else {

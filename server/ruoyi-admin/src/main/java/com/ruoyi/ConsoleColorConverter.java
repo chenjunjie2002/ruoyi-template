@@ -1,0 +1,32 @@
+package com.ruoyi;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import org.springframework.boot.ansi.AnsiColor;
+import org.springframework.boot.logging.logback.ColorConverter;
+
+import static com.ruoyi.common.constant.OperLogConstants.*;
+
+/** 只用于控制台。消息按 Feign 标记着色，其余消息保留原样。 */
+public class ConsoleColorConverter extends ColorConverter {
+
+    @Override
+    protected String transform(ILoggingEvent event, String in) {
+        if ("message".equals(getFirstOption())) {
+            var markers = event.getMarkerList();
+            if (markers == null || markers.isEmpty()) {
+                return in;
+            }
+            return switch (markers.getFirst().getName()) {
+                case FEIGN_REQUEST -> toAnsiString(in, AnsiColor.CYAN);
+                case FEIGN_SUCCESS -> toAnsiString(in, AnsiColor.GREEN);
+                case FEIGN_FAILURE -> toAnsiString(in, AnsiColor.RED);
+                default -> in;
+            };
+        }
+        if (event.getLevel().equals(Level.DEBUG)) {
+            return toAnsiString(in, AnsiColor.BRIGHT_BLACK);
+        }
+        return super.transform(event, in);
+    }
+}

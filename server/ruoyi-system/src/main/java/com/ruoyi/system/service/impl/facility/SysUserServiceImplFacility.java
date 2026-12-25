@@ -78,7 +78,7 @@ public class SysUserServiceImplFacility {
     }
 
     public void checkAvatar(String key, String userId) {
-        if (!StrUtil.startWith(key, Constants.OSS_AVATAR_PREFIX + userId + "/")) {
+        if (!StrUtil.startWith(key, Constants.FILE_AVATAR_PREFIX + userId + "/")) {
             throw new ServiceException("头像地址不正确");
         }
     }
