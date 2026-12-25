@@ -1,0 +1,228 @@
+// 三端共用。透光率 70% 只作用于玻璃底色，边缘、文字、图标独立着色。
+@mixin light {
+  --liquid-tint: linear-gradient(175deg, #25252766, #17171ad9 21%, #161618dd 69%, #34343696 100%);
+  --row-flash: rgba(106,96,236,.23);
+  --row-edge: #5552ca;
+  --admin-accent: #e9e9e7;
+  --admin-accent-hover: #ddd;
+  --admin-accent-light: #f6f6f5;
+  --admin-accent-dark: #dcdcd9;
+  --admin-accent-darker: #ccc;
+  --admin-surface: #fcfcff;
+  --admin-canvas: #e8eaf0;
+  --prism-mint: rgba(68, 225, 209, .22);
+  --prism-iris: rgba(129, 110, 255, .19);
+  --prism-rose: rgba(255, 138, 180, .13);
+  --accent-wash: rgba(82, 96, 246, .10);
+  --range-fill: #dedffc;
+  --modal-paper: rgba(245, 247, 253, .93);
+  --primary-face: linear-gradient(115deg, #355bcf, #6347d5);
+  --danger-face: linear-gradient(115deg, #bb234c, #c92844);
+  --admin-fg: #171b27;
+  --admin-body: #303748;
+  --admin-muted: #555d71;
+  --admin-border: rgba(43,52,90,.14);
+  --admin-input: rgba(48,58,105,.20);
+  --admin-primary: #272729;
+  --admin-primary-hover: #080809;
+  --admin-placeholder: #606879;
+  --admin-mask: rgba(25,32,51,.40);
+  --modal-veil: rgba(20,25,44,.46);
+  --glass-panel: rgba(255,255,255,.30);
+  --glass-inset: rgba(255,255,255,.30);
+  --glass-dense: #fafaff;
+  --glass-edge: rgba(255,255,255,.82);
+  --glass-line: rgba(38,49,80,.11);
+  --tree-line: rgba(62,90,144,.46);
+  --glass-rim: inset 0 1px 0 rgba(255,255,255,.88), inset 0 -1px 0 rgba(50,50,51,.10);
+  --glass-shadow: var(--glass-rim), 0 6px 24px rgba(25,25,27,.055), 0 1px 3px rgba(25,25,27,.06);
+  --glass-hover: rgba(255,255,255,.56);
+  --glass-selected: rgba(179,188,255,.30);
+  --metal: linear-gradient(117deg,#171719,#454547 42%,#222224 72%,#3f3f41);
+  --metal-ink: #fafafa;
+  --metal-edge: rgba(0,0,0,.22);
+  --metal-glint: linear-gradient(110deg,transparent 12%,#fff 36%,#5bded8 47%,#af8bfb 53%,#fff 62%,transparent 90%);
+  --control-shadow: inset 0 1px 0 rgba(255,255,255,.93), 0 1px 2px rgba(20,20,20,.07);
+  --control-pressed: rgba(32,32,33,.09);
+}
+
+@mixin dark {
+  --liquid-tint: linear-gradient(175deg, #f1f1f258, #e8e8e9c9 22%, #d1d1d3cb 70%, #d8d8db66 98%);
+  --row-flash: rgba(126,150,255,.26);
+  --row-edge: #b9b7ff;
+  --admin-accent: #333335;
+  --admin-accent-light: #2b2b2c;
+  --admin-accent-hover: #424244;
+  --admin-accent-dark: #3a3a3c;
+  --admin-accent-darker: #505052;
+  --admin-surface: #212431;
+  --admin-canvas: #101116;
+  --prism-mint: rgba(15, 184, 185, .21);
+  --prism-iris: rgba(120, 87, 243, .25);
+  --prism-rose: rgba(218, 84, 145, .13);
+  --accent-wash: rgba(132, 141, 255, .18);
+  --range-fill: #363960;
+  --modal-paper: rgba(31, 34, 45, .93);
+  --primary-face: linear-gradient(115deg, #3c5ad8, #7042d2);
+  --danger-face: linear-gradient(115deg, #bc244a, #d02952);
+  --admin-fg: #f6f7ff;
+  --admin-body: #e5e8f3;
+  --admin-muted: #b6bfd3;
+  --admin-border: rgba(255,255,255,.13);
+  --admin-input: rgba(255,255,255,.23);
+  --admin-primary: #ededeb;
+  --admin-primary-hover: #fff;
+  --admin-placeholder: #aaa9ac;
+  --admin-mask: rgba(3,5,14,.64);
+  --modal-veil: rgba(3,5,14,.68);
+  --glass-panel: rgba(35,39,54,.30);
+  --glass-inset: rgba(9,12,24,.30);
+  --glass-dense: #222530;
+  --glass-edge: rgba(255,255,255,.16);
+  --glass-line: rgba(255,255,255,.105);
+  --tree-line: rgba(166,200,255,.46);
+  --glass-rim: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.22);
+  --glass-shadow: var(--glass-rim), 0 8px 28px rgba(0,0,0,.14), 0 2px 5px rgba(0,0,0,.10);
+  --glass-hover: rgba(97,97,99,.36);
+  --glass-selected: rgba(83,89,170,.30);
+  --metal: linear-gradient(118deg,#858587,#f8f8f6 23%,#b0b0b2 43%,#f6f7ff 65%,#979799 87%,#dfdfe3);
+  --metal-ink: #161616;
+  --metal-edge: rgba(255,255,255,.45);
+  --metal-glint: linear-gradient(110deg,transparent 12%,#bcbcc0 36%,#6eeafa 47%,#d39eff 53%,#fff 62%,transparent 90%);
+  --control-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.18);
+  --control-pressed: rgba(0,0,0,.26);
+}
+
+@mixin controls {
+  --admin-danger: var(--btn-red);
+  --admin-success: var(--btn-green);
+  --admin-warning: var(--btn-yellow);
+  --admin-field: var(--glass-inset);
+  --tree-active: var(--btn-blue);
+  --glass-nav: var(--glass-panel);
+  --admin-font: "Segoe UI Variable Text", -apple-system, "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --data-font: "JetBrains Mono", ui-monospace, monospace;
+  --admin-sky: radial-gradient(ellipse at 4% 5%, var(--prism-mint), transparent 34%),
+    radial-gradient(ellipse at 92% 8%, var(--prism-iris), transparent 46%),
+    radial-gradient(ellipse at 72% 92%, var(--prism-rose), transparent 40%), var(--admin-canvas);
+  --glass-sheen: linear-gradient(116deg, rgba(255,255,255,.06), transparent 32%, transparent 78%, rgba(155,153,255,.045));
+  --modal-surface: linear-gradient(var(--glass-panel),var(--glass-panel)),
+    radial-gradient(ellipse at 0 0, var(--prism-mint), transparent 46%),
+    radial-gradient(ellipse at 100% 0, var(--prism-iris), transparent 45%), var(--modal-paper);
+  --mac-blue: var(--btn-blue);
+  --mac-teal: var(--btn-teal);
+  --mac-cyan: var(--btn-cyan);
+  --mac-violet: var(--btn-violet);
+  --mac-orange: var(--btn-yellow);
+  --mac-pink: var(--btn-red);
+}
+
+@mixin opaque {
+  --admin-sky: var(--admin-canvas);
+  --modal-surface: var(--admin-surface);
+  --glass-sheen: none;
+  --glass-panel: var(--admin-surface);
+  --glass-inset: var(--admin-accent-light);
+  --glass-edge: var(--admin-input);
+  --glass-hover: var(--admin-accent);
+  --glass-selected: var(--admin-accent-hover);
+}
+
+// 只读标签保留透明底与边缘反光，用文字和状态点表达含义。
+@mixin tag {
+  box-sizing: border-box;
+  color: var(--tag-tone);
+  border: 1px solid var(--glass-line);
+  border-color: color-mix(in srgb, var(--tag-tone) 24%, var(--glass-line));
+  border-radius: 7px;
+  background-color: var(--glass-panel);
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--tag-tone) 12%, transparent),
+    transparent 52%, color-mix(in srgb, var(--tag-tone) 6%, transparent));
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: .01em;
+}
+
+@mixin status-dot {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent);
+}
+
+@mixin environment {
+  --tag-tone: var(--btn-violet);
+  @include tag;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  line-height: 1.65;
+  &::before { @include status-dot; }
+}
+
+// 按行拼接，接点对准展开箭头、复选框或卡片标题。连线不参与命中测试。
+@mixin tree-guides {
+  display: flex;
+  position: absolute;
+  pointer-events: none;
+  color: var(--tree-line, var(--admin-input));
+
+  .tree-segment {
+    position: relative;
+    width: var(--tree-step);
+    flex: none;
+  }
+
+  &.open::after, .rail::before, .fork::before, .fork::after, .end::after {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid currentColor;
+  }
+  .fork::before { top: var(--tree-join, 50%); }
+  .fork::after, .end::after {
+    right: var(--tree-tip, 6px);
+    bottom: auto;
+    height: var(--tree-join, 50%);
+    border-bottom: 1px solid currentColor;
+  }
+  .end::after { border-bottom-left-radius: 6px; }
+  &.open::after {
+    top: calc(var(--tree-join, 50%) + var(--tree-icon-gap, 8px));
+    left: 100%;
+  }
+  &.active::after, &.active .fork::after, &.active .end::after { color: var(--tree-active); }
+}
+
+@mixin liquid-selection {
+  color: var(--metal-ink);
+  --liquid-face:
+    radial-gradient(ellipse 53% 44% at var(--liquid-x, 87%) 0%, #fff9, transparent 92%),
+    radial-gradient(ellipse 42% 35% at calc(100% - var(--liquid-x, 87%)) 105%, #b6d6ec99, transparent 95%),
+    linear-gradient(113deg, var(--prism-mint), transparent 34%, transparent 63%, var(--prism-iris)),
+    var(--liquid-tint),
+    var(--liquid-texture) var(--liquid-x, 87%) var(--liquid-y, 46%) / 195% 265%;
+  background: var(--liquid-face);
+  box-shadow: inset 0 1px 0 #ffffffa1, inset 0 -1px 0 #0003, inset 0 0 0 1px var(--metal-edge), 0 2px 5px #0002;
+}
+
+// 大面积选中态保留原有文字、操作色和透明度，只移动反射及底部偏光边。
+@mixin liquid-row {
+  background-color: var(--glass-selected);
+  background-image:
+    radial-gradient(ellipse 22% 95% at var(--liquid-x, 87%) 0%, var(--row-flash), transparent 95%),
+    radial-gradient(ellipse 18% 45% at calc(100% - var(--liquid-x, 87%)) 100%, var(--row-flash), transparent 90%),
+    var(--metal-glint);
+  background-position: center, center, var(--liquid-x, 87%) bottom;
+  background-size: 100% 100%, 100% 100%, 66% 1px;
+  background-repeat: no-repeat;
+  box-shadow: inset 3px 0 var(--row-edge), inset 0 0 0 1px var(--admin-input), var(--glass-rim);
+}

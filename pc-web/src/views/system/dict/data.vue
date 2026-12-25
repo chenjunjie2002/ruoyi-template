@@ -56,22 +56,22 @@
     <!-- 添加或修改参数配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="dataRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="字典类型">
+        <field-item label="字典类型">
           <el-input v-model="form.dictType" :disabled="true"/>
-        </el-form-item>
-        <el-form-item label="数据标签" prop="dictLabel">
+        </field-item>
+        <field-item label="数据标签" prop="dictLabel">
           <el-input v-model="form.dictLabel" placeholder="请输入数据标签"/>
-        </el-form-item>
-        <el-form-item label="数据键值" prop="dictValue">
+        </field-item>
+        <field-item label="数据键值" prop="dictValue">
           <el-input v-model="form.dictValue" placeholder="请输入数据键值"/>
-        </el-form-item>
-        <el-form-item label="显示排序" prop="dictSort">
+        </field-item>
+        <field-item label="显示排序" prop="dictSort">
           <el-input-number v-model="form.dictSort" controls-position="right" :min="0"/>
-        </el-form-item>
-        <el-form-item label="样式属性" prop="cssClass">
+        </field-item>
+        <field-item label="样式属性" prop="cssClass">
           <el-input v-model="form.cssClass" placeholder="请输入样式属性"/>
-        </el-form-item>
-        <el-form-item label="回显样式" prop="listClass">
+        </field-item>
+        <field-item label="回显样式" prop="listClass">
           <el-select v-model="form.listClass">
             <el-option
                 v-for="item in listClassOptions"
@@ -80,8 +80,8 @@
                 :value="item.value"
             ></el-option>
           </el-select>
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
+        </field-item>
+        <field-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio
                 v-for="dict in sys_normal_disable"
@@ -90,10 +90,10 @@
             >{{ dict.label }}
             </el-radio>
           </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        </field-item>
+        <field-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
-        </el-form-item>
+        </field-item>
       </el-form>
     </edit-dialog>
   </div>

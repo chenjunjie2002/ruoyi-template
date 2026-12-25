@@ -31,20 +31,20 @@
         <el-tab-pane name="value">
           <template #label><el-icon aria-hidden="true"><Document/></el-icon>缓存内容</template>
           <el-form :model="cacheForm">
-            <el-form-item label="缓存名称:" prop="cacheName">
+            <field-item label="缓存名称:" prop="cacheName">
               <el-input v-model="cacheForm.cacheName" :readOnly="true"/>
-            </el-form-item>
-            <el-form-item label="缓存键名:" prop="cacheKey">
+            </field-item>
+            <field-item label="缓存键名:" prop="cacheKey">
               <el-input v-model="cacheForm.cacheKey" :readOnly="true"/>
-            </el-form-item>
-            <el-form-item label="缓存内容:" prop="cacheValue">
+            </field-item>
+            <field-item label="缓存内容:" prop="cacheValue">
               <el-input
                   v-model="cacheForm.cacheValue"
                   type="textarea"
                   :rows="8"
                   :readOnly="true"
               />
-            </el-form-item>
+            </field-item>
           </el-form>
           <div class="clear-actions">
             <async-button kind="clear" :action="() => handleClearCacheAll()">清理全部</async-button>
@@ -194,7 +194,6 @@ getCacheNames()
   gap: 1rem;
   padding: var(--admin-gap);
   background: var(--glass-sheen), var(--glass-panel);
-  backdrop-filter: var(--glass-panel-filter);
   box-shadow: var(--glass-shadow);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);

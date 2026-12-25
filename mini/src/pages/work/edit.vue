@@ -4,82 +4,90 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="edit-page mobile-panel" :class="{'actions-dark': $appearance.dark}">
-    <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
-    <view v-else-if="loading" class="page-state">加载中</view>
-    <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-    <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadForm">
-      <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
-    </button>
-    <template v-else>
-      <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
-                             :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
-      <uni-forms v-show="!activeTab" :model="form" label-position="top">
-        <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
-                        :label="item.label" :required="!!item.required">
-          <view v-if="item.multiple && options[item.key].length" class="selection-actions">
+  <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave">
+    <view class="edit-page mobile-panel">
+      <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
+      <view v-else-if="loading" class="page-state">加载中</view>
+      <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
+      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadForm">
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
+      </button>
+      <template v-else>
+        <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
+                               :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
+        <uni-forms v-show="!activeTab" :model="form" label-position="top">
+          <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
+                          :label="item.label" :required="!!item.required">
+            <template #label><field-label :label="item.label" :required="!!item.required" form/></template>
+            <view v-if="item.multiple && options[item.key].length" class="selection-actions">
+              <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
+                      :class="command.tone" @click="selectOptions(item.key, command.key)">
+                <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>{{ command.label }}
+              </button>
+            </view>
+            <template v-if="item.multiple && options[item.key].length <= 2">
+              <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
+                <text>{{ choice.text }}</text>
+                <uni-data-checkbox class="mac-options" mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
+                                   :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
+                                   @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
+              </view>
+            </template>
+            <uni-data-checkbox selectedColor="var(--admin-primary)" selectedTextColor="var(--admin-primary)" v-else-if="item.multiple" v-model="form[item.key]" multiple
+                               :localdata="options[item.key]"/>
+            <uni-data-select v-else-if="item.select && (options[item.key].length > 2 || options[item.key].some(hasParent))"
+                             v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
+            <uni-data-checkbox class="mac-options" mode="tag" v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
+                               :localdata="options[item.key]"/>
+            <template v-else-if="item.key === 'noticeContent'">
+              <!-- #ifdef H5 -->
+              <button class="image-button mobile-action" :class="buttonActions.upload.tone"
+                      :loading="uploading" :disabled="uploading || saving" @click="chooseImage">
+                <uni-icons :type="buttonActions.upload.mobileIcon" color="var(--action-tone)" size="18"/>
+                上传图片
+              </button>
+              <view id="noticeEditor" class="notice-editor"></view>
+              <!-- #endif -->
+              <!-- #ifndef H5 -->
+              <editor id="noticeEditor" class="notice-editor" :class="{'is-focused': editorFocused}"
+                      @focus="editorFocused = true" @blur="editorFocused = false"
+                      @ready="initEditor" @input="form.noticeContent = $event.detail.html"/>
+              <!-- #endif -->
+            </template>
+            <uni-easyinput v-else v-model="form[item.key]" :type="item.input || 'text'"
+                           :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
+                           :clearable="!item.readonly"/>
+          </uni-forms-item>
+        </uni-forms>
+        <view v-if="activeTab" class="permissions">
+          <view class="selection-actions">
             <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
-                    :class="command.tone" @click="selectOptions(item.key, command.key)">
-              <uni-icons :type="command.mobileIcon" size="17" color="inherit"/>{{ command.label }}
+                    :class="command.tone" @click="selectMenus(command.key)">
+              <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>{{ command.label }}
             </button>
           </view>
-          <template v-if="item.multiple && options[item.key].length <= 2">
-            <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
-              <text>{{ choice.text }}</text>
-              <uni-data-checkbox class="mac-options" mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
-                                 :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
-                                 @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
-            </view>
-          </template>
-          <uni-data-checkbox selectedColor="var(--admin-primary)" selectedTextColor="var(--admin-primary)" v-else-if="item.multiple" v-model="form[item.key]" multiple
-                             :localdata="options[item.key]"/>
-          <uni-data-select v-else-if="item.select && options[item.key].length > 2"
-                           v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
-          <uni-data-checkbox class="mac-options" mode="tag" v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
-                             :localdata="options[item.key]"/>
-          <template v-else-if="item.key === 'noticeContent'">
-            <!-- #ifdef H5 -->
-            <button class="image-button mobile-action" :class="buttonActions.upload.tone"
-                    :loading="uploading" :disabled="uploading || saving" @click="chooseImage">
-              <uni-icons :type="buttonActions.upload.mobileIcon" color="inherit" size="18"/>
-              上传图片
-            </button>
-            <view id="noticeEditor" class="notice-editor"></view>
-            <!-- #endif -->
-            <!-- #ifndef H5 -->
-            <editor id="noticeEditor" class="notice-editor" :class="{'is-focused': editorFocused}"
-                    @focus="editorFocused = true" @blur="editorFocused = false"
-                    @ready="initEditor" @input="form.noticeContent = $event.detail.html"/>
-            <!-- #endif -->
-          </template>
-          <uni-easyinput v-else v-model="form[item.key]" :type="item.input || 'text'"
-                         :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
-                         :clearable="!item.readonly"/>
-        </uni-forms-item>
-      </uni-forms>
-      <view v-if="activeTab" class="permissions">
-        <view class="selection-actions">
-          <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
-                  :class="command.tone" @click="selectMenus(command.key)">
-            <uni-icons :type="command.mobileIcon" size="17" color="inherit"/>{{ command.label }}
-          </button>
+          <label v-for="node in menuNodes" :key="node.value" class="permission"
+                 :style="{'--tree-depth': node.branch.lines.length}" @click.prevent="toggleMenu(node)">
+            <tree-guides :branch="node.branch" :active="selectedMenus.has(node.value) && !node.disabled"/>
+            <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
+            <text>{{ node.text }}</text>
+          </label>
         </view>
-        <label v-for="node in menuNodes" :key="node.value" class="permission"
-               :style="{ paddingLeft: node.level * 15 + 'px' }" @click.prevent="toggleMenu(node)">
-          <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
-          <text>{{ node.text }}</text>
-        </label>
-      </view>
-      <view class="actions">
-        <button :disabled="saving" @click="cancel">取消</button>
-        <button type="primary" :loading="saving" :disabled="saving || uploading" @click="submit">确定</button>
-      </view>
-    </template>
-  </view>
-  <page-feedback :show-top="showTop" above-actions/>
+        <view class="actions">
+          <button :disabled="saving" @click="cancel">取消</button>
+          <button type="primary" :loading="saving" :disabled="saving || uploading" @click="submit">确定</button>
+        </view>
+      </template>
+    </view>
+    <page-feedback :show-top="showTop" above-actions/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import TreeGuides from '@/components/TreeGuides.vue'
+import {listedTreeRows, treeRows} from '@shared/tree-branches.js'
+import FieldLabel from '@/components/FieldLabel.vue'
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
@@ -111,6 +119,7 @@ import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
 import {forbiddenMessage} from '@shared/error-code.js'
 
+const navigationTitle = ref('系统管理')
 const type = ref('')
 const id = ref('')
 const dictType = ref('')
@@ -228,16 +237,14 @@ const visibleFields = computed(() => fields[type.value].filter(({key}) => {
   return true
 }))
 
-function flattenTree(nodes, parentIds = []) {
-  const result = []
-  for (const node of nodes) {
-    result.push({
-      value: node.id, text: node.label, disabled: !!node.disabled,
-      level: parentIds.length, parentIds
-    })
-    if (node.children?.length) result.push(...flattenTree(node.children, [...parentIds, node.id]))
-  }
-  return result
+function hasParent(option) {
+  return !!option.branch?.lines.length
+}
+
+function flattenTree(nodes) {
+  return treeRows(nodes, node => node.id, node => node.children).map(({node, parents, lines, open}) => ({
+    value: node.id, text: node.label, disabled: !!node.disabled, parentIds: parents, branch: {lines, open}
+  }))
 }
 
 async function loadOptions(data) {
@@ -248,9 +255,7 @@ async function loadOptions(data) {
 
   if (type.value === 'user') {
     const {data: departments} = await getDeptTree()
-    choices.deptId = flattenTree(departments).map(item => ({
-      ...item, text: '　'.repeat(item.level) + item.text
-    }))
+    choices.deptId = flattenTree(departments)
     choices.postIds = data.posts.map(post => ({
       value: post.postId, text: post.postName, disabled: post.status !== normalStatus
     }))
@@ -260,8 +265,8 @@ async function loadOptions(data) {
   }
   if (type.value === 'dept') {
     const {data: departments} = id.value ? await getDeptParents(id.value) : await workApi.dept.list()
-    choices.parentId = departments.map(dept => ({
-      value: dept.deptId, text: dept.deptName, disabled: dept.status !== normalStatus
+    choices.parentId = listedTreeRows(departments, 'deptId').map(({node, lines, open}) => ({
+      value: node.deptId, text: node.deptName, disabled: node.status !== normalStatus, branch: {lines, open}
     }))
     if (form.value.parentId === rootId) choices.parentId.unshift({text: '主类目', value: rootId})
   }
@@ -279,7 +284,7 @@ async function loadOptions(data) {
   if (type.value === 'menu') {
     const {data: menus} = await workApi.menu.list()
     const byId = new Map(menus.map(menu => [menu.menuId, menu]))
-    choices.parentId = [{text: '主类目', value: rootId}]
+    const candidates = []
     for (const menu of menus) {
       if (menu.menuType === menuType.button) continue
       const path = new Set()
@@ -289,9 +294,11 @@ async function loadOptions(data) {
         parent = byId.get(parent.parentId)
       }
       if (!path.has(id.value)) {
-        choices.parentId.push({value: menu.menuId, text: menu.menuName})
+        candidates.push(menu)
       }
     }
+    choices.parentId = [{text: '主类目', value: rootId}, ...listedTreeRows(candidates, 'menuId')
+        .map(({node, lines, open}) => ({value: node.menuId, text: node.menuName, branch: {lines, open}}))]
     choices.menuType = [
       {text: '目录', value: menuType.directory},
       {text: '菜单', value: menuType.page},
@@ -564,7 +571,8 @@ onLoad(params => {
   type.value = key
   id.value = params.id || ''
   dictType.value = params.dictType || ''
-  uni.setNavigationBarTitle({title: (id.value ? '修改' : '新增') + page.value.name.replace('管理', '')})
+  navigationTitle.value = (id.value ? '修改' : '新增') + page.value.name.replace('管理', '')
+  uni.setNavigationBarTitle({title: navigationTitle.value})
   loadForm()
 })
 
@@ -580,11 +588,6 @@ onPageScroll(scroll)
   border-radius: 16px;
   color: var(--admin-fg);
   font-size: 15px;
-}
-
-.edit-page :deep(.uni-forms-item__label) {
-  font-weight: 600;
-  color: var(--admin-fg);
 }
 
 .edit-page :deep(.uni-easyinput__content), .edit-page :deep(.uni-select) {
@@ -647,6 +650,13 @@ onPageScroll(scroll)
 }
 
 .permission {
+  --tree-step: 22px;
+  --tree-start: 11px;
+  --tree-tip: 14px;
+  --tree-icon-gap: 13px;
+  --tree-bottom: -1px;
+  position: relative;
+  padding-left: calc(var(--tree-depth) * var(--tree-step));
   display: flex;
   gap: 8px;
   align-items: center;
@@ -665,8 +675,6 @@ onPageScroll(scroll)
   border: 1px solid var(--glass-edge);
   border-radius: 16px;
   background: var(--glass-dense);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
   box-shadow: var(--glass-shadow);
 }
 

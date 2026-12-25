@@ -57,6 +57,8 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../shared/platinum';
+
 .icon-search {
   margin-bottom: .625rem;
 }
@@ -94,11 +96,10 @@ defineExpose({
     white-space: nowrap;
   }
 
-  &:hover, &[aria-pressed="true"] {
-    color: var(--mac-menu-text);
-    background: var(--mac-menu-active);
-    border-color: var(--mac-menu-edge);
-    box-shadow: var(--admin-control-shadow);
+  &:hover { background: var(--glass-hover); }
+  &[aria-pressed="true"] {
+    @include platinum.liquid-selection;
+    .svg-icon { color: inherit; }
   }
 
   &:focus-visible {

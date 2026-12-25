@@ -44,16 +44,16 @@
     <!-- 添加或修改岗位对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="postRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="岗位编码" prop="postCode">
+        <field-item label="岗位编码" prop="postCode">
           <el-input v-model="form.postCode" placeholder="请输入编码名称"/>
-        </el-form-item>
-        <el-form-item label="岗位名称" prop="postName">
+        </field-item>
+        <field-item label="岗位名称" prop="postName">
           <el-input v-model="form.postName" placeholder="请输入岗位名称"/>
-        </el-form-item>
-        <el-form-item label="岗位顺序" prop="postSort">
+        </field-item>
+        <field-item label="岗位顺序" prop="postSort">
           <el-input-number v-model="form.postSort" controls-position="right" :min="0"/>
-        </el-form-item>
-        <el-form-item label="岗位状态" prop="status">
+        </field-item>
+        <field-item label="岗位状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio
                 v-for="dict in sys_normal_disable"
@@ -62,10 +62,10 @@
             >{{ dict.label }}
             </el-radio>
           </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        </field-item>
+        <field-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"/>
-        </el-form-item>
+        </field-item>
       </el-form>
     </edit-dialog>
   </div>

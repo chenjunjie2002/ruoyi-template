@@ -130,7 +130,6 @@ defineExpose({refresh: load})
 .region-options { padding: 10px; margin-top: 8px; }
 .chosen { flex: 1; min-width: 0; justify-content: space-between; }
 .region-path { flex-wrap: wrap; padding: 8px 0; }
-.region-path .selected, .region-list .selected { color: var(--admin-primary); background: var(--admin-active); }
 .region-list.long { height: min(36vh, 22rem); }
 .region-list button { width: 100%; justify-content: space-between; border-top: 1px solid var(--glass-line); }
 .hint { color: var(--admin-muted); }

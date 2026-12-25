@@ -85,13 +85,10 @@
 </template>
 
 <script setup lang="ts" name="Calendar">
-import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
-import {dayType} from '@/api/system/holiday'
-import {
-  calendarDay, calendarErrors, calendarLoading, calendars, festivalNames, firstHolidayYear, lastHolidayYear,
-  loadHolidays, loadPanelDates, scheduleName, syncHolidays
-} from '@/utils/holiday'
 import modal from '@/plugins/modal'
+import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
+import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday.js'
+import {calendarDay, calendarErrors, calendarLoading, calendars, loadHolidays, loadPanelDates, syncHolidays} from '@/utils/holiday'
 
 const date = ref(new Date())
 const agenda = ref('schedule')
@@ -128,24 +125,7 @@ const counts = computed(() => {
   }
   return total
 })
-const dayMs = 24 * 60 * 60 * 1000
-const periods = computed(() => {
-  const list: {date: string, end: string, count: number, isOffDay: boolean, name: string}[] = []
-  for (const item of days.value) {
-    if (item.dayType !== dayType.rest && item.dayType !== dayType.makeup) continue
-    const name = scheduleName(item)
-    const isOffDay = item.dayType === dayType.rest
-    const last = list.at(-1)
-    if (last && last.name === name && last.isOffDay === isOffDay &&
-        Date.parse(item.date) - Date.parse(last.end) === dayMs) {
-      last.end = item.date
-      last.count++
-    } else {
-      list.push({name, isOffDay, date: item.date, end: item.date, count: 1})
-    }
-  }
-  return list
-})
+const periods = computed(() => holidayPeriods(days.value))
 
 watch(year, (value: number) => {
   void loadHolidays(value, true)
@@ -158,10 +138,6 @@ function outside(value: Date) {
 
 function description(day: string, value: Date, status: string) {
   return [day, weekdayName.format(value), status].filter(Boolean).join('  ')
-}
-
-function shortDate(day: string) {
-  return Number(day.slice(5, 7)) + '月' + Number(day.slice(8)) + '日'
 }
 
 function go(targetYear: number, targetMonth: number) {
@@ -186,6 +162,8 @@ async function synchronize() {
 </script>
 
 <style scoped lang="scss">
+@use '../../../../shared/platinum';
+
 .holiday-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(17rem, 23%, 22rem);
@@ -200,7 +178,6 @@ async function synchronize() {
   border-radius: var(--admin-panel-radius);
   background: var(--glass-sheen), var(--glass-panel);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-panel-filter);
   overflow: hidden;
 }
 
@@ -215,7 +192,7 @@ async function synchronize() {
   :deep(.el-calendar-table thead th) { padding: .65rem 0; color: var(--admin-muted); }
   :deep(.el-calendar-table td) { background: transparent; }
   :deep(.el-calendar-table .el-calendar-day) { padding: .2rem; background: transparent; }
-  :deep(.el-calendar-table .is-selected .day) { box-shadow: inset 0 0 0 2px var(--mac-blue); }
+  :deep(.el-calendar-table .is-selected .day) { @include platinum.liquid-row; }
   :deep(.el-calendar-table .is-today .number) {
     color: var(--admin-surface);
     background: var(--el-color-primary);
@@ -236,19 +213,17 @@ async function synchronize() {
   .month { width: 5.5rem; }
   .el-button { margin: 0; }
 }
-.rest { --tone: var(--mac-teal); }
-.work { --tone: var(--mac-orange); }
-.weekend { --tone: var(--mac-blue); }
-.festival { --tone: var(--mac-violet); }
+.rest { --tone: var(--btn-green); }
+.work { --tone: var(--btn-yellow); }
+.weekend { --tone: var(--admin-muted); }
+.festival { --tone: var(--btn-violet); }
 .term { --tone: var(--mac-teal); }
 .legend span, .period > :first-child, .day strong {
-  color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 10%, transparent);
-  padding: .3rem .5rem;
-  border-radius: .5rem;
-  font-size: .8125rem;
-  font-weight: 600;
+  --tag-tone: var(--tone);
+  @include platinum.tag;
+  padding: .2rem .45rem;
 }
+
 .day, .period {
   appearance: none;
   border: 0;
@@ -278,7 +253,7 @@ async function synchronize() {
     &:hover { background: color-mix(in srgb, var(--tone) 11%, transparent); }
   }
   &.weekend { background: color-mix(in srgb, var(--tone) 4%, transparent); }
-  .festival-name { color: var(--mac-violet); }
+  .festival-name { color: var(--btn-violet); }
   strong { padding: .125rem .3rem; }
 }
 .number { display: grid; place-content: center; width: 1.85rem; height: 1.85rem; font-size: 1.0625rem; }
@@ -333,7 +308,7 @@ footer {
   gap: .75rem;
   width: calc(100% - 1rem);
   margin: .25rem .5rem;
-  &.active { background: var(--glass-inset); }
+  &.active { @include platinum.liquid-row; }
   small { display: block; font-size: .8125rem; color: var(--admin-muted); }
 }
 .period-name {

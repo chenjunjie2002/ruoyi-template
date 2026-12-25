@@ -10,8 +10,8 @@ import {onLaunch, onShow, onHide} from '@dcloudio/uni-app'
 // #ifdef H5
 const motionTargets = [
   'uni-button', '.work-entry', '.list-cell', '.notice-row', '.profile-avatar', '.profile-info',
-  '.checklist-box', '.appearance-choice uni-label', '.uni-tabbar__item', '.uni-page-head-btn',
-  '.uni-pagination__btn', '.login-code-img', '.login-form-content .text-blue'
+  '.checklist-box', '.appearance-choice uni-label', '.mobile-tab', '.mobile-back',
+  '.uni-pagination__btn', '.login-code-img', '.login-form-content .auth-link'
 ].join(',')
 
 function showRipple(event) {
@@ -57,7 +57,13 @@ onBeforeUnmount(() => {
 // #ifndef H5
 onBeforeUnmount(() => uni.offNetworkStatusChange?.(networkStatus))
 // #endif
-onShow(resumeVersionCheck)
+const appearance = useConfigStore()
+const stopAppearance = appearance.followSystem()
+onBeforeUnmount(() => stopAppearance?.())
+onShow(() => {
+  appearance.applyTheme()
+  resumeVersionCheck()
+})
 onHide(pauseVersionCheck)
 
 onLaunch(({path}) => {
@@ -72,13 +78,12 @@ onLaunch(({path}) => {
     if (online === undefined) networkStatus({isConnected: networkType !== 'none'})
   }})
   // #endif
-  const settings = useConfigStore()
   startVersionCheck(() => {
-    settings.setConfig(config)
-    settings.applyTheme()
+    appearance.setConfig(config)
+    appearance.applyTheme()
   })
-  settings.setConfig(config)
-  settings.applyTheme()
+  appearance.setConfig(config)
+  appearance.applyTheme()
   // #ifdef H5
   document.addEventListener('pointerdown', showRipple, {capture: true, passive: true})
   if (path && path !== 'pages/login') checkLogin('/' + path)
@@ -89,24 +94,9 @@ onLaunch(({path}) => {
 <style lang="scss">
 @import '@/static/scss/index.scss';
 
-@mixin wallpapers {
-  --day-wallpaper: radial-gradient(ellipse 176% 114% at -31% 128%, #54b9e7 5%, #86e4f1 48%, #c1f7fc 64%, #eafcff 64.18%, #77baff36 64.5%, transparent 79%),
-    radial-gradient(ellipse 138% 133% at 122% 105%, #ffbaab 5%, #ffdad2 39%, #ead4fe 57%, #fcf5ff 57.18%, #a3a6ec3b 57.53%, transparent 73%),
-    radial-gradient(ellipse 95% 85% at -4% -32%, #e8faff 16%, #a5dcff 72%, #daf0ff 81%, #e8f9ff 81.11%, #768bed45 81.48%, transparent 94%),
-    linear-gradient(128deg, #a7d9ff 9%, #98b9ff 39%, #b6b5fb 71%, #ffdfed);
-  --night-wallpaper: radial-gradient(ellipse 176% 114% at -31% 128%, #0d415c 5%, #146d86 42%, #3c8ea4 62%, #78b8cc 64%, #09273b99 64.6%, transparent 80%),
-    radial-gradient(ellipse 138% 133% at 122% 105%, #702e52 10%, #613768 42%, #7d6cbe 56.9%, #9b83d6 57.1%, #120e3233 57.52%, transparent 72%),
-    radial-gradient(ellipse 95% 85% at -4% -32%, #0f2348 4%, #255387 72%, #6889c9 81%, #121732b3 81.5%, transparent 94%),
-    linear-gradient(132deg, #19243e, #283e7a 40%, #433773 78%, #81436d);
+page {
+  --liquid-texture: url('./platinum-rim.webp');
 }
-
-/* #ifdef H5 */
-body { @include wallpapers; }
-/* #endif */
-
-/* #ifdef MP-WEIXIN */
-page { @include wallpapers; }
-/* #endif */
 
 @font-face {
   font-family: "JetBrains Mono";
@@ -115,10 +105,4 @@ page { @include wallpapers; }
   src: url('./JetBrainsMono.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: "Resource Han Rounded CN";
-  font-weight: 200 900;
-  font-display: swap;
-  src: url('./ResourceHanRoundedCN-UI.woff2') format('woff2');
-}
 </style>

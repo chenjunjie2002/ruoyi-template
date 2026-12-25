@@ -210,7 +210,6 @@ function markAllRead(): void {
 
 .notice-popover .notice-tag {
   grid-row: span 2;
-  border-radius: 1rem;
 }
 
 .notice-popover .notice-item-title {

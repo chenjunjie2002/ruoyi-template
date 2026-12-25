@@ -16,7 +16,6 @@
       "path": "pages/index",
       "style": {
         "navigationBarTitleText": "若依移动端框架",
-        "navigationStyle": "custom",
         "enablePullDownRefresh": true
       }
     },
@@ -91,6 +90,9 @@
     {
       "path": "pages/common/webview/index",
       "style": {
+        // #ifdef MP-WEIXIN
+        "navigationStyle": "default",
+        // #endif
         "navigationBarTitleText": "浏览网页"
       }
     },
@@ -102,8 +104,8 @@
     }
   ],
   "tabBar": {
-    "color": "#51647d",
-    "selectedColor": "#0066ce",
+    "color": "#545454",
+    "selectedColor": "#191919",
     "borderStyle": "white",
     "backgroundColor": "#ffffff",
     "list": [
@@ -128,9 +130,10 @@
     ]
   },
   "globalStyle": {
+    "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "RuoYi",
-    "navigationBarBackgroundColor": "#f5f5f7",
-    "backgroundColor": "#f5f5f7"
+    "navigationBarBackgroundColor": "#e8eaf0",
+    "backgroundColor": "#e8eaf0"
   }
 }

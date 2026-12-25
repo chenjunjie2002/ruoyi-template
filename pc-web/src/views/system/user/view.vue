@@ -1,130 +1,19 @@
 <template>
   <el-dialog title="用户信息详情" v-model="visible" append-to-body @closed="handleClose" class="user-detail-dialog">
     <div v-loading="loading" class="user-detail-content">
-      <!-- 基本信息 -->
       <el-tabs>
-        <el-tab-pane label="基本信息">
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">用户名称：</label>
-                <span class="info-value plaintext">{{ info.nickName }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">归属部门：</label>
-                <span class="info-value plaintext">{{ (info.dept && info.dept.deptName) }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">手机号码：</label>
-                <span class="info-value plaintext">{{ info.phonenumber }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">邮箱：</label>
-                <span class="info-value plaintext">{{ info.email }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">登录账号：</label>
-                <span class="info-value plaintext">{{ info.userName }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">用户状态：</label>
-                <span class="info-value plaintext">
-              <el-tag size="small" :type="info.status === '0' ? 'success' : 'danger'">{{
-                  info.status === '0' ? '正常' : '停用'
-                }}</el-tag>
-            </span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">岗位：</label>
-                <span class="info-value plaintext">{{ postNames || '无岗位' }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">用户性别：</label>
-                <span class="info-value plaintext">{{ sexLabel }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :span="24">
-              <div class="info-item full-width">
-                <label class="info-label">角色：</label>
-                <span class="info-value plaintext">{{ roleNames || '无角色' }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <!-- 其他信息 -->
-        </el-tab-pane>
-        <el-tab-pane label="其他信息">
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">创建者：</label>
-                <span class="info-value plaintext">{{ info.createBy }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">创建时间：</label>
-                <span class="info-value plaintext">{{ info.createTime }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">更新者：</label>
-                <span class="info-value plaintext">{{ info.updateBy }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">更新时间：</label>
-                <span class="info-value plaintext">{{ info.updateTime }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">最后登录IP：</label>
-                <span class="info-value plaintext">{{ info.loginIp }}</span>
-              </div>
-            </el-col>
-            <el-col :xs="24" :sm="12">
-              <div class="info-item">
-                <label class="info-label">最后登录时间：</label>
-                <span class="info-value plaintext">{{ info.loginDate }}</span>
-              </div>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20" class="mb8">
-            <el-col :span="24">
-              <div class="info-item full-width">
-                <label class="info-label">备注：</label>
-                <span class="info-value plaintext">{{ info.remark }}</span>
-              </div>
-            </el-col>
-          </el-row>
+        <el-tab-pane v-for="section in sections" :key="section.title" :label="section.title">
+          <dl class="readonly-fields">
+            <div v-for="field in section.fields" :key="field.label">
+              <dt><field-label :label="field.label"/></dt>
+              <dd v-if="field.status">
+                <el-tag class="status-tag" size="small" :type="field.value === normalStatus ? 'success' : 'danger'">
+                  {{ field.value === normalStatus ? '正常' : '停用' }}
+                </el-tag>
+              </dd>
+              <dd v-else>{{ field.value || '—' }}</dd>
+            </div>
+          </dl>
         </el-tab-pane>
       </el-tabs>
     </div>
@@ -157,6 +46,36 @@ const roleNames = computed<string>(() => {
   if (!roleOptions.value.length || !info.roleIds) return ''
   return roleOptions.value.filter((r: SysRole) => info.roleIds?.includes(r.roleId)).map((r: SysRole) => r.roleName).join('、') || ''
 })
+
+const normalStatus = '0'
+const sections = computed(() => [
+  {
+    title: '基本信息',
+    fields: [
+      {label: '用户昵称', value: info.nickName},
+      {label: '归属部门', value: info.dept?.deptName},
+      {label: '手机号码', value: info.phonenumber},
+      {label: '邮箱', value: info.email},
+      {label: '登录账号', value: info.userName},
+      {label: '用户状态', value: info.status, status: true},
+      {label: '岗位', value: postNames.value || '无岗位'},
+      {label: '用户性别', value: sexLabel.value},
+      {label: '角色', value: roleNames.value || '无角色'}
+    ]
+  },
+  {
+    title: '其他信息',
+    fields: [
+      {label: '创建者', value: info.createBy},
+      {label: '创建时间', value: info.createTime},
+      {label: '更新者', value: info.updateBy},
+      {label: '更新时间', value: info.updateTime},
+      {label: '最后登录IP', value: info.loginIp},
+      {label: '最后登录时间', value: info.loginDate},
+      {label: '备注', value: info.remark}
+    ]
+  }
+])
 
 const open = async (userId: string): Promise<void> => {
   visible.value = true

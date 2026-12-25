@@ -1,10 +1,6 @@
 import request from '@/utils/request'
 import type {R} from '@/types'
-
-export const dayType = {workday: 0, weekend: 1, rest: 2, makeup: 3} as const
-export const eventType = {
-    holiday: 0, traditional: 1, solar: 2, term: 3, memorial: 4, custom: 5, makeup: 6
-} as const
+import {dayType, eventType} from '@shared/holiday.js'
 
 export interface HolidayEvent {
     type: (typeof eventType)[keyof typeof eventType]

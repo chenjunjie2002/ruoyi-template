@@ -55,25 +55,17 @@
     <!-- 添加或修改角色配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" :selection="() => menuRef?.getCheckedKeys() ?? []" @cancel="cancel">
       <el-form ref="roleRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="角色名称" prop="roleName">
+        <field-item label="角色名称" prop="roleName">
           <el-input v-model="form.roleName" placeholder="请输入角色名称"/>
-        </el-form-item>
-        <el-form-item prop="roleKey">
-          <template #label>
-                  <span>
-                     <el-tooltip content="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasRole('admin')`)"
-                                 placement="top">
-                        <el-icon><question-filled/></el-icon>
-                     </el-tooltip>
-                     权限字符
-                  </span>
-          </template>
+        </field-item>
+        <field-item label="权限字符" prop="roleKey"
+                    hint="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasRole('admin')`)">
           <el-input v-model="form.roleKey" placeholder="请输入权限字符"/>
-        </el-form-item>
-        <el-form-item label="角色顺序" prop="roleSort">
+        </field-item>
+        <field-item label="角色顺序" prop="roleSort">
           <el-input-number v-model="form.roleSort" controls-position="right" :min="0"/>
-        </el-form-item>
-        <el-form-item label="状态">
+        </field-item>
+        <field-item label="状态">
           <el-radio-group v-model="form.status">
             <el-radio
                 v-for="dict in sys_normal_disable"
@@ -82,8 +74,8 @@
             >{{ dict.label }}
             </el-radio>
           </el-radio-group>
-        </el-form-item>
-        <el-form-item label="菜单权限">
+        </field-item>
+        <field-item label="菜单权限">
           <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand($event, 'menu')">展开/折叠</el-checkbox>
           <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll($event, 'menu')">全选/全不选
           </el-checkbox>
@@ -99,23 +91,23 @@
               empty-text="加载中，请稍候"
               :props="{ label: 'label', children: 'children' }"
           ></el-tree>
-        </el-form-item>
-        <el-form-item label="备注">
+        </field-item>
+        <field-item label="备注">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
-        </el-form-item>
+        </field-item>
       </el-form>
     </edit-dialog>
 
     <!-- 分配角色数据权限对话框 -->
     <edit-dialog :title="title" v-model="openDataScope" :record="form" :submit="submitDataScope" :selection="() => deptRef?.getCheckedKeys() ?? []" @cancel="cancelDataScope">
       <el-form :model="form" label-width="80px">
-        <el-form-item label="角色名称">
+        <field-item label="角色名称">
           <el-input v-model="form.roleName" :disabled="true"/>
-        </el-form-item>
-        <el-form-item label="权限字符">
+        </field-item>
+        <field-item label="权限字符">
           <el-input v-model="form.roleKey" :disabled="true"/>
-        </el-form-item>
-        <el-form-item label="权限范围">
+        </field-item>
+        <field-item label="权限范围">
           <el-select v-model="form.dataScope" @change="dataScopeSelectChange">
             <el-option
                 v-for="item in dataScopeOptions"
@@ -124,8 +116,8 @@
                 :value="item.value"
             ></el-option>
           </el-select>
-        </el-form-item>
-        <el-form-item label="数据权限" v-show="form.dataScope == 2">
+        </field-item>
+        <field-item label="数据权限" v-show="form.dataScope == 2">
           <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand($event, 'dept')">展开/折叠</el-checkbox>
           <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll($event, 'dept')">全选/全不选
           </el-checkbox>
@@ -142,7 +134,7 @@
               empty-text="加载中，请稍候"
               :props="{ label: 'label', children: 'children' }"
           ></el-tree>
-        </el-form-item>
+        </field-item>
       </el-form>
     </edit-dialog>
   </div>

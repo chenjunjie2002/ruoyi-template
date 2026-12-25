@@ -8,7 +8,7 @@
     </div>
     <dl v-else-if="detail" class="readonly-fields">
       <div v-for="field in fields" :key="field.key">
-        <dt>{{ field.label }}</dt>
+        <dt><field-label :label="field.label"/></dt>
         <dd>{{ field.value }}</dd>
       </div>
     </dl>
@@ -121,14 +121,5 @@ function enter(event: KeyboardEvent) {
   gap: 1rem;
   padding: 2rem 0;
   color: var(--admin-muted);
-}
-.readonly-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  margin: 0;
-  column-gap: 1.25rem;
-  > div { padding: .75rem 0; min-width: 0; border-bottom: 1px solid var(--admin-border); }
-  dt { color: var(--admin-muted); font-size: .8125rem; }
-  dd { margin: .375rem 0 0; color: var(--admin-fg); overflow-wrap: anywhere; white-space: pre-wrap; }
 }
 </style>

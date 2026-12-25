@@ -1211,7 +1211,7 @@ function goTarget(url: string): void {
     background-color: var(--glass-inset);
     border-color: var(--glass-edge);
     box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
-    color: var(--mac-menu-text);
+    color: var(--admin-fg);
   }
 }
 
@@ -1220,14 +1220,11 @@ function goTarget(url: string): void {
   aspect-ratio: 1;
   height: auto;
   padding: clamp(.875rem, 1.16vw, 1.125rem);
-  color: white;
+  color: var(--metal-ink);
   border-radius: 27%;
-  background:
-    radial-gradient(ellipse 115% 85% at 50% -14%, #ffffff52, transparent 89%),
-    radial-gradient(ellipse 88% 40% at 50% 108%, #ffffff2e, transparent),
-    linear-gradient(153deg, color-mix(in srgb, var(--icon-tint) 72%, white), var(--icon-tint) 75%);
-  box-shadow: inset 0 1px 1px #ffffffd4, inset 0 0 0 1px #ffffff38, inset 0 -1px 2px #05255426,
-              0 3px 7px color-mix(in srgb, var(--icon-tint) 21%, transparent), 0 8px 18px #29436c0c;
+  border: 1px solid var(--metal-edge);
+  background: var(--metal-glint) 50% 0 / 100% 1px no-repeat, var(--metal);
+  box-shadow: var(--glass-rim), var(--admin-shadow);
 }
 
 @media (max-width: 600px) {

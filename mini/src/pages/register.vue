@@ -4,61 +4,58 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="auth-page">
-    <view class="normal-login-container">
-      <view class="logo-content align-center justify-center flex">
-        <image class="auth-logo" :src="globalConfig.appInfo.logo" mode="widthFix">
-        </image>
-        <text class="title">若依移动端注册</text>
-        <button class="appearance-button" aria-label="主题模式" @click="$appearance.toggleTheme()">
-          <uni-icons type="color" size="22" color="var(--mac-violet)"/>
-        </button>
-      </view>
-      <text v-if="environment" class="environment-label">{{ environment }}</text>
-      <view class="login-form-content">
-        <view id="field-username" class="input-item flex align-center" :class="{'is-focused': focusedField === 'username'}">
-          <text class="required">*</text>
-          <view class="iconfont icon-user icon"></view>
-          <input v-model="registerForm.username" @focus="focusedField = 'username'" @blur="focusedField = ''"
-                 class="input" type="text" placeholder="请输入账号" maxlength="30"/>
-        </view>
-        <view id="field-password" class="input-item flex align-center" :class="{'is-focused': focusedField === 'password'}">
-          <text class="required">*</text>
-          <view class="iconfont icon-password icon"></view>
-          <input v-model="registerForm.password" @focus="focusedField = 'password'" @blur="focusedField = ''"
-                 :password="true" class="input" placeholder="请输入密码" maxlength="20"/>
-        </view>
-        <view id="field-confirmPassword" class="input-item flex align-center" :class="{'is-focused': focusedField === 'confirmPassword'}">
-          <text class="required">*</text>
-          <view class="iconfont icon-password icon"></view>
-          <input v-model="registerForm.confirmPassword" @focus="focusedField = 'confirmPassword'" @blur="focusedField = ''"
-                 :password="true" class="input" placeholder="请输入重复密码"
-                 maxlength="20"/>
-        </view>
-        <view id="field-code" class="input-item flex align-center" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
-          <text class="required">*</text>
-          <view class="iconfont icon-code icon"></view>
-          <input v-model="registerForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
-                 type="text" class="input" placeholder="请输入验证码" maxlength="4"/>
-          <view class="login-code">
-            <image :src="codeUrl" @click="getCode" class="login-code-img"></image>
+  <mobile-navigation title="若依移动端注册" back auth :logo="globalConfig.appInfo.logo">
+    <view class="auth-page">
+      <liquid-metal/>
+      <view class="normal-login-container">
+        <text v-if="environment" class="environment-label">{{ environment }}</text>
+        <view class="login-form-content">
+          <view id="field-username" class="input-item" :class="{'is-focused': focusedField === 'username'}">
+            <text class="required">*</text>
+            <view class="iconfont icon-user icon"></view>
+            <input v-model="registerForm.username" @focus="focusedField = 'username'" @blur="focusedField = ''"
+                   class="input" type="text" placeholder="请输入账号" maxlength="30"/>
+          </view>
+          <view id="field-password" class="input-item" :class="{'is-focused': focusedField === 'password'}">
+            <text class="required">*</text>
+            <view class="iconfont icon-password icon"></view>
+            <input v-model="registerForm.password" @focus="focusedField = 'password'" @blur="focusedField = ''"
+                   :password="true" class="input" placeholder="请输入密码" maxlength="20"/>
+          </view>
+          <view id="field-confirmPassword" class="input-item" :class="{'is-focused': focusedField === 'confirmPassword'}">
+            <text class="required">*</text>
+            <view class="iconfont icon-password icon"></view>
+            <input v-model="registerForm.confirmPassword" @focus="focusedField = 'confirmPassword'" @blur="focusedField = ''"
+                   :password="true" class="input" placeholder="请输入重复密码"
+                   maxlength="20"/>
+          </view>
+          <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
+            <text class="required">*</text>
+            <view class="iconfont icon-code icon"></view>
+            <input v-model="registerForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
+                   type="text" class="input" placeholder="请输入验证码" maxlength="4"/>
+            <view class="login-code">
+              <image :src="codeUrl" @click="getCode" class="login-code-img"></image>
+            </view>
+          </view>
+          <view class="action-btn">
+            <button @click="handleRegister" :loading="submitting" :disabled="submitting"
+                    class="register-btn">注册
+            </button>
           </view>
         </view>
-        <view class="action-btn">
-          <button @click="handleRegister" :loading="submitting" :disabled="submitting"
-                  class="register-btn cu-btn block bg-blue lg round">注册
-          </button>
+        <view class="xieyi text-center">
+          <text @click="handleUserLogin" class="auth-link">使用已有账号登录</text>
         </view>
       </view>
-      <view class="xieyi text-center">
-        <text @click="handleUserLogin" class="text-blue">使用已有账号登录</text>
-      </view>
     </view>
-  </view>
-  <page-feedback/>
+    <page-feedback/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import LiquidMetal from '@/components/LiquidMetal.vue'
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {accountLength, passwordLength, passwordPattern} from '@shared/ui-fields.js'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment, locateField} from '@/utils/common'

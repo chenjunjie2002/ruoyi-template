@@ -226,17 +226,15 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../shared/platinum';
+
 .build-label {
   align-self: center;
   flex: none;
   margin-inline: .5rem;
-  padding: .15rem .45rem;
-  background: color-mix(in srgb, var(--mac-orange) 9%, var(--glass-dense));
-  color: var(--mac-orange);
-  font-size: .75rem;
-  font-weight: 600;
-  border-radius: .5rem;
+  @include platinum.environment;
 }
+
 .navbar {
   container: navigation / inline-size;
   display: flex;
@@ -314,7 +312,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
     padding-inline: .34rem;
     border-radius: 1rem;
     background: var(--admin-primary);
-    color: white;
+    color: var(--metal-ink);
     font-size: .7rem;
     line-height: 1.55;
   }

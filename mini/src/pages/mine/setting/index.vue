@@ -4,35 +4,36 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="setting-container">
-    <view class="menu-list">
-      <view class="list-cell list-cell-arrow" hover-class="touch-wave" @click="tab.navigateTo('/pages/mine/pwd/index')">
-        <view class="module-icon symbol-locked"><uni-icons type="locked" color="#fff" size="19"/></view>
-        <text>修改密码</text>
+  <mobile-navigation title="应用设置" back>
+    <view class="setting-container">
+      <view class="menu-list">
+        <view class="list-cell list-cell-arrow" hover-class="touch-wave" @click="tab.navigateTo('/pages/mine/pwd/index')">
+          <view class="module-icon"><uni-icons type="locked" color="inherit" size="19"/></view>
+          <text>修改密码</text>
+        </view>
+        <view class="list-cell theme-setting">
+          <view class="module-icon"><uni-icons type="color" color="inherit" size="19"/></view>
+          <text>主题模式</text>
+          <radio-group class="appearance-choice" @change="$appearance.toggleTheme($event.detail.value)">
+            <label v-for="item in appearanceModes" :key="item.value" :class="{chosen: $appearance.mode === item.value}">
+              <radio :value="item.value" :checked="$appearance.mode === item.value"/>{{ item.label }}
+            </label>
+          </radio-group>
+        </view>
+        <view class="list-cell" hover-class="touch-wave" @click="cleanCache">
+          <view class="module-icon"><uni-icons type="refresh" color="inherit" size="19"/></view>
+          <text>清理缓存</text>
+        </view>
+        <view class="list-cell logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
       </view>
-      <view class="list-cell">
-        <view class="module-icon symbol-color"><uni-icons type="color" color="#fff" size="19"/></view>
-        <text>主题模式</text>
-        <radio-group class="appearance-choice" @change="$appearance.toggleTheme($event.detail.value)">
-          <label :class="{chosen: !$appearance.dark}">
-            <radio value="light" :checked="!$appearance.dark"/>浅色
-          </label>
-          <label :class="{chosen: $appearance.dark}">
-            <radio value="dark" :checked="$appearance.dark"/>深色
-          </label>
-        </radio-group>
-      </view>
-      <view class="list-cell" hover-class="touch-wave" @click="cleanCache">
-        <view class="module-icon symbol-refresh"><uni-icons type="refresh" color="#fff" size="19"/></view>
-        <text>清理缓存</text>
-      </view>
-      <view class="list-cell logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
     </view>
-  </view>
-  <page-feedback/>
+    <page-feedback/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
+import {appearanceModes} from '@/store/modules/config'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {ref} from 'vue'
 import {useUserStore} from '@/store'
@@ -68,6 +69,8 @@ async function handleLogout() {
   margin: auto;
   padding: 16px;
 }
+
+.theme-setting { flex-wrap: wrap; }
 
 .logout {
   color: var(--admin-danger);

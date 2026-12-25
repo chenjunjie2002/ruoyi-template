@@ -53,8 +53,9 @@ const title = import.meta.env.VITE_APP_TITLE
   border: 1px solid #ffffffd9;
   border-radius: .65rem;
   padding: 2px;
-  background: linear-gradient(150deg, #ffffffec, #ecfaf8bb);
-  box-shadow: 0 1px 2px #0d4c5d12, inset 0 -1px 1px #1b657114;
+  filter: grayscale(1) contrast(1.25);
+  background: var(--admin-surface);
+  box-shadow: 0 1px 2px #14141612, inset 0 -1px 1px #15151714;
   object-fit: contain;
 }
 

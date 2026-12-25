@@ -1,16 +1,16 @@
 <template>
   <el-dialog v-model="open" title="选择生成类型" @open="onOpen" @close="onClose">
     <el-form ref="codeTypeForm" :model="formData" :rules="rules" label-width="100px">
-      <el-form-item label="生成类型" prop="type">
+      <field-item label="生成类型" prop="type">
         <el-radio-group v-model="formData.type">
           <el-radio v-for="(item, index) in typeOptions" :key="index" :value="item.value">
             {{ item.label }}
           </el-radio>
         </el-radio-group>
-      </el-form-item>
-      <el-form-item v-if="showFileName" label="文件名" prop="fileName">
+      </field-item>
+      <field-item v-if="showFileName" label="文件名" prop="fileName">
         <el-input v-model="formData.fileName" placeholder="请输入文件名" clearable/>
-      </el-form-item>
+      </field-item>
     </el-form>
 
     <template #footer>

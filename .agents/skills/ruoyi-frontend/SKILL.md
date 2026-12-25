@@ -1,6 +1,6 @@
 ---
 name: ruoyi-frontend
-description: 开发、修复或审查若依基座的 PC Web、H5、微信小程序和 shared 共享逻辑。用于 Vue 页面、前端 API、类型与状态、查询筛选、表单、鉴权、文件上传和多端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
+description: 开发、修复或审查若依基座的 PC Web、H5、微信小程序和 shared 共享逻辑。用于 Vue 页面、前端 API、类型与状态、查询筛选、树形数据、表单字段、节假日联动、跨端主题导航、鉴权、文件上传和多端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
 ---
 
 # 若依前端开发
@@ -28,6 +28,14 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 5. 新增、编辑分别按对应 DTO 显式挑选可提交字段，保留合法的 `0` 和 `false`。不得直接展开列表行或详情对象作为写入参数，不传内部权限范围、审计字段或通用 Map。区分缺省、清空和未修改，按契约传递版本号。
 6. 前端校验和按钮可见性用于交互，后端仍须校验和鉴权。沿用现有字典、权限指令、路由守卫及登录态处理。提交期间防重复，失败时保留可修正的输入，成功后按现有流程更新结果。
 
+## 表单、外观与导航
+
+- 操作图标与配色取自[动作表](../../../shared/button-actions.js)。字段名旁的图标用[字段映射](../../../shared/field-icons.js)的 `fieldIcon(label)`，按含义维护 Element Plus、uni-icons 和语义色。新增字段同时核对编辑、详情和变更记录。保留文字标签，不靠图标推导业务字段。
+- PC 的 [FieldItem](../../../pc-web/src/components/FieldItem.vue) 封装 `el-form-item` 并透传属性，保留 `label`、`prop`、规则和输入绑定。帮助用 `hint`，只读字段或自定义标签用已注册的 `FieldLabel`。移动端用 [FieldLabel](../../../mini/src/components/FieldLabel.vue) 和 `uni-forms-item` 的 `#label`，传入 `form` 和真实的 `required`，只读场景直接渲染标签。
+- PC 外观沿用 `pc-web/index.html` 首屏判定与 `store/modules/settings.ts` 的 `useColorMode`。H5 和微信小程序使用 `mini/src/store/modules/config.js` 与 `$appearance`。保留 `auto`、`light`、`dark`，仅在自动模式响应系统变化，避免重复订阅或另存一份偏好。
+- 移动页面复用 `page-meta` 和 [MobileNavigation](../../../mini/src/components/MobileNavigation.vue)。保留平台条件编译、胶囊避让、底栏安全区与 `before-back` 未保存保护。微信内嵌网页使用原生导航，H5 网页在自定义导航下显示。检查 `pages.json`，避免原生和自定义导航同时出现。
+- 登录与注册复用各端 `LiquidMetal`。PC 与 H5 按需加载 `@paper-design/shaders` 和[共享参数](../../../shared/liquid-metal.js)，不可见时暂停，离开时释放，无法渲染时回退静帧。微信使用预渲染 WebP 图集，避免把浏览器着色器打进小程序包。后台动效沿用 `pc-web/src/utils/theme.ts` 和移动端全局样式。
+
 ## 列表、筛选与文件
 
 - PC 复用 `VirtualTable`、`TableFilters`、`RightToolbar`、`Pagination` 和 `useTableQuery`。表格使用稳定的 `tableId` 与业务行键，外置工具栏绑定当前表格的列设置，避免重复工具栏。区分加载、无数据、无权限和请求失败，支持重试，防止慢请求覆盖新结果。
@@ -35,8 +43,22 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 - 字符串按业务定义模糊搜索，编号和其余普通值按等值查询，时间按区间、枚举按选值。排除 `delFlag`、`version`、`lockVersion`，不提供密码明文或散列匹配。重置保留角色、字典等上下文。查询可重置页码，禁止强制滚动回顶。
 - 复用字典、地区选择、金额输入、文件及图片组件。PC 上传队列在浏览器异步执行。三端使用 `/common/uploadToken` 返回的地址和表单字段，文件放最后，上传成功后再关联业务数据。Excel 导入走原业务接口，模板和导出按各自的下载接口处理。
 
+## 树形数据
+
+- 先查数据结构与真实行键。嵌套数据用 [treeRows](../../../shared/tree-branches.js)，通过 `childrenOf` 只返回当前可见的子节点。PC 树表在 `VirtualTable` 设置 `treeColumn`，复用展开键和可见行索引，保持行数、占位、折叠及虚拟滚动一致。不要在回收的 DOM 上缓存前后行关系。
+- 移动菜单、部门的平铺列表用 `listedTreeRows`，先按可见父级分组再分页，同级保留接口顺序。缺失父级或无根的记录独立显示。移动列表、权限树和树选择器复用 [TreeGuides](../../../mini/src/components/TreeGuides.vue) 的 `branch.lines` 与 `branch.open`。`parents` 供父子勾选联动，`branch` 只用于显示。已停用的选项保留原值回显，禁用选择。
+- 连线只表达当前树的父子与同级关系。操作日志的调用拓扑另按 `previousOperId` 和 `parentOperId` 计算执行先后，不从共同父节点推断并行。
+
+## 日期与节假日
+
+- 按[共享日历](../../../shared/holiday.js)的 `createHolidaySource` 读取 `GET /system/holiday/{year}`。PC 从 `pc-web/src/utils/holiday.ts` 复用年度数据，移动端从 `mini/src/api/system/work.js` 接入。复用同年度在途请求、日缓存、相邻年度补读和重试。打开筛选仅查询，禁止隐式发起同步。
+- PC 在 `TableFilters` 复用 [HolidayDatePicker](../../../pc-web/src/components/HolidayDatePicker.vue)。移动端参照 [工作台列表](../../../mini/src/pages/work/list.vue)，利用现有 `uni-datetime-picker` 的 `calendar-extras` 传递当月标记和区间信息。预览与确认分离，取消恢复原值，清空移除首尾，选假期不额外发起搜索。
+- 整日区间含首尾，默认从 `00:00:00` 到 `23:59:59`，PC 可调整时间。使用 `dateKey` 保留本地公历日期，以 `rangeStats` 统计自然日。工作与休息只看 `dayType`，补班计入工作，普通周末和公告放假计入休息。`events` 可同日多项，不能据节名猜测放假。
+- 快捷假期按同名、同类型且日期连续的公告合并。跨年和闰日、同日多节、反向选择、取消与清空要验证。数据不足时只展示自然日与提示，读取失败支持重试，保留普通选日和统一鉴权处理。详见[日历业务文档](../../../doc/design/节假日日历业务计划和实施.md#三端日期选择器与节假日联动)。
+
 ## 交付自检
 
 - 按改动验证成功、空结果、无权限、失败重试、重复提交、竞态及长编号精度。变更共用字段时比对各端请求与回显，确认原有业务流程仍可完成。
 - PC 在 `pc-web` 运行本地 `vue-tsc --noEmit` 和 `npm run build:prod`。移动端在 `mini` 按受影响平台运行 `npm run build:h5`、`npm run build:mp-weixin`。修改三端通用逻辑时覆盖三端。
+- 按涉及功能核对字段文字、图标、必填校验和帮助焦点。树表覆盖折叠、筛选、虚拟滚动和移动端分页。修改主题或导航时检查首次跟随、手动选择后重进、恢复自动、窄屏和返回保护。小程序检查页面与组件注册、WXML、WXSS 和资源体积，核对条件编译结果。
 - 说明实际完成的类型检查、构建、浏览器联调和真机验证。构建成功不能代替真机验证，构建命令不包含上传发布。

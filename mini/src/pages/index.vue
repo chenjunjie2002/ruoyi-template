@@ -4,49 +4,51 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="home-page" :class="{'actions-dark': $appearance.dark}">
-    <text v-if="environment" class="environment-label">{{ environment }}</text>
-    <view class="notices menu-list">
-      <view class="notice-heading">
-        <view class="module-icon symbol-notification"><uni-icons type="notification" color="#fff" size="19"/></view>
-        <text>通知公告</text>
-        <uni-badge v-if="unreadCount" :text="unreadCount" type="error"/>
-      </view>
-      <view v-if="loading" class="page-state">加载中</view>
-      <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadNotices">
-        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
-      </button>
-      <view v-else-if="!notices.length" class="page-state">暂无数据</view>
-      <view v-for="item in notices" :key="item.noticeId" class="notice" :class="{ expanded: selectedId === item.noticeId }">
-        <view class="notice-row" hover-class="touch-wave" @click="openNotice(item)">
-          <view class="notice-info">
-            <text class="notice-title">{{ item.noticeTitle }}</text>
-            <view class="notice-meta">
-              <text v-if="!item.isRead" class="unread">未读</text>
-              <text>{{ item.createBy }}</text>
-              <text>{{ item.createTime }}</text>
-            </view>
-          </view>
-          <uni-icons :type="selectedId === item.noticeId ? 'up' : 'down'" color="var(--admin-muted)" size="17"/>
+  <mobile-navigation title="首页" active-tab="/pages/index">
+    <view class="home-page">
+      <text v-if="environment" class="environment-label">{{ environment }}</text>
+      <view class="notices menu-list">
+        <view class="notice-heading">
+          <view class="module-icon"><uni-icons type="notification" color="inherit" size="19"/></view>
+          <text>通知公告</text>
+          <uni-badge v-if="unreadCount" :text="unreadCount" type="error"/>
         </view>
-        <view v-if="selectedId === item.noticeId" class="notice-body">
-          <text v-if="reading">加载中</text>
-          <rich-text v-else :nodes="content"/>
+        <view v-if="loading" class="page-state">加载中</view>
+        <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
+        <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadNotices">
+          <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
+        </button>
+        <view v-else-if="!notices.length" class="page-state">暂无数据</view>
+        <view v-for="item in notices" :key="item.noticeId" class="notice" :class="{ expanded: selectedId === item.noticeId }">
+          <view class="notice-row" hover-class="touch-wave" @click="openNotice(item)">
+            <view class="notice-info">
+              <text class="notice-title">{{ item.noticeTitle }}</text>
+              <view class="notice-meta">
+                <text v-if="!item.isRead" class="unread">未读</text>
+                <text>{{ item.createBy }}</text>
+                <text>{{ item.createTime }}</text>
+              </view>
+            </view>
+            <uni-icons :type="selectedId === item.noticeId ? 'up' : 'down'" color="var(--admin-muted)" size="17"/>
+          </view>
+          <view v-if="selectedId === item.noticeId" class="notice-body">
+            <text v-if="reading">加载中</text>
+            <rich-text v-else :nodes="content"/>
+          </view>
         </view>
       </view>
     </view>
-  </view>
-  <page-feedback :show-top="showTop"/>
+    <page-feedback :show-top="showTop"/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions.js'
 import {loadFailure, pageTop, environment} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code.js'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
-import {useConfigStore} from '@/store'
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getToken} from '@/utils/auth'
@@ -105,7 +107,7 @@ async function openNotice(item) {
 
 onShow(loadNotices)
 onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
-onShow(() => useConfigStore().updateTabBar())
+onShow(() => uni.hideTabBar({animation: false}))
 
 const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)
@@ -116,16 +118,13 @@ onPageScroll(scroll)
   max-width: 760px;
   margin: auto;
   padding: 16px;
-  padding-top: calc(16px + var(--status-bar-height));
 }
 
 .notices {
   color: var(--admin-fg);
-  background: var(--glass-sheen), var(--record-surface);
 }
 
 .notice-heading {
-  background: var(--record-heading);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -139,14 +138,9 @@ onPageScroll(scroll)
 .notice {
   margin: 8px;
   padding: 0 14px;
-  background: var(--record-fill);
+  background: var(--glass-inset);
   box-shadow: inset 0 0 0 1px var(--glass-line);
   border-radius: 14px;
-}
-
-.notice.expanded {
-  background: var(--record-active);
-  box-shadow: var(--control-shadow);
 }
 
 .notice-row {
@@ -178,7 +172,7 @@ onPageScroll(scroll)
 }
 
 .unread {
-  color: var(--admin-primary);
+  color: var(--btn-blue);
   font-weight: 600;
 }
 

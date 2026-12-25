@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
 .lock-container {
   position: fixed;
   inset: 0;
-  background: var(--admin-sky);
+  background: transparent;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: safe center;
@@ -158,7 +158,6 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   background: var(--glass-sheen), var(--glass-panel);
-  backdrop-filter: var(--glass-panel-filter);
   border: 1px solid var(--glass-edge);
   border-radius: 24px;
   padding: clamp(1.25rem, 4vw, 3rem);
@@ -268,9 +267,9 @@ onBeforeUnmount(() => {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(var(--admin-primary), var(--admin-primary-hover));
+  background: var(--metal);
+  color: var(--metal-ink);
   border: none;
-  color: #fff;
   font-size: 18px;
   cursor: pointer;
   transition: transform 0.2s, opacity 0.2s;

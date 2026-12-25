@@ -10,6 +10,11 @@
     <title>%VITE_APP_TITLE%</title>
     <!--[if lt IE 11]>
     <script>window.location.href = '/html/ie.html';</script><![endif]-->
+    <script>
+        const appearanceMode = localStorage.getItem('vueuse-color-scheme') || 'auto'
+        document.documentElement.classList.toggle('dark', appearanceMode === 'dark' ||
+            (appearanceMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))
+    </script>
     <style>
         html, body, #app {
             height: 100%;
@@ -23,7 +28,7 @@
             place-content: center;
             justify-items: center;
             gap: 12px;
-            background: #fff;
+            background: #eaeae7;
             color: #323639;
             font: 14px/1.5 system-ui, sans-serif;
             text-align: center;
@@ -38,7 +43,7 @@
 
         .app-startup__spinner circle {
             fill: none;
-            stroke: #006be6;
+            stroke: currentColor;
             stroke-width: 3;
             stroke-linecap: round;
             stroke-dasharray: 36 100;
@@ -50,11 +55,9 @@
             }
         }
 
-        @media (prefers-color-scheme: dark) {
-            .app-startup {
-                background: #1c1e23;
-                color: #f2f2f2;
-            }
+        html.dark .app-startup {
+            background: #101011;
+            color: #f4f4f3;
         }
 
         @media (prefers-reduced-motion: reduce) {

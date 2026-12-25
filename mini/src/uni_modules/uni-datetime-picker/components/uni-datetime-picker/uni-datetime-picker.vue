@@ -97,7 +97,8 @@
       </view>
     </view>
 
-    <Calendar v-if="isPhone" ref="mobile" :clearDate="false" :date="calendarDate" :defTime="mobileCalendarTime"
+    <Calendar v-if="isPhone" ref="mobile" :calendar-extras="calendarExtras"
+              @monthSwitch="$emit('monthSwitch', $event)" @retry="$emit('retry')" :clearDate="false" :date="calendarDate" :defTime="mobileCalendarTime"
               :start-date="calendarRange.startDate" :end-date="calendarRange.endDate"
               :selectableTimes="mobSelectableTime"
               :startPlaceholder="startPlaceholder" :endPlaceholder="endPlaceholder" :default-value="defaultValue"
@@ -196,6 +197,7 @@ export default {
     }
   },
   props: {
+    calendarExtras: Object,
     type: {
       type: String,
       default: 'datetime'
@@ -455,6 +457,11 @@ export default {
       right.setDate(this.$refs.right.nowDate.fullDate)
     },
     platform() {
+      // 业务区间统一使用可触控的单月面板，平板横屏也保留节日快捷选择。
+      if (this.calendarExtras) {
+        this.isPhone = true
+        return
+      }
       if (typeof navigator !== "undefined") {
         this.windowWidth = uni.getWindowInfo().windowWidth
         this.isPhone = /mobile/i.test(navigator.userAgent) || (this.isRange && this.windowWidth <= 720)
@@ -481,7 +488,7 @@ export default {
       this.platform()
       if (this.isPhone) {
         setTimeout(() => {
-          this.$refs.mobile.open()
+          this.$refs.mobile.open(this.modelValue)
         }, 0);
         return
       }

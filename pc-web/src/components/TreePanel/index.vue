@@ -574,11 +574,12 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../shared/platinum';
+
 .tree-sidebar {
   flex-shrink: 0;
   width: 220px;
   background: var(--glass-sheen), var(--glass-panel);
-  backdrop-filter: var(--glass-panel-filter);
   box-shadow: var(--glass-shadow);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
@@ -734,13 +735,12 @@ onBeforeUnmount(() => {
   }
 
   :deep(.el-tree-node.is-current > .el-tree-node__content) {
-    background: var(--mac-menu-active);
-    box-shadow: var(--admin-control-shadow);
-    color: var(--mac-menu-text);
+    @include platinum.liquid-selection;
+    --admin-active-fg: var(--metal-ink);
     font-weight: 600;
 
     .node-icon {
-      color: var(--admin-active-fg) !important;
+      color: inherit !important;
     }
   }
 }

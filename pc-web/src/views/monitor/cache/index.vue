@@ -57,8 +57,8 @@ const {proxy} = getCurrentInstance()
 function updateChartTheme() {
   const style = getComputedStyle(document.documentElement)
   const foreground = style.getPropertyValue('--admin-body').trim()
-  const palette = ['--el-color-primary', '--admin-success', '--admin-warning'].map(key => style.getPropertyValue(key).trim())
-  palette.splice(1, 0, '#0891b2', '#36b99a', '#9274ef')
+  const palette = ['--admin-primary', '--btn-cyan', '--btn-green', '--btn-violet', '--btn-yellow', '--btn-red']
+      .map(key => style.getPropertyValue(key).trim())
   const theme = {
     color: palette,
     textStyle: {color: foreground, fontFamily: style.fontFamily},

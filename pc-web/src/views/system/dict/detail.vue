@@ -58,7 +58,7 @@
           <template #label><el-icon><List/></el-icon>字典数据</template>
           <div v-for="item in dataList" :key="item.dictCode" class="dict-item">
             <div class="dict-cell">
-              <div class="dict-cell-key">标签</div>
+              <div class="dict-cell-key"><field-label label="标签"/></div>
               <div class="dict-cell-val">
                 <el-tag v-if="item.listClass && item.listClass !== 'default'"
                         :type="item.listClass === 'primary' ? undefined : item.listClass" size="small">{{
@@ -69,13 +69,13 @@
               </div>
             </div>
             <div class="dict-cell">
-              <div class="dict-cell-key">键值</div>
+              <div class="dict-cell-key"><field-label label="键值"/></div>
               <div class="dict-cell-val">{{ item.dictValue }}</div>
             </div>
             <div class="dict-cell">
-              <div class="dict-cell-key">状态</div>
+              <div class="dict-cell-key"><field-label label="状态"/></div>
               <div class="dict-cell-val">
-                <el-tag :type="item.status === '0' ? 'success' : 'danger'" size="small">
+                <el-tag class="status-tag" :type="item.status === '0' ? 'success' : 'danger'" size="small">
                   {{ item.status === '0' ? '正常' : '停用' }}
                 </el-tag>
               </div>

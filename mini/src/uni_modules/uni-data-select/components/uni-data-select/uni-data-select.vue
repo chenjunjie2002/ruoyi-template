@@ -21,8 +21,11 @@
               <text>{{ emptyTips }}</text>
             </view>
             <view v-else class="uni-select__selector-item" v-for="(item,index) in mixinDatacomResData" :key="index"
+                  :class="{'uni-select__branch': item.branch, 'uni-select__branch--active': item.branch && valueCom === item.value}"
+                  :style="item.branch ? {'--tree-depth': item.branch.lines.length} : null"
                   @click="change(item)">
-              <text :class="{'uni-select__selector__disabled': item.disable}">{{ formatItemName(item) }}</text>
+              <tree-guides v-if="item.branch" :branch="item.branch" :active="valueCom === item.value" dot/>
+              <text :class="{'uni-select__selector__disabled': optionDisabled(item)}">{{ formatItemName(item) }}</text>
             </view>
           </scroll-view>
         </view>
@@ -32,6 +35,8 @@
 </template>
 
 <script>
+import TreeGuides from '@/components/TreeGuides.vue'
+
 /**
  * DataChecklist 数据选择器
  * @description 通过数据渲染的下拉框组件
@@ -51,6 +56,7 @@
 
 export default {
   name: "uni-data-select",
+  components: {TreeGuides},
   mixins: [uniCloud.mixinDatacom || {}],
   props: {
     localdata: {
@@ -248,8 +254,12 @@ export default {
         this.removeCache()
       }
     },
+    // 树选项与权限复选框共用 disabled。已保存的停用项仍要回显，但不能再次选入。
+    optionDisabled(item) {
+      return item.disable || (item.branch && item.disabled)
+    },
     change(item) {
-      if (!item.disable) {
+      if (!this.optionDisabled(item)) {
         this.showSelector = false
         this.current = this.formatItemName(item)
         this.emit(item.value)
@@ -468,6 +478,19 @@ $uni-border-3: #e5e5e5;
   text-align: center;
   /* border-bottom: solid 1px $uni-border-3; */
   padding: 0px 10px;
+}
+
+.uni-select__selector-item.uni-select__branch {
+  --tree-step: 18px;
+  --tree-start: 14px;
+  position: relative;
+  padding-left: calc(26px + var(--tree-depth) * var(--tree-step));
+  text-align: left;
+  align-items: center;
+  &.uni-select__branch--active {
+    background: var(--glass-selected);
+    font-weight: 600;
+  }
 }
 
 .uni-select__selector-item:hover {

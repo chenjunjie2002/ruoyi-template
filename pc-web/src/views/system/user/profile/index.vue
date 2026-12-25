@@ -171,7 +171,7 @@ onMounted(() => {
 
   li {
     display: grid;
-    grid-template-columns: 1.125rem max-content minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
     gap: .625rem;
     padding-block: .8125rem;
@@ -179,8 +179,7 @@ onMounted(() => {
     border-bottom: 1px solid var(--glass-line);
 
     &:last-child { border: 0; }
-    .svg-icon { color: var(--icon-color); font-size: 1rem; }
-    span {
+    > span:last-child:not(.field-caption) {
       text-align: end;
       overflow-wrap: anywhere;
       color: var(--admin-fg);

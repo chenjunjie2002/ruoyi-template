@@ -1,0 +1,36 @@
+<template>
+  <view class="tree-guides" aria-hidden="true" :class="{open: branch.open, active, dot}">
+    <view v-for="(line, depth) in branch.lines" :key="depth" class="tree-segment" :class="line"/>
+  </view>
+</template>
+
+<script setup>
+defineOptions({options: {virtualHost: true}})
+defineProps({branch: {type: Object, required: true}, active: Boolean, dot: Boolean})
+</script>
+
+<style scoped lang="scss">
+@use '../../../shared/platinum';
+
+.tree-guides {
+  left: var(--tree-start);
+  top: var(--tree-top, 0);
+  bottom: var(--tree-bottom, 0);
+  @include platinum.tree-guides;
+  &.dot {
+    --tree-tip: 0px;
+    --tree-icon-gap: 2px;
+    &::before {
+      content: '';
+      position: absolute;
+      left: calc(100% - 2px);
+      top: calc(var(--tree-join, 50%) - 3px);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--btn-slate);
+    }
+    &.open::before, &.active::before { background: var(--tree-active); }
+  }
+}
+</style>

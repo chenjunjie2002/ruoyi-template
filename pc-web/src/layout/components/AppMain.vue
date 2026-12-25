@@ -56,7 +56,7 @@ function addIframe(): void {
 }
 
 .home-header {
-  margin: clamp(1rem, 1.35vw, 1.5rem) clamp(1rem, 1.35vw, 1.5rem) 0;
+  margin: var(--admin-gap) 0 0;
   padding: .625rem .75rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -103,6 +103,7 @@ function addIframe(): void {
 
     &:hover {
       background: var(--admin-surface);
+      color: var(--admin-fg);
     }
   }
 }

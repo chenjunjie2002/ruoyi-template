@@ -30,66 +30,67 @@
       <el-form ref="editor" :model="form" :rules="rules" label-position="top" @submit.prevent>
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="地区名称" prop="regionName">
+            <field-item label="地区名称" prop="regionName">
               <el-input v-model="form.regionName" maxlength="100" placeholder="请输入地区名称"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="行政区划代码" prop="regionCode">
+            <field-item label="行政区划代码" prop="regionCode">
               <el-input v-model="form.regionCode" inputmode="numeric" maxlength="6" :disabled="editing" placeholder="请输入行政区划代码"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="行政级别" prop="regionLevel">
+            <field-item label="行政级别" prop="regionLevel">
               <el-radio-group v-model="form.regionLevel" @change="resetParent">
                 <el-radio v-for="item in regionLevels" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
               </el-radio-group>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col v-if="form.regionLevel !== PROVINCE" :xs="24" :sm="12">
-            <el-form-item label="上级地区" prop="parentCode">
+            <field-item label="上级地区" prop="parentCode">
               <el-select-v2 v-model="form.parentCode" filterable :options="parents" placeholder="请选择上级地区"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="地区简称" prop="regionAbbr">
+            <field-item label="地区简称" prop="regionAbbr">
               <el-input v-model.trim="form.regionAbbr" maxlength="8" clearable/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="默认邮编" prop="postalCode">
+            <field-item label="默认邮编" prop="postalCode">
               <el-input v-model.trim="form.postalCode" inputmode="numeric" maxlength="6" clearable/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="中心经度（GCJ-02）" prop="centerLongitude">
+            <field-item label="中心经度（GCJ-02）" prop="centerLongitude">
               <el-input v-model.trim="longitude" inputmode="decimal" placeholder="-180 ~ 180" clearable/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="中心纬度（GCJ-02）" prop="centerLatitude">
+            <field-item label="中心纬度（GCJ-02）" prop="centerLatitude">
               <el-input v-model.trim="latitude" inputmode="decimal" placeholder="-90 ~ 90" clearable/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="显示顺序" prop="orderNum">
+            <field-item label="显示顺序" prop="orderNum">
               <el-input-number v-model="form.orderNum" :min="0" :precision="0" controls-position="right"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col v-if="!editing" :xs="24" :sm="12">
-            <el-form-item label="状态" prop="status">
+            <field-item label="状态" prop="status">
               <el-radio-group v-model="form.status">
                 <el-radio v-for="item in sys_normal_disable" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
               </el-radio-group>
-            </el-form-item>
+            </field-item>
           </el-col>
         </el-row>
-        <el-form-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" maxlength="500"/></el-form-item>
+        <field-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" maxlength="500"/></field-item>
       </el-form>
     </edit-dialog>
     <el-dialog v-model="showDetail" append-to-body title="地区详情">
       <el-descriptions :column="1" border>
-        <el-descriptions-item v-for="col in columns.slice(0, -1)" :key="col.key" :label="col.title">
+        <el-descriptions-item v-for="col in columns.slice(0, -1)" :key="col.key">
+          <template #label><field-label :label="col.title"/></template>
           {{ detailValue(col.key) }}
         </el-descriptions-item>
       </el-descriptions>

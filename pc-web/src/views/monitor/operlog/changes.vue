@@ -67,7 +67,7 @@
           <el-scrollbar v-if="detail.fields?.length" max-height="min(48dvh, 32rem)">
             <dl class="changes">
               <div v-for="(field, index) in detail.fields" :key="index" class="field-change">
-                <dt>{{ field.label }}<el-icon v-if="field.masked" aria-label="已脱敏"><Lock/></el-icon></dt>
+                <dt><field-label :label="field.label"/><el-icon v-if="field.masked" aria-label="已脱敏"><Lock/></el-icon></dt>
                 <dd class="value-before"><span>原值</span>{{ display(field.beforeValue) }}</dd>
                 <dd class="value-after"><span>新值</span>{{ display(field.afterValue) }}</dd>
               </div>

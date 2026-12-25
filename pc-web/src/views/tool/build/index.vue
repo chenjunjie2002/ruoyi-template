@@ -324,7 +324,9 @@ onUnmounted(() => {
 </script>
 
 <style lang='scss'>
-$lighterBlue: var(--el-color-primary);
+@use '../../../../../shared/platinum';
+
+$selected-edge: var(--el-color-primary);
 
 .form-builder {
   .left-board, .center-board, .right-board {
@@ -332,7 +334,6 @@ $lighterBlue: var(--el-color-primary);
     border: 1px solid var(--glass-edge);
     border-radius: var(--admin-panel-radius);
     box-shadow: var(--glass-shadow);
-    backdrop-filter: var(--glass-panel-filter);
   }
 
   .builder-workspace {
@@ -460,13 +461,13 @@ $lighterBlue: var(--el-color-primary);
 
             .active-from-item {
               & > .el-form-item {
-                background: var(--admin-selected-row);
+                @include platinum.liquid-row;
                 border-radius: 6px;
               }
 
 
               & > .component-name {
-                color: $lighterBlue;
+                color: $selected-edge;
               }
 
               .el-input__wrapper {
@@ -521,7 +522,7 @@ $lighterBlue: var(--el-color-primary);
             }
 
             &.active-from-item {
-              border: 1px dashed $lighterBlue;
+              border: 1px dashed $selected-edge;
             }
 
             .component-name {
@@ -559,8 +560,8 @@ $lighterBlue: var(--el-color-primary);
             }
 
             & > .drawing-item-copy {
-              border-color: $lighterBlue;
-              color: $lighterBlue;
+              border-color: $selected-edge;
+              color: $selected-edge;
               background: var(--admin-control-fill);
 
               &:hover {

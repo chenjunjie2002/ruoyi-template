@@ -58,6 +58,8 @@ watch(key, (val: string) => {
 })
 </script>
 <style lang="scss" scoped>
+@use '../../../../../shared/platinum';
+
 .icon-search {
   flex: 1;
   min-width: 0;
@@ -96,10 +98,10 @@ watch(key, (val: string) => {
       overflow: hidden;
     }
 
-    &:hover, &[aria-pressed="true"] {
-      background: var(--mac-menu-active);
-      color: var(--mac-menu-text);
-      border-color: var(--mac-blue);
+    &:hover { background: var(--glass-hover); }
+    &[aria-pressed="true"] {
+      @include platinum.liquid-selection;
+      .el-icon { color: inherit; }
     }
   }
 }

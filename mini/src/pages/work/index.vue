@@ -4,28 +4,31 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="work-page" :class="{'actions-dark': $appearance.dark}">
-    <text v-if="environment" class="environment-label">{{ environment }}</text>
-    <view v-if="loading && !entries.length" class="page-state">加载中</view>
-    <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-    <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadMenus">
-      <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
-    </button>
-    <view v-else-if="!entries.length" class="page-state">暂无数据</view>
-    <view v-else class="work-grid">
-      <button v-for="item in entries" :key="item.type" class="work-entry"
-              hover-class="work-active" @click="openPage(item.type)">
-        <view class="module-icon" :class="'symbol-' + item.icon">
-          <uni-icons :type="item.icon" size="28" color="#fff"/>
-        </view>
-        <text>{{ item.title }}</text>
+  <mobile-navigation title="工作台" active-tab="/pages/work/index">
+    <view class="work-page">
+      <text v-if="environment" class="environment-label">{{ environment }}</text>
+      <view v-if="loading && !entries.length" class="page-state">加载中</view>
+      <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
+      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadMenus">
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
       </button>
+      <view v-else-if="!entries.length" class="page-state">暂无数据</view>
+      <view v-else class="work-grid">
+        <button v-for="item in entries" :key="item.type" class="work-entry"
+                hover-class="work-active" @click="openPage(item.type)">
+          <view class="module-icon">
+            <uni-icons :type="item.icon" size="28" color="inherit"/>
+          </view>
+          <text>{{ item.title }}</text>
+        </button>
+      </view>
     </view>
-  </view>
-  <page-feedback :show-top="showTop"/>
+    <page-feedback :show-top="showTop"/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions.js'
 import {loadFailure, pageTop, environment} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code.js'
@@ -36,7 +39,7 @@ import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getRouters} from '@/api/login'
 import {changePermissions, logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
-import {useConfigStore, useUserStore} from '@/store'
+import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
@@ -88,7 +91,7 @@ function openPage(type) {
 
 onShow(loadMenus)
 onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
-onShow(() => useConfigStore().updateTabBar())
+onShow(() => uni.hideTabBar({animation: false}))
 
 const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)
@@ -149,7 +152,7 @@ onPageScroll(scroll)
   width: clamp(44px, 13.5vw, 60px);
   height: clamp(44px, 13.5vw, 60px);
   border-radius: 27%;
-  box-shadow: inset 0 1px 1px rgba(255,255,255,.78), inset 0 0 0 1px rgba(255,255,255,.2), 0 4px 10px rgba(27,66,129,.13);
+  box-shadow: var(--glass-rim), 0 4px 10px rgba(20,20,22,.12);
 }
 
 @media (min-width: 700px) {

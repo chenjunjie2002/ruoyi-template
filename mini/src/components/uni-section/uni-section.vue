@@ -104,10 +104,9 @@ export default {
 }
 </script>
 <style lang="scss">
-$uni-primary: #2979ff !default;
 
 .uni-section {
-  background-color: #fff;
+  background-color: var(--glass-panel);
 
   .uni-section-header {
     position: relative;
@@ -121,7 +120,7 @@ $uni-primary: #2979ff !default;
 
     &__decoration {
       margin-right: 6px;
-      background-color: $uni-primary;
+      background-color: var(--admin-primary);
 
       &.line {
         width: 4px;
@@ -150,7 +149,7 @@ $uni-primary: #2979ff !default;
       /* #endif */
       flex-direction: column;
       flex: 1;
-      color: #333;
+      color: var(--admin-fg);
 
       .distraction {
         flex-direction: row;

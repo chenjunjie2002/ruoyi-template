@@ -1,5 +1,5 @@
 <template>
-  <view class="uni-calendar-item__weeks-box" :class="{
+  <view class="uni-calendar-item__weeks-box" :aria-label="mark && mark.description ? weeks.fullDate + ' ' + mark.description : weeks.fullDate" :class="{
 		'uni-calendar-item--disable':weeks.disable,
 		'uni-calendar-item--before-checked-x':weeks.beforeMultiple,
 		'uni-calendar-item--multiple': weeks.multiple,
@@ -15,9 +15,12 @@
 				}">
       <text v-if="selected && weeks.extraInfo" class="uni-calendar-item__weeks-box-circle"></text>
       <text
-          class="uni-calendar-item__weeks-box-text uni-calendar-item__weeks-box-text-disable uni-calendar-item--checked-text">
+          class="uni-calendar-item__weeks-box-text uni-calendar-item__weeks-box-text-disable uni-calendar-item--checked-text"
+          :class="{weekend: mark && mark.kind === 'weekend'}">
         {{ weeks.date }}
       </text>
+      <text v-if="mark && (mark.kind === 'rest' || mark.kind === 'work')" class="date-mark" :class="mark.kind">{{ mark.mark }}</text>
+      <text v-if="mark && mark.caption" class="date-event">{{ mark.caption }}</text>
     </view>
     <view :class="{'uni-calendar-item--today': weeks.isToday}"></view>
   </view>
@@ -26,6 +29,7 @@
 <script>
 export default {
   props: {
+    mark: Object,
     weeks: {
       type: Object,
       default() {

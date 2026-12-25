@@ -1,5 +1,6 @@
 <template>
   <div class="auth-page">
+    <liquid-metal/>
     <div class="auth-content">
       <el-form ref="loginRef" :model="loginForm" :rules="loginRules" label-position="top" class="auth-form"
                @keydown.enter="onEnter" @submit.prevent>
@@ -79,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
 import {getCodeImg} from "@/api/login"

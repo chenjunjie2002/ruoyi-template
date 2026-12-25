@@ -1,12 +1,13 @@
 <template>
   <div ref="host" class="virtual-table"
-       :class="{ 'is-card-list': cards, 'two-fields': twoFields, 'is-wide': wide, 'has-row-click': selectOnClick || highlight }"
+       :class="{ 'is-tree': treeColumn, 'is-card-list': cards, 'two-fields': twoFields, 'is-wide': wide, 'has-row-click': selectOnClick || highlight }"
+       :style="treeColumn && cards ? {'--tree-title-height': cardLineHeight + 'px'} : undefined"
        :tabindex="maxScroll > 0 ? 0 : undefined"
        @keydown.self="scrollByKey">
     <div v-if="!externalTools" ref="toolbar" class="table-inline-tools">
       <right-toolbar :columns="columnMenu" :search="false" :refresh="false"/>
     </div>
-    <div v-if="failure" class="table-empty" role="status">
+    <div v-if="failure" class="table-empty table-error" role="status">
       <el-icon aria-hidden="true"><Lock v-if="failure === 'forbidden'"/><Warning v-else/></el-icon>
       <span>{{ failure === 'forbidden' ? '无权限访问' : '加载失败' }}</span>
       <async-button v-if="failure === 'failed'" kind="refresh" @click="emit('retry')">重新加载</async-button>
@@ -24,7 +25,7 @@
         :v-scrollbar-size="0"
         :h-scrollbar-size="0"
         :cache="2"
-        :indent-size="cards ? 10 : 16"
+        :indent-size="0"
         :icon-size="18"
         :expand-column-key="treeColumn"
         :default-expanded-row-keys="expanded"
@@ -81,6 +82,10 @@
             @change="toggleRow(rowData)"
         />
         <template v-else>
+          <span v-if="column.key === treeColumn && branches[rowIndex]" class="tree-guides" aria-hidden="true"
+                :class="{ open: branches[rowIndex].open }">
+            <span v-for="(line, depth) in branches[rowIndex].lines" :key="depth" class="tree-segment" :class="line"/>
+          </span>
           <svg-icon v-if="column.icon && (cards || column.width >= 108)" :icon-class="column.icon" class="value-symbol"/>
           <div class="virtual-value" :class="{ 'table-actions': column.key === 'actions' }"
                @contextmenu="openContext($event, column)"
@@ -146,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import {treeRows} from '@shared/tree-branches.js'
 import {pageSelection} from '@shared/ui-fields.js'
 import {buttonActions, rowActionOrder} from '@shared/button-actions.js'
 import {useClipboard, useElementSize, useMutationObserver, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
@@ -318,7 +324,7 @@ const layout = computed(() => {
       width: next - edge,
       align: field.align || 'center',
       headerClass: field.key === 'selection' ? 'selection' : '',
-      class: field.class || field.key
+      class: (field.class || field.key) + (field.key === props.treeColumn ? ' tree-cell' : '')
     }
     edge = next
     return column
@@ -326,12 +332,12 @@ const layout = computed(() => {
 })
 
 const totalWidth = computed(() => layout.value.reduce((sum: number, column: {width: number}) => sum + column.width, 0))
+const cardLineHeight = computed(() => screenWidth.value > 768 ? 36 : (twoFields.value ? 46 : 38))
 const rowHeight = computed(() => {
   if (cards.value) {
     const count = fields.value.length - Number(hasActions.value)
     const lines = twoFields.value ? Math.ceil(count / 2) : count
-    const lineHeight = screenWidth.value > 768 ? 36 : (twoFields.value ? 46 : 38)
-    return lines * lineHeight + (hasActions.value ? 50 : 0) + 12
+    return lines * cardLineHeight.value + (hasActions.value ? 50 : 0) + 12
   }
   if (screenWidth.value <= 768 || props.wide) return 56
   return 46
@@ -382,8 +388,10 @@ function rowClass({rowData, rowIndex}: { rowData: Row, rowIndex: number }) {
   return rowIndex % 2 ? 'even' : ''
 }
 
-function cellAttributes({column}: { column: Field }) {
-  return cards.value ? {'data-label': column.title || labels.selectRowLabel} : {}
+function cellAttributes({column, rowIndex}: { column: Field, rowIndex: number }) {
+  const label = cards.value ? {'data-label': column.title || labels.selectRowLabel} : {}
+  if (!props.treeColumn || (column.key !== props.treeColumn && !cards.value)) return label
+  return {...label, style: {'--tree-depth': branches.value[rowIndex]?.lines.length ?? 0}}
 }
 
 function changeSort({key}: { key: string }) {
@@ -394,6 +402,7 @@ function changeSort({key}: { key: string }) {
 function headerAttributes({column}: { column: Field }) {
   if (!column.sortable) return {}
   return {
+    'aria-sort': props.sortBy?.key !== column.key ? 'none' : props.sortBy.order === 'desc' ? 'descending' : 'ascending',
     tabindex: 0,
     onKeydown(event: KeyboardEvent) {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -414,20 +423,13 @@ watch([() => props.data, () => props.expandAll], () => {
   current.value = undefined
 }, {immediate: true})
 
-const visibleCount = computed(() => {
-  if (!props.treeColumn || !expanded.value.length) return props.data.length
+const branches = computed(() => {
+  if (!props.treeColumn) return []
   const keys = new Set(expanded.value)
-  function count(rows: Row[]): number {
-    let result = rows.length
-    for (const row of rows) {
-      if (keys.has(row[props.rowKey]) && row.children?.length) result += count(row.children)
-    }
-    return result
-  }
-  return count(props.data)
+  return treeRows<Row>(props.data, row => row[props.rowKey], row => keys.has(row[props.rowKey]) ? row.children : undefined)
 })
+const visibleCount = computed(() => props.treeColumn ? branches.value.length : props.data.length)
 
-// 表头和分页留在可视区域，数据区由 V2 按行滚动。弹窗、折叠筛选和标签切换均重新测量。
 const available = ref(0)
 const contentHeight = computed(() => headerHeight.value + (visibleCount.value * rowHeight.value || 112)
     + (props.wide && totalWidth.value > width.value ? 10 : 0))
@@ -579,6 +581,8 @@ function scrollByKey(event: KeyboardEvent) {
 </script>
 
 <style scoped lang="scss">
+@use '../../../shared/platinum';
+
 .selection-tools, .select-options {
   display: inline-flex;
   align-items: center;
@@ -605,11 +609,8 @@ function scrollByKey(event: KeyboardEvent) {
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  background: var(--admin-table-surface);
-  backdrop-filter: var(--glass-panel-filter);
   color: var(--admin-body);
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--admin-panel-radius);
+  border-radius: 10px;
 
   &:focus-visible {
     outline: 2px solid var(--mac-blue);
@@ -629,7 +630,7 @@ function scrollByKey(event: KeyboardEvent) {
     --el-table-row-hover-bg-color: var(--admin-active-bg);
     --el-table-scrollbar-size: 0px;
     font-size: var(--admin-font-md);
-    font-weight: 410;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
 
@@ -639,19 +640,28 @@ function scrollByKey(event: KeyboardEvent) {
   }
 
   :deep(.el-table-v2__header-row) {
-    background: var(--admin-table-heading);
-    box-shadow: var(--glass-rim);
-    border-bottom: 1px solid var(--admin-border);
+    background: transparent;
+    border-bottom: 0;
   }
 
   :deep(.el-table-v2__header-cell) {
-    font-weight: 560;
+    font-weight: 500;
     font-size: .825rem;
     letter-spacing: .025em;
     background: transparent;
     white-space: nowrap;
     padding-inline: .375rem;
     gap: .125rem;
+
+    &.is-sortable {
+      border-radius: .625rem;
+      &:is(:hover, :focus-visible) { background: var(--glass-hover); }
+      &[aria-sort="ascending"], &[aria-sort="descending"] {
+        color: var(--btn-blue);
+        background: var(--accent-wash);
+        .el-icon { color: currentColor; }
+      }
+    }
 
     > span {
       min-width: 0;
@@ -666,19 +676,17 @@ function scrollByKey(event: KeyboardEvent) {
 
   :deep(.el-table-v2__row) {
     color: var(--admin-body);
-    background: var(--admin-table-row);
-    transition: background-color .16s;
-    border-color: color-mix(in srgb, var(--glass-line) 65%, transparent);
-    transition: background-color .16s ease, box-shadow .16s ease;
-
-    &.even { background-color: var(--admin-stripe); }
-    &:hover, &:focus-within {
-      background-color: var(--admin-hover-row);
-      box-shadow: var(--glass-rim);
-    }
+    // 保留 V2 的 46/56 像素定位高度，以透明边框在相邻玻璃行之间留 6 像素。
+    box-sizing: border-box;
+    border: 0;
+    border-block: 3px solid transparent;
+    border-radius: 10px;
+    background: var(--admin-table-row) padding-box;
+    box-shadow: var(--glass-rim), inset 0 0 0 1px var(--glass-line);
+    transition: background-color .16s, box-shadow .16s;
+    &:hover, &:focus-within { background-color: var(--admin-hover-row); }
     &.is-selected {
-      background-color: var(--admin-selected-row);
-      box-shadow: inset 3px 0 var(--mac-blue);
+      @include platinum.liquid-row;
     }
   }
 
@@ -696,23 +704,19 @@ function scrollByKey(event: KeyboardEvent) {
       font-size: clamp(.775rem, 1vw, .875rem);
       font-variant-numeric: tabular-nums;
     }
+    &:is(.userId,.roleId,.deptId,.postId,.noticeId,.operId,.dictId,.menuId,.configId,.dictCode,.infoId,
+         .ipaddr,.operIp,.traceId,.amount,.costTime,.balance,.price) .virtual-value {
+      font-family: var(--data-font);
+      font-size: .8125rem;
+    }
     &.actions { container: actions / inline-size; }
     &.status {
       container: status / inline-size;
-      .el-tag.el-tag--primary, .el-tag.el-tag--success {
-        --el-tag-text-color: var(--mac-teal);
-      }
-      .el-tag__content {
+      .el-tag__content:not(:has(.el-icon)) {
         display: inline-flex;
         align-items: center;
-        gap: .3rem;
-        &::before {
-          content: '';
-          width: .4rem;
-          height: .4rem;
-          border-radius: 50%;
-          background: currentColor;
-        }
+        gap: 6px;
+        &::before { @include platinum.status-dot; }
       }
     }
     .el-table-v2__expand-icon {
@@ -737,7 +741,31 @@ function scrollByKey(event: KeyboardEvent) {
   }
 }
 
+.virtual-table.is-tree {
+  --tree-step: 18px;
+  --tree-start: .875rem;
+
+  :deep(.el-table-v2__row-cell.tree-cell) {
+    overflow: visible;
+    padding-inline-start: calc(.875rem + var(--tree-depth, 0) * var(--tree-step));
+    > :first-child { margin-inline: 0 4px; flex: none; display: inline-flex; align-items: center; }
+    &:not(:has(.el-table-v2__expand-icon)) { --tree-tip: -5px; }
+  }
+
+  .tree-guides {
+    top: -3px;
+    bottom: -3px;
+    left: calc(var(--tree-start) + 9px);
+    @include platinum.tree-guides;
+  }
+  :deep(.el-table-v2__row:is(:hover, :focus-within, .is-selected)) {
+    .tree-guides.open::after, .fork::after, .end::after { color: var(--tree-active); }
+  }
+}
+
 .table-empty {
+  --state-tone: var(--btn-cyan);
+  &.table-error { --state-tone: var(--btn-yellow); }
   min-height: 7rem;
   display: grid;
   justify-items: center;
@@ -752,9 +780,9 @@ function scrollByKey(event: KeyboardEvent) {
     border-radius: .9rem;
     box-sizing: content-box;
     font-size: 1.375rem;
-    color: var(--mac-blue);
-    background: var(--admin-control-fill);
-    box-shadow: var(--admin-control-shadow);
+    color: var(--state-tone);
+    background: var(--glass-sheen), var(--glass-panel);
+    box-shadow: var(--glass-rim);
   }
 }
 
@@ -802,14 +830,6 @@ function scrollByKey(event: KeyboardEvent) {
     max-width: 100%;
   }
 
-  :deep(.el-tag.el-tag--light) {
-    --el-tag-bg-color: color-mix(in srgb, var(--el-tag-text-color) 10%, var(--mac-tint-base));
-    border-radius: 999px;
-    padding-inline: .5rem;
-    &.el-tag--small { padding-inline: .375rem; }
-    font-weight: 550;
-  }
-
   :deep(.table-status) {
     --segment-padding: clamp(.42rem, .7vw, .75rem);
     flex-wrap: nowrap;
@@ -832,7 +852,12 @@ function scrollByKey(event: KeyboardEvent) {
     border-radius: 8px;
     font-size: 13px;
     gap: 5px;
-    box-shadow: var(--glass-rim);
+    color: var(--action-tone);
+    &:not(:hover, :focus-visible) {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
     .el-icon { font-size: 15px; }
     &.tone-red:not(:first-child) { margin-inline-start: 5px; }
   }
@@ -903,20 +928,19 @@ function scrollByKey(event: KeyboardEvent) {
 }
 
 @container actions (width < 211px) {
-  .table-actions:has(> :nth-child(4)) :deep(.el-button.ui-action:nth-child(4)),
+  .table-actions:has(> :nth-child(4)) :deep(.el-button.ui-action:not(.tone-red)),
   .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action[data-action="trash"]) {
     @include compact-icon;
   }
 }
 
 @container actions (width < 190px) {
-  .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action:nth-child(3)),
-  .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action[data-action="rename"]) {
+  .table-actions:has(> :nth-child(3)) :deep(.el-button.ui-action:not(.tone-red)) {
     @include compact-icon;
   }
 }
 
-@container actions (width < 172px) {
+@container actions (width < 154px) {
   .table-actions {
     gap: 3px;
     :deep(.el-button.ui-action) {
@@ -979,6 +1003,21 @@ function scrollByKey(event: KeyboardEvent) {
   }
 }
 
+.virtual-table.is-card-list.is-tree {
+  --tree-start: 1rem;
+  --tree-step: 14px;
+  // 固定首行对齐点，避免排序输入框、标签或操作按钮改变标题所在的网格高度。
+  --tree-join: calc(6px + var(--tree-title-height) / 2);
+  :deep(.el-table-v2__row) { grid-template-rows: var(--tree-title-height); }
+  :deep(.el-table-v2__row > .el-table-v2__row-cell:not(.actions)) {
+    padding-inline-start: calc(.375rem + var(--tree-depth, 0) * var(--tree-step));
+    &.tree-cell {
+      font-weight: 600;
+      &::before { display: none; }
+    }
+  }
+}
+
 .is-card-list {
   :deep(.el-table-v2__header-cell) {
     width: auto !important;
@@ -989,8 +1028,7 @@ function scrollByKey(event: KeyboardEvent) {
   :deep(.el-table-v2__row) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    padding: .375rem .625rem;
-    border-bottom: 1px solid var(--admin-border);
+    padding: 3px .625rem;
   }
   &.two-fields :deep(.el-table-v2__row) {
     grid-template-columns: repeat(2, minmax(0, 1fr));

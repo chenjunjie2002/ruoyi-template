@@ -30,6 +30,8 @@ import {addDateRange, handleTree, parseTime, resetForm, selectDictLabel, selectD
 // 分页组件
 import Pagination from '@/components/Pagination/index.vue'
 import EditDialog from '@/components/EditDialog.vue'
+import FieldLabel from '@/components/FieldLabel.vue'
+import FieldItem from '@/components/FieldItem.vue'
 import MatchText from '@/components/MatchText.vue'
 import AsyncButton from '@/components/AsyncButton.vue'
 import OptionSelect from '@/components/OptionSelect.vue'
@@ -65,6 +67,8 @@ app.config.globalProperties.selectDictLabels = selectDictLabels
 app.component('DictTag', DictTag)
 app.component('Pagination', Pagination)
 app.component('EditDialog', EditDialog)
+app.component('FieldLabel', FieldLabel)
+app.component('FieldItem', FieldItem)
 app.component('AsyncButton', AsyncButton)
 app.component('MatchText', MatchText)
 app.component('OptionSelect', OptionSelect)

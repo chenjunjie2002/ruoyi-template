@@ -10,7 +10,14 @@
       </el-tab-pane>
       <el-tab-pane label="主题风格设置">
         <el-form label-position="top">
-          <el-form-item label="主题风格设置">
+          <el-form-item label="外观">
+            <el-radio-group :model-value="settingsStore.appearanceMode" @change="settingsStore.setAppearance">
+              <el-radio value="auto">跟随系统</el-radio>
+              <el-radio value="light">浅色</el-radio>
+              <el-radio value="dark">深色</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="侧栏风格">
             <el-radio-group :model-value="sideTheme" @change="handleTheme">
               <el-radio value="theme-dark">
                 <img class="theme-preview" src="@/assets/images/dark.svg" alt="深色"/>
@@ -208,6 +215,7 @@ defineExpose({
 }
 
 .theme-preview {
+  filter: grayscale(1);
   display: block;
   width: 3rem;
   height: auto;

@@ -1,10 +1,9 @@
 import defaultSettings from '@/settings'
-import {useDark, useToggle} from '@vueuse/core'
+import {useColorMode} from '@vueuse/core'
 import {useDynamicTitle} from '@/utils/dynamicTitle'
 import {DEFAULT_THEME, handleThemeStyle} from '@/utils/theme'
 
-const isDark = useDark()
-const toggleDark = useToggle(isDark)
+const appearance = useColorMode()
 
 const {
     sideTheme,
@@ -60,7 +59,8 @@ const useSettingsStore = defineStore(
             footerContent: footerContent
         }),
         getters: {
-            isDark: () => isDark.value
+            isDark: () => appearance.value === 'dark',
+            appearanceMode: () => appearance.store.value
         },
         actions: {
             // 修改布局设置
@@ -75,9 +75,11 @@ const useSettingsStore = defineStore(
                 this.title = title
                 useDynamicTitle()
             },
-            // 切换暗黑模式
+            setAppearance(mode: 'light' | 'dark' | 'auto') {
+                appearance.store.value = mode
+            },
             toggleTheme() {
-                toggleDark()
+                this.setAppearance(this.isDark ? 'light' : 'dark')
                 nextTick(() => {
                     handleThemeStyle(this.theme)
                 })

@@ -61,20 +61,20 @@
 
 .dark::view-transition-old(root) {
   z-index: 2147483646;
-  background: var(--bg-color-dark);
+  background: var(--admin-canvas);
 }
 
 .dark::view-transition-new(root) {
   z-index: 1;
-  background: var(--bg-color);
+  background: var(--admin-canvas);
 }
 
 ::view-transition-old(root) {
   z-index: 1;
-  background: var(--bg-color);
+  background: var(--admin-canvas);
 }
 
 ::view-transition-new(root) {
   z-index: 2147483646;
-  background: var(--bg-color-dark);
+  background: var(--admin-canvas);
 }

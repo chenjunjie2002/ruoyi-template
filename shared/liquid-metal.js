@@ -1,0 +1,38 @@
+// PC 与 H5 使用同一幅液银，按需传入各端自己的着色器依赖，微信端不打包 WebGL。
+function createLiquidMetal(element, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, speed, pixelLimit) {
+    return new ShaderMount(element, liquidMetalFragmentShader, {
+        u_fit: 1, u_scale: .94, u_rotation: -20, u_originX: .5, u_originY: .5,
+        u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
+        u_colorBack: [0, 0, 0, 0], u_colorTint: [1, 1, 1, 0],
+        u_repetition: 4.2, u_shiftRed: .035, u_shiftBlue: .11, u_contour: .5,
+        u_softness: .24, u_distortion: .55, u_angle: 35,
+        u_shape: LiquidMetalShapes.metaballs, u_isImage: false
+    }, {alpha: true, powerPreference: 'low-power'}, speed, 4200, 1, pixelLimit)
+}
+
+// 仅在登录和注册挂载，隐藏时由 ShaderMount 暂停。加载失败或设备不支持 WebGL2 时显示同一帧静态图。
+export function attachLiquidMetal(element, lib, pixelLimit) {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let mount
+    function speed() {
+        return media.matches ? 0 : .16
+    }
+    function update() {
+        mount?.setSpeed(speed())
+    }
+    function release() {
+        media.removeEventListener('change', update)
+        mount?.canvasElement.removeEventListener('webglcontextlost', release)
+        mount?.dispose()
+        mount = undefined
+    }
+    try {
+        mount = createLiquidMetal(element, lib, speed(), pixelLimit)
+        media.addEventListener('change', update)
+        mount.canvasElement.addEventListener('webglcontextlost', release)
+    } catch {
+        release()
+        element.replaceChildren()
+    }
+    return release
+}

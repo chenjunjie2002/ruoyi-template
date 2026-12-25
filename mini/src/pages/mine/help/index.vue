@@ -4,19 +4,22 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="help-container">
-    <uni-segmented-control style-type="text" active-color="var(--mac-blue)" :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
-    <view class="menu-list">
-      <view v-for="item in list[current].childList" :key="item.title"
-            class="question list-cell list-cell-arrow" hover-class="touch-wave" @click="handleText(item)">
-        {{ item.title }}
+  <mobile-navigation title="常见问题" back>
+    <view class="help-container">
+      <uni-segmented-control style-type="text" active-color="var(--mac-blue)" :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
+      <view class="menu-list">
+        <view v-for="item in list[current].childList" :key="item.title"
+              class="question list-cell list-cell-arrow" hover-class="touch-wave" @click="handleText(item)">
+          {{ item.title }}
+        </view>
       </view>
     </view>
-  </view>
-  <page-feedback :show-top="showTop"/>
+    <page-feedback :show-top="showTop"/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop} from '@/utils/common'

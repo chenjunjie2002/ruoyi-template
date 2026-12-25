@@ -4,18 +4,21 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="avatar-page" :class="{'actions-dark': $appearance.dark}">
-    <image-cropper ref="cropper" :disabled="busy" :ratio="[1, 1]" @change="selection = $event">
-      <button class="mobile-action" :class="buttonActions.upload.tone" :disabled="busy" @click="choose">
-        <uni-icons :type="buttonActions.upload.mobileIcon" size="18" color="inherit"/>选择头像
-      </button>
-      <button type="primary" :disabled="busy || !ready" :loading="busy" @click="submit">提交</button>
-    </image-cropper>
-  </view>
-  <page-feedback/>
+  <mobile-navigation title="修改头像" back :before-back="guard.leave">
+    <view class="avatar-page">
+      <image-cropper ref="cropper" :disabled="busy" :ratio="[1, 1]" @change="selection = $event">
+        <button class="mobile-action" :class="buttonActions.upload.tone" :disabled="busy" @click="choose">
+          <uni-icons :type="buttonActions.upload.mobileIcon" size="18" color="var(--action-tone)"/>选择头像
+        </button>
+        <button type="primary" :disabled="busy || !ready" :loading="busy" @click="submit">提交</button>
+      </image-cropper>
+    </view>
+    <page-feedback/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions.js'
 import {ref} from 'vue'
 import {onReady, onResize} from '@dcloudio/uni-app'

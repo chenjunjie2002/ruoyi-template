@@ -2,7 +2,7 @@
   <el-dialog title="操作日志详细" v-model="dialogVisible" append-to-body destroy-on-close @open="open">
     <div class="detail-wrap">
       <div class="trace-header">
-        <span class="trace-key">Trace ID</span>
+        <field-label class="trace-key" label="Trace ID"/>
         <code>{{ row.traceId }}</code>
         <async-button kind="copy" v-if="row.traceId" title="复制 Trace ID" aria-label="复制 Trace ID" @click="copyText(row.traceId)" icon-only/>
       </div>
@@ -56,7 +56,7 @@
         </el-scrollbar>
         <el-empty v-else-if="!traceLoading" description="暂无数据"/>
         <div v-if="selected" class="node-detail">
-          <el-tag :type="selected.status === 0 ? 'success' : 'danger'">{{ selected.status === 0 ? '正常' : '异常' }}</el-tag>
+          <el-tag class="status-tag" :type="selected.status === 0 ? 'success' : 'danger'">{{ selected.status === 0 ? '正常' : '异常' }}</el-tag>
           <span>{{ selected.serviceName }} · {{ selected.method }}</span>
           <async-button kind="detail" @click="tab = 'overview'">详情</async-button>
         </div>
@@ -65,7 +65,7 @@
         <async-button kind="refresh" v-if="!loading && !form.operId" @click="loadDetail">刷新</async-button>
         <template v-else-if="form.operId">
           <div class="node-detail">
-            <el-tag :type="form.status === 0 ? 'success' : 'danger'">{{ form.status === 0 ? '正常' : '异常' }}</el-tag>
+            <el-tag class="status-tag" :type="form.status === 0 ? 'success' : 'danger'">{{ form.status === 0 ? '正常' : '异常' }}</el-tag>
             <strong>{{ form.title }}</strong>
             <span>{{ source(form) }} · {{ form.serviceName }}</span>
             <span>{{ duration(form) }}</span>
@@ -73,11 +73,11 @@
           </div>
           <dl v-if="tab === 'overview'" class="overview">
             <div v-for="item in fields" :key="item[0]" :class="{wide: item[2]}">
-              <dt>{{ item[0] }}</dt>
+              <dt><field-label :label="item[0]"/></dt>
               <dd>{{ item[1] ?? '—' }}</dd>
             </div>
             <div v-if="form.changeEventId" class="wide">
-              <dt>变更操作编号</dt>
+              <dt><field-label label="变更操作编号"/></dt>
               <dd>
                 <async-button kind="history" v-if="canOpenChanges" @click="openChanges">
                   {{ form.changeEventId }}
@@ -356,7 +356,7 @@ function choose(node: Vertex) {
   > div {
     display: grid;
     align-items: baseline;
-    grid-template-columns: 7em minmax(0, 1fr);
+    grid-template-columns: 8em minmax(0, 1fr);
     gap: .5rem;
     padding-block: .72rem;
     overflow-wrap: anywhere;

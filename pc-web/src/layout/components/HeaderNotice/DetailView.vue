@@ -113,6 +113,7 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../../shared/platinum';
 .notice-page {
   max-width: 760px;
   margin: 0 auto;
@@ -136,25 +137,16 @@ defineExpose({
 }
 
 .notice-type-tag {
+  @include platinum.tag;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: .25rem .75rem;
-  border-radius: 1rem;
-  font-size: var(--admin-font-sm);
-  font-weight: 550;
+  padding: .2rem .5rem;
   margin-bottom: .625rem;
 }
 
-.type-notify {
-  background: var(--notice-tag-notify-bg, #fff8e6);
-  color: var(--notice-tag-notify-color, #b7791f);
-}
-
-.type-announce {
-  background: var(--notice-tag-announce-bg, #e8f5e9);
-  color: var(--notice-tag-announce-color, #276749);
-}
+.type-notify { --tag-tone: var(--btn-yellow); }
+.type-announce { --tag-tone: var(--btn-green); }
 
 .notice-title {
   font-size: clamp(1.125rem, 3vw, 1.375rem);

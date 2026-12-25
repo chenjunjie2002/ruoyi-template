@@ -1,9 +1,23 @@
+@use '../../../../shared/platinum';
+
+// Motion 只改变反射的取样位置。文字、边框及虚拟行的尺寸和位移保持不变。
+@property --liquid-x {
+  syntax: '<percentage>';
+  initial-value: 87%;
+  inherits: false;
+}
+
+@property --liquid-y {
+  syntax: '<percentage>';
+  initial-value: 46%;
+  inherits: false;
+}
+
 // 企业后台与 Element Plus 共享主题。
 :root {
-  --admin-font: "JetBrains Mono", "Resource Han Rounded CN", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
   --admin-font-size: 16px;
   --admin-font-sm: .875rem;
-  --admin-font-md: .9rem;
+  --admin-font-md: .875rem;
   --admin-font-lg: 1.125rem;
   --admin-radius: .62rem;
   --admin-space-1: .25rem;
@@ -19,87 +33,42 @@
   --admin-menu-height: 38px;
   --admin-control-height: 32px;
   --admin-table-row-height: 43px;
-  --admin-gap: 1.125rem;
+  --admin-gap: .875rem;
   --admin-frame: clamp(.75rem, 1.25vw, 1.5rem);
-  --admin-panel-radius: 1.15rem;
-  --admin-window-radius: 1.62rem;
+  --admin-panel-radius: 1rem;
+  --admin-window-radius: 1.25rem;
 
-  --admin-surface: #fff;
-  --admin-canvas: #f5f5f7;
-  --admin-popover: var(--admin-surface);
-  --admin-fg: #172033;
-  --admin-body: #2a3649;
-  --admin-muted: #506076;
-  --admin-border: rgb(55 75 107 / 11%);
-  --admin-input: rgb(58 78 109 / 16%);
-  --admin-accent: #edf2fa;
-  --admin-accent-hover: #e2e2e9;
-  --admin-accent-light: #f6f6f8;
-  --admin-accent-dark: #dedee5;
-  --admin-accent-darker: #c9cad2;
-  --admin-placeholder: #617087;
-  --admin-primary: #0066ce;
-  --admin-primary-hover: #0057b3;
-  --admin-danger: #be374d;
-  --admin-success: #06765a;
-  --admin-warning: #9d5614;
-  --admin-nav-dark: #282932;
-  --admin-nav-dark-text: #f4f4f6;
-  --admin-nav-dark-hover: #ffffff16;
-  --admin-nav-dark-border: #ffffff1c;
-  --admin-mask: rgb(38 64 101 / 16%);
-  --admin-shadow: 0 6px 20px #2425320a, 0 1px 3px #2425320a;
-  --admin-shadow-lighter: 0 7px 21px #1c47630d, 0 1px 3px #12345808;
-  --admin-popover-shadow: 0 10px 36px #17172c24, 0 1px 5px #17172c14;
-  --admin-dialog-shadow: 0 25px 80px #14152533, 0 4px 18px #11182718;
-  --mac-blue: #175fc4;
-  --mac-teal: #08725c;
-  --mac-violet: #6347b3;
-  --mac-orange: #a14c0b;
-  --mac-cyan: #006781;
-  --mac-pink: #b23170;
-  --mac-menu-active: linear-gradient(115deg, #ffffffeb, #e9f3ffd9);
-  --mac-menu-edge: #ffffffe8;
-  --mac-menu-text: #135ebd;
+  @include platinum.light;
+  @include platinum.controls;
+  --liquid-texture: url('@/assets/images/platinum-rim.webp');
+  --admin-popover: var(--glass-dense);
+  --admin-shadow: 0 6px 20px #1717180c, 0 1px 3px #1717180c;
+  --admin-shadow-lighter: 0 5px 18px #1717180a, 0 1px 3px #17171809;
+  --admin-popover-shadow: 0 10px 36px #17171824, 0 1px 5px #17171814;
+  --admin-dialog-shadow: 0 25px 80px #14141533, 0 4px 18px #11111118;
   --mac-tint-start: 3%;
   --mac-tint-end: 9%;
   --mac-tint-edge: 18%;
-  --mac-tint-base: rgb(255 255 255 / 83%);
-  --admin-table-surface: rgb(250 252 255 / 47%);
-  --admin-table-row: rgb(255 255 255 / 58%);
-  --admin-table-heading-fg: #3c5069;
-  --admin-control-fill: linear-gradient(#ffffffed, #ffffffbc);
-  --admin-control-edge: rgb(35 52 90 / 13%);
-  --admin-control-shadow: inset 0 1px 1px #fffffff2, 0 1px 2px #17365a12, 0 3px 8px #17365a07;
-  --admin-control-hover: #ffffffed;
-  --admin-control-pressed: #cadaedb0;
-  --admin-control-track: rgb(30 59 110 / 7%);
-  --admin-control-selected: rgb(255 255 255 / 92%);
-  --admin-field: rgb(255 255 255 / 66%);
-  --admin-table-heading: linear-gradient(105deg, rgb(239 245 255 / 85%), rgb(246 247 255 / 74%));
-  --admin-stripe: rgb(243 248 255 / 43%);
-  --admin-hover-row: rgb(250 253 255 / 92%);
-  --admin-selected-row: rgb(196 225 255 / 62%);
-  --admin-toolbar: rgb(249 252 255 / 52%);
-  --admin-window: rgb(246 249 255 / 44%);
-  --admin-sky: radial-gradient(ellipse 176% 114% at -31% 128%, #54b9e7 5%, #86e4f1 48%, #c1f7fc 64%, #eafcff 64.18%, #77baff36 64.5%, transparent 79%),
-    radial-gradient(ellipse 138% 133% at 122% 105%, #ffbaab 5%, #ffdad2 39%, #ead4fe 57%, #fcf5ff 57.18%, #a3a6ec3b 57.53%, transparent 73%),
-    radial-gradient(ellipse 95% 85% at -4% -32%, #e8faff 16%, #a5dcff 72%, #daf0ff 81%, #e8f9ff 81.11%, #768bed45 81.48%, transparent 94%),
-    linear-gradient(128deg, #a7d9ff 9%, #98b9ff 39%, #b6b5fb 71%, #ffdfed);
-  --glass-edge: rgb(255 255 255 / 85%);
-  --glass-rim: inset 0 1px 0 #ffffffc2, inset 0 -1px 0 #eef5ff54;
-  --glass-shadow: var(--glass-rim), 0 9px 28px #2636630c, 0 1px 4px #27406a0a;
-  --glass-nav: rgb(252 253 255 / 58%);
-  --glass-panel: rgb(255 255 255 / 54%);
-  --glass-dense: rgb(250 252 255 / 88%);
-  --glass-inset: rgb(255 255 255 / 55%);
-  --glass-window-filter: blur(18px) saturate(114%);
-  --glass-mask-filter: blur(4px);
-  --glass-sheen: linear-gradient(120deg, #ffffff57, #ffffff0d 55%, #ffffff19);
-  --glass-line: rgb(49 71 107 / 8%);
-  --glass-nav-filter: blur(28px) saturate(124%);
-  --glass-panel-filter: blur(22px) saturate(118%);
-  --glass-dense-filter: blur(32px) saturate(125%);
+  --mac-tint-base: var(--glass-panel);
+  --mac-menu-text: var(--metal-ink);
+  --mac-menu-active: var(--metal);
+  --mac-menu-edge: var(--metal-edge);
+  --admin-table-row: var(--glass-panel);
+  --admin-table-surface: transparent;
+  --admin-table-heading: var(--glass-inset);
+  --admin-table-heading-fg: var(--admin-muted);
+  --admin-window: transparent;
+  --admin-toolbar: var(--glass-panel);
+  --admin-control-edge: var(--admin-border);
+  --admin-control-fill: var(--glass-inset);
+  --admin-control-shadow: var(--control-shadow);
+  --admin-control-hover: var(--glass-hover);
+  --admin-control-pressed: var(--control-pressed);
+  --admin-control-track: var(--glass-inset);
+  --admin-control-selected: var(--glass-hover);
+  --admin-stripe: var(--glass-panel);
+  --admin-hover-row: var(--glass-hover);
+  --admin-selected-row: var(--glass-selected);
 
   --navbar-bg: var(--admin-surface);
   --navbar-text: var(--admin-fg);
@@ -127,10 +96,6 @@
   --notice-blockquote-border: var(--admin-border);
   --notice-table-border: var(--admin-border);
   --notice-table-header-bg: var(--admin-table-heading);
-  --notice-tag-notify-bg: var(--el-color-warning-light-9);
-  --notice-tag-notify-color: var(--el-color-warning-dark-2);
-  --notice-tag-announce-bg: var(--el-color-success-light-9);
-  --notice-tag-announce-color: var(--el-color-success-dark-2);
 }
 
 :root[data-custom-primary] {
@@ -151,7 +116,7 @@
   --el-text-color-regular: var(--admin-body);
   --el-text-color-secondary: var(--admin-muted);
   --el-text-color-placeholder: var(--admin-muted);
-  --el-text-color-disabled: #c0c4cc;
+  --el-text-color-disabled: color-mix(in srgb, var(--admin-muted) 68%, transparent);
   --el-border-color: var(--admin-border);
   --el-border-color-light: var(--admin-border);
   --el-border-color-lighter: var(--admin-border);
@@ -190,70 +155,16 @@
 }
 
 :root.dark {
-  --admin-surface: #283043;
-  --admin-canvas: #111827;
-  --admin-fg: #f5f5f7;
-  --admin-body: #e4e4e9;
-  --admin-muted: #bcc9de;
-  --admin-border: rgb(219 231 255 / 11%);
-  --admin-input: rgb(219 231 255 / 17%);
-  --admin-popover: #262e41;
-  --admin-sky: radial-gradient(ellipse 176% 114% at -31% 128%, #0d415c 5%, #146d86 42%, #3c8ea4 62%, #78b8cc 64%, #09273b99 64.6%, transparent 80%),
-    radial-gradient(ellipse 138% 133% at 122% 105%, #702e52 10%, #613768 42%, #7d6cbe 56.9%, #9b83d6 57.1%, #120e3233 57.52%, transparent 72%),
-    radial-gradient(ellipse 95% 85% at -4% -32%, #0f2348 4%, #255387 72%, #6889c9 81%, #121732b3 81.5%, transparent 94%),
-    linear-gradient(132deg, #19243e, #283e7a 40%, #433773 78%, #81436d);
-  --glass-edge: rgb(217 231 255 / 16%);
-  --glass-rim: inset 0 1px 0 #ffffff24, inset 1px 0 0 #ffffff0c, inset 0 -1px 0 #0a16222b;
-  --glass-shadow: var(--glass-rim), 0 12px 34px #02091c38, 0 2px 5px #0104121a;
-  --glass-sheen: linear-gradient(135deg, #deecff13, transparent 40%, #d7d8ff0a);
-  --glass-line: rgb(213 231 255 / 10%);
-  --glass-nav: rgb(24 31 47 / 63%);
-  --glass-panel: rgb(22 29 45 / 59%);
-  --glass-inset: rgb(11 17 31 / 35%);
-  --glass-dense: rgb(26 33 51 / 91%);
-  --mac-blue: #9ed0ff;
-  --mac-teal: #77efd2;
-  --mac-violet: #d1baff;
-  --mac-orange: #ffbf79;
-  --mac-cyan: #80e4fa;
-  --mac-pink: #ffaac9;
-  --mac-menu-active: linear-gradient(112deg, #d7eaff31, #99bfff24);
-  --mac-menu-edge: #ffffff24;
-  --mac-menu-text: #d6eaff;
-  --mac-tint-start: 19%;
-  --mac-tint-end: 10%;
-  --mac-tint-edge: 26%;
-  --mac-tint-base: rgb(31 39 58 / 80%);
-  --admin-table-surface: rgb(16 24 40 / 44%);
-  --admin-table-row: rgb(25 33 48 / 49%);
-  --admin-table-heading-fg: #d9e3f7;
-  --admin-control-fill: linear-gradient(#ffffff2b, #ffffff1b);
-  --admin-control-edge: #ffffff23;
-  --admin-control-shadow: inset 0 1px #ffffff30, 0 1px 2px #060b1b4a, 0 3px 8px #060b1b1a;
-  --admin-control-hover: #ffffff30;
-  --admin-control-pressed: #0000003b;
-  --admin-control-track: rgb(5 13 26 / 32%);
-  --admin-control-selected: rgb(194 224 255 / 19%);
-  --admin-field: rgb(9 16 29 / 36%);
-  --admin-window: rgb(13 20 34 / 58%);
-  --admin-table-heading: linear-gradient(106deg, rgb(100 128 176 / 24%), rgb(118 127 180 / 21%));
-  --admin-stripe: rgb(57 64 92 / 26%);
-  --admin-hover-row: rgb(71 93 126 / 46%);
-  --admin-selected-row: rgb(55 106 177 / 45%);
-  --admin-toolbar: rgb(26 33 49 / 54%);
-  --admin-success: #77dab0;
-  --admin-warning: #ffc16c;
-  --admin-danger: #ffa3ac;
-  --admin-accent: #3a3a40;
-  --admin-accent-hover: #44444b;
-  --admin-accent-light: #303036;
-  --admin-accent-dark: #414147;
-  --admin-accent-darker: #505057;
-  --admin-placeholder: #a4b1c7;
-  --admin-mask: rgb(0 0 0 / 40%);
-  --el-color-primary: color-mix(in srgb, var(--admin-primary) 38%, white);
-  --admin-active-fg: var(--el-color-primary);
+  @include platinum.dark;
+  --admin-shadow: 0 6px 18px #0003;
+  --admin-shadow-lighter: 0 3px 12px #0002;
+  --admin-popover-shadow: 0 10px 36px #0006;
+  --admin-dialog-shadow: 0 25px 80px #0007;
   color-scheme: dark;
+}
+
+:root.dark[data-custom-primary] {
+  --el-color-primary: color-mix(in srgb, var(--admin-primary) 38%, white);
 }
 
 :root {
@@ -305,7 +216,7 @@
   --el-color-primary-light-5: color-mix(in srgb, var(--admin-primary) 40%, white);
   --el-color-primary-light-7: color-mix(in srgb, var(--admin-primary) 25%, white);
   --el-color-primary-light-8: color-mix(in srgb, var(--admin-primary) 9%, white);
-  --el-color-primary-light-9: color-mix(in srgb, var(--admin-primary) 5.5%, white);
+  --el-color-primary-light-9: var(--admin-accent);
   --el-color-primary-dark-2: color-mix(in srgb, var(--admin-primary) 91%, black);
 }
 
@@ -314,53 +225,23 @@
   --el-color-primary-light-5: color-mix(in srgb, var(--admin-primary) 60%, black);
   --el-color-primary-light-7: color-mix(in srgb, var(--admin-primary) 45%, black);
   --el-color-primary-light-8: color-mix(in srgb, var(--admin-primary) 31%, black);
-  --el-color-primary-light-9: color-mix(in srgb, var(--admin-primary) 20%, black);
+  --el-color-primary-light-9: var(--admin-accent);
   --el-color-primary-dark-2: color-mix(in srgb, var(--admin-primary) 66%, white);
 }
 
 @media (max-width: 768px) {
   :root {
-    --admin-frame: 0px;
-    --admin-window-radius: 0px;
-    --admin-gap: .75rem;
+    --admin-frame: 10px;
+    --admin-window-radius: 14px;
+    --admin-gap: 10px;
     --admin-control-height: 44px;
     --admin-menu-height: 44px;
     --admin-tabbar-height: 48px;
-    --glass-window-filter: blur(8px);
-    --glass-nav-filter: blur(14px);
-    --glass-panel-filter: blur(10px);
-    --glass-dense-filter: blur(8px);
   }
 }
 
-// 统一处理低透明度偏好、增强对比度和缺少背景模糊的渲染环境。
-@mixin opaque-surfaces {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root, :root.dark {
-    --glass-nav: var(--admin-surface);
-    --glass-panel: var(--admin-surface);
-    --glass-inset: var(--admin-accent-light);
-    --glass-dense: var(--admin-surface);
-    --glass-sheen: none;
-    --glass-edge: var(--admin-border);
-    --glass-window-filter: none;
-    --glass-mask-filter: none;
-    --glass-panel-filter: none;
-    --glass-nav-filter: none;
-    --glass-dense-filter: none;
-    --admin-window: var(--admin-canvas);
-    --admin-toolbar: var(--admin-surface);
-    --admin-table-surface: var(--admin-surface);
-    --admin-table-row: var(--admin-surface);
-    --admin-stripe: var(--admin-accent-light);
-    --admin-field: var(--admin-surface);
-    --admin-hover-row: var(--admin-active-bg);
+    @include platinum.opaque;
   }
-}
-
-@supports not (backdrop-filter: blur(1px)) {
-  @include opaque-surfaces;
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  @include opaque-surfaces;
 }

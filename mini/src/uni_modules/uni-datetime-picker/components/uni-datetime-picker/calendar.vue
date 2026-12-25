@@ -8,26 +8,32 @@
           :class="{'uni-calendar--fixed':!insert,'uni-calendar--ani-show':aniMaskShow, 'uni-calendar__content-mobile': aniMaskShow}">
       <view class="uni-calendar__header" :class="{'uni-calendar__header-mobile' :!insert}">
 
-        <view class="uni-calendar__header-btn-box" @click.stop="changeMonth('pre')">
+        <view class="uni-calendar__header-btn-box" role="button" aria-label="上个月" @click.stop="changeMonth('pre')">
           <view class="uni-calendar__header-btn uni-calendar--left"></view>
         </view>
 
-        <picker mode="date" :value="date" fields="month" @change="bindDateChange">
+        <picker mode="date" :value="nowDate.fullDate || date" fields="month" @change="bindDateChange">
           <text
               class="uni-calendar__header-text">
             {{ (nowDate.year || '') + yearText + (nowDate.month || '') + monthText }}
           </text>
         </picker>
 
-        <view class="uni-calendar__header-btn-box" @click.stop="changeMonth('next')">
+        <view class="uni-calendar__header-btn-box" role="button" aria-label="下个月" @click.stop="changeMonth('next')">
           <view class="uni-calendar__header-btn uni-calendar--right"></view>
         </view>
 
-        <view v-if="!insert" class="dialog-close" @click="maskClick">
+        <view v-if="!insert" class="dialog-close" role="button" aria-label="关闭日历" @click="maskClick">
           <view class="dialog-close-plus" data-id="close"></view>
           <view class="dialog-close-plus dialog-close-rotate" data-id="close"></view>
         </view>
       </view>
+      <scroll-view v-if="calendarExtras && calendarExtras.periods && calendarExtras.periods.length"
+                   class="calendar-presets" scroll-x>
+        <button v-for="period in calendarExtras.periods" :key="period.date" class="calendar-preset"
+                :class="{'is-current': period.active}" :aria-label="period.title" :aria-pressed="period.active"
+                @click="selectPeriod(period)">{{ period.name }}</button>
+      </scroll-view>
       <view class="uni-calendar__box">
 
         <view v-if="showMonth" class="uni-calendar__box-bg">
@@ -61,6 +67,7 @@
         <view class="uni-calendar__weeks" v-for="(item,weekIndex) in weeks" :key="weekIndex">
           <view class="uni-calendar__weeks-item" v-for="(weeks,weeksIndex) in item" :key="weeksIndex">
             <calendar-item class="uni-calendar-item--hook" :weeks="weeks" :calendar="calendar" :selected="selected"
+                           :mark="calendarExtras && calendarExtras.marks && calendarExtras.marks[weeks.fullDate]"
                            :checkHover="range" @change="choiceDate" @handleMouse="handleMouse">
             </calendar-item>
           </view>
@@ -94,8 +101,22 @@
         </view>
       </view>
 
+      <view v-if="calendarExtras" class="calendar-feedback" aria-live="polite">
+        <view v-if="!calendarExtras.summary && !calendarExtras.status && !calendarExtras.detail" class="calendar-legend">
+          <text class="rest">休 · 放假</text>
+          <text class="work">班 · 补班</text>
+          <text class="festival">节日与节气</text>
+        </view>
+        <text v-if="calendarExtras.summary" class="range-summary">{{ calendarExtras.summary }}</text>
+        <text v-if="calendarExtras.detail" class="day-detail">{{ calendarExtras.detail }}</text>
+        <view v-if="calendarExtras.status" class="range-notice">
+          <text>{{ calendarExtras.status }}</text>
+          <button v-if="calendarExtras.failed.length" @click="$emit('retry')">重试</button>
+        </view>
+      </view>
       <view v-if="!insert" class="uni-date-changed uni-date-btn--ok">
-        <view class="uni-datetime-picker--btn" @click="confirm">{{ confirmText }}</view>
+        <button v-if="calendarExtras" class="uni-datetime-picker--btn" :disabled="!tempRange.before" @click="confirm">{{ confirmText }}</button>
+        <view v-else class="uni-datetime-picker--btn" @click="confirm">{{ confirmText }}</view>
       </view>
     </view>
   </view>
@@ -148,6 +169,7 @@ export default {
     // #endif
   },
   props: {
+    calendarExtras: Object,
     date: {
       type: String,
       default: ''
@@ -300,6 +322,7 @@ export default {
     pleStatus: {
       immediate: true,
       handler(newVal) {
+        if (this.calendarExtras) return
         const {
           before,
           after,
@@ -412,7 +435,7 @@ export default {
       this.firstEnter = true
     },
     handleMouse(weeks) {
-      if (weeks.disable) return
+      if (this.calendarExtras || weeks.disable) return
       if (this.cale.lastHover) return
       let {
         before,
@@ -461,6 +484,7 @@ export default {
     bindDateChange(e) {
       const value = e.detail.value + '-1'
       this.setDate(value)
+      this.monthSwitch()
     },
     /**
      * 初始化日期显示
@@ -503,7 +527,12 @@ export default {
     /**
      * 打开日历弹窗
      */
-    open() {
+    open(value) {
+      if (this.calendarExtras) {
+        // 每次打开都从已确认值还原，遮罩关闭时不提交试选区间。
+        const [before, after] = value || []
+        this.setPeriod(before, after)
+      }
       // 弹窗模式并且清理数据
       if (this.clearDate && !this.insert) {
         this.cale.cleanMultipleStatus()
@@ -608,6 +637,19 @@ export default {
         this.tempRange.before = this.cale.multipleStatus.before
         this.tempRange.after = this.cale.multipleStatus.after
       }
+      this.change(true)
+    },
+    setPeriod(before, after) {
+      this.cale.cleanMultipleStatus()
+      if (before && after) this.cale.setDefaultMultiple(before, after)
+      this.cale.lastHover = true
+      this.tempRange = {before, after}
+      this.setDate(before || new Date())
+      this.calendar = {...this.nowDate, userChecked: false}
+    },
+    selectPeriod(period) {
+      this.setPeriod(period.date, period.end)
+      this.monthSwitch()
       this.change(true)
     },
     changeMonth(type) {

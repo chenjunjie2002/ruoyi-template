@@ -4,14 +4,14 @@
     <el-form :model="form" label-width="80px">
       <el-row :gutter="16">
         <el-col :xs="24" :sm="12">
-          <el-form-item label="用户昵称" prop="nickName">
+          <field-item label="用户昵称" prop="nickName">
             <el-input v-model="form.nickName" disabled/>
-          </el-form-item>
+          </field-item>
         </el-col>
         <el-col :xs="24" :sm="12">
-          <el-form-item label="登录账号" prop="userName">
+          <field-item label="登录账号" prop="userName">
             <el-input v-model="form.userName" disabled/>
-          </el-form-item>
+          </field-item>
         </el-col>
       </el-row>
     </el-form>
@@ -126,7 +126,6 @@ getList()
   background: var(--glass-sheen), var(--glass-panel);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
-  backdrop-filter: var(--glass-panel-filter);
   box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
 
   .el-row { row-gap: var(--admin-space-3); }

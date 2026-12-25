@@ -24,13 +24,6 @@
   src: url('../JetBrainsMono.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: "Resource Han Rounded CN";
-  font-weight: 200 900;
-  font-display: swap;
-  src: url('../ResourceHanRoundedCN-UI.woff2') format('woff2');
-}
-
 body {
   height: 100%;
   margin: 0;
@@ -41,8 +34,42 @@ body {
   font-variant-ligatures: none;
   font-size: var(--admin-font-sm);
   color: var(--admin-fg);
-  background: var(--admin-sky) fixed;
   line-height: 1.5;
+  background: var(--admin-sky);
+  background-attachment: fixed;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('../images/platinum-fold.webp') center / 100% 100% no-repeat;
+    filter: saturate(.23);
+    mask-image: linear-gradient(165deg, #0003, #0001 21%, #0001 60%, #0009 100%),
+                radial-gradient(ellipse 33% 110% at -4% 29%, #0003, transparent 80%);
+  }
+}
+
+.dark body::before {
+  filter: saturate(.26) brightness(.85);
+  mask-image: linear-gradient(158deg, #0002, #0001 27%, #0001 62%, #000b 100%),
+              radial-gradient(ellipse 35% 125% at 0% 50%, #0002, transparent 80%);
+}
+
+// 数据进入下半屏时收敛反光，让状态、长编号与辅助文字保持可读。
+body:has(.is-card-list, .table-filters.is-expanded, .el-table-v2__row:nth-child(n+4))::before,
+body:has(.app-main > .app-container):not(:has(.virtual-table))::before {
+  mask-image: linear-gradient(105deg,#0002,#0001 30%);
+}
+
+@media (max-height: 760px), (max-width: 1200px) {
+  body::before, .dark body::before { mask-image: linear-gradient(105deg,#0002,#0001 30%); }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  body::before { display: none; }
 }
 
 html {
@@ -56,6 +83,11 @@ button, input, textarea, select, option, kbd, code, pre,
 .ql-container, .ql-toolbar, .ql-snow .ql-picker {
   font-family: var(--admin-font);
   font-variant-ligatures: none;
+}
+
+code, kbd, pre, .el-input-number input {
+  font-family: var(--data-font);
+  font-variant-numeric: tabular-nums;
 }
 
 // 普通滚动区、弹层和 V2 使用同一材质。外沿留作拖动热区，不改变轨道长度和行宽。
@@ -210,13 +242,7 @@ a:hover {
 
 .app-container {
   min-width: 0;
-  padding: clamp(1rem, 1.35vw, 1.5rem);
-}
-
-@media (max-width: 768px) {
-  .app-container {
-    padding: var(--admin-space-3);
-  }
+  padding: var(--admin-gap) 0 0;
 }
 
 .components-container {
@@ -280,7 +306,27 @@ a:hover {
   place-items: center;
   min-height: 100dvh;
   padding: clamp(1rem, 4vw, 4rem);
-  background: var(--admin-sky);
+}
+
+.auth-page {
+  width: min(100%, 100rem);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(23rem, 1fr);
+  align-content: center;
+  column-gap: clamp(1rem, 4vw, 4rem);
+  .auth-title img { filter: grayscale(1) contrast(1.25); }
+}
+
+body:has(.auth-page, .error-page, .lock-container)::before {
+  mask-image: linear-gradient(130deg, #0003, #0001 60%, #0002);
+}
+
+@media (max-width: 860px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+    padding-block: max(.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-bottom));
+  }
 }
 
 .error-panel, .auth-content {
@@ -289,8 +335,7 @@ a:hover {
   border-radius: 1.5rem;
   border: 1px solid var(--glass-edge);
   background: var(--glass-sheen), var(--glass-nav);
-  backdrop-filter: var(--glass-nav-filter);
-  box-shadow: var(--glass-shadow), 0 28px 80px #10182126;
+  box-shadow: var(--glass-shadow), 0 28px 80px #10101122;
 }
 
 .error-panel {
@@ -302,15 +347,10 @@ a:hover {
     width: 4rem;
     height: 4rem;
     font-size: 2rem;
-    color: white;
+    color: var(--metal-ink);
     border-radius: 28%;
-    background: linear-gradient(145deg, #69bfff, #1478ed);
-    box-shadow: inset 0 1px 2px #ffffffad, 0 6px 14px #1478ed29;
-
-    &.is-permission {
-      background: linear-gradient(145deg, #b599ff, #7950db);
-      box-shadow: inset 0 1px 2px #ffffffad, 0 6px 14px #7950db29;
-    }
+    background: var(--metal);
+    box-shadow: var(--control-shadow);
   }
 
   .error-code {
@@ -356,7 +396,7 @@ a:hover {
     color: var(--mac-menu-text);
     box-shadow: var(--admin-control-shadow);
 
-    &:hover { background: var(--admin-control-hover); }
+    &:hover { color: var(--admin-fg); background: var(--admin-control-hover); }
     &:focus-visible { outline: 2px solid var(--mac-blue); }
   }
 }
@@ -394,7 +434,7 @@ a:hover {
   }
 
   .input-icon {
-    color: var(--icon-color);
+    color: var(--admin-muted);
   }
 
   .auth-captcha-field .el-form-item__content {
@@ -474,18 +514,25 @@ a:hover {
   line-height: 1.6;
 }
 
-/* Full-screen Element Plus loading uses the current theme. */
+.el-loading-mask {
+  background-color: color-mix(in srgb, var(--admin-surface) 68%, transparent);
+  border-radius: inherit;
+  .el-loading-spinner .path { stroke: var(--btn-blue); }
+  .el-loading-text { color: var(--admin-body); }
+}
 .el-loading-mask.admin-loading-mask {
   display: grid;
   place-items: center;
-  background-color: color-mix(in srgb, var(--admin-surface) 82%, transparent);
-  backdrop-filter: blur(4px);
+  background: var(--modal-veil);
 
   .el-loading-spinner {
     position: static;
     width: auto;
     margin: 0;
     padding: var(--admin-space-4);
+    background: var(--modal-surface);
+    border-radius: var(--admin-panel-radius);
+    box-shadow: var(--glass-shadow);
   }
 
   .el-loading-text {

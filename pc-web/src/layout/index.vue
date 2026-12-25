@@ -70,6 +70,7 @@ function setLayout() {
 <style lang="scss" scoped>
 .app-wrapper {
   display: flex;
+  gap: var(--admin-gap);
   height: 100dvh;
   padding: var(--admin-frame);
 }
@@ -77,16 +78,9 @@ function setLayout() {
 .main-container {
   flex: 1;
   min-width: 0;
-  background: var(--admin-window);
-  backdrop-filter: var(--glass-window-filter);
-  border: 1px solid var(--glass-edge);
-  border-radius: 0 var(--admin-window-radius) var(--admin-window-radius) 0;
-  box-shadow: var(--glass-shadow);
+  background: transparent;
 }
 
-.mobile .main-container, .main-container.sidebarHide {
-  border-radius: var(--admin-window-radius);
-}
 
 .workspace-scroll {
   border-radius: inherit;
@@ -113,8 +107,9 @@ function setLayout() {
 .window-toolbar {
   flex: none;
   background: var(--glass-sheen), var(--admin-toolbar);
-  backdrop-filter: var(--glass-nav-filter);
-  border-bottom: 1px solid var(--admin-border);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--admin-window-radius);
+  box-shadow: var(--glass-shadow);
 }
 
 .fixed-header {
@@ -123,9 +118,4 @@ function setLayout() {
   z-index: 10;
 }
 
-@media (max-width: 768px) {
-  .main-container {
-    border: 0;
-  }
-}
 </style>

@@ -97,3 +97,7 @@ export function listNoticeTop() {
 export function markNoticeRead(noticeId) {
     return request({url: '/system/notice/markRead', method: 'post', params: {noticeId}})
 }
+
+export function getHolidayCalendar(year) {
+    return request({url: '/system/holiday/' + year, silentError: true, timeout: 18000})
+}

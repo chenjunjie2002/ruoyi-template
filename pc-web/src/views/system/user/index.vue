@@ -63,83 +63,75 @@
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form :model="form" :rules="rules" ref="userRef" label-width="80px">
         <el-row :gutter="12">
-          <el-col :xs="24" :sm="12">
-            <el-form-item v-if="form.userId == undefined" label="用户名称" prop="userName">
+          <el-col v-if="form.userId == undefined" :xs="24" :sm="12">
+            <field-item label="用户名称" prop="userName">
               <el-input v-model="form.userName" placeholder="请输入用户名称" maxlength="30"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="用户昵称" prop="nickName">
+            <field-item label="用户昵称" prop="nickName">
               <el-input v-model="form.nickName" placeholder="请输入用户昵称" maxlength="30"/>
-            </el-form-item>
+            </field-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="12">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="归属部门" prop="deptId">
+            <field-item label="归属部门" prop="deptId">
               <el-tree-select v-model="form.deptId" :data="enabledDeptOptions"
                               :props="{ value: 'id', label: 'label', children: 'children' }" value-key="id"
                               placeholder="请选择归属部门" clearable check-strictly/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="手机号码" prop="phonenumber">
+            <field-item label="手机号码" prop="phonenumber">
               <el-input v-model="form.phonenumber" placeholder="请输入手机号码" maxlength="11"/>
-            </el-form-item>
+            </field-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="12">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="状态">
+            <field-item label="状态">
               <el-radio-group v-model="form.status">
                 <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
                     dict.label
                   }}
                 </el-radio>
               </el-radio-group>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="邮箱" prop="email">
+            <field-item label="邮箱" prop="email">
               <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="50"/>
-            </el-form-item>
+            </field-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="12">
-          <el-col :xs="24" :sm="12">
-            <el-form-item v-if="form.userId == undefined" label="用户密码" prop="password" :rules="pwdValidator">
+          <el-col v-if="form.userId == undefined" :xs="24" :sm="12">
+            <field-item label="用户密码" prop="password" :rules="pwdValidator">
               <el-input v-model="form.password" placeholder="请输入用户密码" type="password" :maxlength="passwordLength.max"
                         show-password/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="用户性别">
+            <field-item label="用户性别">
               <el-select v-model="form.sex" placeholder="请选择">
                 <el-option v-for="dict in sys_user_sex" :key="dict.value" :label="dict.label"
                            :value="dict.value"></el-option>
               </el-select>
-            </el-form-item>
+            </field-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="12">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="岗位">
+            <field-item label="岗位">
               <option-select v-model="form.postIds" multiple placeholder="请选择"
                              :options="postChoices"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="角色">
+            <field-item label="角色">
               <option-select v-model="form.roleIds" multiple placeholder="请选择"
                              :options="roleChoices"/>
-            </el-form-item>
+            </field-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="备注">
+            <field-item label="备注">
               <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
-            </el-form-item>
+            </field-item>
           </el-col>
         </el-row>
       </el-form>

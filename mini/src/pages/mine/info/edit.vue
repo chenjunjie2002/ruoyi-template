@@ -4,34 +4,42 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="container" :class="{'actions-dark': $appearance.dark}">
-    <view v-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-    <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="getUser">
-      <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="inherit"/>重新加载
-    </button>
-    <view v-else-if="loading" class="page-state">加载中</view>
-    <view v-else class="mobile-panel">
-      <uni-forms ref="form" :model="user" :rules="rules" labelWidth="80px">
-        <uni-forms-item id="field-nickName" label="用户昵称" name="nickName" required>
-          <uni-easyinput v-model="user.nickName" placeholder="请输入昵称"/>
-        </uni-forms-item>
-        <uni-forms-item id="field-phonenumber" label="手机号码" name="phonenumber" required>
-          <uni-easyinput v-model="user.phonenumber" placeholder="请输入手机号码"/>
-        </uni-forms-item>
-        <uni-forms-item id="field-email" label="邮箱" name="email" required>
-          <uni-easyinput v-model="user.email" placeholder="请输入邮箱"/>
-        </uni-forms-item>
-        <uni-forms-item id="field-sex" label="性别" name="sex">
-          <uni-data-checkbox class="mac-options" mode="tag" v-model="user.sex" :localdata="sexs"/>
-        </uni-forms-item>
-      </uni-forms>
-      <button type="primary" :loading="submitting" :disabled="submitting || loading" @click="submit">提交</button>
+  <mobile-navigation title="编辑资料" back :before-back="guard.leave">
+    <view class="container">
+      <view v-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
+      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="getUser">
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
+      </button>
+      <view v-else-if="loading" class="page-state">加载中</view>
+      <view v-else class="mobile-panel">
+        <uni-forms ref="form" :model="user" :rules="rules" label-position="top">
+          <uni-forms-item id="field-nickName" label="用户昵称" name="nickName" required>
+            <template #label><field-label label="用户昵称" required form/></template>
+            <uni-easyinput v-model="user.nickName" placeholder="请输入昵称"/>
+          </uni-forms-item>
+          <uni-forms-item id="field-phonenumber" label="手机号码" name="phonenumber" required>
+            <template #label><field-label label="手机号码" required form/></template>
+            <uni-easyinput v-model="user.phonenumber" placeholder="请输入手机号码"/>
+          </uni-forms-item>
+          <uni-forms-item id="field-email" label="邮箱" name="email" required>
+            <template #label><field-label label="邮箱" required form/></template>
+            <uni-easyinput v-model="user.email" placeholder="请输入邮箱"/>
+          </uni-forms-item>
+          <uni-forms-item id="field-sex" label="性别" name="sex">
+            <template #label><field-label label="性别" form/></template>
+            <uni-data-checkbox class="mac-options" mode="tag" v-model="user.sex" :localdata="sexs"/>
+          </uni-forms-item>
+        </uni-forms>
+        <button type="primary" :loading="submitting" :disabled="submitting || loading" @click="submit">提交</button>
+      </view>
     </view>
-  </view>
-  <page-feedback/>
+    <page-feedback/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import FieldLabel from '@/components/FieldLabel.vue'
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions.js'
 import {protectEditor, locateField, loadFailure} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code.js'

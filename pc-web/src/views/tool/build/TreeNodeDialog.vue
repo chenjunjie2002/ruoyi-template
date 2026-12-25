@@ -4,12 +4,12 @@
                @open="onOpen" @close="onClose">
       <el-form ref="treeNodeForm" :model="formData" :rules="rules" label-width="100px">
         <el-col :span="24">
-          <el-form-item label="选项名" prop="label">
+          <field-item label="选项名" prop="label">
             <el-input v-model="formData.label" placeholder="请输入选项名" clearable/>
-          </el-form-item>
+          </field-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item label="选项值" prop="value">
+          <field-item label="选项值" prop="value">
             <el-input v-model="formData.value" placeholder="请输入选项值" clearable>
               <template #append>
                 <el-radio-group v-model="dataType">
@@ -21,7 +21,7 @@
               </template>
 
             </el-input>
-          </el-form-item>
+          </field-item>
         </el-col>
       </el-form>
       <template #footer>

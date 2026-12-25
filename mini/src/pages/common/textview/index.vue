@@ -4,24 +4,29 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="mobile-panel">
-    <text class="view-content">{{ content }}</text>
-  </view>
-  <page-feedback :show-top="showTop"/>
+  <mobile-navigation :title="navigationTitle" back>
+    <view class="mobile-panel">
+      <text class="view-content">{{ content }}</text>
+    </view>
+    <page-feedback :show-top="showTop"/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {ref} from 'vue'
 import {onLoad, onPageScroll} from '@dcloudio/uni-app'
 import {pageTop} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 
+const navigationTitle = ref('浏览文本')
 const content = ref('')
 const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)
 onLoad(options => {
   content.value = options.content
-  uni.setNavigationBarTitle({title: options.title})
+  navigationTitle.value = options.title || navigationTitle.value
+  uni.setNavigationBarTitle({title: navigationTitle.value})
 })
 </script>
 

@@ -263,6 +263,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 </script>
 
 <style lang='scss' scoped>
+@use '../../../../shared/platinum';
+
 :global(.el-dialog.menu-search-dialog .el-dialog__header) {
   display: none;
 }
@@ -353,9 +355,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
         height: 2.125rem;
         padding: .5rem;
         border-radius: 28%;
-        color: white;
-        background: linear-gradient(150deg, color-mix(in srgb, var(--icon-tint) 67%, white), var(--icon-tint) 80%);
-        box-shadow: inset 0 1px #ffffff9e, 0 2px 5px color-mix(in srgb, var(--icon-tint) 22%, transparent);
+        color: var(--metal-ink);
+        background: var(--metal);
+        box-shadow: var(--admin-control-shadow);
       }
     }
 
@@ -388,9 +390,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   .search-item:focus-visible,
   .search-item.is-active {
     cursor: pointer;
-    background: var(--mac-menu-active);
-    color: var(--mac-menu-text);
-    box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 5px #18519314;
+    @include platinum.liquid-selection;
+    .search-info .menu-path { color: inherit; }
   }
 
   .empty-state {

@@ -1,0 +1,27 @@
+<template>
+  <span class="field-caption">
+    <el-icon :color="icon.color" aria-hidden="true"><component :is="icon.pc"/></el-icon>
+    <span>{{ label }}</span>
+  </span>
+</template>
+
+<script setup lang="ts">
+import {fieldIcon} from '@shared/field-icons.js'
+
+const props = defineProps<{label: string}>()
+const icon = computed(() => fieldIcon(props.label))
+</script>
+
+<style scoped lang="scss">
+.field-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  max-width: 100%;
+  vertical-align: middle;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  .el-icon { flex: none; font-size: 1rem; }
+}
+</style>

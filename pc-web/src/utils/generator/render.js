@@ -1,4 +1,5 @@
 import {defineComponent, h} from 'vue'
+import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {makeMap} from '@/utils/index'
 
 const isAttr = makeMap(
@@ -137,7 +138,9 @@ export default defineComponent({
             slot.default = () => children
         }
 
-        return h(resolveComponent(this.conf.tag),
+        // 设计器中的实际日期预览也读取节假日，年月等非逐日面板仍由 Element Plus 原生渲染。
+        const dates = this.conf.tag === 'el-date-picker' && ['date', 'datetime', 'daterange', 'datetimerange'].includes(this.conf.type)
+        return h(dates ? HolidayDatePicker : resolveComponent(this.conf.tag),
             {
                 modelValue: this.$attrs.modelValue,
                 ...dataObject.props,

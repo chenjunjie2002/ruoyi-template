@@ -4,24 +4,31 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="mobile-panel">
-    <uni-forms ref="form" :model="user" labelWidth="80px">
-      <uni-forms-item id="field-oldPassword" required name="oldPassword" label="旧密码">
-        <uni-easyinput type="password" v-model="user.oldPassword" placeholder="请输入旧密码"/>
-      </uni-forms-item>
-      <uni-forms-item id="field-newPassword" required name="newPassword" label="新密码">
-        <uni-easyinput type="password" v-model="user.newPassword" placeholder="请输入新密码"/>
-      </uni-forms-item>
-      <uni-forms-item id="field-confirmPassword" required name="confirmPassword" label="确认密码">
-        <uni-easyinput type="password" v-model="user.confirmPassword" placeholder="请确认新密码"/>
-      </uni-forms-item>
-      <button type="primary" :loading="submitting" :disabled="submitting" @click="submit">提交</button>
-    </uni-forms>
-  </view>
-  <page-feedback/>
+  <mobile-navigation title="修改密码" back :before-back="guard.leave">
+    <view class="mobile-panel">
+      <uni-forms ref="form" :model="user" label-position="top">
+        <uni-forms-item id="field-oldPassword" required name="oldPassword" label="旧密码">
+          <template #label><field-label label="旧密码" required form/></template>
+          <uni-easyinput type="password" v-model="user.oldPassword" placeholder="请输入旧密码"/>
+        </uni-forms-item>
+        <uni-forms-item id="field-newPassword" required name="newPassword" label="新密码">
+          <template #label><field-label label="新密码" required form/></template>
+          <uni-easyinput type="password" v-model="user.newPassword" placeholder="请输入新密码"/>
+        </uni-forms-item>
+        <uni-forms-item id="field-confirmPassword" required name="confirmPassword" label="确认密码">
+          <template #label><field-label label="确认密码" required form/></template>
+          <uni-easyinput type="password" v-model="user.confirmPassword" placeholder="请确认新密码"/>
+        </uni-forms-item>
+        <button type="primary" :loading="submitting" :disabled="submitting" @click="submit">提交</button>
+      </uni-forms>
+    </view>
+    <page-feedback/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import FieldLabel from '@/components/FieldLabel.vue'
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import {protectEditor, locateField} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {updateUserPwd} from "@/api/system/user"

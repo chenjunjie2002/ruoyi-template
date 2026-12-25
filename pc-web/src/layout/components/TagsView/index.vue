@@ -420,6 +420,8 @@ function handleScroll(): void {
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../../shared/platinum';
+
 .tags-view-container {
   display: flex;
   align-items: stretch;
@@ -462,15 +464,10 @@ function handleScroll(): void {
 }
 
 .tags-view-item.active {
-  color: var(--mac-menu-text);
-  background: var(--admin-control-fill);
+  @include platinum.liquid-selection;
   font-weight: 600;
-  box-shadow: var(--admin-control-shadow);
-  border-color: var(--admin-control-edge);
-
-  .svg-icon {
-    color: var(--icon-color);
-  }
+  border-color: transparent;
+  .svg-icon { color: inherit; }
 }
 
 .tags-view-container--chrome .tags-view-item {
@@ -493,7 +490,8 @@ function handleScroll(): void {
   }
 
   &.active {
-    --tab-fill: var(--admin-active-bg);
+    @include platinum.liquid-selection;
+    border-radius: .5rem .5rem 0 0;
   }
 }
 
@@ -505,7 +503,7 @@ function handleScroll(): void {
   border-radius: 50%;
 
   &:hover {
-    background: var(--admin-accent-hover);
+    background: #80808047;
   }
 }
 
@@ -562,7 +560,6 @@ function handleScroll(): void {
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
   background: var(--glass-dense);
-  backdrop-filter: var(--glass-dense-filter);
   color: var(--admin-fg);
   box-shadow: var(--admin-popover-shadow);
 

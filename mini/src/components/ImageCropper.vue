@@ -225,7 +225,7 @@ export default {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #0b1934;
+  background: #111113;
 }
 
 .crop-image, .crop-box {

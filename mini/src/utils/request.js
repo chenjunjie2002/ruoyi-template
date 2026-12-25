@@ -29,8 +29,8 @@ async function send(options) {
         })
     } catch (error) {
         const message = error.errMsg || error.message || ''
-        toast(message.includes('timeout') ? '系统接口请求超时' : '后端接口连接异常')
-        throw Object.assign(error, {notified: true})
+        if (!options.silentError) toast(message.includes('timeout') ? '系统接口请求超时' : '后端接口连接异常')
+        throw Object.assign(error, {notified: !options.silentError})
     }
     const {data, statusCode} = response
     const code = statusCode === 200 ? data?.code : statusCode
@@ -45,6 +45,7 @@ async function send(options) {
         // #endif
         uni.reLaunch({url: '/pages/login'})
     }
-    toast(message)
-    throw Object.assign(new Error(message), {code, notified: true})
+    const notified = !options.silentError || code === UNAUTHORIZED_CODE
+    if (notified) toast(message)
+    throw Object.assign(new Error(message), {code, notified})
 }

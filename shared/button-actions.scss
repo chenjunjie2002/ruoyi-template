@@ -1,18 +1,18 @@
 @use 'sass:list';
 
-// 顺序为浅色前景、底色、深色前景、底色。深浅模式都保留同一动作的色相。
+// 顺序为浅色图标、反馈色、深色图标、反馈色。主操作直接使用实色。
 $tones: (
-  "green": (#116437, #dcf8e6, #82e9ab, #173c31),
-  "yellow": (#775600, #fff1ab, #ffe16c, #473c1d),
-  "blue": (#175fc4, #e7f2ff, #9ed0ff, #203957),
-  "violet": (#6347b3, #f1ecff, #d1baff, #372d52),
-  "cyan": (#006781, #ddf5fd, #80e4fa, #153d4d),
-  "teal": (#08725c, #e0f7f1, #77efd2, #163c3d),
-  "slate": (#44547a, #eef1fc, #c4d3f6, #303b55),
-  "gray": (#506076, #f6f8fc, #c6d1e3, #313c50),
-  "red": (#ae2940, #ffe8ec, #ffa3ac, #4b2636),
-  "primary": (#fff, #0066ce, #fff, #1264c2),
-  "destructive": (#fff, #bd313e, #fff, #b82e42)
+  "green": (#006b4b, #cdefe1, #64edbf, #134435),
+  "yellow": (#965000, #ffe8bf, #ffc16b, #50321c),
+  "blue": (#314bc0, #e1e7ff, #acbaff, #303565),
+  "violet": (#7333b9, #efe0ff, #d0a4ff, #442a61),
+  "cyan": (#00637e, #d0f0fb, #65def8, #133f55),
+  "teal": (#006963, #cbf3ec, #68e6d7, #10443f),
+  "slate": (#365576, #dce8f7, #abcdff, #283e57),
+  "gray": (#43485a, #e3e6ef, #c9cfdf, #343a48),
+  "red": (#b01f49, #ffe0eb, #ff91ad, #532436),
+  "primary": (#fff, #4354d6, #fff, #4e5ad6),
+  "destructive": (#fff, #be244d, #fff, #c22b51)
 );
 
 @mixin palette($offset: 0) {

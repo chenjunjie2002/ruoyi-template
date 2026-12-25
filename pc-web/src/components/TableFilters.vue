@@ -11,7 +11,7 @@
           <holiday-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
                           :popper-options="rangePopper"
                           :id="[id + item.key, id + item.key + '-end']"
-                          :model-value="rangeValue(item)" :default-time="dayBounds" :single-panel="singleMonth" clearable
+                          :model-value="rangeValue(item)" clearable
                           start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
                           :format="width < 550 ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
                           value-format="YYYY-MM-DD HH:mm:ss"
@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
-import {useElementSize, useMediaQuery} from '@vueuse/core'
+import {useElementSize} from '@vueuse/core'
 import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters.js'
 
 type Filter = ReturnType<typeof filterFields>[number]
@@ -79,9 +79,6 @@ const {width: measuredWidth} = useElementSize(() => form.value?.$el)
 const width = computed<number>(previous => measuredWidth.value || previous || 0)
 const id = useId()
 const expanded = ref(false)
-const singleMonth = useMediaQuery('(max-width: 768px)')
-const rangePopper = {modifiers: [{name: 'preventOverflow', options: {altAxis: true, padding: 8, tether: false}}]}
-const dayBounds: [Date, Date] = [new Date(2000, 0, 1), new Date(2000, 0, 1, 23, 59, 59)]
 
 function rangeValue(field: Filter): [string, string] | null {
   const start = filterValue(props.model, field)
@@ -171,7 +168,6 @@ defineExpose({resetFields})
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
   background: var(--glass-sheen), var(--glass-panel);
-  backdrop-filter: var(--glass-panel-filter);
   box-shadow: var(--glass-shadow);
   container-type: inline-size;
 

@@ -47,12 +47,12 @@
       <el-form ref="noticeRef" :model="form" :rules="rules" label-width="80px">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="公告标题" prop="noticeTitle">
+            <field-item label="公告标题" prop="noticeTitle">
               <el-input v-model="form.noticeTitle" placeholder="请输入公告标题"/>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="公告类型" prop="noticeType">
+            <field-item label="公告类型" prop="noticeType">
               <el-radio-group v-if="sys_notice_type.length <= 2" v-model="form.noticeType">
                 <el-radio
                     v-for="dict in sys_notice_type"
@@ -68,10 +68,10 @@
                     :value="dict.value"
                 ></el-option>
               </el-select>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="状态">
+            <field-item label="状态">
               <el-radio-group v-model="form.status">
                 <el-radio
                     v-for="dict in sys_notice_status"
@@ -80,12 +80,12 @@
                 >{{ dict.label }}
                 </el-radio>
               </el-radio-group>
-            </el-form-item>
+            </field-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="内容">
+            <field-item label="内容">
               <editor v-if="open" v-model="form.noticeContent" :min-height="192" @uploading="uploading = $event"/>
-            </el-form-item>
+            </field-item>
           </el-col>
         </el-row>
       </el-form>

@@ -1,0 +1,32 @@
+<template>
+  <view class="field-caption" :class="{'form-caption': form}">
+    <uni-icons :type="icon.mobile" size="17" :color="icon.color" aria-hidden="true"/>
+    <text>{{ label }}</text>
+    <text v-if="required" class="field-required" aria-hidden="true">*</text>
+  </view>
+</template>
+
+<script setup>
+import {computed} from 'vue'
+import {fieldIcon} from '@shared/field-icons.js'
+
+const props = defineProps({label: String, required: Boolean, form: Boolean})
+const icon = computed(() => fieldIcon(props.label))
+</script>
+
+<style scoped>
+.field-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.form-caption {
+  color: var(--admin-fg);
+  font-weight: 550;
+  padding-bottom: 8px;
+}
+.field-required { color: var(--btn-red); margin-left: -3px; }
+</style>

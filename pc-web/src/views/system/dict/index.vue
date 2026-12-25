@@ -50,21 +50,14 @@
     <!-- 添加或修改参数配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
       <el-form ref="dictRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="字典名称" prop="dictName">
+        <field-item label="字典名称" prop="dictName">
           <el-input v-model="form.dictName" placeholder="请输入字典名称"/>
-        </el-form-item>
-        <el-form-item prop="dictType">
+        </field-item>
+        <field-item label="字典类型" prop="dictType"
+                    hint='数据存储中的Key值，如：sys_user_sex'>
           <el-input v-model="form.dictType" placeholder="请输入字典类型"/>
-          <template #label>
-                 <span>
-                   <el-tooltip content='数据存储中的Key值，如：sys_user_sex' placement="top">
-                     <el-icon><question-filled/></el-icon>
-                   </el-tooltip>
-                   字典类型
-                 </span>
-          </template>
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
+        </field-item>
+        <field-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio
                 v-for="dict in sys_normal_disable"
@@ -73,10 +66,10 @@
             >{{ dict.label }}
             </el-radio>
           </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        </field-item>
+        <field-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
-        </el-form-item>
+        </field-item>
       </el-form>
     </edit-dialog>
 

@@ -1,14 +1,14 @@
 <template>
   <el-form ref="pwdRef" :model="user" :rules="rules" label-width="80px" :inert="saving || undefined" @keydown.enter="enter" @submit.prevent>
-    <el-form-item label="旧密码" prop="oldPassword">
+    <field-item label="旧密码" prop="oldPassword">
       <el-input v-model="user.oldPassword" placeholder="请输入旧密码" type="password" prefix-icon="Lock" show-password/>
-    </el-form-item>
-    <el-form-item label="新密码" prop="newPassword" :rules="infoPwdValidator">
+    </field-item>
+    <field-item label="新密码" prop="newPassword" :rules="infoPwdValidator">
       <el-input v-model="user.newPassword" placeholder="请输入新密码" type="password" prefix-icon="Lock" show-password/>
-    </el-form-item>
-    <el-form-item label="确认密码" prop="confirmPassword">
+    </field-item>
+    <field-item label="确认密码" prop="confirmPassword">
       <el-input v-model="user.confirmPassword" placeholder="请确认新密码" type="password" prefix-icon="Lock" show-password/>
-    </el-form-item>
+    </field-item>
     <el-form-item>
       <async-button kind="close" @click="close" :disabled="saving">关闭</async-button>
       <async-button kind="save" ref="confirm" v-model:busy="saving" :action="submit">保存</async-button>

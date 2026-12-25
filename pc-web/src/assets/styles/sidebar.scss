@@ -1,3 +1,5 @@
+@use '../../../../shared/platinum';
+
 #app {
   .app-wrapper {
     --sidebar-width: var(--admin-sidebar-width);
@@ -11,7 +13,6 @@
     --sidebar-surface: var(--glass-nav);
     --sidebar-foreground: var(--admin-body);
     --sidebar-hover: color-mix(in srgb, var(--admin-fg) 6%, transparent);
-    --sidebar-active: var(--mac-menu-active);
     --sidebar-active-text: var(--el-color-primary);
     flex: none;
     width: var(--sidebar-width);
@@ -23,20 +24,15 @@
     color: var(--sidebar-foreground);
     background: var(--sidebar-surface);
     border: 1px solid var(--glass-edge);
-    border-inline-end: 1px solid var(--admin-control-edge);
-    border-radius: var(--admin-window-radius) 0 0 var(--admin-window-radius);
-    backdrop-filter: var(--glass-nav-filter);
+    border-radius: var(--admin-window-radius);
     box-shadow: var(--glass-shadow);
     transition: width .18s ease-out;
 
     &.theme-dark {
-      --sidebar-surface: color-mix(in srgb, var(--admin-nav-dark) 90%, transparent);
-      --sidebar-foreground: var(--admin-nav-dark-text);
-      --sidebar-hover: var(--admin-nav-dark-hover);
-      --sidebar-active-text: #8bc6ff;
-      --mac-menu-active: linear-gradient(110deg, #ffffff25, #92caff26);
-      --mac-menu-text: #e4f3ff;
-      --mac-menu-edge: #ffffff26;
+      @include platinum.dark;
+      --sidebar-surface: var(--admin-surface);
+      --sidebar-foreground: var(--admin-body);
+      --sidebar-active-text: var(--admin-fg);
     }
 
     > .el-scrollbar {
@@ -74,13 +70,12 @@
     }
 
     .el-menu-item.is-active {
-      background: var(--sidebar-active);
-      color: var(--mac-menu-text);
-      box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 4px #263c7610, 0 6px 15px #263c760a;
+      @include platinum.liquid-selection;
       font-weight: 600;
     }
 
     .el-sub-menu.is-active > .el-sub-menu__title {
+      color: var(--btn-blue);
       font-weight: 550;
     }
 
@@ -90,14 +85,9 @@
 
     .svg-icon {
       flex-shrink: 0;
-      font-size: 1.36rem;
+      font-size: 1.125rem;
       margin-inline-end: .625rem;
-      padding: 3px;
-      border-radius: .445rem;
-      color: white;
-      background: radial-gradient(ellipse at 65% -15%, #ffffff50, transparent 68%),
-                  linear-gradient(155deg, color-mix(in srgb, var(--icon-tint) 76%, white), var(--icon-tint) 86%);
-      box-shadow: inset 0 1px 1px #ffffff8a, 0 1px 3px #19426824;
+      color: inherit;
     }
 
     .menu-title {
@@ -158,7 +148,7 @@
 :is(.topbar-menu, .topmenu-container).el-menu--horizontal {
   align-items: center;
 
-  > .el-menu-item, > .el-sub-menu > .el-sub-menu__title {
+  .el-menu-item, .el-sub-menu > .el-sub-menu__title {
     height: var(--admin-menu-height);
     line-height: var(--admin-menu-height);
     border-radius: var(--admin-radius);
@@ -167,11 +157,11 @@
 }
 
 :is(.topbar-menu, .topmenu-container).el-menu--horizontal, .el-menu--popup {
-  > .el-menu-item.is-active, > .el-sub-menu.is-active > .el-sub-menu__title {
-    background: var(--mac-menu-active);
-    box-shadow: inset 0 0 0 1px var(--mac-menu-edge), 0 2px 4px #263c7610, 0 6px 15px #263c760a;
+  .el-menu-item.is-active, .el-sub-menu.is-active > .el-sub-menu__title {
+    @include platinum.liquid-selection;
     border-bottom: 0;
-    color: var(--mac-menu-text) !important;
+    border-radius: var(--admin-radius);
+    color: var(--metal-ink) !important;
     font-weight: 600;
   }
 }

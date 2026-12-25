@@ -9,7 +9,7 @@
     <view class="feedback-glass confirm-dialog" role="alertdialog" aria-modal="true" :aria-label="prompt.title">
       <text class="confirm-title">{{ prompt.title }}</text>
       <text class="confirm-message">{{ prompt.content }}</text>
-      <view class="confirm-buttons" :class="{'actions-dark': $appearance.dark}">
+      <view class="confirm-buttons">
         <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">取消</button>
         <button type="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">{{ prompt.confirmText }}</button>
       </view>
@@ -67,19 +67,19 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   box-sizing: border-box;
 }
 .message-stack {
-  top: calc(var(--window-top, 0px) + 16px);
+  top: calc(var(--mobile-status) + var(--mobile-bar) + 16px);
   pointer-events: none;
 }
 .feedback-glass {
   color: var(--admin-fg);
   background: var(--glass-sheen), var(--glass-dense);
   border: 1px solid var(--glass-edge);
-  backdrop-filter: var(--glass-filter);
   box-shadow: var(--glass-shadow);
   box-sizing: border-box;
 }
 .feedback-toast {
-  --tone: var(--admin-primary);
+  --tone: var(--btn-blue);
+  border-left: 3px solid var(--tone);
   display: flex;
   gap: 9px;
   align-items: center;
@@ -92,16 +92,17 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
 }
 .feedback-toast.success { --tone: var(--admin-success); }
 .feedback-toast.error { --tone: var(--admin-danger); }
-.feedback-toast.warning { --tone: var(--mac-orange); }
+.feedback-toast.warning { --tone: var(--admin-warning); }
 .confirm-mask {
   z-index: 10000;
   top: 0;
   bottom: 0;
   align-items: center;
-  backdrop-filter: blur(8px);
-  background: rgba(16, 25, 53, .21);
+  background: var(--modal-veil);
 }
 .confirm-dialog {
+  background: var(--modal-surface);
+  box-shadow: var(--glass-rim), 0 24px 70px #05082138;
   width: min(100%, 24rem);
   max-height: 82vh;
   overflow: auto;
@@ -111,7 +112,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   text-align: center;
   border-radius: 22px;
 }
-.confirm-title { font-weight: 650; font-size: 17px; }
+.confirm-title { font-weight: 600; font-size: 18px; }
 .confirm-message { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .confirm-buttons { display: flex; gap: 10px; }
 .confirm-buttons button {
@@ -125,13 +126,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   background: var(--control-fill);
 }
 .confirm-buttons .confirm-cancel { background: var(--btn-gray-bg); color: var(--btn-gray); }
-.confirm-buttons button[type=primary] { color: var(--btn-primary); background: var(--btn-primary-bg); }
-.confirm-buttons button.destructive { background: var(--btn-destructive-bg); color: var(--btn-destructive); }
-.confirm-buttons button:focus-visible { outline: 2px solid var(--admin-primary); outline-offset: 2px; }
+.confirm-buttons button[type=primary] { color: var(--btn-primary); background: var(--primary-face); }
+.confirm-buttons button.destructive { background: var(--danger-face); color: var(--btn-destructive); }
+.confirm-buttons button:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: 2px; }
 .page-top {
   position: fixed;
   z-index: 41;
-  bottom: calc(var(--window-bottom, 0px) + 18px);
+  bottom: calc(var(--mobile-tabs-space) + var(--bottom-inset) + 18px);
   right: 16px;
   margin: 0;
   padding: 0;
@@ -142,6 +143,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   border-radius: 50%;
 }
 .page-top.above-actions {
-  bottom: calc(var(--window-bottom, 0px) + 82px + env(safe-area-inset-bottom));
+  bottom: calc(var(--bottom-inset) + 82px);
 }
 </style>

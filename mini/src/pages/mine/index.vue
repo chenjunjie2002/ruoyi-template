@@ -4,32 +4,35 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <view class="mine-container">
-    <text v-if="environment" class="environment-label">{{ environment }}</text>
-    <view class="menu-list">
-      <view class="profile">
-        <image-preview class="profile-avatar" :src="user.avatar" alt="修改头像" :preview="false" @activate="open('avatar/index')"/>
-        <view class="profile-info" hover-class="touch-wave" @click="open('info/index')">
-          <text class="user-name">{{ user.name }}</text>
-          <text>个人信息</text>
+  <mobile-navigation title="我的" active-tab="/pages/mine/index">
+    <view class="mine-container">
+      <text v-if="environment" class="environment-label">{{ environment }}</text>
+      <view class="menu-list">
+        <view class="profile">
+          <image-preview class="profile-avatar" :src="user.avatar" alt="修改头像" :preview="false" @activate="open('avatar/index')"/>
+          <view class="profile-info" hover-class="touch-wave" @click="open('info/index')">
+            <text class="user-name">{{ user.name }}</text>
+            <text>个人信息</text>
+          </view>
+          <uni-icons type="right" size="18" color="var(--admin-primary)" @click="open('info/index')"/>
         </view>
-        <uni-icons type="right" size="18" color="var(--admin-primary)" @click="open('info/index')"/>
-      </view>
-      <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" hover-class="touch-wave" @click="open(item.path)">
-        <view class="module-icon" :class="'symbol-' + item.icon"><uni-icons :type="item.icon" color="#fff" size="19"/></view>
-        <text>{{ item.title }}</text>
+        <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" hover-class="touch-wave" @click="open(item.path)">
+          <view class="module-icon"><uni-icons :type="item.icon" color="inherit" size="19"/></view>
+          <text>{{ item.title }}</text>
+        </view>
       </view>
     </view>
-  </view>
-  <page-feedback/>
+    <page-feedback/>
+  </mobile-navigation>
 </template>
 
 <script setup>
+import MobileNavigation from '@/components/MobileNavigation.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment} from '@/utils/common'
 import {onShow} from '@dcloudio/uni-app'
-import {useConfigStore, useUserStore} from '@/store'
+import {useUserStore} from '@/store'
 import tab from '@/plugins/tab'
 
 const user = useUserStore()
@@ -44,7 +47,7 @@ const items = [
 function open(path) {
   tab.navigateTo('/pages/mine/' + path)
 }
-onShow(() => useConfigStore().updateTabBar())
+onShow(() => uni.hideTabBar({animation: false}))
 </script>
 
 <style scoped>
@@ -59,7 +62,6 @@ onShow(() => useConfigStore().updateTabBar())
   align-items: center;
   gap: 16px;
   padding: 28px 20px;
-  background: var(--record-heading);
   border-bottom: 1px solid var(--glass-line);
   color: var(--admin-fg);
 }

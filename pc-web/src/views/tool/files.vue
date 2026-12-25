@@ -136,9 +136,9 @@
 
     <edit-dialog v-model="renameOpen" title="重命名" :record="newName" :submit="rename" width="min(92vw, 30rem)">
       <el-form v-if="selectedFile" label-position="top" @submit.prevent>
-        <el-form-item label="文件名称" required>
+        <field-item label="文件名称" required>
           <el-input v-model="newName" maxlength="255" clearable/>
-        </el-form-item>
+        </field-item>
       </el-form>
     </edit-dialog>
 
@@ -146,15 +146,15 @@
       <el-tabs v-if="selectedFile" v-model="detailTab">
         <el-tab-pane label="基本信息" name="info">
           <dl class="file-description">
-            <dt>文件名称</dt><dd>{{ selectedFile.fileName }}</dd>
-            <dt>文件编号</dt><dd>{{ selectedFile.fileId }}</dd>
-            <dt>文件格式</dt><dd>{{ selectedFile.extension.toUpperCase() }}</dd>
-            <dt>大小</dt><dd>{{ fileSizeLabel(selectedFile.fileSize) }}</dd>
-            <dt>上传人</dt><dd>{{ selectedFile.ownerName || selectedFile.ownerId }}</dd>
-            <dt>来源</dt><dd>{{ uploadSources[selectedFile.sourceKey as UploadSource] }}</dd>
-            <dt>状态</dt><dd>{{ trash ? '回收站' : selectedFile.referenceCount ? '已引用' : '未引用' }}</dd>
-            <dt>上传时间</dt><dd>{{ selectedFile.uploadTime || '—' }}</dd>
-            <template v-if="trash"><dt>回收时间</dt><dd>{{ selectedFile.trashTime }}</dd></template>
+            <dt><field-label label="文件名称"/></dt><dd>{{ selectedFile.fileName }}</dd>
+            <dt><field-label label="文件编号"/></dt><dd>{{ selectedFile.fileId }}</dd>
+            <dt><field-label label="文件格式"/></dt><dd>{{ selectedFile.extension.toUpperCase() }}</dd>
+            <dt><field-label label="大小"/></dt><dd>{{ fileSizeLabel(selectedFile.fileSize) }}</dd>
+            <dt><field-label label="上传人"/></dt><dd>{{ selectedFile.ownerName || selectedFile.ownerId }}</dd>
+            <dt><field-label label="来源"/></dt><dd>{{ uploadSources[selectedFile.sourceKey as UploadSource] }}</dd>
+            <dt><field-label label="状态"/></dt><dd>{{ trash ? '回收站' : selectedFile.referenceCount ? '已引用' : '未引用' }}</dd>
+            <dt><field-label label="上传时间"/></dt><dd>{{ selectedFile.uploadTime || '—' }}</dd>
+            <template v-if="trash"><dt><field-label label="回收时间"/></dt><dd>{{ selectedFile.trashTime }}</dd></template>
           </dl>
         </el-tab-pane>
         <el-tab-pane v-if="!trash" :label="'业务引用 (' + selectedFile.referenceCount + ')'" name="references">
@@ -726,6 +726,8 @@ async function download(files: FileResource[], archive = false) {
 </script>
 
 <style scoped lang="scss">
+@use '../../../../shared/platinum';
+
 .file-library {
   min-height: 65dvh;
   &.is-dropping {
@@ -752,7 +754,6 @@ async function download(files: FileResource[], archive = false) {
     gap: .18rem;
     padding: .23rem;
     background: var(--glass-panel);
-    backdrop-filter: var(--glass-panel-filter);
     box-shadow: var(--glass-shadow);
   }
 
@@ -773,9 +774,7 @@ async function download(files: FileResource[], archive = false) {
 
     &:hover { background: var(--admin-accent); color: var(--admin-fg); }
     &[aria-pressed=true] {
-      color: var(--mac-blue);
-      background: var(--admin-control-selected);
-      box-shadow: 0 1px 4px #1b3b641f;
+      @include platinum.liquid-selection;
     }
   }
 }
@@ -807,7 +806,6 @@ async function download(files: FileResource[], archive = false) {
     border: 1px solid var(--glass-edge);
     border-radius: var(--admin-panel-radius);
     background: var(--glass-sheen), var(--glass-panel);
-    backdrop-filter: var(--glass-panel-filter);
     box-shadow: var(--glass-rim);
   }
   .library-tools {
@@ -850,7 +848,7 @@ async function download(files: FileResource[], archive = false) {
     box-shadow: var(--glass-rim);
     transition: transform .2s ease .5s, box-shadow .2s ease .5s;
     &:hover { box-shadow: var(--glass-shadow); transform: translateY(-4px); }
-    &.selected { background: var(--admin-active-bg); border-color: var(--admin-primary); }
+    &.selected { @include platinum.liquid-row; }
   }
   .thumbnail-actions { width: 100%; }
   .thumbnail {

@@ -98,6 +98,8 @@ function handleCurrentChange(val: number) {
 </script>
 
 <style scoped lang="scss">
+@use '../../../../shared/platinum';
+
 .pagination-container {
   font-size: var(--admin-font-sm);
   container-type: inline-size;
@@ -116,7 +118,8 @@ function handleCurrentChange(val: number) {
     --el-pagination-text-color: var(--admin-body);
     --el-pagination-hover-color: var(--mac-blue);
 
-    .el-pagination__total { color: var(--admin-muted); }
+    .el-pagination__total { color: var(--admin-muted); font-size: .8125rem; }
+    .el-pager li { font-variant-numeric: tabular-nums; font-weight: 500; }
     .el-pagination__sizes, .el-pagination__total:not(:has(~ .el-pagination__sizes)) {
       margin-inline-end: auto;
     }
@@ -128,14 +131,12 @@ function handleCurrentChange(val: number) {
     }
 
     .el-pager li.is-active {
-      color: var(--mac-menu-text);
-      background: var(--mac-menu-active);
-      border-color: var(--mac-menu-edge);
-      box-shadow: var(--admin-control-shadow);
+      @include platinum.liquid-selection;
+      border-color: transparent;
     }
 
     :is(.el-pager li:not(.is-active), .btn-prev, .btn-next):hover:not(:disabled) {
-      background-color: var(--admin-hover-row);
+      background-color: var(--accent-wash);
       border-color: var(--glass-edge);
     }
 
