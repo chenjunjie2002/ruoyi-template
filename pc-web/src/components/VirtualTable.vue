@@ -108,7 +108,7 @@
         </template>
       </template>
     </el-table-v2>
-    <el-dropdown v-if="menuTarget" ref="actionMenu" virtual-triggering :virtual-ref="menuTarget.anchor"
+    <el-dropdown v-if="menuTarget" ref="actionMenu" class="virtual-menu" virtual-triggering :virtual-ref="menuTarget.anchor"
                  trigger="contextmenu" placement="bottom-end" popper-class="row-action-menu" :show-arrow="false"
                  @visible-change="menuOpen = $event" @command="runCommand">
       <template #dropdown>
@@ -121,7 +121,7 @@
         </el-dropdown-menu>
       </template>
     </el-dropdown>
-    <el-dropdown v-if="context" ref="contextMenu" virtual-triggering :virtual-ref="context.anchor"
+    <el-dropdown v-if="context" ref="contextMenu" class="virtual-menu" virtual-triggering :virtual-ref="context.anchor"
                  trigger="contextmenu" placement="bottom-start" popper-class="table-cell-menu"
                  :show-arrow="false" @command="onCommand">
       <template #dropdown>
@@ -148,7 +148,7 @@
 <script setup lang="ts">
 import {pageSelection} from '@shared/ui-fields.js'
 import {buttonActions, rowActionOrder} from '@shared/button-actions.js'
-import {useClipboard, useElementSize, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
+import {useClipboard, useElementSize, useMutationObserver, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
 import {ElMessage} from 'element-plus'
 import useUserStore from '@/store/modules/user'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -429,6 +429,16 @@ const visibleCount = computed(() => {
 
 // 表头和分页留在可视区域，数据区由 V2 按行滚动。弹窗、折叠筛选和标签切换均重新测量。
 const available = ref(0)
+const contentHeight = computed(() => headerHeight.value + (visibleCount.value * rowHeight.value || 112)
+    + (props.wide && totalWidth.value > width.value ? 10 : 0))
+// 正常为列表预留 214px，短屏允许缩至表头和约两行内容，不强制显示整张长卡片。
+const preferredHeight = computed(() => Math.min(contentHeight.value, 214, screenHeight.value * .4))
+const height = computed(() => {
+  const minimum = Math.min(preferredHeight.value, 140)
+  return Math.floor(Math.min(contentHeight.value, Math.max(minimum, available.value - toolbarHeight.value)))
+})
+const filterForm = () => host.value?.parentElement?.querySelector<HTMLElement>(':scope > .table-filters')
+
 function measure() {
   const el = host.value
   if (!el?.clientWidth) return
@@ -443,19 +453,33 @@ function measure() {
   const tabs = el.closest('.el-tabs')
   const footer = (tabs || el).parentElement?.querySelector(':scope > .table-footer')
   const footerSpace = footer ? footer.getBoundingClientRect().height + parseFloat(getComputedStyle(footer).marginTop) : 0
-  available.value = bottom - top - (pagination?.getBoundingClientRect().height || 0) - footerSpace - (tabs ? 50 : 28)
+  const main = el.closest('.app-main')
+  const footerInset = main ? parseFloat(getComputedStyle(main).paddingBottom) : 0
+  let remaining = bottom - top - (pagination?.getBoundingClientRect().height || 0) - footerSpace - footerInset - (tabs ? 50 : 28)
+
+  // 展开时筛选区与表格共享剩余空间。只限制字段区，筛选按钮和分页始终可操作。
+  const filters = filterForm()?.querySelector<HTMLElement>(':scope.is-expanded > .filter-area')
+  if (filters?.clientHeight) {
+    const space = filters.getBoundingClientRect().height + remaining
+    const limit = Math.floor(space - toolbarHeight.value - preferredHeight.value) + 'px'
+    if (filters.style.getPropertyValue('--filter-limit') !== limit) {
+      filters.style.setProperty('--filter-limit', limit)
+      remaining = space - filters.getBoundingClientRect().height
+    }
+  }
+  available.value = remaining
 }
-useResizeObserver(() => host.value?.parentElement, measure)
-useResizeObserver(() => host.value?.closest('.workspace-view'), measure)
+// 展开和收起时在绘制前同步布局，避免旧表高撑出一帧外层滚动条。
+useMutationObserver(filterForm, measure, {attributes: true, attributeFilter: ['class']})
+// 调整筛选区和表格会反过来改变父容器高度，避免在同一轮尺寸通知中反复布局。
+let measureFrame = 0
+useResizeObserver(() => [host.value?.parentElement, host.value?.closest('.workspace-view')], () => {
+  cancelAnimationFrame(measureFrame)
+  measureFrame = requestAnimationFrame(measure)
+})
+onBeforeUnmount(() => cancelAnimationFrame(measureFrame))
 watch([screenHeight, width, visibleCount], measure, {flush: 'post'})
 onActivated(measure)
-const height = computed(() => {
-  const minimum = cards.value && !host.value?.closest('.el-dialog')
-      ? Math.min(rowHeight.value + headerHeight.value, screenHeight.value * .68)
-      : Math.min(214, screenHeight.value * .4)
-  const content = headerHeight.value + (visibleCount.value * rowHeight.value || 112) + (props.wide && totalWidth.value > width.value ? 10 : 0)
-  return Math.floor(Math.min(content, Math.max(minimum, available.value - toolbarHeight.value)))
-})
 
 // 同一张表共用一个提示层，滚动回收行时同步关闭，避免提示与数据错位。
 const preview = shallowRef<{target: HTMLElement, text: string}>()
@@ -590,6 +614,11 @@ function scrollByKey(event: KeyboardEvent) {
   &:focus-visible {
     outline: 2px solid var(--mac-blue);
     outline-offset: -2px;
+  }
+
+  // 两个菜单均使用外部锚点，空的触发容器不能在表格和分页之间撑出一行。
+  > .virtual-menu {
+    display: contents;
   }
 
   :deep(.el-table-v2) {

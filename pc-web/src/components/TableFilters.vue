@@ -3,7 +3,7 @@
            :class="{ 'is-expanded': expanded, 'stack-actions': stacked }"
            :style="{ '--filter-columns': columnCount }"
            @submit.prevent @keydown.enter.capture="onEnter">
-    <el-scrollbar :max-height="expanded ? 'min(40dvh, 27rem)' : undefined" class="filter-area">
+    <el-scrollbar :max-height="expanded ? 'min(40dvh, 27rem, max(6rem, var(--filter-limit, 40dvh)))' : undefined" class="filter-area">
       <div class="filter-grid" :id="id">
         <div v-for="item in visible" :key="item.key" class="filter-field"
              :class="{ 'filter-range': item.end, 'has-value': active(item) }">
@@ -74,7 +74,9 @@ interface Props {
 const props: Props = defineProps<Props>()
 const emit = defineEmits<{search: [], reset: []}>()
 const form = ref<{ $el: HTMLElement }>()
-const {width} = useElementSize(() => form.value?.$el)
+const {width: measuredWidth} = useElementSize(() => form.value?.$el)
+// v-show 隐藏时宽度是 0，保留原列数，避免重新显示时先切成单列再撑高列表。
+const width = computed<number>(previous => measuredWidth.value || previous || 0)
 const id = useId()
 const expanded = ref(false)
 const singleMonth = useMediaQuery('(max-width: 768px)')
