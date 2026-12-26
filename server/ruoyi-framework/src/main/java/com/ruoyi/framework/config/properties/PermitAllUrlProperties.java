@@ -1,7 +1,6 @@
 package com.ruoyi.framework.config.properties;
 
 import com.ruoyi.common.annotation.Anonymous;
-import org.apache.commons.lang3.RegExUtils;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.ApplicationContext;
@@ -13,7 +12,6 @@ import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
 /**
  * 设置Anonymous注解允许匿名访问的url
@@ -22,31 +20,20 @@ import java.util.regex.Pattern;
  */
 @Configuration
 public class PermitAllUrlProperties implements InitializingBean, ApplicationContextAware {
-    private static final Pattern PATTERN = Pattern.compile("\\{(.*?)\\}");
-
     private ApplicationContext applicationContext;
 
     private List<String> urls = new ArrayList<>();
-
-    public String ASTERISK = "*";
 
     @Override
     public void afterPropertiesSet() {
         RequestMappingHandlerMapping mapping = applicationContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> map = mapping.getHandlerMethods();
 
-        map.keySet().forEach(info -> {
-            HandlerMethod handlerMethod = map.get(info);
-
-            // 获取方法上边的注解 替代path variable 为 *
-            Anonymous method = AnnotationUtils.findAnnotation(handlerMethod.getMethod(), Anonymous.class);
-            Optional.ofNullable(method).ifPresent(anonymous -> Objects.requireNonNull(info.getPathPatternsCondition().getPatternValues()) //
-                    .forEach(url -> urls.add(RegExUtils.replaceAll(url, PATTERN, ASTERISK))));
-
-            // 获取类上边的注解, 替代path variable 为 *
-            Anonymous controller = AnnotationUtils.findAnnotation(handlerMethod.getBeanType(), Anonymous.class);
-            Optional.ofNullable(controller).ifPresent(anonymous -> Objects.requireNonNull(info.getPathPatternsCondition().getPatternValues())
-                    .forEach(url -> urls.add(RegExUtils.replaceAll(url, PATTERN, ASTERISK))));
+        map.forEach((info, handler) -> {
+            if (AnnotationUtils.findAnnotation(handler.getMethod(), Anonymous.class) != null
+                    || AnnotationUtils.findAnnotation(handler.getBeanType(), Anonymous.class) != null) {
+                urls.addAll(info.getPatternValues());
+            }
         });
     }
 

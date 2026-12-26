@@ -16,6 +16,8 @@ export default defineConfig(({mode, command}) => {
         // 默认情况下，vite 会假设你的应用是被部署在一个域名的根路径上
         // 例如 https://www.ruoyi.vip/。如果应用被部署在一个子路径上，你就需要用这个选项指定这个子路径。例如，如果你的应用被部署在 https://www.ruoyi.vip/admin/，则设置 baseUrl 为 /admin/。
         base: VITE_APP_ENV === 'production' ? '/' : '/',
+        // 文件预览和打包下载按需加载，避免首次使用时重新预构建导致页面刷新。
+        optimizeDeps: {include: ['@e965/xlsx', 'fflate']},
         define: {'import.meta.env.VITE_RESOURCE_VERSION': JSON.stringify(version)},
         plugins: [
             ...createVitePlugins(env, command === 'build'),

@@ -9,19 +9,19 @@
   <!-- #endif -->
 </template>
 
-<script setup>
+<script setup lang="ts">
 // #ifdef MP-WEIXIN
 import frames from '@/platinum-flow.webp'
 // #endif
 // #ifdef H5
 import {onMounted, onBeforeUnmount, ref} from 'vue'
 import {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes} from '@paper-design/shaders'
-import {attachLiquidMetal} from '@shared/liquid-metal.js'
+import {attachLiquidMetal} from '@shared/liquid-metal'
 
-const surface = ref()
-let release
+const surface = ref<{$el: HTMLElement}>()
+let release: ReturnType<typeof attachLiquidMetal>
 onMounted(() => {
-  release = attachLiquidMetal(surface.value.$el, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 240000)
+  release = attachLiquidMetal(surface.value!.$el, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 240000)
 })
 onBeforeUnmount(() => release?.())
 // #endif

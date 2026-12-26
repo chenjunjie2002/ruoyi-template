@@ -26,7 +26,8 @@
 </template>
 
 <script setup lang="ts" name="SelectUser">
-import {useTableQuery} from '@/utils/ruoyi'
+import modal from '@/plugins/modal'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 
 const {loading, failure, keywords, loadTable} = useTableQuery()
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
@@ -48,7 +49,7 @@ const props = defineProps({
   }
 })
 
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
 
 const userList = ref<SysUser[]>([])
@@ -76,7 +77,7 @@ function show() {
 // 查询表数据
 function getList() {
   return loadTable(queryParams, () => unallocatedUserList(queryParams), res => {
-    userList.value = res.rows
+    userList.value = res.data
     total.value = res.total
   }, () => {
     userList.value = []
@@ -92,7 +93,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -101,13 +102,13 @@ const emit = defineEmits(["ok"])
 /** 选择授权用户操作 */
 function handleSelectUser() {
   const roleId = queryParams.roleId
-  const uIds = userIds.value.join(",")
-  if (uIds == "") {
-    proxy.$modal.msgError("请选择要分配的用户")
+  const uIds = userIds.value
+  if (!uIds.length) {
+    modal.msgError("请选择要分配的用户")
     return
   }
   return authUserSelectAll({roleId: roleId!, userIds: uIds}).then(res => {
-    proxy.$modal.msgSuccess(res.msg)
+    modal.msgSuccess(res.msg)
     visible.value = false
     emit("ok")
   })

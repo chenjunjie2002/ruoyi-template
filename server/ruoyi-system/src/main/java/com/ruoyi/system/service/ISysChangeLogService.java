@@ -1,16 +1,17 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.core.domain.entity.SysChangeLog;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
+import com.ruoyi.common.core.page.PageRes;
 
 import java.util.List;
 
 public interface ISysChangeLogService extends IService<SysChangeLog> {
-
 
     int batchInsertOrUpdate(List<SysChangeLog> list);
 
@@ -30,6 +31,6 @@ public interface ISysChangeLogService extends IService<SysChangeLog> {
 
     SysChangeOptionsVo changeOptions();
 
-    List<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
-                                       String userScope, String roleScope, String deptScope);
+    PageRes<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
+                                       DataScopePojo userScope, DataScopePojo roleScope, DataScopePojo deptScope);
 }

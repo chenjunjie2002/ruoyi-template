@@ -1,6 +1,8 @@
 package com.ruoyi.common.core.domain.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -15,6 +17,9 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysConfigEditDto {
+    @NotNull
+    @PositiveOrZero
+    private Integer version;
     @NotBlank(message = "系统参数编号不能为空")
     private String configId;
     @NotBlank(message = "参数名称不能为空")

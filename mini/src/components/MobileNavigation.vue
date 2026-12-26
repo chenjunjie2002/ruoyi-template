@@ -18,7 +18,7 @@
     <slot/>
     <view v-if="activeTab" class="mobile-tabs" role="navigation">
       <button v-for="item in tabs" :key="item.path" class="mobile-tab" hover-class="touch-wave"
-              :class="{'is-current': activeTab === item.path}" :aria-current="activeTab === item.path ? 'page' : null"
+              :class="{'is-current': activeTab === item.path}" :aria-current="activeTab === item.path ? 'page' : undefined"
               @click="switchPage(item.path)">
         <uni-icons :type="item.icon" color="inherit" size="21"/>
         <text>{{ item.label }}</text>
@@ -27,7 +27,7 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {onBeforeUnmount, ref} from 'vue'
 import tab from '@/plugins/tab'
 
@@ -69,7 +69,7 @@ async function goBack() {
   return props.auth ? tab.reLaunch('/pages/login') : tab.switchTab(props.fallbackTab || '/pages/mine/index')
 }
 
-function switchPage(path) {
+function switchPage(path: string) {
   if (path !== props.activeTab) tab.switchTab(path)
 }
 </script>

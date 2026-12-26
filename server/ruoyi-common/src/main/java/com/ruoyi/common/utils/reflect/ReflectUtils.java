@@ -5,7 +5,6 @@ import com.ruoyi.common.utils.DateUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
-import org.apache.poi.ss.usermodel.DateUtil;
 
 import java.lang.reflect.*;
 import java.util.Date;
@@ -148,11 +147,7 @@ public class ReflectUtils {
                     } else if (cs[i] == Float.class) {
                         args[i] = Convert.toFloat(args[i]);
                     } else if (cs[i] == Date.class) {
-                        if (args[i] instanceof String) {
-                            args[i] = DateUtils.parseDate(args[i]);
-                        } else {
-                            args[i] = DateUtil.getJavaDate((Double) args[i]);
-                        }
+                        args[i] = DateUtils.parseDate(args[i]);
                     } else if (cs[i] == boolean.class || cs[i] == Boolean.class) {
                         args[i] = Convert.toBool(args[i]);
                     }

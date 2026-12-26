@@ -4,11 +4,17 @@
 		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysMenuMapper">
 
+    <select id="lockReferences" resultType="String">
+        SELECT id FROM sys_menu
+        <include refid="com.ruoyi.system.mapper.SysDeptMapper.lockReferenceRows"/>
+    </select>
+
 	<resultMap type="com.ruoyi.common.core.domain.entity.SysMenu" id="SysMenuResult">
-		<id     property="menuId"         column="menu_id"        />
+		<id     property="id"         column="id"        />
+        <result property="version" column="version"/>
 		<result property="menuName"       column="menu_name"      />
 		<result property="parentName"     column="parent_name"    />
-		<result property="parentId"       column="parent_id"      />
+		<result property="sysMenuId"       column="sys_menu_id"      />
 		<result property="orderNum"       column="order_num"      />
 		<result property="path"           column="path"           />
 		<result property="component"      column="component"      />
@@ -29,73 +35,85 @@
 	</resultMap>
 
 	<sql id="selectMenuVo">
-        select menu_id, menu_name, parent_id, order_num, path, component, `query`, route_name, is_frame, is_cache, menu_type, visible, status, ifnull(perms,'') as perms, icon, create_time 
+        select id, version, menu_name, sys_menu_id, order_num, path, component, `query`, route_name, is_frame, is_cache, menu_type, visible, status, ifnull(perms,'') as perms, icon,
+               create_by, create_time, update_by, update_time, remark
 		from sys_menu
     </sql>
-    
+
     <sql id="menuListFilters">
-        <if test="params.filterMenuId != null and params.filterMenuId.toString() != ''">
-            AND m.menu_id = #{params.filterMenuId}
+        <if test="filterMenuId != null and filterMenuId.toString() != ''">
+            AND m.id = #{filterMenuId}
         </if>
-        <if test="params.filterMenuType != null and params.filterMenuType.toString() != ''">
-            AND m.menu_type = #{params.filterMenuType}
+        <if test="filterMenuType != null and filterMenuType.toString() != ''">
+            AND m.menu_type = #{filterMenuType}
         </if>
-        <if test="params.filterOrderNum != null and params.filterOrderNum.toString() != ''">
-            AND m.order_num = CAST(#{params.filterOrderNum} AS DECIMAL(20,0))
+        <if test="filterOrderNum != null and filterOrderNum.toString() != ''">
+            AND m.order_num = CAST(#{filterOrderNum} AS DECIMAL(20,0))
         </if>
-        <if test="params.filterPerms != null and params.filterPerms.toString() != ''">
-            AND LOCATE(#{params.filterPerms}, m.perms) > 0
+        <if test="filterPerms != null and filterPerms.toString() != ''">
+            AND LOCATE(#{filterPerms}, m.perms) > 0
         </if>
-        <if test="params.filterComponent != null and params.filterComponent.toString() != ''">
-            AND LOCATE(#{params.filterComponent}, m.component) > 0
+        <if test="filterComponent != null and filterComponent.toString() != ''">
+            AND LOCATE(#{filterComponent}, m.component) > 0
         </if>
-        <if test="params.filterParentId != null and params.filterParentId.toString() != ''">
-            AND m.parent_id = #{params.filterParentId}
+        <if test="filterParentId != null and filterParentId.toString() != ''">
+            AND m.sys_menu_id = #{filterParentId}
         </if>
-        <if test="params.filterPath != null and params.filterPath.toString() != ''">
-            AND LOCATE(#{params.filterPath}, m.path) > 0
+        <if test="filterPath != null and filterPath.toString() != ''">
+            AND LOCATE(#{filterPath}, m.path) > 0
         </if>
-        <if test="params.filterQuery != null and params.filterQuery.toString() != ''">
-            AND LOCATE(#{params.filterQuery}, m.`query`) > 0
+        <if test="filterQuery != null and filterQuery.toString() != ''">
+            AND LOCATE(#{filterQuery}, m.`query`) > 0
         </if>
-        <if test="params.filterRouteName != null and params.filterRouteName.toString() != ''">
-            AND LOCATE(#{params.filterRouteName}, m.route_name) > 0
+        <if test="filterRouteName != null and filterRouteName.toString() != ''">
+            AND LOCATE(#{filterRouteName}, m.route_name) > 0
         </if>
-        <if test="params.filterIsFrame != null and params.filterIsFrame.toString() != ''">
-            AND m.is_frame = #{params.filterIsFrame}
+        <if test="filterIsFrame != null and filterIsFrame.toString() != ''">
+            AND m.is_frame = #{filterIsFrame}
         </if>
-        <if test="params.filterIsCache != null and params.filterIsCache.toString() != ''">
-            AND m.is_cache = #{params.filterIsCache}
+        <if test="filterIsCache != null and filterIsCache.toString() != ''">
+            AND m.is_cache = #{filterIsCache}
         </if>
-        <if test="params.filterIcon != null and params.filterIcon.toString() != ''">
-            AND LOCATE(#{params.filterIcon}, m.icon) > 0
+        <if test="filterIcon != null and filterIcon.toString() != ''">
+            AND LOCATE(#{filterIcon}, m.icon) > 0
         </if>
-        <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
-            AND LOCATE(#{params.filterCreateBy}, m.create_by) > 0
+        <if test="filterCreateBy != null and filterCreateBy.toString() != ''">
+            AND LOCATE(#{filterCreateBy}, m.create_by) > 0
         </if>
-        <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
-            AND m.create_time &gt;= #{params.beginCreateTime}
+        <if test="beginCreateTime != null and beginCreateTime != ''">
+            AND m.create_time &gt;= #{beginCreateTime}
         </if>
-        <if test="params.endCreateTime != null and params.endCreateTime != ''">
-            AND m.create_time &lt;= #{params.endCreateTime}
+        <if test="endCreateTime != null and endCreateTime != ''">
+            <choose>
+                <when test="endCreateTime.length() == 19">
+                    AND m.create_time &lt; DATE_ADD(#{endCreateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND m.create_time &lt;= #{endCreateTime}</otherwise>
+            </choose>
         </if>
-        <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
-            AND LOCATE(#{params.filterUpdateBy}, m.update_by) > 0
+        <if test="filterUpdateBy != null and filterUpdateBy.toString() != ''">
+            AND LOCATE(#{filterUpdateBy}, m.update_by) > 0
         </if>
-        <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
-            AND m.update_time &gt;= #{params.beginUpdateTime}
+        <if test="beginUpdateTime != null and beginUpdateTime != ''">
+            AND m.update_time &gt;= #{beginUpdateTime}
         </if>
-        <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
-            AND m.update_time &lt;= #{params.endUpdateTime}
+        <if test="endUpdateTime != null and endUpdateTime != ''">
+            <choose>
+                <when test="endUpdateTime.length() == 19">
+                    AND m.update_time &lt; DATE_ADD(#{endUpdateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND m.update_time &lt;= #{endUpdateTime}</otherwise>
+            </choose>
         </if>
-        <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
-            AND LOCATE(#{params.filterRemark}, m.remark) > 0
+        <if test="filterRemark != null and filterRemark.toString() != ''">
+            AND LOCATE(#{filterRemark}, m.remark) > 0
         </if>
     </sql>
 
-    <select id="selectMenuList" parameterType="SysMenu" resultMap="SysMenuResult">
+    <select id="selectMenuList" parameterType="com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo" resultMap="SysMenuResult">
 		<include refid="selectMenuVo"/> m
 		<where>
+            m.del_flag = '0'
 			<if test="menuName != null and menuName != ''">
 				AND LOCATE(#{menuName}, menu_name) > 0
 			</if>
@@ -107,28 +125,29 @@
 			</if>
             <include refid="menuListFilters"/>
 		</where>
-		order by parent_id, order_num
+		order by sys_menu_id, order_num
 	</select>
-	
+
 	<select id="selectMenuTreeAll" resultMap="SysMenuResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         <bind name="directory" value="@com.ruoyi.common.constant.UserConstants@TYPE_DIR"/>
         <bind name="menu" value="@com.ruoyi.common.constant.UserConstants@TYPE_MENU"/>
-        select m.menu_id, m.parent_id, m.menu_name, m.path, m.component, m.`query`, m.route_name,
+        select m.id, m.version, m.sys_menu_id, m.menu_name, m.path, m.component, m.`query`, m.route_name,
                m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type,
                m.icon, m.order_num, m.create_time
         from sys_menu m
-        where m.menu_type in (#{directory}, #{menu}) and m.status = #{active}
-        order by m.parent_id, m.order_num
+        where m.del_flag = '0' and m.menu_type in (#{directory}, #{menu}) and m.status = #{active}
+        order by m.sys_menu_id, m.order_num
     </select>
-	
-	<select id="selectMenuListByUserId" parameterType="SysMenu" resultMap="SysMenuResult">
-		select distinct m.menu_id, m.parent_id, m.menu_name, m.path, m.component, m.`query`, m.route_name, m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type, m.icon, m.order_num, m.create_time
+
+	<select id="selectMenuListByUserId" parameterType="com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo" resultMap="SysMenuResult">
+		select distinct m.id, m.version, m.sys_menu_id, m.menu_name, m.path, m.component, m.`query`, m.route_name, m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type, m.icon, m.order_num,
+               m.create_by, m.create_time, m.update_by, m.update_time, m.remark
 		from sys_menu m
-        where exists (
+        where m.del_flag = '0' and exists (
             select 1 from sys_role_menu rm
-            inner join sys_user_role ur on rm.role_id = ur.role_id
-            where rm.menu_id = m.menu_id and ur.user_id = #{params.userId}
+            inner join sys_user_role ur on rm.sys_role_id = ur.sys_role_id and ur.del_flag = '0'
+            where rm.del_flag = '0' and rm.sys_menu_id = m.id and ur.sys_user_id = #{userId}
         )
         <if test="menuName != null and menuName != ''">
             AND LOCATE(#{menuName}, m.menu_name) > 0
@@ -140,92 +159,100 @@
             AND m.status = #{status}
 		</if>
 		<include refid="menuListFilters"/>
-		order by m.parent_id, m.order_num
+		order by m.sys_menu_id, m.order_num
 	</select>
-    
+
     <select id="selectMenuTreeByUserId" parameterType="String" resultMap="SysMenuResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         <bind name="directory" value="@com.ruoyi.common.constant.UserConstants@TYPE_DIR"/>
         <bind name="menu" value="@com.ruoyi.common.constant.UserConstants@TYPE_MENU"/>
-        select m.menu_id, m.parent_id, m.menu_name, m.path, m.component, m.`query`, m.route_name,
+        select m.id, m.version, m.sys_menu_id, m.menu_name, m.path, m.component, m.`query`, m.route_name,
                m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type,
                m.icon, m.order_num, m.create_time
         from sys_menu m
-        where m.menu_type in (#{directory}, #{menu}) and m.status = #{active}
-          and exists (select 1 from sys_user u where u.user_id = #{userId})
+        where m.del_flag = '0' and m.menu_type in (#{directory}, #{menu}) and m.status = #{active}
+          and exists (select 1 from sys_user u where u.del_flag = '0' and u.id = #{userId})
           and exists (
             select 1 from sys_role_menu rm
-            where rm.menu_id = m.menu_id and rm.role_id in (
-                select ur.role_id from sys_user_role ur
-                inner join sys_role r on ur.role_id = r.role_id
-                where ur.user_id = #{userId} and r.status = #{active}
+            where rm.del_flag = '0' and rm.sys_menu_id = m.id and rm.sys_role_id in (
+                select ur.sys_role_id from sys_user_role ur
+                inner join sys_role r on ur.sys_role_id = r.id and r.del_flag = '0'
+                where ur.del_flag = '0' and ur.sys_user_id = #{userId} and r.status = #{active}
             )
           )
-        order by m.parent_id, m.order_num
+        order by m.sys_menu_id, m.order_num
     </select>
-	
+
 	<select id="selectMenuListByRoleId" resultType="String">
-		select m.menu_id
+		select m.id
 		from sys_menu m
-            left join sys_role_menu rm on m.menu_id = rm.menu_id
-        where rm.role_id = #{roleId}
+            left join sys_role_menu rm on m.id = rm.sys_menu_id and rm.del_flag = '0' and m.del_flag = '0'
+        where rm.del_flag = '0' and rm.sys_role_id = #{roleId}
             <if test="menuCheckStrictly">
-              and m.menu_id not in (select m.parent_id from sys_menu m inner join sys_role_menu rm on m.menu_id = rm.menu_id and rm.role_id = #{roleId})
+              and m.id not in (select m.sys_menu_id from sys_menu m inner join sys_role_menu rm on m.id = rm.sys_menu_id and rm.del_flag = '0' and m.del_flag = '0' and rm.sys_role_id = #{roleId})
             </if>
-		order by m.parent_id, m.order_num
+		order by m.sys_menu_id, m.order_num
 	</select>
-	
+
 	<select id="selectMenuPerms" resultType="String">
         select distinct m.perms from sys_menu m
+    where m.del_flag = '0'
     </select>
 
 	<select id="selectMenuPermsByUserId" parameterType="String" resultType="String">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         select distinct m.perms
         from sys_menu m
-        where m.status = #{active}
+        where m.del_flag = '0' and m.status = #{active}
           and exists (
             select 1 from sys_role_menu rm
-            where rm.menu_id = m.menu_id and rm.role_id in (
-                select ur.role_id from sys_user_role ur
-                inner join sys_role r on ur.role_id = r.role_id
-                where ur.user_id = #{userId} and r.status = #{active}
+            where rm.del_flag = '0' and rm.sys_menu_id = m.id and rm.sys_role_id in (
+                select ur.sys_role_id from sys_user_role ur
+                inner join sys_role r on ur.sys_role_id = r.id and r.del_flag = '0'
+                where ur.del_flag = '0' and ur.sys_user_id = #{userId} and r.status = #{active}
             )
           )
     </select>
-	
-	<select id="selectMenuPermsByRoleId" parameterType="String" resultType="String">
+
+    <select id="selectRolePermissions" resultType="com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-        select distinct m.perms
-        from sys_menu m
-        inner join sys_role_menu rm on m.menu_id = rm.menu_id
-        where m.status = #{active} and rm.role_id = #{roleId}
+        SELECT rm.sys_role_id AS roleId, m.perms
+        FROM sys_role_menu rm INNER JOIN sys_menu m ON m.id = rm.sys_menu_id
+        WHERE rm.del_flag = #{active} AND m.del_flag = #{active} AND m.status = #{active} AND m.perms IS NOT NULL
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">
+                AND rm.sys_role_id IN
+                <foreach collection="ids" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
     </select>
-	
+
 	<select id="selectMenuById" parameterType="String" resultMap="SysMenuResult">
 		<include refid="selectMenuVo"/>
-		where menu_id = #{menuId}
+		where del_flag = '0' and id = #{menuId}
 	</select>
-	
+
 	<select id="hasChildByMenuId" resultType="Integer">
-	    select count(1) from sys_menu where parent_id = #{menuId}  
+	    select count(1) from sys_menu where del_flag = '0' and sys_menu_id = #{menuId}
 	</select>
-	
+
 	<select id="checkMenuNameUnique" parameterType="SysMenu" resultMap="SysMenuResult">
 		<include refid="selectMenuVo"/>
-		where menu_name= #{menuName} and parent_id = #{parentId} limit 1
+		where del_flag = '0' and menu_name= #{menuName} and sys_menu_id = #{parentId} limit 1
 	</select>
-	
+
 	<select id="selectMenusByPathOrRouteName" parameterType="SysMenu" resultMap="SysMenuResult">
 		<include refid="selectMenuVo"/>
-		where menu_type in ('M', 'C') and (path = #{path} or path = #{routeName} or route_name = #{path} or route_name = #{routeName})
+		where del_flag = '0' and menu_type in ('M', 'C') and (path = #{path} or path = #{routeName} or route_name = #{path} or route_name = #{routeName})
 	</select>
-	
+
 	<update id="updateMenu" parameterType="SysMenu">
 		update sys_menu
 		<set>
+            version = version + 1,
 			<if test="menuName != null and menuName != ''">menu_name = #{menuName},</if>
-			<if test="parentId != null">parent_id = #{parentId},</if>
+			<if test="sysMenuId != null">sys_menu_id = #{sysMenuId},</if>
 			<if test="orderNum != null">order_num = #{orderNum},</if>
 			<if test="path != null and path != ''">path = #{path},</if>
 			<if test="component != null">component = #{component},</if>
@@ -238,17 +265,17 @@
 			<if test="status != null">status = #{status},</if>
 			<if test="perms !=null">perms = #{perms},</if>
 			<if test="icon !=null and icon != ''">icon = #{icon},</if>
-			<if test="remark != null and remark != ''">remark = #{remark},</if>
+			<if test="remark != null">remark = #{remark},</if>
 			update_by = #{updateBy},
 			update_time = #{updateTime}
 		</set>
-		where menu_id = #{menuId}
-	</update>
+		where id = #{id} and del_flag = '0' and version = #{version}
+    </update>
 
 	<insert id="insertMenu" parameterType="SysMenu">
 		insert into sys_menu(
-            menu_id,
-		<if test='parentId != null and parentId != "0"'>parent_id,</if>
+            id,
+		<if test='sysMenuId != null and sysMenuId != "0"'>sys_menu_id,</if>
 		<if test="menuName != null and menuName != ''">menu_name,</if>
 		<if test="orderNum != null">order_num,</if>
 		<if test="path != null and path != ''">path,</if>
@@ -266,8 +293,8 @@
 		create_by,
 		create_time, update_by, update_time
 		)values(
-            #{menuId},
-		<if test='parentId != null and parentId != "0"'>#{parentId},</if>
+            #{id},
+		<if test='sysMenuId != null and sysMenuId != "0"'>#{sysMenuId},</if>
 		<if test="menuName != null and menuName != ''">#{menuName},</if>
 		<if test="orderNum != null">#{orderNum},</if>
 		<if test="path != null and path != ''">#{path},</if>
@@ -287,20 +314,22 @@
 		)
 	</insert>
 
-	<update id="updateMenuSort" parameterType="SysMenu">
-	    update sys_menu set order_num = #{orderNum}, update_by = #{updateBy}, update_time = #{updateTime} where menu_id = #{menuId}
-	</update>
-
-	<delete id="deleteMenuById" parameterType="String">
-	    delete from sys_menu where menu_id = #{menuId}
-	</delete>
+	<update id="updateMenuSort">
+        <bind name="operator" value="@com.ruoyi.common.utils.SecurityUtils@getUsername()"/>
+        UPDATE sys_menu SET update_by = #{operator}, update_time = NOW(3), version = version + 1,
+            order_num = CASE id
+            <foreach collection="items" item="item">WHEN #{item.id} THEN #{item.orderNum}</foreach>
+            END
+        WHERE del_flag = '0' AND (id, version) IN
+        <foreach collection="items" item="item" open="(" close=")" separator=",">(#{item.id}, #{item.version})</foreach>
+    </update>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysMenu">
     <!--@mbg.generated-->
     <!--@Table `sys_menu`-->
-    <id column="menu_id" jdbcType="VARCHAR" property="menuId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="menu_name" jdbcType="VARCHAR" property="menuName" />
-    <result column="parent_id" jdbcType="VARCHAR" property="parentId" />
+    <result column="sys_menu_id" jdbcType="VARCHAR" property="sysMenuId" />
     <result column="order_num" jdbcType="INTEGER" property="orderNum" />
     <result column="path" jdbcType="VARCHAR" property="path" />
     <result column="component" jdbcType="VARCHAR" property="component" />
@@ -318,34 +347,37 @@
     <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
     <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, 
-    `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, 
-    `create_time`, `update_by`, `update_time`, `remark`
+    `id`, `menu_name`, `sys_menu_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+    `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`,
+    `create_time`, `update_by`, `update_time`, `remark`, `version`, `del_flag`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_menu`
-    (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`,
-      `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`,
-      `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+    (`id`, `menu_name`, `sys_menu_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+      `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`,
+      `create_time`, `update_by`, `update_time`, `remark`, `version`, `del_flag`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.menuId,jdbcType=VARCHAR}, #{item.menuName,jdbcType=VARCHAR}, #{item.parentId,jdbcType=VARCHAR},
+      (#{item.id,jdbcType=VARCHAR}, #{item.menuName,jdbcType=VARCHAR}, #{item.sysMenuId,jdbcType=VARCHAR},
         #{item.orderNum,jdbcType=INTEGER}, #{item.path,jdbcType=VARCHAR}, #{item.component,jdbcType=VARCHAR},
         #{item.query,jdbcType=VARCHAR}, #{item.routeName,jdbcType=VARCHAR}, #{item.isFrame,jdbcType=INTEGER},
         #{item.isCache,jdbcType=INTEGER}, #{item.menuType,jdbcType=CHAR}, #{item.visible,jdbcType=CHAR},
         #{item.status,jdbcType=CHAR}, #{item.perms,jdbcType=VARCHAR}, #{item.icon,jdbcType=VARCHAR},
         #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR},
-        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
+        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER},
+        #{item.delFlag,jdbcType=CHAR})
     </foreach>
-    on duplicate key update 
-    `menu_id`=values(`menu_id`),
+    on duplicate key update
+    `id`=values(`id`),
     `menu_name`=values(`menu_name`),
-    `parent_id`=values(`parent_id`),
+    `sys_menu_id`=values(`sys_menu_id`),
     `order_num`=values(`order_num`),
     `path`=values(`path`),
     `component`=values(`component`),
@@ -362,14 +394,16 @@
     `create_time`=values(`create_time`),
     `update_by`=values(`update_by`),
     `update_time`=values(`update_time`),
-    `remark`=values(`remark`)
+    `remark`=values(`remark`),
+    `version`=values(`version`),
+    `del_flag`=values(`del_flag`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_menu` where `menu_id` in 
-    <foreach close=")" collection="list" item="menuId" open="(" separator=", ">
-      #{menuId,jdbcType=VARCHAR}
+    delete from `sys_menu` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -379,118 +413,128 @@
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`menu_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.menuName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.menuName,jdbcType=VARCHAR}
         </foreach>
       </trim>
-      <trim prefix="`parent_id` = case" suffix="end,">
+      <trim prefix="`sys_menu_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.parentId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sysMenuId,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`order_num` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.orderNum,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.orderNum,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`path` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.path,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.path,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`component` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.component,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.component,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`query` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.query,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.query,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`route_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.routeName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.routeName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`is_frame` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.isFrame,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.isFrame,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`is_cache` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.isCache,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.isCache,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`menu_type` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.menuType,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.menuType,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`visible` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.visible,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.visible,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`perms` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.perms,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.perms,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`icon` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.icon,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.icon,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `menu_id` = #{item.menuId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
     </trim>
-    where `menu_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.menuId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_menu`
-    (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`,
-      `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`,
-      `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+    (`id`, `menu_name`, `sys_menu_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+      `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`,
+      `create_time`, `update_by`, `update_time`, `remark`, `version`, `del_flag`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.menuId != null">
-          #{item.menuId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -507,8 +551,8 @@
         </otherwise>
       </choose>
       <choose>
-        <when test="item.parentId != null">
-          #{item.parentId,jdbcType=VARCHAR},
+        <when test="item.sysMenuId != null">
+          #{item.sysMenuId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -661,7 +705,25 @@
       </choose>
       <choose>
         <when test="item.remark != null">
-          #{item.remark,jdbcType=VARCHAR}
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -674,21 +736,22 @@
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysMenu">
     <!--@mbg.generated-->
     insert into `sys_menu`
-    (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`,
-      `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`,
-      `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+    (`id`, `menu_name`, `sys_menu_id`, `order_num`, `path`, `component`, `query`, `route_name`,
+      `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`,
+      `create_time`, `update_by`, `update_time`, `remark`, `version`, `del_flag`)
     values
-    (#{menuId,jdbcType=VARCHAR}, #{menuName,jdbcType=VARCHAR}, #{parentId,jdbcType=VARCHAR},
+    (#{id,jdbcType=VARCHAR}, #{menuName,jdbcType=VARCHAR}, #{sysMenuId,jdbcType=VARCHAR},
       #{orderNum,jdbcType=INTEGER}, #{path,jdbcType=VARCHAR}, #{component,jdbcType=VARCHAR},
       #{query,jdbcType=VARCHAR}, #{routeName,jdbcType=VARCHAR}, #{isFrame,jdbcType=INTEGER},
       #{isCache,jdbcType=INTEGER}, #{menuType,jdbcType=CHAR}, #{visible,jdbcType=CHAR},
       #{status,jdbcType=CHAR}, #{perms,jdbcType=VARCHAR}, #{icon,jdbcType=VARCHAR}, #{createBy,jdbcType=VARCHAR},
       #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP},
-      #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `menu_id` = #{menuId,jdbcType=VARCHAR},
+      #{remark,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}, #{delFlag,jdbcType=CHAR}
+      )
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
     `menu_name` = #{menuName,jdbcType=VARCHAR},
-    `parent_id` = #{parentId,jdbcType=VARCHAR},
+    `sys_menu_id` = #{sysMenuId,jdbcType=VARCHAR},
     `order_num` = #{orderNum,jdbcType=INTEGER},
     `path` = #{path,jdbcType=VARCHAR},
     `component` = #{component,jdbcType=VARCHAR},
@@ -705,20 +768,22 @@
     `create_time` = #{createTime,jdbcType=TIMESTAMP},
     `update_by` = #{updateBy,jdbcType=VARCHAR},
     `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-    `remark` = #{remark,jdbcType=VARCHAR}
+    `remark` = #{remark,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `del_flag` = #{delFlag,jdbcType=CHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysMenu">
     <!--@mbg.generated-->
     insert into `sys_menu`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="menuId != null and menuId != ''">
-        `menu_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="menuName != null and menuName != ''">
         `menu_name`,
       </if>
-      <if test="parentId != null and parentId != ''">
-        `parent_id`,
+      <if test="sysMenuId != null and sysMenuId != ''">
+        `sys_menu_id`,
       </if>
       <if test="orderNum != null">
         `order_num`,
@@ -771,17 +836,23 @@
       <if test="remark != null and remark != ''">
         `remark`,
       </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="menuId != null and menuId != ''">
-        #{menuId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="menuName != null and menuName != ''">
         #{menuName,jdbcType=VARCHAR},
       </if>
-      <if test="parentId != null and parentId != ''">
-        #{parentId,jdbcType=VARCHAR},
+      <if test="sysMenuId != null and sysMenuId != ''">
+        #{sysMenuId,jdbcType=VARCHAR},
       </if>
       <if test="orderNum != null">
         #{orderNum,jdbcType=INTEGER},
@@ -834,17 +905,23 @@
       <if test="remark != null and remark != ''">
         #{remark,jdbcType=VARCHAR},
       </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="menuId != null and menuId != ''">
-        `menu_id` = #{menuId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="menuName != null and menuName != ''">
         `menu_name` = #{menuName,jdbcType=VARCHAR},
       </if>
-      <if test="parentId != null and parentId != ''">
-        `parent_id` = #{parentId,jdbcType=VARCHAR},
+      <if test="sysMenuId != null and sysMenuId != ''">
+        `sys_menu_id` = #{sysMenuId,jdbcType=VARCHAR},
       </if>
       <if test="orderNum != null">
         `order_num` = #{orderNum,jdbcType=INTEGER},
@@ -896,6 +973,12 @@
       </if>
       <if test="remark != null and remark != ''">
         `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
       </if>
     </trim>
   </insert>

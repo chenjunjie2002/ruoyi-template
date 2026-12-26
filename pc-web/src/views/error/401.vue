@@ -14,13 +14,14 @@
 </template>
 
 <script setup lang="ts">
-const {proxy} = getCurrentInstance()
+const route = useRoute()
+const router = useRouter()
 
 function back(): void {
-  if (proxy.$route.query.noGoBack) {
-    proxy.$router.push({path: "/"})
+  if (route.query.noGoBack) {
+    router.push({path: "/"})
   } else {
-    proxy.$router.go(-1)
+    router.go(-1)
   }
 }
 </script>

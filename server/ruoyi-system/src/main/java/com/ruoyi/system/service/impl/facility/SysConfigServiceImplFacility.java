@@ -11,7 +11,7 @@ import java.util.List;
 @UtilityClass
 public class SysConfigServiceImplFacility {
     public void checkUnique(SysConfig config, SysConfig existing, boolean create) {
-        if (existing != null && (create || !existing.getConfigId().equals(config.getConfigId()))) {
+        if (existing != null && (create || !existing.getId().equals(config.getId()))) {
             String action = create ? "新增" : "修改";
             throw new ServiceException(action + "参数'" + config.getConfigName() + "'失败，参数键名已存在");
         }

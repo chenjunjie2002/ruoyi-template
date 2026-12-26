@@ -66,8 +66,9 @@ export interface SysMenu extends BaseEntity {
 
 /** 保存菜单排序参数 */
 export interface MenuSortParams {
-    menuIds: string
-    orderNums: string
+    menuIds: string[]
+    orderNums: string[]
+    versions: number[]
 }
 
 export interface RoleMenuTreeselectResult {

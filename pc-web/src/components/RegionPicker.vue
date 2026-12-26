@@ -8,7 +8,7 @@
 </template>
 <script setup lang="ts">
 import {regionOptions, type RegionOption} from '@/api/system/region'
-import {regionIndex, rootRegion} from '@shared/ui-fields.js'
+import {regionIndex, rootRegion} from '@shared/ui-fields'
 
 withDefaults(defineProps<{disabled?: boolean, placeholder?: string}>(), {placeholder: '选择地区或搜索名称、代码、简称、邮编'})
 const value = defineModel<string>()
@@ -17,8 +17,8 @@ const rows = shallowRef<RegionOption[]>([])
 const failed = ref(false)
 const loading = ref(false)
 const revision = ref(0)
-const settings = {emitPath: false, expandTrigger: 'click'}
-interface Choice {value: string, label: string, disabled: boolean, children?: Choice[]}
+const settings = {emitPath: false, expandTrigger: 'click' as const}
+type Choice = {value: string, label: string, disabled: boolean, children?: Choice[]}
 
 const regions = computed(() => regionIndex(rows.value))
 const choices = computed(() => {
@@ -37,11 +37,11 @@ const choices = computed(() => {
   }
   return nest(rootRegion, false)
 })
-function match(node: {value: string, isDisabled: boolean}, word: string) {
-  return !node.isDisabled && regions.value.matches(node.value, word)
+function match(node: {value: unknown, isDisabled: boolean}, word: string) {
+  return !node.isDisabled && regions.value.matches(String(node.value), word)
 }
-function changed(code: string | null) {
-  emit('change', code ? regions.value.byCode.get(code) ?? null : null)
+function changed(code: unknown) {
+  emit('change', typeof code === 'string' ? regions.value.byCode.get(code) ?? null : null)
 }
 async function load() {
   if (loading.value) return

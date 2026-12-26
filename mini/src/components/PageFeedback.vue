@@ -11,7 +11,7 @@
       <text class="confirm-message">{{ prompt.content }}</text>
       <view class="confirm-buttons">
         <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">取消</button>
-        <button type="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">{{ prompt.confirmText }}</button>
+        <button class="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">{{ prompt.confirmText }}</button>
       </view>
     </view>
   </view>
@@ -20,7 +20,7 @@
   </button>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {messages, prompt, decide} from '@/plugins/modal'
 // #ifdef H5
 import {nextTick, watch, onBeforeUnmount} from 'vue'
@@ -39,7 +39,7 @@ function cancel() {
   if (prompt.value?.showCancel) decide(false)
 }
 // #ifdef H5
-function escape(event) {
+function escape(event: KeyboardEvent) {
   if (event.key === 'Escape') cancel()
 }
 watch(prompt, async active => {
@@ -47,7 +47,7 @@ watch(prompt, async active => {
   if (!active) return
   document.addEventListener('keydown', escape)
   await nextTick()
-  const buttons = [...document.querySelectorAll('.confirm-buttons uni-button')].filter(button => button.offsetWidth)
+  const buttons = [...document.querySelectorAll<HTMLElement>('.confirm-buttons uni-button')].filter(button => button.offsetWidth)
   buttons[0]?.focus()
 })
 onBeforeUnmount(() => document.removeEventListener('keydown', escape))
@@ -126,7 +126,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   background: var(--control-fill);
 }
 .confirm-buttons .confirm-cancel { background: var(--btn-gray-bg); color: var(--btn-gray); }
-.confirm-buttons button[type=primary] { color: var(--btn-primary); background: var(--primary-face); }
+.confirm-buttons button.primary { color: var(--btn-primary); background: var(--primary-face); }
 .confirm-buttons button.destructive { background: var(--danger-face); color: var(--btn-destructive); }
 .confirm-buttons button:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: 2px; }
 .page-top {

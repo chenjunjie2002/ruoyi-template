@@ -1,7 +1,6 @@
 package com.ruoyi.system.service.impl;
 
-import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
-import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.constant.UserConstants;
@@ -10,18 +9,19 @@ import com.ruoyi.common.core.domain.entity.SysChangeLog;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo;
+import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
 import com.ruoyi.system.mapper.SysUserMapper;
 import com.ruoyi.system.service.ISysChangeLogService;
+import com.ruoyi.system.service.ISysMenuService;
 import com.ruoyi.system.service.impl.facility.SysChangeLogServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,6 +63,9 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
     @Autowired
     private SysUserMapper userMapper;
 
+    @Autowired
+    private ISysMenuService menuService;
+
     @Override
     public LoginUser currentViewer() {
         if (SecurityUtils.isAdmin()) {
@@ -70,30 +73,13 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
         }
         // 每次读日志都校验当前部门、在用角色和有效权限。只读取身份字段，不改变登录缓存。
         SysUser user = new LambdaQueryChainWrapper<>(userMapper)
-                .select(SysUser::getUserId, SysUser::getDeptId)
-                .eq(SysUser::getUserId, SecurityUtils.getUserId())
+                .select(SysUser::getId, SysUser::getSysDeptId)
+                .eq(SysUser::getId, SecurityUtils.getUserId())
                 .eq(SysUser::getStatus, UserConstants.NORMAL).one();
         SysChangeLogServiceImplFacility.requireAccess(user != null);
-        List<SysRole> roles = baseMapper.selectViewerRoles(user.getUserId());
-        Map<String, Set<String>> grants = new HashMap<>();
-        for (SysRole role : roles) {
-            role.setPermissions(new HashSet<>());
-            if (!role.isAdmin()) {
-                grants.put(role.getRoleId(), role.getPermissions());
-            }
-        }
-        Set<String> permissions = new HashSet<>();
-        if (!grants.isEmpty()) {
-            for (SysViewerPermissionPojo row : baseMapper.selectViewerPermissions(grants.keySet(), UserConstants.NORMAL)) {
-                Set<String> rolePermissions = grants.get(row.getRoleId());
-                for (String permission : StrUtil.splitTrim(row.getPerms(), ',')) {
-                    if (QUERY_PERMISSIONS.containsValue(permission) || DELETED_DETAIL.equals(permission)) {
-                        rolePermissions.add(permission);
-                        permissions.add(permission);
-                    }
-                }
-            }
-        }
+        List<SysRole> roles = baseMapper.selectViewerRoles(user.getId());
+        Set<String> permissions = menuService.selectRolePermissions(roles);
+        permissions.removeIf(permission -> !QUERY_PERMISSIONS.containsValue(permission) && !DELETED_DETAIL.equals(permission));
         SysChangeLogServiceImplFacility.requireAccess(permissions.stream().anyMatch(QUERY_PERMISSIONS::containsValue));
         user.setRoles(roles);
         return new LoginUser(user, permissions);
@@ -111,16 +97,18 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
     }
 
     @Override
-    public List<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
-                                              String userScope, String roleScope, String deptScope) {
+    public PageRes<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
+                                              DataScopePojo userScope, DataScopePojo roleScope, DataScopePojo deptScope) {
         boolean admin = viewer.getUser().isAdmin();
         Set<String> allowed = SysChangeLogServiceImplFacility.visibleObjects(viewer).keySet();
         SysChangeLogServiceImplFacility.checkQuery(changeLogQueryDto, allowed);
         List<String> menuRoles = !admin && allowed.contains(MENU)
-                ? viewer.getUser().getRoles().stream().filter(role -> !role.isAdmin()).map(SysRole::getRoleId).toList()
+                ? viewer.getUser().getRoles().stream().filter(role -> !role.isAdmin()).map(SysRole::getId).toList()
                 : null;
+        IPage<SysChangeLogVo> page = changeLogQueryDto.toPage();
+        page.setSize(Math.min(MAX_PAGE_SIZE, page.getSize()));
         List<SysChangeLogVo> rows = baseMapper.selectChanges(changeLogQueryDto, allowed, menuRoles, deptScope,
-                userScope, roleScope, admin || viewer.getPermissions().contains(DELETED_DETAIL));
+                userScope, roleScope, admin || viewer.getPermissions().contains(DELETED_DETAIL), page);
         for (SysChangeLogVo row : rows) {
             if (row.getSourceKey() != null) {
                 row.setSourceName(SOURCES.get(row.getSourceKey()));
@@ -131,6 +119,6 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
                 row.setPayload(null);
             }
         }
-        return rows;
+        return PageRes.from(page.setRecords(rows));
     }
 }

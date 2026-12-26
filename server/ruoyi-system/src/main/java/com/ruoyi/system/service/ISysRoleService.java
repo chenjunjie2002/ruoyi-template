@@ -1,9 +1,11 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUserRole;
+import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
+import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
 
 import java.util.List;
 import java.util.Set;
@@ -20,7 +22,9 @@ public interface ISysRoleService extends IService<SysRole> {
      * @param role 角色信息
      * @return 角色数据集合信息
      */
-    public List<SysRole> selectRoleList(SysRole role);
+    public List<SysRole> selectRoleList(SysRoleQueryPojo role);
+
+    public IPage<SysRole> selectRoleList(SysRoleQueryPojo role, IPage<SysRole> page);
 
     /**
      * 根据用户ID查询角色列表
@@ -67,6 +71,9 @@ public interface ISysRoleService extends IService<SysRole> {
      * @param roleIds 角色id
      */
     public void checkRoleDataScope(String... roleIds);
+
+    /** 写入用户授权前校验数据范围并锁定仍存在的角色。 */
+    void checkRoleAssignment(String... roleIds);
 
     /**
      * 通过角色ID查询角色使用数量

@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts" name="Profile">
-import {formatPhone} from '@shared/ui-fields.js'
+import {formatPhone} from '@shared/ui-fields'
 import {protectEditor} from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import userAvatar from "./userAvatar.vue"

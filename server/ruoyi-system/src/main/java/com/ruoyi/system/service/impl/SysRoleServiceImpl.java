@@ -1,26 +1,35 @@
 package com.ruoyi.system.service.impl;
 
 import cn.hutool.core.util.ArrayUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.annotation.DataScope;
+import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysRoleConverter;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysRoleDept;
 import com.ruoyi.common.core.domain.entity.SysRoleMenu;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.entity.SysUserRole;
+import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.spring.SpringUtils;
+import com.ruoyi.system.mapper.SysDeptMapper;
+import com.ruoyi.system.mapper.SysMenuMapper;
 import com.ruoyi.system.mapper.SysRoleDeptMapper;
 import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.mapper.SysRoleMenuMapper;
+import com.ruoyi.system.mapper.SysUserMapper;
 import com.ruoyi.system.mapper.SysUserRoleMapper;
 import com.ruoyi.system.service.ISysRoleService;
+import com.ruoyi.system.service.ISysUserOnlineService;
 import com.ruoyi.system.service.impl.facility.SysRoleServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,7 +57,19 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     private SysUserRoleMapper userRoleMapper;
 
     @Autowired
+    private SysUserMapper userMapper;
+
+    @Autowired
     private SysRoleDeptMapper roleDeptMapper;
+
+    @Autowired
+    private ISysUserOnlineService onlineService;
+
+    @Autowired
+    private SysDeptMapper deptMapper;
+
+    @Autowired
+    private SysMenuMapper menuMapper;
 
     /**
      * 根据条件分页查询角色数据
@@ -57,9 +78,15 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @return 角色数据集合信息
      */
     @Override
-    @DataScope(deptAlias = "d")
-    public List<SysRole> selectRoleList(SysRole role) {
-        return roleMapper.selectRoleList(role);
+    @DataScope
+    public List<SysRole> selectRoleList(SysRoleQueryPojo role) {
+        return roleMapper.selectRoleList(role, null);
+    }
+
+    @Override
+    @DataScope
+    public IPage<SysRole> selectRoleList(SysRoleQueryPojo role, IPage<SysRole> page) {
+        return page.setRecords(roleMapper.selectRoleList(role, page));
     }
 
     /**
@@ -71,9 +98,9 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     @Override
     public List<SysRole> selectRolesByUserId(String userId) {
         Set<String> granted = roleMapper.selectRolePermissionByUserId(userId).stream()
-                .map(SysRole::getRoleId).collect(Collectors.toSet());
+                .map(SysRole::getId).collect(Collectors.toSet());
         List<SysRole> roles = selectRoleAll();
-        roles.forEach(role -> role.setFlag(granted.contains(role.getRoleId())));
+        roles.forEach(role -> role.setFlag(granted.contains(role.getId())));
         return roles;
     }
 
@@ -88,7 +115,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         List<SysRole> perms = roleMapper.selectRolePermissionByUserId(userId);
         Set<String> permsSet = new HashSet<>();
         for (SysRole perm : perms) {
-            if (StringUtils.isNotNull(perm)) {
+            if (UserConstants.ROLE_NORMAL.equals(perm.getStatus()) && !perm.isAdmin()) {
                 permsSet.addAll(Arrays.asList(perm.getRoleKey().trim().split(",")));
             }
         }
@@ -102,7 +129,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     public List<SysRole> selectRoleAll() {
-        return SpringUtils.getAopProxy(this).selectRoleList(new SysRole());
+        return SpringUtils.getAopProxy(this).selectRoleList(new SysRoleQueryPojo());
     }
 
     /**
@@ -141,9 +168,20 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         if (ids.isEmpty()) {
             return;
         }
-        SysRole query = new SysRole().setScopeIds(ids);
+        SysRoleQueryPojo query = new SysRoleQueryPojo().setScopeIds(ids);
         List<SysRole> visible = SpringUtils.getAopProxy(this).selectRoleList(query);
         SysRoleServiceImplFacility.checkDataScope(ids, visible);
+    }
+
+    @Override
+    public void checkRoleAssignment(String... roleIds) {
+        if (ArrayUtil.isEmpty(roleIds)) {
+            return;
+        }
+        checkRoleDataScope(roleIds);
+        if (roleMapper.lockReferences(Arrays.asList(roleIds)).size() != roleIds.length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
     }
 
     /**
@@ -165,12 +203,12 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = CREATE, idField = SysRole.Fields.roleId, relations = SysRole.Fields.menuIds)
+    @ChangeAudit(source = ROLE, action = CREATE, idField = SysRole.Fields.id, relations = SysRole.Fields.menuIds)
     public int insertRole(SysRole role) {
         SysRoleServiceImplFacility.checkNameUnique(role, roleMapper.checkRoleNameUnique(role.getRoleName()), true);
         SysRoleServiceImplFacility.checkKeyUnique(role, roleMapper.checkRoleKeyUnique(role.getRoleKey()), true);
         // 新增角色信息
-        role.setRoleId(IdWorker.getIdStr());
+        role.setId(IdWorker.getIdStr());
         roleMapper.insertRole(role);
         return insertRoleMenu(role);
     }
@@ -183,16 +221,17 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = UPDATE, idField = SysRole.Fields.roleId, relations = SysRole.Fields.menuIds)
+    @ChangeAudit(source = ROLE, action = UPDATE, idField = SysRole.Fields.id, relations = SysRole.Fields.menuIds)
     public int updateRole(SysRole role) {
-        SysRoleServiceImplFacility.checkAllowed(role.getRoleId());
-        checkRoleDataScope(role.getRoleId());
+        SysRoleServiceImplFacility.checkAllowed(role.getId());
+        checkRoleDataScope(role.getId());
         SysRoleServiceImplFacility.checkNameUnique(role, roleMapper.checkRoleNameUnique(role.getRoleName()), false);
         SysRoleServiceImplFacility.checkKeyUnique(role, roleMapper.checkRoleKeyUnique(role.getRoleKey()), false);
         // 修改角色信息
         SysRoleServiceImplFacility.requireUpdated(role, roleMapper.updateRole(role));
         // 删除角色与菜单关联
-        roleMenuMapper.deleteRoleMenuByRoleId(role.getRoleId());
+        roleMenuMapper.deleteRoleMenuByRoleId(role.getId());
+        onlineService.invalidatePermissionsAfterCommit();
         return insertRoleMenu(role);
     }
 
@@ -204,13 +243,18 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = CHANGE_STATUS, idField = SysRole.Fields.roleId)
+    @ChangeAudit(source = ROLE, action = CHANGE_STATUS, idField = SysRole.Fields.id)
     public int updateRoleStatus(SysRole role) {
-        SysRoleServiceImplFacility.checkAllowed(role.getRoleId());
-        checkRoleDataScope(role.getRoleId());
-        SysRole patch = new SysRole(role.getRoleId());
+        SysRoleServiceImplFacility.checkAllowed(role.getId());
+        checkRoleDataScope(role.getId());
+        SysRole patch = new SysRole(role.getId());
+        patch.setVersion(role.getVersion());
         patch.setStatus(role.getStatus());
-        return roleMapper.updateRole(patch);
+        if (roleMapper.updateRole(patch) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        onlineService.invalidatePermissionsAfterCommit();
+        return 1;
     }
 
     /**
@@ -221,16 +265,18 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = SCOPE, idField = SysRole.Fields.roleId, relations = SysRole.Fields.deptIds)
+    @ChangeAudit(source = ROLE, action = SCOPE, idField = SysRole.Fields.id, relations = SysRole.Fields.deptIds)
     public int authDataScope(SysRole role) {
-        SysRoleServiceImplFacility.checkAllowed(role.getRoleId());
-        checkRoleDataScope(role.getRoleId());
-        SysRole patch = new SysRole(role.getRoleId());
+        SysRoleServiceImplFacility.checkAllowed(role.getId());
+        checkRoleDataScope(role.getId());
+        SysRole patch = new SysRole(role.getId());
+        patch.setVersion(role.getVersion());
         patch.setDataScope(role.getDataScope());
-        patch.setDeptCheckStrictly(role.isDeptCheckStrictly());
+        patch.setDeptCheckStrictly(role.getDeptCheckStrictly());
         SysRoleServiceImplFacility.requireUpdated(role, roleMapper.updateRole(patch));
         // 删除角色与部门关联
-        roleDeptMapper.deleteRoleDeptByRoleId(role.getRoleId());
+        roleDeptMapper.deleteRoleDeptByRoleId(role.getId());
+        onlineService.invalidatePermissionsAfterCommit();
         // 新增角色和部门信息（数据权限）
         return insertRoleDept(role);
     }
@@ -241,13 +287,17 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @param role 角色对象
      */
     public int insertRoleMenu(SysRole role) {
+        if (role.getMenuIds().length > 0
+                && menuMapper.lockReferences(Arrays.asList(role.getMenuIds())).size() != role.getMenuIds().length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         int rows = 1;
-        // 新增用户与角色管理
+        // 新增角色与菜单关联
         List<SysRoleMenu> list = new ArrayList<SysRoleMenu>();
         for (String menuId : role.getMenuIds()) {
             SysRoleMenu rm = new SysRoleMenu();
-            rm.setRoleId(role.getRoleId());
-            rm.setMenuId(menuId);
+            rm.setSysRoleId(role.getId());
+            rm.setSysMenuId(menuId);
             list.add(rm);
         }
         if (list.size() > 0) {
@@ -262,13 +312,17 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @param role 角色对象
      */
     public int insertRoleDept(SysRole role) {
+        if (role.getDeptIds().length > 0
+                && deptMapper.lockReferences(Arrays.asList(role.getDeptIds())).size() != role.getDeptIds().length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         int rows = 1;
         // 新增角色与部门（数据权限）管理
         List<SysRoleDept> list = new ArrayList<SysRoleDept>();
         for (String deptId : role.getDeptIds()) {
             SysRoleDept rd = new SysRoleDept();
-            rd.setRoleId(role.getRoleId());
-            rd.setDeptId(deptId);
+            rd.setSysRoleId(role.getId());
+            rd.setSysDeptId(deptId);
             list.add(rd);
         }
         if (list.size() > 0) {
@@ -292,7 +346,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         roleMenuMapper.deleteRoleMenuByRoleId(roleId);
         // 删除角色与部门关联
         roleDeptMapper.deleteRoleDeptByRoleId(roleId);
-        return roleMapper.deleteRoleById(roleId);
+        if (roleMapper.deleteRoleById(roleId) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return 1;
     }
 
     /**
@@ -310,7 +367,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         roleMenuMapper.deleteRoleMenu(roleIds);
         // 删除角色与部门关联
         roleDeptMapper.deleteRoleDept(roleIds);
-        return roleMapper.deleteRoleByIds(roleIds);
+        if (roleMapper.deleteRoleByIds(roleIds) != roleIds.length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return roleIds.length;
     }
 
     /**
@@ -321,10 +381,14 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, idField = SysUserRole.Fields.userId,
+    @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, idField = SysUserRole.Fields.sysUserId,
             relations = SysUser.Fields.roleIds)
     public int deleteAuthUser(SysUserRole userRole) {
-        return userRoleMapper.deleteUserRoleInfo(userRole);
+        updateUserVersions(userRole.getSysUserId());
+        if (userRoleMapper.deleteUserRoleInfo(userRole) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return 1;
     }
 
     /**
@@ -338,7 +402,12 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
     public int deleteAuthUsers(String roleId, String[] userIds) {
-        return userRoleMapper.deleteUserRoleInfos(roleId, userIds);
+        updateUserVersions(userIds);
+        int rows = userRoleMapper.deleteUserRoleInfos(roleId, userIds);
+        if (rows != userIds.length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return rows;
     }
 
     /**
@@ -352,25 +421,36 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = ROLE, action = GRANT, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
     public int insertAuthUsers(String roleId, String[] userIds) {
-        checkRoleDataScope(roleId);
+        checkRoleAssignment(roleId);
+        updateUserVersions(userIds);
         // 新增用户与角色管理
         List<SysUserRole> list = new ArrayList<SysUserRole>();
         for (String userId : userIds) {
             SysUserRole ur = new SysUserRole();
-            ur.setUserId(userId);
-            ur.setRoleId(roleId);
+            ur.setSysUserId(userId);
+            ur.setSysRoleId(roleId);
             list.add(ur);
         }
         return userRoleMapper.batchUserRole(list);
     }
 
+    // 角色页只增减单个角色。同步递增用户版本，阻止旧表单覆盖完整的授权集合。
+    private void updateUserVersions(String... userIds) {
+        if (ArrayUtil.isEmpty(userIds) || userMapper.update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
+                .in(SysUser::getId, Arrays.asList(userIds))
+                .setIncrBy(SysUser::getVersion, 1)) != userIds.length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        onlineService.invalidatePermissionsAfterCommit();
+    }
+
     private void checkRemovableRoles(String... roleIds) {
         SysRoleServiceImplFacility.checkAllowed(roleIds);
         checkRoleDataScope(roleIds);
-        List<SysUserRole> assigned = new LambdaQueryChainWrapper<>(userRoleMapper).select(SysUserRole::getRoleId)
-                .in(SysUserRole::getRoleId, Arrays.asList(roleIds)).groupBy(SysUserRole::getRoleId).list();
+        List<SysUserRole> assigned = new LambdaQueryChainWrapper<>(userRoleMapper).select(SysUserRole::getSysRoleId)
+                .in(SysUserRole::getSysRoleId, Arrays.asList(roleIds)).groupBy(SysUserRole::getSysRoleId).list();
         if (!assigned.isEmpty()) {
-            Set<String> used = assigned.stream().map(SysUserRole::getRoleId).collect(Collectors.toSet());
+            Set<String> used = assigned.stream().map(SysUserRole::getSysRoleId).collect(Collectors.toSet());
             String id = Arrays.stream(roleIds).filter(used::contains).findFirst().orElseThrow();
             SysRole role = getById(id);
             SysRoleServiceImplFacility.checkRemovable(role == null ? id : role.getRoleName());

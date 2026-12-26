@@ -4,9 +4,10 @@ import cn.hutool.core.io.FileTypeUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.ruoyi.common.constant.Constants;
-import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.pojo.LocalFileTicketPojo;
+import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.interf.IFileStorage;
@@ -21,7 +22,6 @@ import org.springframework.http.HttpRange;
 import org.springframework.http.converter.ResourceRegionHttpMessageConverter;
 import org.springframework.http.server.ServletServerHttpResponse;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -74,15 +74,18 @@ public class LocalFileStorage implements IFileStorage {
         var payload = new LocalFileTicketPojo(key, size, contentType, null);
         var ttl = Duration.ofSeconds(Constants.FILE_POLICY_SECONDS);
         var form = new FileUploadVo().setHost(baseUrl + LOCAL_API + "/upload")
-                .setSuccessActionStatus(SC_NO_CONTENT).field("ticket", issue(LOCAL_UPLOAD, payload, ttl));
-        if (probe) form.setProbeUrl(baseUrl + LOCAL_API + "/probe/" + issue(LOCAL_PROBE, payload, ttl));
+                .setSuccessActionStatus(SC_NO_CONTENT).setTicket(issue(LOCAL_UPLOAD, payload, ttl));
+        if (probe) {
+            form.setProbeUrl(baseUrl + LOCAL_API + "/probe").setProbeTicket(issue(LOCAL_PROBE, payload, ttl));
+        }
         return form;
     }
 
     @Override
-    public String signRead(String key, String disposition, String contentType, Date expires) {
+    public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         var payload = new LocalFileTicketPojo(key, null, contentType, disposition);
-        return baseUrl + LOCAL_API + "/read/" + issue(LOCAL_READ, payload, Duration.between(Instant.now(), expires.toInstant()));
+        return new FileLinkVo().setUrl(baseUrl + LOCAL_API + "/read")
+                .setTicket(issue(LOCAL_READ, payload, Duration.between(Instant.now(), expires.toInstant())));
     }
 
     private String issue(String prefix, LocalFileTicketPojo payload, Duration ttl) {
@@ -111,14 +114,14 @@ public class LocalFileStorage implements IFileStorage {
         return file;
     }
 
-    public void upload(String ticket, MultipartFile file, HttpServletResponse response) throws IOException {
+    public void upload(String ticket, byte[] file, HttpServletResponse response) throws IOException {
         var grant = claim(LOCAL_UPLOAD, ticket);
         if (grant == null) {
             response.setStatus(SC_FORBIDDEN);
             return;
         }
-        if (file.isEmpty() || file.getSize() > Constants.FILE_MAX_BYTES
-                || grant.getSize() != null && file.getSize() != grant.getSize()) {
+        if (file.length == 0 || file.length > Constants.FILE_MAX_BYTES
+                || grant.getSize() != null && file.length != grant.getSize()) {
             response.setStatus(SC_BAD_REQUEST);
             return;
         }
@@ -128,7 +131,7 @@ public class LocalFileStorage implements IFileStorage {
         Files.createDirectories(privateRoot);
         Path temp = Files.createTempFile(privateRoot, "upload-", ".part");
         try {
-            file.transferTo(temp);
+            Files.write(temp, file);
             if (grant.getContentType().startsWith("image/")) {
                 String image = FileTypeUtil.getType(temp.toFile());
                 if (!grant.getContentType().equals("image/" + ("jpg".equals(image) ? "jpeg" : image))) {
@@ -145,18 +148,18 @@ public class LocalFileStorage implements IFileStorage {
         }
     }
 
-    public void probe(String ticket, HttpServletResponse response) throws IOException {
+    public R<Long> probe(String ticket, HttpServletResponse response) throws IOException {
         var grant = claim(LOCAL_PROBE, ticket);
         if (grant == null) {
             response.setStatus(SC_FORBIDDEN);
-            return;
+            return R.no(SC_FORBIDDEN, "文件探测凭证已失效");
         }
         Path path = resolve(grant.getKey());
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
             response.setStatus(SC_NOT_FOUND);
-            return;
+            return R.no(SC_NOT_FOUND, "文件不存在");
         }
-        response.setContentLengthLong(Files.size(path));
+        return R.ok(Files.size(path));
     }
 
     public void read(String ticket, String range, HttpServletResponse response) throws IOException {

@@ -3,6 +3,7 @@ package com.ruoyi.common.core.domain.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,6 +18,9 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysMenuEditDto {
+    @NotNull
+    @PositiveOrZero
+    private Integer version;
     @NotBlank(message = "菜单编号不能为空")
     private String menuId;
     @NotBlank(message = "菜单名称不能为空")

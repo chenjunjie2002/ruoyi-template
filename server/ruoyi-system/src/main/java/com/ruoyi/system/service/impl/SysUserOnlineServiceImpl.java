@@ -1,21 +1,24 @@
 package com.ruoyi.system.service.impl;
 
-import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.ArrayList;
-import com.ruoyi.system.service.impl.facility.SysUserOnlineServiceImplFacility;
-import com.ruoyi.common.constant.CacheConstants;
-import com.ruoyi.common.core.redis.RedisCache;
-import org.springframework.beans.factory.annotation.Autowired;
+import cn.hutool.core.util.IdUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.constant.CacheConstants;
+import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
 import com.ruoyi.common.core.domain.entity.SysUserOnline;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysUserOnlineMapper;
 import com.ruoyi.system.service.ISysUserOnlineService;
+import com.ruoyi.system.service.impl.facility.SysUserOnlineServiceImplFacility;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -27,6 +30,11 @@ import java.util.List;
 public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, SysUserOnline> implements ISysUserOnlineService {
     @Autowired
     private RedisCache redisCache;
+
+    @Override
+    public void invalidatePermissionsAfterCommit() {
+        SpringUtils.afterCommit(() -> redisCache.setCacheObject(CacheConstants.AUTHORIZATION_VERSION, IdUtil.fastSimpleUUID()));
+    }
 
     /**
      * 通过登录地址查询信息
@@ -135,7 +143,7 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
     }
 
     @Override
-    public List<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto) {
+    public IPage<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto) {
         Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
         List<LoginUser> users = redisCache.getCacheObjects(keys);
         List<SysUserOnline> result = new ArrayList<>();
@@ -145,8 +153,13 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
                 result.add(session);
             }
         }
-        Collections.reverse(result);
-        return result;
+        // Redis 键没有固定顺序，同一毫秒登录的会话也需要稳定的分页顺序。
+        result.sort(Comparator.comparing(SysUserOnline::getLoginTime, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(SysUserOnline::getTokenId, Comparator.nullsLast(Comparator.naturalOrder())));
+        IPage<SysUserOnline> page = sysUserOnlineListDto.toPage();
+        int start = (int) Math.min(page.offset(), result.size());
+        int end = (int) Math.min(start + page.getSize(), result.size());
+        return page.setTotal(result.size()).setRecords(result.subList(start, end));
     }
 
     @Override

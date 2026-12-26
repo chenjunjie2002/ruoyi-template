@@ -2,7 +2,7 @@
   <el-dialog v-model="showSettings" title="布局设置" append-to-body>
     <el-tabs>
       <el-tab-pane label="菜单导航设置">
-        <el-radio-group :model-value="navType" aria-label="菜单导航设置" @change="handleNavType">
+        <el-radio-group :model-value="navType" aria-label="菜单导航设置" @change="handleNavType(Number($event))">
           <el-radio :value="1">左侧菜单</el-radio>
           <el-radio :value="2">混合菜单</el-radio>
           <el-radio :value="3">顶部菜单</el-radio>
@@ -11,14 +11,14 @@
       <el-tab-pane label="主题风格设置">
         <el-form label-position="top">
           <el-form-item label="外观">
-            <el-radio-group :model-value="settingsStore.appearanceMode" @change="settingsStore.setAppearance">
+            <el-radio-group :model-value="settingsStore.appearanceMode" @change="mode => { if (mode === 'light' || mode === 'dark' || mode === 'auto') settingsStore.setAppearance(mode) }">
               <el-radio value="auto">跟随系统</el-radio>
               <el-radio value="light">浅色</el-radio>
               <el-radio value="dark">深色</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="侧栏风格">
-            <el-radio-group :model-value="sideTheme" @change="handleTheme">
+            <el-radio-group :model-value="sideTheme" @change="handleTheme(String($event))">
               <el-radio value="theme-dark">
                 <img class="theme-preview" src="@/assets/images/dark.svg" alt="深色"/>
               </el-radio>
@@ -41,8 +41,7 @@
             </el-radio-group>
           </el-form-item>
           <el-form-item label="持久化标签页">
-            <el-radio-group v-model="settingsStore.tagsViewPersist" :disabled="!settingsStore.tagsView"
-                            @change="tagsViewPersistChange">
+            <el-radio-group v-model="settingsStore.tagsViewPersist" :disabled="!settingsStore.tagsView">
               <el-radio :value="true">是</el-radio>
               <el-radio :value="false">否</el-radio>
             </el-radio-group>
@@ -94,12 +93,13 @@
 </template>
 
 <script setup lang="ts">
+import modal from '@/plugins/modal'
+import useTagsViewStore from '@/store/modules/tagsView'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 import {DEFAULT_THEME, handleThemeStyle} from '@/utils/theme'
 
-const {proxy} = getCurrentInstance()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
@@ -107,7 +107,6 @@ const showSettings = ref<boolean>(false)
 const navType = ref<number>(settingsStore.navType)
 const theme = ref<string>(settingsStore.theme)
 const sideTheme = ref<string>(settingsStore.sideTheme)
-const tagsViewPersist = ref(settingsStore.tagsViewPersist)
 const storeSettings = computed(() => settingsStore)
 const predefineColors = ref<string[]>([
   DEFAULT_THEME,
@@ -125,11 +124,6 @@ const predefineColors = ref<string[]>([
 /** 是否需要dynamicTitle */
 function dynamicTitleChange(): void {
   useSettingsStore().setTitle(useSettingsStore().title)
-}
-
-function tagsViewPersistChange(val: boolean): void {
-  settingsStore.tagsViewPersist = val
-  tagsViewPersist.value = val
 }
 
 function themeChange(value: string | null): void {
@@ -168,10 +162,8 @@ watch(() => navType, (val: any) => {
 )
 
 function saveSetting(): void {
-  proxy.$modal.loading("正在保存到本地，请稍候...")
-  if (!tagsViewPersist.value) {
-    proxy.$cache.local.remove('tags-view-visited')
-  }
+  modal.loading("正在保存到本地，请稍候...")
+  useTagsViewStore().persistViews()
   const layoutSetting = {
     "navType": storeSettings.value.navType,
     "tagsView": storeSettings.value.tagsView,
@@ -186,12 +178,12 @@ function saveSetting(): void {
     "theme": storeSettings.value.theme
   }
   localStorage.setItem("layout-setting", JSON.stringify(layoutSetting))
-  setTimeout(proxy.$modal.closeLoading(), 1000)
+  setTimeout(modal.closeLoading, 1000)
 }
 
 function resetSetting(): void {
-  proxy.$cache.local.remove('tags-view-visited')
-  proxy.$modal.loading("正在清除设置缓存并刷新，请稍候...")
+  useTagsViewStore().clearVisitedViews()
+  modal.loading("正在清除设置缓存并刷新，请稍候...")
   localStorage.removeItem("layout-setting")
   setTimeout(() => {
     window.location.reload()

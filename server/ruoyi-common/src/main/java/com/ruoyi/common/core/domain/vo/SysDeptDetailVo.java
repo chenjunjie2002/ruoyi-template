@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysDeptDetailVo {
+    private Integer version;
     private String deptId;
     private String parentId;
     private String ancestors;

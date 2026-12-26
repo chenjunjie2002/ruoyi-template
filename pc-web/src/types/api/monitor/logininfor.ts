@@ -1,7 +1,9 @@
-import type {BaseEntity, PageDomain} from "../common";
+import type {BaseEntity, BasePageDto} from "../common";
 
 /** 登录日志分页查询参数 */
-export interface LogininforQueryParams extends PageDomain {
+export interface LogininforQueryParams extends BasePageDto {
+    orderByColumn?: string
+    isAsc?: string
     /** 登录地址 */
     ipaddr?: string;
     /** 用户名称 */

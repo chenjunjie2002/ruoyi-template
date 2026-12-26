@@ -105,8 +105,9 @@
 </template>
 
 <script setup lang="ts">
-import {operLogSources, operLogClearable, operLogOperators} from '@shared/table-filters.js'
-import {formatLogJson} from '@shared/ui-fields.js'
+import modal from '@/plugins/modal'
+import {operLogSources, operLogClearable, operLogOperators} from '@shared/table-filters'
+import {formatLogJson} from '@shared/ui-fields'
 import {useClipboard} from '@vueuse/core'
 import {getOperlog, getTrace} from '@/api/monitor/operlog'
 import {changePermissions} from '@/router'
@@ -119,7 +120,6 @@ const dialogVisible = computed({
   get: () => props.visible,
   set: (val: boolean) => emit('update:visible', val)
 })
-const {proxy} = getCurrentInstance()
 const {sys_oper_type} = useDict('sys_oper_type')
 const router = useRouter()
 const canOpenChanges = computed(() => router.hasRoute('ChangeLog') && checkPermi(changePermissions))
@@ -167,9 +167,9 @@ function openChanges() {
 async function copyText(text: string) {
   try {
     await copy(text)
-    proxy.$modal.msgSuccess('已复制')
+    modal.msgSuccess('已复制')
   } catch {
-    proxy.$modal.msgError('复制失败')
+    modal.msgError('复制失败')
   }
 }
 

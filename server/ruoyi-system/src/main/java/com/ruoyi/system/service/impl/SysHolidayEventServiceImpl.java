@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
@@ -17,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.ErrorCodeEnums.HOLIDAY_SYNC_CONFLICT;
 import static com.ruoyi.common.enums.HolidayEventType.*;
 import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplFacility.*;
@@ -27,7 +27,7 @@ import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacili
 public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMapper, SysHolidayEvent> implements ISysHolidayEventService {
     private record EventKey(String holidayId, Integer type, String name) {
         EventKey(SysHolidayEvent event) {
-            this(event.getHolidayId(), event.getEventType(), event.getEventName());
+            this(event.getSysHolidayId(), event.getEventType(), event.getEventName());
         }
     }
 
@@ -36,8 +36,8 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
         if (days.isEmpty()) {
             return List.of();
         }
-        return lambdaQuery().select(SysHolidayEvent::getHolidayId, SysHolidayEvent::getEventType, SysHolidayEvent::getEventName)
-                .in(SysHolidayEvent::getHolidayId, days.stream().map(SysHoliday::getId).toList())
+        return lambdaQuery().select(SysHolidayEvent::getSysHolidayId, SysHolidayEvent::getEventType, SysHolidayEvent::getEventName)
+                .in(SysHolidayEvent::getSysHolidayId, days.stream().map(SysHoliday::getId).toList())
                 .orderByAsc(SysHolidayEvent::getEventType, SysHolidayEvent::getEventName).list();
     }
 
@@ -50,7 +50,7 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
         }
         var existing = baseMapper.lockEvents(days.stream().map(SysHoliday::getId).toList(), CUSTOM.getValue());
         var required = new LinkedHashMap<EventKey, SysHolidayEvent>();
-        var active = days.stream().filter(day -> ACTIVE.equals(day.getDelFlag())).toList();
+        var active = days.stream().filter(day -> Constants.NOT_DELETED.equals(day.getDelFlag())).toList();
         for (var day : active) {
             // 跨年公告只保存调休，历法事件由实际日期所属年份维护。
             if (day.getHolidayDate().getYear() == day.getScheduleYear()) {
@@ -68,43 +68,35 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
                     required.put(new EventKey(event), event);
                 }
             }
-        } else {
-            // 首次补齐历法时保留已迁移的公告，将合写的多个节名拆开。
-            var ids = active.stream().map(SysHoliday::getId).collect(Collectors.toSet());
-            for (var old : existing) {
-                if (ACTIVE.equals(old.getDelFlag()) && ids.contains(old.getHolidayId())
-                        && HolidayEventType.isAnnouncement(old.getEventType())) {
-                    for (String name : eventNames(old.getEventName())) {
-                        var event = event(old.getHolidayId(), old.getEventType(), name);
-                        required.put(new EventKey(event), event);
-                    }
-                }
-            }
         }
-        var retire = new ArrayList<String>();
-        var restore = new ArrayList<String>();
+        var retire = new ArrayList<SysHolidayEvent>();
+        var restore = new ArrayList<SysHolidayEvent>();
         for (var old : existing) {
+            // 本地历法计算不调整公告事件，只有同步公告时才允许撤回或恢复。
+            if (announcement == null && HolidayEventType.isAnnouncement(old.getEventType())) {
+                continue;
+            }
             boolean needed = required.remove(new EventKey(old)) != null;
-            if (needed && RETIRED.equals(old.getDelFlag())) {
-                restore.add(old.getId());
-            } else if (!needed && ACTIVE.equals(old.getDelFlag())) {
-                retire.add(old.getId());
+            if (needed && Constants.DELETED.equals(old.getDelFlag())) {
+                restore.add(old);
+            } else if (!needed && Constants.NOT_DELETED.equals(old.getDelFlag())) {
+                retire.add(old);
             }
         }
-        changeVisibility(retire, ACTIVE, RETIRED);
-        changeVisibility(restore, RETIRED, ACTIVE);
+        changeVisibility(retire, Constants.NOT_DELETED, Constants.DELETED);
+        changeVisibility(restore, Constants.DELETED, Constants.NOT_DELETED);
         if (!required.isEmpty() && baseMapper.batchInsertOrUpdate(List.copyOf(required.values())) != required.size()) {
             throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
         }
     }
 
-    private void changeVisibility(List<String> ids, String previous, String next) {
-        if (ids.isEmpty()) {
+    private void changeVisibility(List<SysHolidayEvent> rows, String previous, String next) {
+        if (rows.isEmpty()) {
             return;
         }
         var change = new SysHolidayEvent();
         change.setDelFlag(next);
-        if (baseMapper.changeVisibility(ids, change, previous) != ids.size()) {
+        if (baseMapper.changeVisibility(rows, change, previous) != rows.size()) {
             throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
         }
     }

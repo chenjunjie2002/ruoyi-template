@@ -15,6 +15,7 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
+import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.framework.config.properties.OssProperties;
@@ -123,7 +124,7 @@ public class OssFileStorage implements IFileStorage {
     }
 
     @Override
-    public String signRead(String key, String disposition, String contentType, Date expires) {
+    public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         var request = new GeneratePresignedUrlRequest(getBucket(), key);
         request.setExpiration(expires);
         var headers = new ResponseHeaderOverrides();
@@ -132,7 +133,7 @@ public class OssFileStorage implements IFileStorage {
         headers.setCacheControl("private, no-store");
         request.setResponseHeaders(headers);
         try {
-            return client.generatePresignedUrl(request).toExternalForm();
+            return new FileLinkVo().setUrl(client.generatePresignedUrl(request).toExternalForm());
         } catch (OSSException | ClientException ex) {
             throw IFileStorage.failure("生成 OSS 文件访问地址失败", ex);
         }

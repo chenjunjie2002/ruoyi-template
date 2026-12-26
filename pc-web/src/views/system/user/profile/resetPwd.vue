@@ -17,7 +17,9 @@
 </template>
 
 <script setup lang="ts">
-import {submitOnEnter, validForm} from '@/plugins/modal'
+import tab from '@/plugins/tab'
+import type {FormInstance} from 'element-plus'
+import modal, {submitOnEnter, validForm} from '@/plugins/modal'
 
 import {usePasswordRule} from "@/utils/passwordRule"
 import {updateUserPwd} from "@/api/system/user"
@@ -28,7 +30,7 @@ function enter(event: KeyboardEvent) {
   if (submitOnEnter(event)) confirm.value?.run()
 }
 
-const {proxy} = getCurrentInstance()
+const pwdRef = useTemplateRef<FormInstance>('pwdRef')
 const {infoPwdValidator} = usePasswordRule()
 
 interface UserProfilePwd {
@@ -67,18 +69,18 @@ function changed() {
   return !!(user.oldPassword || user.newPassword || user.confirmPassword)
 }
 function reset() {
-  proxy.$refs.pwdRef?.resetFields()
+  pwdRef.value?.resetFields()
 }
 async function submit() {
-  if (!await validForm(proxy.$refs.pwdRef)) return
+  if (!await validForm(pwdRef.value)) return
   await updateUserPwd(user.oldPassword!, user.newPassword!)
   reset()
-  proxy.$modal.msgSuccess("修改成功")
+  modal.msgSuccess("修改成功")
 }
 defineExpose({saving, changed, reset})
 
 /** 关闭按钮 */
 function close() {
-  proxy.$tab.closePage()
+  tab.closePage()
 }
 </script>

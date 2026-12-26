@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import {query} from '@/utils/request'
 import type {R} from '@/types'
 
 interface MemoryInfo {
@@ -33,8 +33,5 @@ export interface ServerInfo {
 
 // 获取服务信息
 export function getServer(): Promise<R<ServerInfo>> {
-    return request({
-        url: '/monitor/server',
-        method: 'get'
-    })
+    return query('/monitor/server')
 }

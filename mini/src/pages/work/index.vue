@@ -27,25 +27,26 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {buttonActions} from '@shared/button-actions.js'
+import {buttonActions} from '@shared/button-actions'
 import {loadFailure, pageTop, environment} from '@/utils/common'
-import {forbiddenMessage} from '@shared/error-code.js'
+import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
-import {getRouters} from '@/api/login'
-import {changePermissions, logPages, workPages} from '@/utils/constant'
+import {type MenuRoute, getRouters} from '@/api/login'
+import {type WorkPage, changePermissions, logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
 import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
-const entries = ref([])
+type Entry = {type: WorkPage; icon?: string; title: string}
+const entries = ref<Entry[]>([])
 const loading = ref(false)
-const failed = ref(false)
+const failed = ref<false | ReturnType<typeof loadFailure>>(false)
 
 async function loadMenus() {
   if (loading.value || !getToken()) return
@@ -53,16 +54,16 @@ async function loadMenus() {
   failed.value = false
   try {
     const [{data}] = await Promise.all([getRouters(), useUserStore().getInfo()])
-    const result = []
+    const result: Entry[] = []
 
-    function visit(routes, parentTitle) {
+    function visit(routes: MenuRoute[], parentTitle?: string) {
       for (const route of routes) {
         if (route.hidden) continue
         if (route.children?.length) {
           visit(route.children, route.meta?.title)
           continue
         }
-        const type = Object.keys(workPages).find(key => workPages[key].component === route.component)
+        const type = (Object.keys(workPages) as WorkPage[]).find(key => workPages[key].component === route.component)
         if (!type || !route.component || !auth.hasPermi(workPages[type].permission + ':list')) continue
         if (type === 'changes' && !auth.hasPermiOr(changePermissions)) continue
         const isLog = logPages.includes(type)
@@ -85,13 +86,15 @@ async function loadMenus() {
   }
 }
 
-function openPage(type) {
+function openPage(type: WorkPage) {
   tab.navigateTo('/pages/work/list?type=' + type)
 }
 
 onShow(loadMenus)
 onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
+// #ifdef MP-WEIXIN
 onShow(() => uni.hideTabBar({animation: false}))
+// #endif
 
 const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)

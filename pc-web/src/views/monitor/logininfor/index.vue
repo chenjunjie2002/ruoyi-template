@@ -42,8 +42,10 @@
 </template>
 
 <script setup lang="ts" name="Logininfor">
+import modal from '@/plugins/modal'
+import {download} from '@/utils/request'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/monitor/logininfor"
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
@@ -72,7 +74,7 @@ const tableColumns = [
   {key: 'actions', title: '操作'}
 ]
 
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_common_status} = useDict("sys_common_status")
 
 const logininforList = ref<SysLogininfor[]>([])
@@ -97,7 +99,7 @@ const queryParams = ref<LogininforQueryParams>({
 /** 查询登录日志列表 */
 function getList() {
   return loadTable(queryParams.value, () => list(queryParams.value), response => {
-    logininforList.value = response.rows
+    logininforList.value = response.data
     total.value = response.total
   }, () => {
     logininforList.value = []
@@ -113,7 +115,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   queryParams.value.pageNum = 1
   handleSortChange(defaultSort.value)
 }
@@ -133,39 +135,39 @@ function handleSortChange(column: any) {
 
 /** 删除按钮操作 */
 function handleDelete(infoIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?', '删除').then(function () {
     return delLogininfor(infoIds)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }
 
 /** 清空按钮操作 */
 function handleClean() {
-  return proxy.$modal.confirm("是否确认清空所有登录日志数据项?", "清空").then(function () {
+  return modal.confirm("是否确认清空所有登录日志数据项?", "清空").then(function () {
     return cleanLogininfor()
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("清空成功")
+    modal.msgSuccess("清空成功")
   }).catch(() => {
   })
 }
 
 /** 解锁按钮操作 */
 function handleUnlock(username: string) {
-  return proxy.$modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
+  return modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
     return unlockLogininfor(username)
   }).then(() => {
-    proxy.$modal.msgSuccess("用户" + username + "解锁成功")
+    modal.msgSuccess("用户" + username + "解锁成功")
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("monitor/logininfor/export", {
+  return download("monitor/logininfor/export", {
     ...queryParams.value,
   }, `logininfor_${new Date().getTime()}.xlsx`)
 }

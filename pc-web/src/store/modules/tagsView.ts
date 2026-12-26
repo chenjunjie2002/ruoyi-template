@@ -1,15 +1,14 @@
 import cache from '@/plugins/cache'
+import router from '@/router'
 import useSettingsStore from '@/store/modules/settings'
+import useUserStore from '@/store/modules/user'
 
 const PERSIST_KEY = 'tags-view-visited'
 
-function isPersistEnabled() {
-    return useSettingsStore().tagsViewPersist
-}
-
-function saveVisitedViews(views: any) {
-    if (!isPersistEnabled()) return
-    const toSave = views.filter((v: any) => !(v.meta && v.meta.affix)).map((v: any) => ({
+function saveVisitedViews(views: View[]) {
+    const userId = useUserStore().id
+    if (!userId || !useSettingsStore().tagsViewPersist) return
+    const toSave = views.filter(v => !v.meta?.affix).map(v => ({
         path: v.path,
         fullPath: v.fullPath,
         name: v.name,
@@ -17,11 +16,7 @@ function saveVisitedViews(views: any) {
         query: v.query,
         meta: v.meta
     }))
-    cache.local.setJSON(PERSIST_KEY, toSave)
-}
-
-function loadVisitedViews() {
-    return cache.local.getJSON(PERSIST_KEY) || []
+    cache.local.setJSON(PERSIST_KEY, {userId, views: toSave})
 }
 
 function clearVisitedViews() {
@@ -39,235 +34,125 @@ interface ViewMeta {
 
 export interface View {
     path: string
-    name?: string
+    name?: string | symbol | null
     meta: ViewMeta
 
     [key: string]: any
 }
 
-const useTagsViewStore = defineStore(
-    'tags-view',
-    {
-        state: () => ({
-            visitedViews: [] as View[],
-            cachedViews: [] as string[],
-            iframeViews: [] as View[]
-        }),
+const useTagsViewStore = defineStore('tags-view', () => {
+    const state = reactive({
+        visitedViews: [] as View[],
+        cachedViews: [] as string[],
+        iframeViews: [] as View[]
+    })
 
-        actions: {
-            addView(view: any) {
-                this.addVisitedView(view)
-                this.addCachedView(view)
-            },
+    function addIframeView(view: View) {
+        if (!state.iframeViews.some(v => v.path === view.path)) {
+            state.iframeViews.push({...view, title: view.meta?.title || 'no-name'})
+        }
+    }
 
-            addIframeView(view: any) {
-                if (this.iframeViews.some((v: any) => v.path === view.path)) return
-                this.iframeViews.push(
-                    Object.assign({}, view, {
-                        title: view.meta?.title || 'no-name'
-                    })
-                )
-            },
+    function addVisitedView(view: View) {
+        if (state.visitedViews.some(v => v.path === view.path)) return
+        state.visitedViews.push({...view, title: view.meta?.title || 'no-name'})
+        saveVisitedViews(state.visitedViews)
+    }
 
-            addVisitedView(view: any) {
-                if (this.visitedViews.some((v: any) => v.path === view.path)) return
-                this.visitedViews.push(
-                    Object.assign({}, view, {
-                        title: view.meta?.title || 'no-name'
-                    })
-                )
-                saveVisitedViews(this.visitedViews)
-            },
+    function addAffixView(view: View) {
+        if (!state.visitedViews.some(v => v.path === view.path)) {
+            state.visitedViews.unshift({...view, title: view.meta?.title || 'no-name'})
+        }
+    }
 
-            addAffixView(view: any) {
-                if (this.visitedViews.some((v: any) => v.path === view.path)) return
-                this.visitedViews.unshift(
-                    Object.assign({}, view, {
-                        title: view.meta.title || 'no-name'
-                    })
-                )
-            },
+    function addView(view: View) {
+        addVisitedView(view)
+        if (typeof view.name === 'string' && !view.meta?.noCache && !state.cachedViews.includes(view.name)) {
+            state.cachedViews.push(view.name)
+        }
+    }
 
-            addCachedView(view: any) {
-                if (this.cachedViews.includes(view.name)) return
-                if (!view.meta?.noCache) {
-                    this.cachedViews.push(view.name)
-                }
-            },
+    function updateVisitedView(view: View) {
+        const item = state.visitedViews.find(v => v.path === view.path)
+        if (item) {
+            Object.assign(item, view)
+            saveVisitedViews(state.visitedViews)
+        }
+    }
 
-            delView(view: any) {
-                return new Promise<{ visitedViews: View[], cachedViews: string[] }>(resolve => {
-                    this.delVisitedView(view)
-                    this.delCachedView(view)
-                    resolve({
-                        visitedViews: [...this.visitedViews],
-                        cachedViews: [...this.cachedViews]
-                    })
-                })
-            },
+    async function delCachedView(view: View) {
+        state.cachedViews = state.cachedViews.filter(name => name !== view.name)
+        return [...state.cachedViews]
+    }
 
-            delVisitedView(view: any) {
-                return new Promise<View[]>(resolve => {
-                    for (const [i, v] of this.visitedViews.entries()) {
-                        if (v.path === view.path) {
-                            this.visitedViews.splice(i, 1)
-                            break
-                        }
-                    }
-                    this.iframeViews = this.iframeViews.filter((item: any) => item.path !== view.path)
-                    saveVisitedViews(this.visitedViews)
-                    resolve([...this.visitedViews])
-                })
-            },
+    async function delIframeView(view: View) {
+        state.iframeViews = state.iframeViews.filter(item => item.path !== view.path)
+        return [...state.iframeViews]
+    }
 
-            delIframeView(view: any) {
-                return new Promise<View[]>(resolve => {
-                    this.iframeViews = this.iframeViews.filter((item: any) => item.path !== view.path)
-                    resolve([...this.iframeViews])
-                })
-            },
+    function snapshot() {
+        return {visitedViews: [...state.visitedViews], cachedViews: [...state.cachedViews]}
+    }
 
-            delCachedView(view: any) {
-                return new Promise<string[]>(resolve => {
-                    const index = this.cachedViews.indexOf(view.name)
-                    index > -1 && this.cachedViews.splice(index, 1)
-                    resolve([...this.cachedViews])
-                })
-            },
+    async function delView(view: View) {
+        state.visitedViews = state.visitedViews.filter(item => item.path !== view.path)
+        void delIframeView(view)
+        void delCachedView(view)
+        saveVisitedViews(state.visitedViews)
+        return snapshot()
+    }
 
-            delOthersViews(view: any) {
-                return new Promise<{ visitedViews: View[], cachedViews: string[] }>(resolve => {
-                    this.delOthersVisitedViews(view)
-                    this.delOthersCachedViews(view)
-                    resolve({
-                        visitedViews: [...this.visitedViews],
-                        cachedViews: [...this.cachedViews]
-                    })
-                })
-            },
+    async function delOthersViews(view: View) {
+        state.visitedViews = state.visitedViews.filter(item => item.meta?.affix || item.path === view.path)
+        state.iframeViews = state.iframeViews.filter(item => item.path === view.path)
+        state.cachedViews = state.cachedViews.filter(name => name === view.name)
+        saveVisitedViews(state.visitedViews)
+        return snapshot()
+    }
 
-            delOthersVisitedViews(view: any) {
-                return new Promise<View[]>(resolve => {
-                    this.visitedViews = this.visitedViews.filter((v: any) => {
-                        return v.meta?.affix || v.path === view.path
-                    })
-                    this.iframeViews = this.iframeViews.filter((item: any) => item.path === view.path)
-                    saveVisitedViews(this.visitedViews)
-                    resolve([...this.visitedViews])
-                })
-            },
+    async function delAllViews() {
+        state.visitedViews = state.visitedViews.filter(view => view.meta?.affix)
+        state.iframeViews = []
+        state.cachedViews = []
+        clearVisitedViews()
+        return snapshot()
+    }
 
-            delOthersCachedViews(view: any) {
-                return new Promise<string[]>(resolve => {
-                    const index = this.cachedViews.indexOf(view.name)
-                    if (index > -1) {
-                        this.cachedViews = this.cachedViews.slice(index, index + 1)
-                    } else {
-                        this.cachedViews = []
-                    }
-                    resolve([...this.cachedViews])
-                })
-            },
+    async function delSideTags(view: View, right: boolean) {
+        const index = state.visitedViews.findIndex(v => v.path === view.path)
+        if (index === -1) return [...state.visitedViews]
+        state.visitedViews = state.visitedViews.filter((item, position) => {
+            if (item.meta?.affix || (right ? position <= index : position >= index)) return true
+            void delCachedView(item)
+            if (item.meta?.link) void delIframeView(item)
+            return false
+        })
+        saveVisitedViews(state.visitedViews)
+        return [...state.visitedViews]
+    }
 
-            delAllViews(view?: any) {
-                return new Promise<{ visitedViews: View[], cachedViews: string[] }>(resolve => {
-                    this.delAllVisitedViews(view)
-                    this.delAllCachedViews(view)
-                    resolve({
-                        visitedViews: [...this.visitedViews],
-                        cachedViews: [...this.cachedViews]
-                    })
-                })
-            },
-
-            delAllVisitedViews(view: any) {
-                return new Promise<View[]>(resolve => {
-                    const affixTags = this.visitedViews.filter((tag: any) => tag.meta?.affix)
-                    this.visitedViews = affixTags
-                    this.iframeViews = []
-                    clearVisitedViews()
-                    resolve([...this.visitedViews])
-                })
-            },
-
-            delAllCachedViews(view: any) {
-                return new Promise<string[]>(resolve => {
-                    this.cachedViews = []
-                    resolve([...this.cachedViews])
-                })
-            },
-
-            updateVisitedView(view: any) {
-                for (let v of this.visitedViews) {
-                    if (v.path === view.path) {
-                        v = Object.assign(v, view)
-                        break
-                    }
-                }
-            },
-
-            delRightTags(view: any) {
-                return new Promise<View[]>(resolve => {
-                    const index = this.visitedViews.findIndex((v: any) => v.path === view.path)
-                    if (index === -1) {
-                        return
-                    }
-                    this.visitedViews = this.visitedViews.filter((item: any, idx: number) => {
-                        if (idx <= index || (item.meta && item.meta.affix)) {
-                            return true
-                        }
-                        if (item.name) {
-                            const i = this.cachedViews.indexOf(item.name)
-                            if (i > -1) {
-                                this.cachedViews.splice(i, 1)
-                            }
-                        }
-                        if (item.meta?.link) {
-                            const fi = this.iframeViews.findIndex((v: any) => v.path === item.path)
-                            this.iframeViews.splice(fi, 1)
-                        }
-                        return false
-                    })
-                    saveVisitedViews(this.visitedViews)
-                    resolve([...this.visitedViews])
-                })
-            },
-
-            delLeftTags(view: any) {
-                return new Promise<View[]>(resolve => {
-                    const index = this.visitedViews.findIndex((v: any) => v.path === view.path)
-                    if (index === -1) {
-                        return
-                    }
-                    this.visitedViews = this.visitedViews.filter((item: any, idx: number) => {
-                        if (idx >= index || (item.meta && item.meta.affix)) {
-                            return true
-                        }
-                        if (item.name) {
-                            const i = this.cachedViews.indexOf(item.name)
-                            if (i > -1) {
-                                this.cachedViews.splice(i, 1)
-                            }
-                        }
-                        if (item.meta?.link) {
-                            const fi = this.iframeViews.findIndex((v: any) => v.path === item.path)
-                            this.iframeViews.splice(fi, 1)
-                        }
-                        return false
-                    })
-                    saveVisitedViews(this.visitedViews)
-                    resolve([...this.visitedViews])
-                })
-            },
-            // 恢复持久化的 tags
-            loadPersistedViews() {
-                const views = loadVisitedViews()
-                views.forEach((view: any) => {
-                    this.addVisitedView(view)
-                })
+    function loadPersistedViews() {
+        const saved = cache.local.getJSON(PERSIST_KEY)
+        if (saved?.userId !== useUserStore().id || !Array.isArray(saved.views)) return
+        // 权限或菜单变化后，不再恢复已无法访问的路由。
+        for (const view of saved.views) {
+            if (view?.name && typeof view.path === 'string' && router.resolve(view.path).name === view.name) {
+                addVisitedView(view)
             }
         }
     }
-)
+
+    function persistViews() {
+        if (useSettingsStore().tagsViewPersist) saveVisitedViews(state.visitedViews)
+        else clearVisitedViews()
+    }
+
+    return {
+        ...toRefs(state), addIframeView, addView, addAffixView, updateVisitedView, delCachedView, delIframeView,
+        delView, delOthersViews, delAllViews, loadPersistedViews, persistViews, clearVisitedViews,
+        delLeftTags: (view: View) => delSideTags(view, false),
+        delRightTags: (view: View) => delSideTags(view, true)
+    }
+})
 
 export default useTagsViewStore

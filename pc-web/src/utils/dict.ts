@@ -1,29 +1,12 @@
-import useDictStore from '@/store/modules/dict'
-import {getDicts} from '@/api/system/dict/data'
+import useDictStore, {type DictOption} from '@/store/modules/dict'
+import type {ComputedRef} from 'vue'
 
-/**
- * 获取字典数据
- */
-export function useDict(...args: string[]) {
-    const res = ref<Record<string, any[]>>({})
-    return (() => {
-        args.forEach((dictType) => {
-            res.value[dictType] = []
-            const dicts = useDictStore().getDict(dictType)
-            if (dicts) {
-                res.value[dictType] = dicts
-            } else {
-                getDicts(dictType).then(resp => {
-                    res.value[dictType] = (resp.data || []).map((p: any) => ({
-                        label: p.dictLabel,
-                        value: p.dictValue,
-                        elTagType: p.listClass,
-                        elTagClass: p.cssClass
-                    }))
-                    useDictStore().setDict(dictType, res.value[dictType])
-                })
-            }
-        })
-        return toRefs(res.value)
-    })()
+export function useDict<T extends string>(...types: T[]) {
+    const store = useDictStore()
+    const result = {} as Record<T, ComputedRef<DictOption[]>>
+    for (const type of types) {
+        void store.load(type)
+        result[type] = computed(() => store.dict.get(type) ?? [])
+    }
+    return result
 }

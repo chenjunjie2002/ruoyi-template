@@ -1,8 +1,10 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.toolkit.Constants;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -13,13 +15,15 @@ import java.util.List;
  * @author ruoyi
  */
 public interface SysDeptMapper extends BaseMapper<SysDept> {
+    List<SysDept> lockReferences(@Param("ids") List<String> ids);
+
     /**
      * 查询部门管理数据
      *
      * @param dept 部门信息
      * @return 部门信息集合
      */
-    public List<SysDept> selectDeptList(SysDept dept);
+    public List<SysDept> selectDeptList(SysDeptQueryPojo dept);
 
     /**
      * 根据角色ID查询部门树信息
@@ -99,9 +103,9 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * 修改所在部门正常状态
      *
      * @param deptIds 部门ID组
-     * @param dept    当前部门
+     * @param operator 操作人
      */
-    public void updateDeptStatusNormal(@Param("deptIds") String[] deptIds, @Param(Constants.ENTITY) SysDept dept);
+    public void updateDeptStatusNormal(@Param("deptIds") String[] deptIds, @Param("operator") String operator);
 
     /**
      * 修改子元素关系
@@ -114,9 +118,9 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
     /**
      * 保存部门排序
      *
-     * @param dept 部门信息
+     * @param items 部门排序及版本
      */
-    public void updateDeptSort(SysDept dept);
+    int updateDeptSort(@Param("items") List<SysDept> items);
 
     /**
      * 删除部门管理信息
@@ -125,7 +129,10 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * @return 结果
      */
     default int deleteDeptById(String deptId) {
-        return deleteById(deptId);
+        return update(new SysDept(), Wrappers.<SysDept>lambdaUpdate()
+                .eq(SysDept::getId, deptId)
+                .set(SysDept::getDelFlag, Constants.DELETED)
+                .setIncrBy(SysDept::getVersion, 1));
     }
 
     int batchInsertOrUpdate(@Param("list") List<SysDept> list);

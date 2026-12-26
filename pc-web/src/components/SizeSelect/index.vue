@@ -17,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import modal from '@/plugins/modal'
 import useAppStore from "@/store/modules/app"
 
 interface SizeOption {
@@ -26,7 +27,6 @@ interface SizeOption {
 
 const appStore = useAppStore()
 const size = computed(() => appStore.size)
-const {proxy} = getCurrentInstance()
 const sizeOptions = ref<SizeOption[]>([
   {label: "较大", value: "large"},
   {label: "默认", value: "default"},
@@ -34,7 +34,7 @@ const sizeOptions = ref<SizeOption[]>([
 ])
 
 function handleSetSize(size: 'large' | 'default' | 'small'): void {
-  proxy.$modal.loading("正在设置布局大小，请稍候...")
+  modal.loading("正在设置布局大小，请稍候...")
   appStore.setSize(size)
   setTimeout(() => {
     window.location.reload()

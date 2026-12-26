@@ -1,15 +1,16 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.dto.RegionCreateDto;
 import com.ruoyi.common.core.domain.dto.RegionEditDto;
 import com.ruoyi.common.core.domain.dto.RegionStatusDto;
+import com.ruoyi.common.core.domain.entity.SysRegion;
 import com.ruoyi.common.core.domain.vo.RegionDetailVo;
 import com.ruoyi.common.core.domain.vo.RegionListVo;
 import com.ruoyi.common.core.domain.vo.RegionOptionVo;
 
 import java.util.List;
-import com.ruoyi.common.core.domain.entity.SysRegion;
-import com.baomidou.mybatisplus.extension.service.IService;
+
 public interface ISysRegionService extends IService<SysRegion>{
 
 
@@ -36,7 +37,7 @@ public interface ISysRegionService extends IService<SysRegion>{
 
     void addRegion(RegionCreateDto regionCreateDto);
 
-    void editRegion(String code, RegionEditDto regionEditDto);
+    void editRegion(RegionEditDto regionEditDto);
 
-    void changeStatus(String code, RegionStatusDto regionStatusDto);
+    void changeStatus(RegionStatusDto regionStatusDto);
 }

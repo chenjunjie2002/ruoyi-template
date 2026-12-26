@@ -1,35 +1,41 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysDeptConverter;
 import com.ruoyi.common.core.domain.converter.SysUserConverter;
 import com.ruoyi.common.core.domain.dto.SysUserAssignRoleDto;
+import com.ruoyi.common.core.domain.dto.SysUserAuthRoleDto;
 import com.ruoyi.common.core.domain.dto.SysUserCreateDto;
 import com.ruoyi.common.core.domain.dto.SysUserDeptTreeDto;
+import com.ruoyi.common.core.domain.dto.SysUserDetailDto;
 import com.ruoyi.common.core.domain.dto.SysUserEditDto;
 import com.ruoyi.common.core.domain.dto.SysUserExportDto;
 import com.ruoyi.common.core.domain.dto.SysUserImportDto;
+import com.ruoyi.common.core.domain.dto.SysUserImportTemplateDto;
 import com.ruoyi.common.core.domain.dto.SysUserListDto;
+import com.ruoyi.common.core.domain.dto.SysUserRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysUserResetPwdDto;
 import com.ruoyi.common.core.domain.dto.SysUserStatusDto;
-import com.ruoyi.common.core.domain.entity.SysDept;
-import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.pojo.SysUserExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.domain.vo.SysUserDeptTreeVo;
 import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
 import com.ruoyi.common.core.domain.vo.SysUserListVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.system.service.ISysDeptService;
 import com.ruoyi.system.service.ISysUserService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -41,7 +47,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/system/user")
-public class SysUserController extends BaseController {
+public class SysUserController {
     @Autowired
     private ISysUserService userService;
 
@@ -52,43 +58,41 @@ public class SysUserController extends BaseController {
      * 获取用户列表
      */
     @PreAuthorize("@ss.hasPermi('system:user:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysUserListVo> list(SysUserListDto sysUserListDto) {
-        SysUser user = SysUserConverter.sysUserListDtoToSysUser(sysUserListDto);
-        startPage();
-        return getDataTable(userService.selectUserList(user), SysUserConverter::sysUserToSysUserListVo);
+    @PostMapping("/list")
+    public PageRes<SysUserListVo> list(@Valid @RequestBody SysUserListDto sysUserListDto) {
+        var user = SysUserConverter.sysUserListDtoToSysUserQueryPojo(sysUserListDto);
+        return PageRes.from(userService.selectUserList(user, sysUserListDto.toPage()), SysUserConverter::sysUserToSysUserListVo);
     }
 
     @Log(title = "用户管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:user:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysUserExportDto sysUserExportDto) {
-        SysUser user = SysUserConverter.sysUserExportDtoToSysUser(sysUserExportDto);
-        List<SysUser> list = userService.selectUserList(user);
-        ExcelUtil<SysUser> util = new ExcelUtil<SysUser>(SysUser.class);
-        util.exportExcel(response, list, "用户数据");
+    public void export(HttpServletResponse response, @Valid @RequestBody SysUserExportDto sysUserExportDto) throws IOException {
+        var user = SysUserConverter.sysUserExportDtoToSysUserQueryPojo(sysUserExportDto);
+        var rows = userService.selectUserList(user).stream()
+                .map(SysUserConverter::sysUserToSysUserExportPojo).toList();
+        FileUtils.writeExcel(response, "用户数据", SysUserExportPojo.class, rows);
     }
 
     @Log(title = "用户管理", businessType = BusinessType.IMPORT)
     @PreAuthorize("@ss.hasPermi('system:user:import')")
     @PostMapping("/importData")
-    public R<Void> importData(@Valid SysUserImportDto sysUserImportDto) throws IOException {
+    public R<Void> importData(@Valid @RequestBody SysUserImportDto sysUserImportDto) throws IOException {
         return R.ok(null, userService.importData(sysUserImportDto));
     }
 
     @PostMapping("/importTemplate")
-    public void importTemplate(HttpServletResponse response) {
-        ExcelUtil<SysUser> util = new ExcelUtil<SysUser>(SysUser.class);
-        util.importTemplateExcel(response, "用户数据");
+    public void importTemplate(@RequestBody SysUserImportTemplateDto request, HttpServletResponse response) throws IOException {
+        FileUtils.writeExcel(response, "用户导入模板", SysUserImportPojo.class, List.of());
     }
 
     /**
      * 根据用户编号获取详细信息
      */
     @PreAuthorize("@ss.hasPermi('system:user:query')")
-    @GetMapping(value = {"/", "/{userId}"})
-    public R<SysUserDetailVo> getInfo(@PathVariable(value = SysUser.Fields.userId, required = false) String userId) {
-        return R.ok(userService.detail(userId));
+    @PostMapping("/detail")
+    public R<SysUserDetailVo> getInfo(@Valid @RequestBody SysUserDetailDto request) {
+        return R.ok(userService.detail(request.getUserId()));
     }
 
     /**
@@ -96,9 +100,9 @@ public class SysUserController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:user:add')")
     @Log(title = "用户管理", businessType = BusinessType.INSERT)
-    @PostMapping
+    @PostMapping("/add")
     public R<Void> add(@Valid @RequestBody SysUserCreateDto sysUserCreateDto) {
-        return toResult(userService.insertUser(SysUserConverter.sysUserCreateDtoToSysUser(sysUserCreateDto)));
+        return R.changed(userService.insertUser(SysUserConverter.sysUserCreateDtoToSysUser(sysUserCreateDto)));
     }
 
     /**
@@ -106,9 +110,9 @@ public class SysUserController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:user:edit')")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
-    @PutMapping
+    @PostMapping("/edit")
     public R<Void> edit(@Valid @RequestBody SysUserEditDto sysUserEditDto) {
-        return toResult(userService.updateUser(SysUserConverter.sysUserEditDtoToSysUser(sysUserEditDto)));
+        return R.changed(userService.updateUser(SysUserConverter.sysUserEditDtoToSysUser(sysUserEditDto)));
     }
 
     /**
@@ -116,9 +120,9 @@ public class SysUserController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:user:remove')")
     @Log(title = "用户管理", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{userIds}")
-    public R<Void> remove(@PathVariable String[] userIds) {
-        return toResult(userService.deleteUserByIds(userIds));
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysUserRemoveDto request) {
+        return R.changed(userService.deleteUserByIds(request.getUserIds()));
     }
 
     /**
@@ -126,9 +130,9 @@ public class SysUserController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:user:resetPwd')")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
-    @PutMapping("/resetPwd")
+    @PostMapping("/resetPwd")
     public R<Void> resetPwd(@Valid @RequestBody SysUserResetPwdDto sysUserResetPwdDto) {
-        return toResult(userService.resetPwd(SysUserConverter.sysUserResetPwdDtoToSysUser(sysUserResetPwdDto)));
+        return R.changed(userService.resetPwd(SysUserConverter.sysUserResetPwdDtoToSysUser(sysUserResetPwdDto)));
     }
 
     /**
@@ -136,18 +140,18 @@ public class SysUserController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:user:edit')")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
-    @PutMapping("/changeStatus")
+    @PostMapping("/changeStatus")
     public R<Void> changeStatus(@Valid @RequestBody SysUserStatusDto sysUserStatusDto) {
-        return toResult(userService.updateUserStatus(SysUserConverter.sysUserStatusDtoToSysUser(sysUserStatusDto)));
+        return R.changed(userService.updateUserStatus(SysUserConverter.sysUserStatusDtoToSysUser(sysUserStatusDto)));
     }
 
     /**
      * 根据用户编号获取授权角色
      */
     @PreAuthorize("@ss.hasPermi('system:user:query')")
-    @GetMapping("/authRole/{userId}")
-    public R<SysUserAuthRoleVo> authRole(@PathVariable String userId) {
-        return R.ok(userService.roleOptions(userId));
+    @PostMapping("/authRole")
+    public R<SysUserAuthRoleVo> authRole(@Valid @RequestBody SysUserAuthRoleDto request) {
+        return R.ok(userService.roleOptions(request.getUserId()));
     }
 
     /**
@@ -155,9 +159,10 @@ public class SysUserController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:user:edit')")
     @Log(title = "用户管理", businessType = BusinessType.GRANT)
-    @PutMapping("/authRole")
-    public R<Void> insertAuthRole(@Valid SysUserAssignRoleDto sysUserAssignRoleDto) {
-        userService.insertUserAuth(sysUserAssignRoleDto.getUserId(), sysUserAssignRoleDto.getRoleIds());
+    @PostMapping("/assignRole")
+    public R<Void> insertAuthRole(@Valid @RequestBody SysUserAssignRoleDto sysUserAssignRoleDto) {
+        userService.insertUserAuth(sysUserAssignRoleDto.getUserId(), sysUserAssignRoleDto.getRoleIds(),
+                sysUserAssignRoleDto.getVersion());
         return R.ok();
     }
 
@@ -165,9 +170,9 @@ public class SysUserController extends BaseController {
      * 获取部门树列表
      */
     @PreAuthorize("@ss.hasPermi('system:user:list')")
-    @GetMapping("/deptTree")
-    public R<List<SysUserDeptTreeVo>> deptTree(SysUserDeptTreeDto sysUserDeptTreeDto) {
-        SysDept dept = SysDeptConverter.sysUserDeptTreeDtoToSysDept(sysUserDeptTreeDto);
+    @PostMapping("/deptTree")
+    public R<List<SysUserDeptTreeVo>> deptTree(@Valid @RequestBody SysUserDeptTreeDto sysUserDeptTreeDto) {
+        var dept = SysDeptConverter.sysUserDeptTreeDtoToSysDeptQueryPojo(sysUserDeptTreeDto);
         return R.ok(deptService.selectDeptTreeList(dept).stream()
                 .map(SysDeptConverter::treeSelectToSysUserDeptTreeVo).toList());
     }

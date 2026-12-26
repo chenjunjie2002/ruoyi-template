@@ -53,17 +53,18 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {accountLength, passwordLength, passwordPattern} from '@shared/ui-fields.js'
+import {accountLength, passwordLength, passwordPattern} from '@shared/ui-fields'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment, locateField} from '@/utils/common'
 import {getCodeImg, register} from '@/api/login'
-import {getCurrentInstance, ref} from "vue"
+import {ref} from "vue"
 import {useConfigStore} from '@/store'
 
-const {proxy} = getCurrentInstance()
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 const globalConfig = useConfigStore().config
 const focusedField = ref("")
 const codeUrl = ref("")
@@ -79,7 +80,7 @@ const registerForm = ref({
 
 // 用户登录
 function handleUserLogin() {
-  proxy.$tab.redirectTo('/pages/login')
+  tab.redirectTo('/pages/login')
 }
 
 const submitting = ref(false)
@@ -97,9 +98,9 @@ async function getCode() {
   }
 }
 
-function invalid(key, message) {
+function invalid(key: string, message: string) {
   locateField(key)
-  proxy.$modal.msgWarning(message)
+  modal.msgWarning(message)
 }
 
 async function handleRegister() {
@@ -121,7 +122,7 @@ async function handleRegister() {
   submitting.value = true
   try {
     await register({username: username.trim(), password, code, uuid})
-    if (await proxy.$modal.confirm('恭喜你，您的账号 ' + username.trim() + ' 注册成功！')) handleUserLogin()
+    if (await modal.confirm('恭喜你，您的账号 ' + username.trim() + ' 注册成功！')) handleUserLogin()
   } catch {
     if (captchaEnabled.value) await getCode()
   } finally {

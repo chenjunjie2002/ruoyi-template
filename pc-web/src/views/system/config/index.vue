@@ -75,10 +75,12 @@
 </template>
 
 <script setup lang="ts" name="Config">
+import {download} from '@/utils/request'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {yesNo} from '@shared/ui-fields.js'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import {yesNo} from '@shared/ui-fields'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import type {ConfigQueryParams, SysConfig} from '@/types/api/system/config'
 import {addConfig, delConfig, getConfig, listConfig, refreshCache, updateConfig} from "@/api/system/config"
@@ -109,7 +111,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.86}
 ]
 
-const {proxy} = getCurrentInstance()
+const configRef = useTemplateRef<FormInstance>('configRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_yes_no} = useDict("sys_yes_no")
 
 const configList = ref<SysConfig[]>([])
@@ -142,7 +145,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询参数列表 */
 function getList() {
   return loadTable(queryParams.value, () => listConfig(queryParams.value), response => {
-    configList.value = response.rows
+    configList.value = response.data
     total.value = response.total
   }, () => {
     configList.value = []
@@ -166,7 +169,7 @@ function reset() {
     configType: yesNo.yes,
     remark: undefined
   }
-  proxy.resetForm("configRef")
+  configRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -177,7 +180,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -207,28 +210,28 @@ function handleUpdate(row: SysConfig) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.configRef)) return
+  if (!await validForm(configRef.value)) return
   const editing = form.value.configId != null
   await (editing ? updateConfig : addConfig)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(configIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？', '删除').then(function () {
     return delConfig(configIds)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("system/config/export", {
+  return download("system/config/export", {
     ...queryParams.value
   }, `config_${new Date().getTime()}.xlsx`)
 }
@@ -236,7 +239,7 @@ function handleExport() {
 /** 刷新缓存按钮操作 */
 function handleRefreshCache() {
   return refreshCache().then(() => {
-    proxy.$modal.msgSuccess("刷新缓存成功")
+    modal.msgSuccess("刷新缓存成功")
   })
 }
 

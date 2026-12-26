@@ -72,9 +72,11 @@
 </template>
 
 <script setup lang="ts" name="Post">
+import {download} from '@/utils/request'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addPost, delPost, getPost, listPost, updatePost} from "@/api/system/post"
 import type {PostQueryParams, SysPost} from '@/types/api/system/post'
@@ -103,7 +105,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.84}
 ]
 
-const {proxy} = getCurrentInstance()
+const postRef = useTemplateRef<FormInstance>('postRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const postList = ref<SysPost[]>([])
@@ -136,7 +139,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询岗位列表 */
 function getList() {
   return loadTable(queryParams.value, () => listPost(queryParams.value), response => {
-    postList.value = response.rows
+    postList.value = response.data
     total.value = response.total
   }, () => {
     postList.value = []
@@ -160,7 +163,7 @@ function reset() {
     status: "0",
     remark: undefined
   }
-  proxy.resetForm("postRef")
+  postRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -171,7 +174,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -201,28 +204,28 @@ function handleUpdate(row: SysPost) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.postRef)) return
+  if (!await validForm(postRef.value)) return
   const editing = form.value.postId != null
   await (editing ? updatePost : addPost)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(postIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？', '删除').then(function () {
     return delPost(postIds)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("system/post/export", {
+  return download("system/post/export", {
     ...queryParams.value
   }, `post_${new Date().getTime()}.xlsx`)
 }

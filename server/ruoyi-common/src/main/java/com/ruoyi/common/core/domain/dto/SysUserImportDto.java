@@ -1,12 +1,13 @@
 package com.ruoyi.common.core.domain.dto;
 
-import jakarta.validation.constraints.NotNull;
+import com.ruoyi.common.constant.Constants;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.springframework.web.multipart.MultipartFile;
 
 /** 用户导入文件与已存在用户的处理方式。 */
 @Data
@@ -15,7 +16,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserImportDto {
-    @NotNull
-    private MultipartFile file;
+    @NotEmpty
+    @Size(max = Constants.FILE_MAX_BYTES)
+    private byte[] file;
     private boolean updateSupport;
 }

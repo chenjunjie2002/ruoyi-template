@@ -1,27 +1,33 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysPostConverter;
 import com.ruoyi.common.core.domain.dto.SysPostCreateDto;
+import com.ruoyi.common.core.domain.dto.SysPostDetailDto;
 import com.ruoyi.common.core.domain.dto.SysPostEditDto;
 import com.ruoyi.common.core.domain.dto.SysPostExportDto;
 import com.ruoyi.common.core.domain.dto.SysPostListDto;
-import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.dto.SysPostOptionsDto;
+import com.ruoyi.common.core.domain.dto.SysPostRemoveDto;
+import com.ruoyi.common.core.domain.pojo.SysPostExportPojo;
 import com.ruoyi.common.core.domain.vo.SysPostDetailVo;
 import com.ruoyi.common.core.domain.vo.SysPostListVo;
 import com.ruoyi.common.core.domain.vo.SysPostOptionVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.system.service.ISysPostService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -31,7 +37,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/system/post")
-public class SysPostController extends BaseController {
+public class SysPostController {
     @Autowired
     private ISysPostService postService;
 
@@ -39,30 +45,29 @@ public class SysPostController extends BaseController {
      * 获取岗位列表
      */
     @PreAuthorize("@ss.hasPermi('system:post:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysPostListVo> list(SysPostListDto sysPostListDto) {
-        SysPost post = SysPostConverter.sysPostListDtoToSysPost(sysPostListDto);
-        startPage();
-        return getDataTable(postService.selectPostList(post), SysPostConverter::sysPostToSysPostListVo);
+    @PostMapping("/list")
+    public PageRes<SysPostListVo> list(@Valid @RequestBody SysPostListDto sysPostListDto) {
+        var post = SysPostConverter.sysPostListDtoToSysPostQueryPojo(sysPostListDto);
+        return PageRes.from(postService.selectPostList(post, sysPostListDto.toPage()), SysPostConverter::sysPostToSysPostListVo);
     }
 
     @Log(title = "岗位管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:post:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysPostExportDto sysPostExportDto) {
-        SysPost post = SysPostConverter.sysPostExportDtoToSysPost(sysPostExportDto);
-        List<SysPost> list = postService.selectPostList(post);
-        ExcelUtil<SysPost> util = new ExcelUtil<SysPost>(SysPost.class);
-        util.exportExcel(response, list, "岗位数据");
+    public void export(HttpServletResponse response, @Valid @RequestBody SysPostExportDto sysPostExportDto) throws IOException {
+        var post = SysPostConverter.sysPostExportDtoToSysPostQueryPojo(sysPostExportDto);
+        var rows = postService.selectPostList(post).stream()
+                .map(SysPostConverter::sysPostToSysPostExportPojo).toList();
+        FileUtils.writeExcel(response, "岗位数据", SysPostExportPojo.class, rows);
     }
 
     /**
      * 根据岗位编号获取详细信息
      */
     @PreAuthorize("@ss.hasPermi('system:post:query')")
-    @GetMapping(value = "/{postId}")
-    public R<SysPostDetailVo> getInfo(@PathVariable String postId) {
-        return R.ok(SysPostConverter.sysPostToSysPostDetailVo(postService.selectPostById(postId)));
+    @PostMapping("/detail")
+    public R<SysPostDetailVo> getInfo(@Valid @RequestBody SysPostDetailDto request) {
+        return R.ok(SysPostConverter.sysPostToSysPostDetailVo(postService.selectPostById(request.getPostId())));
     }
 
     /**
@@ -70,9 +75,9 @@ public class SysPostController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:post:add')")
     @Log(title = "岗位管理", businessType = BusinessType.INSERT)
-    @PostMapping
+    @PostMapping("/add")
     public R<Void> add(@Valid @RequestBody SysPostCreateDto sysPostCreateDto) {
-        return toResult(postService.insertPost(SysPostConverter.sysPostCreateDtoToSysPost(sysPostCreateDto)));
+        return R.changed(postService.insertPost(SysPostConverter.sysPostCreateDtoToSysPost(sysPostCreateDto)));
     }
 
     /**
@@ -80,9 +85,9 @@ public class SysPostController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:post:edit')")
     @Log(title = "岗位管理", businessType = BusinessType.UPDATE)
-    @PutMapping
+    @PostMapping("/edit")
     public R<Void> edit(@Valid @RequestBody SysPostEditDto sysPostEditDto) {
-        return toResult(postService.updatePost(SysPostConverter.sysPostEditDtoToSysPost(sysPostEditDto)));
+        return R.changed(postService.updatePost(SysPostConverter.sysPostEditDtoToSysPost(sysPostEditDto)));
     }
 
     /**
@@ -90,16 +95,16 @@ public class SysPostController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:post:remove')")
     @Log(title = "岗位管理", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{postIds}")
-    public R<Void> remove(@PathVariable String[] postIds) {
-        return toResult(postService.deletePostByIds(postIds));
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysPostRemoveDto request) {
+        return R.changed(postService.deletePostByIds(request.getPostIds()));
     }
 
     /**
      * 获取岗位选择框列表
      */
-    @GetMapping("/optionselect")
-    public R<List<SysPostOptionVo>> optionselect() {
+    @PostMapping("/optionselect")
+    public R<List<SysPostOptionVo>> optionselect(@RequestBody SysPostOptionsDto request) {
         return R.ok(postService.selectPostAll().stream()
                 .map(SysPostConverter::sysPostToSysPostOptionVo).toList());
     }

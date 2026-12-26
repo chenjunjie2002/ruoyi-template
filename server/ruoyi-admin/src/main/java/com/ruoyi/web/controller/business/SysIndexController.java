@@ -1,7 +1,10 @@
 package com.ruoyi.web.controller.business;
 
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.dto.SystemIndexDto;
+import com.ruoyi.common.core.domain.dto.SystemVersionDto;
 import com.ruoyi.common.core.domain.dto.UnlockScreenDto;
 import com.ruoyi.common.core.domain.vo.SystemVersionVo;
 import com.ruoyi.common.utils.StringUtils;
@@ -12,10 +15,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.http.HttpHeaders;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -40,13 +41,15 @@ public class SysIndexController {
     /**
      * 访问首页，提示语
      */
-    @RequestMapping("/")
-    public R<String> index() {
+    @Anonymous
+    @PostMapping("/")
+    public R<String> index(@RequestBody SystemIndexDto request) {
         return R.ok(StringUtils.format("欢迎使用{}后台管理框架，当前版本：v{}，请通过前端地址访问。", ruoyiConfig.getName(), ruoyiConfig.getVersion()));
     }
 
-    @GetMapping("/system/version")
-    public R<SystemVersionVo> version(HttpServletResponse response) {
+    @Anonymous
+    @PostMapping("/system/version")
+    public R<SystemVersionVo> version(@RequestBody SystemVersionDto request, HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         return R.ok(new SystemVersionVo(ruoyiConfig.resolveVersion(builds.getIfAvailable())));
     }

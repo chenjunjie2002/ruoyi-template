@@ -11,9 +11,9 @@
 
 <script setup lang="ts">
 const tagAndTagSpacing = ref<number>(4)
-const {proxy} = getCurrentInstance()
+const scrollContainer = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
 
-const scrollWrapper = computed(() => proxy.$refs.scrollContainer.$refs.wrapRef)
+const scrollWrapper = computed(() => scrollContainer.value!.wrapRef)
 
 onMounted(() => {
   scrollWrapper.value.addEventListener('scroll', emitScroll, true)

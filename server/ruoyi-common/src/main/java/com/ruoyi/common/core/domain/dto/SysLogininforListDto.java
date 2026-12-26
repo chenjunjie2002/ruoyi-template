@@ -2,6 +2,7 @@ package com.ruoyi.common.core.domain.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
@@ -12,7 +13,8 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class SysLogininforListDto {
+@EqualsAndHashCode(callSuper = true)
+public class SysLogininforListDto extends BasePageDto {
     private String userName;
     private String ipaddr;
     private String status;
@@ -25,4 +27,6 @@ public class SysLogininforListDto {
     private String filterMsg;
     private String beginLoginTime;
     private String endLoginTime;
+    private String orderByColumn;
+    private String isAsc;
 }

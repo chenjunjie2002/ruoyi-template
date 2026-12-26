@@ -1,28 +1,34 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysOperLogConverter;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.dto.SysOperLogChangeOptionsDto;
+import com.ruoyi.common.core.domain.dto.SysOperLogCleanDto;
+import com.ruoyi.common.core.domain.dto.SysOperLogDetailDto;
 import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
 import com.ruoyi.common.core.domain.dto.SysOperLogListDto;
-import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.dto.SysOperLogRemoveDto;
+import com.ruoyi.common.core.domain.dto.SysOperLogTraceDto;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
 import com.ruoyi.common.core.domain.vo.SysOperLogDetailVo;
 import com.ruoyi.common.core.domain.vo.SysOperLogListVo;
 import com.ruoyi.common.core.domain.vo.SysOperLogTraceVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.framework.web.service.SysPermissionService;
 import com.ruoyi.system.service.ISysChangeLogService;
 import com.ruoyi.system.service.ISysOperLogService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -34,7 +40,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/monitor/operlog")
-public class SysOperlogController extends BaseController {
+public class SysOperlogController {
     @Autowired
     private ISysOperLogService operLogService;
 
@@ -44,56 +50,55 @@ public class SysOperlogController extends BaseController {
     private SysPermissionService permissionService;
 
     @PreAuthorize("@ss.hasPermi('monitor:operlog:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysOperLogListVo> list(SysOperLogListDto sysOperLogListDto) {
-        SysOperLog filter = SysOperLogConverter.sysOperLogListDtoToSysOperLog(sysOperLogListDto);
-        startPage();
-        return getDataTable(operLogService.selectOperLogList(filter), SysOperLogConverter::sysOperLogToSysOperLogListVo);
+    @PostMapping("/list")
+    public PageRes<SysOperLogListVo> list(@Valid @RequestBody SysOperLogListDto sysOperLogListDto) {
+        var filter = SysOperLogConverter.sysOperLogListDtoToSysOperLogQueryPojo(sysOperLogListDto);
+        return PageRes.from(operLogService.selectOperLogList(filter, sysOperLogListDto.toPage()), SysOperLogConverter::sysOperLogToSysOperLogListVo);
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:operlog:query')")
-    @GetMapping("/detail/{operId}")
-    public R<SysOperLogDetailVo> detail(@PathVariable String operId) {
-        return R.ok(SysOperLogConverter.sysOperLogToSysOperLogDetailVo(operLogService.selectOperLogById(operId)));
+    @PostMapping("/detail")
+    public R<SysOperLogDetailVo> detail(@Valid @RequestBody SysOperLogDetailDto request) {
+        return R.ok(SysOperLogConverter.sysOperLogToSysOperLogDetailVo(operLogService.selectOperLogById(request.getOperId())));
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:operlog:query')")
-    @GetMapping("/trace/{traceId}")
-    public R<List<SysOperLogTraceVo>> trace(@PathVariable String traceId) {
-        return R.ok(operLogService.selectTrace(traceId).stream()
+    @PostMapping("/trace")
+    public R<List<SysOperLogTraceVo>> trace(@Valid @RequestBody SysOperLogTraceDto request) {
+        return R.ok(operLogService.selectTrace(request.getTraceId()).stream()
                 .map(SysOperLogConverter::sysOperLogToSysOperLogTraceVo).toList());
     }
 
     @Log(title = "操作日志", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('monitor:operlog:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysOperLogExportDto sysOperLogExportDto) throws IOException {
+    public void export(HttpServletResponse response, @Valid @RequestBody SysOperLogExportDto sysOperLogExportDto) throws IOException {
         operLogService.exportOperLogs(response, sysOperLogExportDto);
     }
 
     @Log(title = "操作日志", businessType = BusinessType.DELETE)
     @PreAuthorize("@ss.hasPermi('monitor:operlog:remove')")
-    @DeleteMapping("/{operIds}")
-    public R<Integer> remove(@PathVariable String[] operIds) {
-        return R.ok(operLogService.deleteOperLogByIds(operIds));
+    @PostMapping("/remove")
+    public R<Integer> remove(@Valid @RequestBody SysOperLogRemoveDto request) {
+        return R.ok(operLogService.deleteOperLogByIds(request.getOperIds()));
     }
 
     @Log(title = "操作日志", businessType = BusinessType.CLEAN)
     @PreAuthorize("@ss.hasPermi('monitor:operlog:remove')")
-    @DeleteMapping("/clean")
-    public R<Integer> clean() {
+    @PostMapping("/clean")
+    public R<Integer> clean(@RequestBody SysOperLogCleanDto request) {
         return R.ok(operLogService.cleanOperLog());
     }
 
     @PreAuthorize("isAuthenticated()")
-    @GetMapping("/changes")
-    public TableDataInfo<SysChangeLogVo> changes(@Validated SysChangeLogQueryDto changeLogQueryDto) {
-        return getDataTable(permissionService.accessibleChanges(changeLogQueryDto));
+    @PostMapping("/changes")
+    public PageRes<SysChangeLogVo> changes(@Valid @RequestBody SysChangeLogQueryDto changeLogQueryDto) {
+        return permissionService.accessibleChanges(changeLogQueryDto);
     }
 
     @PreAuthorize("isAuthenticated()")
-    @GetMapping("/changes/options")
-    public R<SysChangeOptionsVo> changeOptions() {
+    @PostMapping("/changes/options")
+    public R<SysChangeOptionsVo> changeOptions(@RequestBody SysOperLogChangeOptionsDto request) {
         return R.ok(changeLogService.changeOptions());
     }
 }

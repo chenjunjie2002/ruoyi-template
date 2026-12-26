@@ -8,16 +8,16 @@ import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
+import com.ruoyi.common.core.domain.entity.SysConfig;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
-import com.ruoyi.common.core.domain.entity.SysChangeLog;
-import com.ruoyi.common.core.domain.entity.SysConfig;
-import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
 import com.ruoyi.system.service.ISysChangeLogService;
 import lombok.RequiredArgsConstructor;
@@ -68,7 +68,7 @@ public class ChangeAuditAspect {
         Set<String> ids = creating ? Set.of() : objectIds(args, audit);
         if (DEPT.equals(type) && UPDATE.equals(audit.action())) {
             SysDept dept = (SysDept) args[audit.idArgument()];
-            ids = new TreeSet<>(mapper.selectAffectedDeptIds(dept.getDeptId(), dept.getParentId()));
+            ids = new TreeSet<>(mapper.selectAffectedDeptIds(dept.getId(), dept.getSysDeptId()));
         }
         Map<String, Map<String, Object>> before = snapshot(type, ids, audit.relations());
         if ((GRANT.equals(audit.action()) || REVOKE.equals(audit.action())) && before.size() != ids.size()) {
@@ -79,7 +79,7 @@ public class ChangeAuditAspect {
         Set<String> codes = Set.of();
         if (DICT.equals(type) && UPDATE.equals(audit.action()) && !before.isEmpty()) {
             SysDictType dict = (SysDictType) args[audit.idArgument()];
-            String oldType = MapUtil.getStr(before.get(dict.getDictId()), SysDictType.Fields.dictType);
+            String oldType = MapUtil.getStr(before.get(dict.getId()), SysDictType.Fields.dictType);
             if (!Objects.equals(oldType, dict.getDictType())) {
                 codes = new TreeSet<>(mapper.selectDictCodes(oldType));
             }
@@ -140,9 +140,9 @@ public class ChangeAuditAspect {
                 if (SysUser.Fields.roleIds.equals(relation)) {
                     // 拆开每项角色关系，查询角色历史时不带出同次保存的其他角色和用户资料。
                     removed.forEach((roleId, name) -> rows.add(entry(audit, eventId, type, record,
-                            Map.of(relation, new String[]{name, null})).setLinkedRoleId(roleId)));
+                            Map.of(relation, new String[]{name, null})).setSysRoleId(roleId)));
                     added.forEach((roleId, name) -> rows.add(entry(audit, eventId, type, record,
-                            Map.of(relation, new String[]{null, name})).setLinkedRoleId(roleId)));
+                            Map.of(relation, new String[]{null, name})).setSysRoleId(roleId)));
                 } else {
                     changes.put(relation, new String[]{names(removed), names(added)});
                 }
@@ -193,11 +193,10 @@ public class ChangeAuditAspect {
         if (rows.isEmpty()) {
             return rows;
         }
-        String ownerField = USER.equals(type) ? SysUser.Fields.userId : SysRole.Fields.roleId;
         for (String relation : relations) {
             Map<String, Map<String, String>> links = new HashMap<>();
             for (Map<String, Object> link : mapper.selectAuditLinks(relation, rows.keySet())) {
-                String ownerId = MapUtil.getStr(link, ownerField);
+                String ownerId = MapUtil.getStr(link, SysUser.Fields.id);
                 String linkedId = MapUtil.getStr(link, SysChangeLog.Fields.objectId);
                 links.computeIfAbsent(ownerId, key -> new LinkedHashMap<>())
                         .put(linkedId, display(linkedId, MapUtil.getStr(link, SysChangeLog.Fields.objectName)));
@@ -223,7 +222,7 @@ public class ChangeAuditAspect {
     }
 
     private String value(String type, Map<String, Object> row, String key) {
-        if (SysUser.Fields.deptId.equals(key) && row.get(key) != null) {
+        if (SysUser.Fields.sysDeptId.equals(key) && row.get(key) != null) {
             return display(row.get(key), MapUtil.getStr(row, SysDept.Fields.deptName));
         }
         String value = MapUtil.getStr(row, key);
@@ -239,12 +238,12 @@ public class ChangeAuditAspect {
     private SysChangeLog entry(ChangeAudit audit, String eventId, String type, Map<String, Object> record,
                                Map<String, String[]> changes) {
         return new SysChangeLog().setEventId(eventId)
-                .setActorId(SecurityUtils.getUserId()).setActorName(SecurityUtils.getUsername())
+                .setSysUserId(SecurityUtils.getUserId()).setActorName(SecurityUtils.getUsername())
                 .setSourceKey(audit.source()).setActionKey(audit.action()).setObjectType(type)
                 .setObjectId(MapUtil.getStr(record, SysChangeLog.Fields.objectId))
                 .setObjectName(StrUtil.subPre(StrUtil.nullToEmpty(MapUtil.getStr(record, SysChangeLog.Fields.objectName)), 128))
-                .setDeptId(DEPT.equals(type) ? MapUtil.getStr(record, SysChangeLog.Fields.objectId)
-                        : MapUtil.getStr(record, SysUser.Fields.deptId))
+                .setSysDeptId(DEPT.equals(type) ? MapUtil.getStr(record, SysChangeLog.Fields.objectId)
+                        : MapUtil.getStr(record, SysUser.Fields.sysDeptId))
                 .setChanges(JSON.toJSONString(changes));
     }
 

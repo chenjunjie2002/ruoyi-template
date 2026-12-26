@@ -66,6 +66,9 @@ public class LoginUser implements UserDetails {
      */
     private Set<String> permissions;
 
+    /** 本次会话已核对的权限版本。 */
+    private String authorizationVersion;
+
     /**
      * 用户信息
      */
@@ -217,6 +220,14 @@ public class LoginUser implements UserDetails {
 
     public void setPermissions(Set<String> permissions) {
         this.permissions = permissions;
+    }
+
+    public String getAuthorizationVersion() {
+        return authorizationVersion;
+    }
+
+    public void setAuthorizationVersion(String authorizationVersion) {
+        this.authorizationVersion = authorizationVersion;
     }
 
     public SysUser getUser() {

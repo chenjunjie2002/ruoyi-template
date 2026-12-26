@@ -14,18 +14,18 @@
   <!-- #endif -->
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
 import MobileNavigation from '@/components/MobileNavigation.vue'
 // #endif
 
-const params = ref({})
+const params = ref<{title?: string; url?: string}>({})
 // #ifdef MP-WEIXIN
 const webviewStyles = {progress: {color: '#747476'}}
 // #endif
-onLoad(options => {
+onLoad((options = {}) => {
   params.value = options
   if (options.title) uni.setNavigationBarTitle({title: options.title})
 })

@@ -3,7 +3,11 @@ package com.ruoyi.system.service.impl;
 import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.exception.ExcelAnalysisException;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.annotation.DataScope;
@@ -18,25 +22,27 @@ import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
 import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
 import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
 import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
-import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.entity.SysUserPost;
 import com.ruoyi.common.core.domain.entity.SysUserRole;
 import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysProfileVo;
 import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
 import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
 import com.ruoyi.common.core.domain.vo.TestUserListVo;
 import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.*;
 import com.ruoyi.system.service.ISysConfigService;
@@ -44,6 +50,7 @@ import com.ruoyi.system.service.ISysDeptService;
 import com.ruoyi.system.service.ISysFileReferenceService;
 import com.ruoyi.system.service.ISysPostService;
 import com.ruoyi.system.service.ISysRoleService;
+import com.ruoyi.system.service.ISysUserOnlineService;
 import com.ruoyi.system.service.ISysUserService;
 import com.ruoyi.system.service.impl.facility.SysUserServiceImplFacility;
 import jakarta.validation.Validator;
@@ -53,6 +60,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -89,6 +97,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private SysUserMapper userMapper;
 
     @Autowired
+    private SysDeptMapper deptMapper;
+
+    @Autowired
     private ISysFileReferenceService fileReferences;
 
     @Autowired
@@ -119,6 +130,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private ISysRoleService roleService;
 
     @Autowired
+    private ISysUserOnlineService onlineService;
+
+    @Autowired
     protected Validator validator;
 
     /**
@@ -128,9 +142,15 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @return 用户信息集合信息
      */
     @Override
-    @DataScope(deptAlias = "d", userAlias = "u")
-    public List<SysUser> selectUserList(SysUser user) {
-        return userMapper.selectUserList(user);
+    @DataScope
+    public List<SysUser> selectUserList(SysUserQueryPojo user) {
+        return userMapper.selectUserList(user, null);
+    }
+
+    @Override
+    @DataScope
+    public IPage<SysUser> selectUserList(SysUserQueryPojo user, IPage<SysUser> page) {
+        return page.setRecords(userMapper.selectUserList(user, page));
     }
 
     /**
@@ -140,9 +160,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @return 用户信息集合信息
      */
     @Override
-    @DataScope(deptAlias = "d", userAlias = "u")
-    public List<SysUser> selectAllocatedList(SysUser user) {
-        return userMapper.selectAllocatedList(user);
+    @DataScope
+    public IPage<SysUser> selectAllocatedList(SysUserQueryPojo user, IPage<SysUser> page) {
+        return page.setRecords(userMapper.selectAllocatedList(user, page));
     }
 
     /**
@@ -152,9 +172,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @return 用户信息集合信息
      */
     @Override
-    @DataScope(deptAlias = "d", userAlias = "u")
-    public List<SysUser> selectUnallocatedList(SysUser user) {
-        return userMapper.selectUnallocatedList(user);
+    @DataScope
+    public IPage<SysUser> selectUnallocatedList(SysUserQueryPojo user, IPage<SysUser> page) {
+        return page.setRecords(userMapper.selectUnallocatedList(user, page));
     }
 
     /**
@@ -167,7 +187,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public SysUser selectUserByUserName(String userName) {
         SysUser user = userMapper.selectUserByUserName(userName);
         if (user != null) {
-            user.setRoles(userMapper.selectDetailRoles(user.getUserId()));
+            user.setRoles(userMapper.selectDetailRoles(user.getId()));
         }
         return user;
     }
@@ -182,7 +202,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public SysUser selectUserById(String userId) {
         SysUser user = userMapper.selectUserById(userId);
         if (user != null) {
-            user.setRoles(userMapper.selectDetailRoles(user.getUserId()));
+            user.setRoles(userMapper.selectDetailRoles(user.getId()));
         }
         return user;
     }
@@ -268,14 +288,23 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (ids.isEmpty()) {
             return;
         }
-        SysUser query = new SysUser().setScopeIds(ids);
+        SysUserQueryPojo query = new SysUserQueryPojo().setScopeIds(ids);
         List<SysUser> visible = SpringUtils.getAopProxy(this).selectUserList(query);
         SysUserServiceImplFacility.checkDataScope(ids, visible);
     }
 
     private void checkUserFields(SysUser user, boolean create) {
-        deptService.checkDeptDataScope(user.getDeptId());
-        roleService.checkRoleDataScope(user.getRoleIds());
+        String deptId = user.getSysDeptId();
+        deptService.checkDeptDataScope(deptId);
+        if (!create && deptId != null && !UserConstants.KEEP_DEPT_ID.equals(deptId)
+                && deptMapper.lockReferences(List.of(deptId)).isEmpty()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        roleService.checkRoleAssignment(user.getRoleIds());
+        String[] posts = user.getPostIds();
+        if (ArrayUtil.isNotEmpty(posts) && postMapper.lockReferences(Arrays.asList(posts)).size() != posts.length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         SysUserServiceImplFacility.checkUnique(user, checkUserNameUnique(user), create, "登录账号");
         if (StrUtil.isNotEmpty(user.getPhonenumber())) {
             SysUserServiceImplFacility.checkUnique(user, checkPhoneUnique(user), create, "手机号码");
@@ -293,14 +322,17 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = CREATE, idField = SysUser.Fields.userId,
+    @ChangeAudit(source = USER, action = CREATE, idField = SysUser.Fields.id,
             relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
     public int insertUser(SysUser user) {
         checkUserFields(user, true);
         user.setAvatar(null);
         // 新增用户信息
-        user.setUserId(IdWorker.getIdStr());
+        user.setId(IdWorker.getIdStr());
         int rows = userMapper.insertUser(user);
+        if (rows != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         // 新增用户岗位关联
         insertUserPost(user);
         // 新增用户与角色管理
@@ -316,7 +348,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     public boolean registerUser(SysUser user) {
-        user.setUserId(IdWorker.getIdStr());
+        user.setId(IdWorker.getIdStr());
         return userMapper.insertUser(user) > 0;
     }
 
@@ -328,15 +360,19 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = UPDATE, idField = SysUser.Fields.userId,
+    @ChangeAudit(source = USER, action = UPDATE, idField = SysUser.Fields.id,
             relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds}, profile = true)
     public int updateUser(SysUser user) {
-        SysUserServiceImplFacility.checkAllowed(user.getUserId());
-        checkUserDataScope(user.getUserId());
+        SysUserServiceImplFacility.checkAllowed(user.getId());
+        checkUserDataScope(user.getId());
         checkUserFields(user, false);
         user.setAvatar(null);
         user.setPassword(null);
-        String userId = user.getUserId();
+        String userId = user.getId();
+        // 先校验并锁定用户行，再替换角色和岗位，和授权、删除保持相同的加锁顺序。
+        if (userMapper.updateUser(user) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         // 删除用户与角色关联
         userRoleMapper.deleteUserRoleByUserId(userId);
         // 新增用户与角色管理
@@ -345,7 +381,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         userPostMapper.deleteUserPostByUserId(userId);
         // 新增用户与岗位管理
         insertUserPost(user);
-        return userMapper.updateUser(user);
+        onlineService.invalidatePermissionsAfterCommit();
+        return 1;
     }
 
     /**
@@ -353,15 +390,23 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      *
      * @param userId  用户ID
      * @param roleIds 角色组
+     * @param version 打开授权页时读取的用户版本
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = USER, action = GRANT, relations = SysUser.Fields.roleIds)
-    public void insertUserAuth(String userId, String[] roleIds) {
+    public void insertUserAuth(String userId, String[] roleIds, Integer version) {
         checkUserDataScope(userId);
-        roleService.checkRoleDataScope(roleIds);
+        roleService.checkRoleAssignment(roleIds);
+        if (userMapper.update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
+                .eq(SysUser::getId, userId)
+                .eq(SysUser::getVersion, version)
+                .setIncrBy(SysUser::getVersion, 1)) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         userRoleMapper.deleteUserRoleByUserId(userId);
         insertUserRole(userId, roleIds);
+        onlineService.invalidatePermissionsAfterCommit();
     }
 
     /**
@@ -372,11 +417,15 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = CHANGE_STATUS, idField = SysUser.Fields.userId)
+    @ChangeAudit(source = USER, action = CHANGE_STATUS, idField = SysUser.Fields.id)
     public int updateUserStatus(SysUser user) {
-        SysUserServiceImplFacility.checkAllowed(user.getUserId());
-        checkUserDataScope(user.getUserId());
-        return userMapper.updateUserStatus(user);
+        SysUserServiceImplFacility.checkAllowed(user.getId());
+        checkUserDataScope(user.getId());
+        if (userMapper.updateUserStatus(user) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        onlineService.invalidatePermissionsAfterCommit();
+        return 1;
     }
 
     /**
@@ -387,7 +436,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     public int updateUserProfile(SysUser user) {
-        return userMapper.updateUser(user);
+        user.setVersion(SysUserServiceImplFacility.requireUser(getById(user.getId())).getVersion());
+        if (userMapper.updateUser(user) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return 1;
     }
 
     /**
@@ -401,6 +454,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Transactional(rollbackFor = Exception.class)
     public boolean updateUserAvatar(String userId, String avatar) {
         SysUser user = new SysUser(userId);
+        user.setVersion(SysUserServiceImplFacility.requireUser(getById(userId)).getVersion());
         user.setAvatar(avatar);
         if (userMapper.updateUserAvatar(user) == 0) {
             return false;
@@ -421,7 +475,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         SysUser user = new SysUser(userId);
         user.setLoginIp(loginIp);
         user.setLoginDate(loginDate);
-        userMapper.updateLoginInfo(user);
+        if (userMapper.updateLoginInfo(user) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
     }
 
     /**
@@ -432,11 +488,15 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = RESET_PASSWORD, idField = SysUser.Fields.userId)
+    @ChangeAudit(source = USER, action = RESET_PASSWORD, idField = SysUser.Fields.id)
     public int resetPwd(SysUser user) {
-        SysUserServiceImplFacility.checkAllowed(user.getUserId());
-        checkUserDataScope(user.getUserId());
-        return userMapper.resetUserPwd(user);
+        SysUserServiceImplFacility.checkAllowed(user.getId());
+        checkUserDataScope(user.getId());
+        user.setVersion(SysUserServiceImplFacility.requireUser(getById(user.getId())).getVersion());
+        if (userMapper.resetUserPwd(user) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return 1;
     }
 
     /**
@@ -447,10 +507,14 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @return 结果
      */
     @Override
-    public int resetUserPwd(String userId, String password) {
+    public int resetUserPwd(String userId, String password, Integer version) {
         SysUser user = new SysUser(userId);
         user.setPassword(password);
-        return userMapper.resetUserPwd(user);
+        user.setVersion(version);
+        if (userMapper.resetUserPwd(user) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return 1;
     }
 
     /**
@@ -459,7 +523,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @param user 用户对象
      */
     public void insertUserRole(SysUser user) {
-        this.insertUserRole(user.getUserId(), user.getRoleIds());
+        this.insertUserRole(user.getId(), user.getRoleIds());
     }
 
     /**
@@ -474,8 +538,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             List<SysUserPost> list = new ArrayList<SysUserPost>(posts.length);
             for (String postId : posts) {
                 SysUserPost up = new SysUserPost();
-                up.setUserId(user.getUserId());
-                up.setPostId(postId);
+                up.setSysUserId(user.getId());
+                up.setSysPostId(postId);
                 list.add(up);
             }
             userPostMapper.batchUserPost(list);
@@ -494,8 +558,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             List<SysUserRole> list = new ArrayList<SysUserRole>(roleIds.length);
             for (String roleId : roleIds) {
                 SysUserRole ur = new SysUserRole();
-                ur.setUserId(userId);
-                ur.setRoleId(roleId);
+                ur.setSysUserId(userId);
+                ur.setSysRoleId(roleId);
                 list.add(ur);
             }
             userRoleMapper.batchUserRole(list);
@@ -514,14 +578,14 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public int deleteUserById(String userId) {
         SysUserServiceImplFacility.checkRemovable(SecurityUtils.getUserId(), userId);
         checkUserDataScope(userId);
-        // 删除用户与角色关联
-        userRoleMapper.deleteUserRoleByUserId(userId);
-        // 删除用户与岗位表
-        userPostMapper.deleteUserPostByUserId(userId);
         int rows = userMapper.deleteUserById(userId);
-        if (rows > 0) {
-            fileReferences.release(FileConstants.AVATAR, List.of(userId));
+        if (rows != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
+        userRoleMapper.deleteUserRoleByUserId(userId);
+        userPostMapper.deleteUserPostByUserId(userId);
+        fileReferences.release(FileConstants.AVATAR, List.of(userId));
+        onlineService.invalidatePermissionsAfterCommit();
         return rows;
     }
 
@@ -537,27 +601,27 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public int deleteUserByIds(String[] userIds) {
         SysUserServiceImplFacility.checkRemovable(SecurityUtils.getUserId(), userIds);
         checkUsers(userIds);
-        // 删除用户与角色关联
-        userRoleMapper.deleteUserRole(userIds);
-        // 删除用户与岗位关联
-        userPostMapper.deleteUserPost(userIds);
         int rows = userMapper.deleteUserByIds(userIds);
-        if (rows > 0) {
-            fileReferences.release(FileConstants.AVATAR, List.of(userIds));
+        if (rows != userIds.length) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
+        userRoleMapper.deleteUserRole(userIds);
+        userPostMapper.deleteUserPost(userIds);
+        fileReferences.release(FileConstants.AVATAR, List.of(userIds));
+        onlineService.invalidatePermissionsAfterCommit();
         return rows;
     }
 
     /**
      * 导入用户数据
      *
-     * @param userList        用户数据列表
+     * @param rows            待校验的用户导入行
      * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
      * @return 结果
      */
     @Override
-    public String importUser(List<SysUser> userList, Boolean isUpdateSupport) {
-        SysUserServiceImplFacility.checkImportRows(userList);
+    public String importUser(List<SysUserImportPojo> rows, Boolean isUpdateSupport) {
+        SysUserServiceImplFacility.checkImportRows(rows);
         String eventId = IdWorker.getIdStr();
         boolean admin = SecurityUtils.isAdmin();
         boolean update = Boolean.TRUE.equals(isUpdateSupport);
@@ -567,13 +631,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         StringBuilder successMsg = new StringBuilder();
         StringBuilder failureMsg = new StringBuilder();
         ISysUserService proxy = SpringUtils.getAopProxy(this);
-        for (List<SysUser> batch : ListUtil.partition(userList, UserConstants.IMPORT_BATCH_SIZE)) {
+        for (List<SysUserImportPojo> batch : ListUtil.partition(rows, UserConstants.IMPORT_BATCH_SIZE)) {
             // 成功的行单独提交并记审计。每批只读取一次帐号和当前操作人的数据范围。
-            List<String> names = batch.stream().map(SysUser::getUserName).filter(StrUtil::isNotBlank).distinct().toList();
+            List<String> names = batch.stream().map(SysUserImportPojo::getUserName).filter(StrUtil::isNotBlank).distinct().toList();
             Map<String, SysUser> accounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             Set<String> duplicates = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
             if (!names.isEmpty()) {
-                List<SysUser> current = lambdaQuery().select(SysUser::getUserId, SysUser::getUserName, SysUser::getDeptId)
+                List<SysUser> current = lambdaQuery().select(SysUser::getId, SysUser::getUserName, SysUser::getSysDeptId, SysUser::getVersion)
                         .in(SysUser::getUserName, names).list();
                 for (SysUser account : current) {
                     if (accounts.putIfAbsent(account.getUserName(), account) != null) {
@@ -585,19 +649,20 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             Set<String> allowedDepts = new HashSet<>();
             if (!admin) {
                 if (update && !accounts.isEmpty()) {
-                    List<String> ids = accounts.values().stream().map(SysUser::getUserId).distinct().toList();
-                    proxy.selectUserList(new SysUser().setScopeIds(ids)).forEach(item -> allowedUsers.add(item.getUserId()));
+                    List<String> ids = accounts.values().stream().map(SysUser::getId).distinct().toList();
+                    proxy.selectUserList(new SysUserQueryPojo().setScopeIds(ids)).forEach(item -> allowedUsers.add(item.getId()));
                 }
-                List<String> deptIds = batch.stream().map(SysUser::getDeptId).filter(StrUtil::isNotBlank)
+                List<String> deptIds = batch.stream().map(SysUserImportPojo::getDeptId).map(StrUtil::trim).filter(StrUtil::isNotBlank)
                         .filter(id -> !UserConstants.KEEP_DEPT_ID.equals(id)).distinct().toList();
                 if (!deptIds.isEmpty()) {
-                    deptService.selectDeptList(new SysDept().setScopeIds(deptIds))
-                            .forEach(item -> allowedDepts.add(item.getDeptId()));
+                    deptService.selectDeptList(new SysDeptQueryPojo().setScopeIds(deptIds))
+                            .forEach(item -> allowedDepts.add(item.getId()));
                 }
             }
-            for (SysUser user : batch) {
-                String account = StrUtil.nullToEmpty(user.getUserName());
+            for (SysUserImportPojo row : batch) {
+                String account = StrUtil.nullToEmpty(row.getUserName());
                 try {
+                    SysUser user = SysUserConverter.sysUserImportPojoToSysUser(row);
                     SysUser existing = accounts.get(account);
                     if (existing != null && !update) {
                         failureMsg.append("<br/>").append(++failureNum).append("、账号 ").append(account).append(" 已存在");
@@ -612,15 +677,16 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                         }
                         user.setPassword(SecurityUtils.encryptPassword(initPassword));
                     } else {
-                        user.setUserId(existing.getUserId());
-                        user.setDeptId(existing.getDeptId());
+                        user.setId(existing.getId());
+                        user.setVersion(existing.getVersion());
+                        user.setSysDeptId(existing.getSysDeptId());
                     }
                     proxy.saveImportedUser(user, insert, eventId);
+                    accounts.put(account, user);
                     if (insert) {
-                        accounts.put(account, user);
                         // 只有通过部门权限的新增用户，才可被同批中的同名行再次编辑。
-                        if (allowedDepts.contains(user.getDeptId())) {
-                            allowedUsers.add(user.getUserId());
+                        if (allowedDepts.contains(user.getSysDeptId())) {
+                            allowedUsers.add(user.getId());
                         }
                     }
                     successMsg.append("<br/>").append(++successNum).append("、账号 ").append(account)
@@ -633,7 +699,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             }
         }
         if (failureNum > 0) {
-            failureMsg.insert(0, "很抱歉，导入失败！共 " + failureNum + " 条数据格式不正确，错误如下：");
+            failureMsg.insert(0, "成功 " + successNum + " 条，失败 " + failureNum + " 条。请修正后仅重试以下失败记录。");
             throw new ServiceException(failureMsg.toString());
         }
         successMsg.insert(0, "恭喜您，数据已全部导入成功！共 " + successNum + " 条，数据如下：");
@@ -642,13 +708,17 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = IMPORT, idField = SysUser.Fields.userId, insertArgument = 1, batchArgument = 2)
+    @ChangeAudit(source = USER, action = IMPORT, idField = SysUser.Fields.id, insertArgument = 1, batchArgument = 2)
     public int saveImportedUser(SysUser user, boolean insert, String eventId) {
         if (insert) {
-            user.setUserId(IdWorker.getIdStr());
+            user.setId(IdWorker.getIdStr());
         }
         int rows = insert ? userMapper.insertUser(user) : userMapper.updateUser(user);
-        SysUserServiceImplFacility.requireImportResult(rows);
+        SysUserServiceImplFacility.requireImportResult(rows, insert);
+        if (!insert) {
+            user.setVersion(user.getVersion() + 1);
+            onlineService.invalidatePermissionsAfterCommit();
+        }
         return rows;
     }
 
@@ -690,7 +760,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             SysUser user = SysUserServiceImplFacility.requireUser(selectUserById(userId));
             result.setUser(SysUserConverter.sysUserToSysUserDetailVoUserVo(user));
             result.setPostIds(postService.selectPostListByUserId(userId));
-            result.setRoleIds(user.getRoles().stream().map(SysRole::getRoleId).toList());
+            result.setRoleIds(user.getRoles().stream().map(SysRole::getId).toList());
         }
         result.setRoles(roleService.selectRoleAll().stream()
                 .filter(role -> SecurityUtils.isAdmin(userId) || !role.isAdmin())
@@ -722,7 +792,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Override
     public void updateCurrentProfile(LoginUser loginUser, UpdateUserProfileDto updateUserProfileDto) {
         SysUser user = SysUserConverter.updateUserProfileDtoToSysUser(updateUserProfileDto);
-        user.setUserId(loginUser.getUserId());
+        user.setId(loginUser.getUserId());
         user.setUserName(loginUser.getUsername());
         SysUserServiceImplFacility.checkUnique(user, checkPhoneUnique(user), false, "手机号码");
         SysUserServiceImplFacility.checkUnique(user, checkEmailUnique(user), false, "邮箱账号");
@@ -744,7 +814,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         SysUser user = SysUserServiceImplFacility.requireUser(selectUserById(userId));
         SysUserServiceImplFacility.checkPassword(updatePasswordDto, user.getPassword());
         String password = SecurityUtils.encryptPassword(updatePasswordDto.getNewPassword());
-        if (SpringUtils.getAopProxy(this).resetUserPwd(userId, password) <= 0) {
+        if (SpringUtils.getAopProxy(this).resetUserPwd(userId, password, user.getVersion()) <= 0) {
             throw new ServiceException("修改密码异常，请联系管理员");
         }
         loginUser.getUser().setPwdUpdateDate(DateUtils.getNowDate());
@@ -791,9 +861,14 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Override
     public String importData(SysUserImportDto sysUserImportDto) throws IOException {
-        ExcelUtil<SysUser> util = new ExcelUtil<>(SysUser.class);
-        try (var input = sysUserImportDto.getFile().getInputStream()) {
-            return SpringUtils.getAopProxy(this).importUser(util.importExcel(input), sysUserImportDto.isUpdateSupport());
+        List<SysUserImportPojo> rows;
+        try (var input = new ByteArrayInputStream(sysUserImportDto.getFile())) {
+            rows = EasyExcel.read(input).head(SysUserImportPojo.class).sheet().doReadSync();
+        } catch (ExcelAnalysisException ex) {
+            ServiceException error = new ServiceException("无法读取导入文件，请使用用户导入模板");
+            error.initCause(ex);
+            throw error;
         }
+        return SpringUtils.getAopProxy(this).importUser(rows, sysUserImportDto.isUpdateSupport());
     }
 }

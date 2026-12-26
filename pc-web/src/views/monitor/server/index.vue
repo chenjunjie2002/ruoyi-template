@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import modal from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import {getServer, type ServerInfo} from '@/api/monitor/server'
 
@@ -104,18 +105,17 @@ const javaRows = computed(() => {
   ]
 })
 
-const {proxy} = getCurrentInstance()
 
 const failure = ref<'forbidden' | 'failed'>()
 function getList() {
   failure.value = undefined
-  proxy.$modal.loading("正在加载服务监控数据，请稍候！")
+  modal.loading("正在加载服务监控数据，请稍候！")
   getServer().then(response => {
     server.value = response.data
   }).catch(error => {
     failure.value = queryFailure(error)
   }).finally(() => {
-    proxy.$modal.closeLoading()
+    modal.closeLoading()
   })
 }
 

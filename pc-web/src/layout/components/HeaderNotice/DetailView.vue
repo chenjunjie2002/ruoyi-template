@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="公告详情" append-to-body @closed="handleClose" class="notice-detail-dialog">
+  <el-dialog v-model="visible" title="公告详情" append-to-body @close="handleClose" class="notice-detail-dialog">
     <div v-loading="loading" class="notice-detail-dialog__body">
       <div v-if="!detail" class="notice-empty">
         <el-icon>
@@ -62,7 +62,7 @@ const detail: Ref<SysNotice | null> = ref<SysNotice | null>(null)
 
 const isStatusNormal = computed<boolean>(() => {
   const status = detail.value && detail.value.status
-  return status === '0' || status === 0
+  return status === '0'
 })
 
 const hasContent = computed<boolean>(() => {
@@ -70,38 +70,27 @@ const hasContent = computed<boolean>(() => {
   return content != null && String(content).trim() !== ''
 })
 
-function open(payload: any) {
-  let id = null
-  let preset = null
-  if (payload != null && typeof payload === 'object') {
-    id = payload.noticeId
-    if (payload.noticeContent != null) {
-      preset = payload
-    }
-  } else {
-    id = payload
-  }
+let requestId = 0
+async function open(noticeId: string) {
+  const current = ++requestId
   visible.value = true
-  if (preset) {
-    detail.value = preset
-    return
-  }
-  if (id == null || id === '') {
-    detail.value = null
-    return
-  }
   loading.value = true
   detail.value = null
-  getNotice(id).then(res => {
-    detail.value = res.data
-  }).catch(() => {
-    detail.value = null
-  }).finally(() => {
-    loading.value = false
-  })
+  try {
+    const {data} = await getNotice(noticeId)
+    if (current !== requestId) return false
+    detail.value = data
+    return Boolean(data)
+  } catch {
+    if (current === requestId) handleClose()
+    return false
+  } finally {
+    if (current === requestId) loading.value = false
+  }
 }
 
 function handleClose() {
+  ++requestId
   visible.value = false
   detail.value = null
   loading.value = false

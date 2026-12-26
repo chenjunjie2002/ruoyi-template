@@ -3,10 +3,9 @@ import {guardRequest} from '@/utils/version'
 import axios from 'axios'
 import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {getToken} from '@/utils/auth'
-import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE, WARNING_CODE} from '@shared/error-code.js'
-import type {R} from '@/types/api/common'
-import {blobValidate, tansParams} from '@/utils/ruoyi'
-import cache from '@/plugins/cache'
+import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE, WARNING_CODE} from '@shared/error-code'
+import type {BasePageDto, PageRes, R} from '@/types/api/common'
+import {blobValidate} from '@/utils/ruoyi'
 import {saveAs} from 'file-saver'
 import useUserStore from '@/store/modules/user'
 
@@ -22,78 +21,69 @@ const service = axios.create({
     headers: {'Content-Type': 'application/json;charset=utf-8'}
 })
 
-const adapter = axios.getAdapter(service.defaults.adapter!)
-service.defaults.adapter = (config: {method?: string}) => guardRequest(() => adapter(config), config.method)
+interface RequestOptions {
+    signal?: AbortSignal
+    timeout?: number
+    silentError?: boolean
+    anonymous?: boolean
+    repeatable?: boolean
+    onBusinessError?: (message: string) => void
+}
 
-// request拦截器
-service.interceptors.request.use((config: any) => {
-    // 是否需要设置 token
-    const isToken = (config.headers || {}).isToken === false
-    // 是否需要防止数据重复提交
-    const isRepeatSubmit = (config.headers || {}).repeatSubmit === false
-    // 间隔时间(ms)，小于此时间视为重复提交
-    const interval = (config.headers || {}).interval || 1000
-    if (getToken() && !isToken) {
-        config.headers['Authorization'] = 'Bearer ' + getToken() // 让每个请求携带自定义token 请根据实际情况自行修改
+// 查询与写入都使用 POST。只有写操作参与防重和版本切换前的等待。
+export function query<T>(url: string, data: object = {}, options: RequestOptions = {}): Promise<T> {
+    return guardRequest(() => service.post<T>(url, data, options).then(response => response.data), false)
+}
+
+const pendingWrites = new Set<string>()
+
+export async function post<T>(url: string, data: object = {}, options: RequestOptions = {}): Promise<T> {
+    const key = options.repeatable ? '' : url + JSON.stringify(data)
+    if (key && pendingWrites.has(key)) {
+        const message = '数据正在处理，请勿重复提交'
+        reportError(message)
+        throw Object.assign(new Error(message), {notified: true})
     }
-    // get请求映射params参数
-    if (config.method === 'get' && config.params) {
-        let url = config.url + '?' + tansParams(config.params)
-        url = url.slice(0, -1)
-        config.params = {}
-        config.url = url
+    if (key) pendingWrites.add(key)
+    try {
+        return await guardRequest(() => service.post<T>(url, data, options).then(response => response.data))
+    } finally {
+        if (key) pendingWrites.delete(key)
     }
-    if (!isRepeatSubmit && (config.method === 'post' || config.method === 'put')) {
-        const requestObj = {
-            url: config.url,
-            data: typeof config.data === 'object' ? JSON.stringify(config.data) : config.data,
-            time: new Date().getTime()
-        }
-        const requestSize = Object.keys(JSON.stringify(requestObj)).length // 请求数据大小
-        const limitSize = 5 * 1024 * 1024 // 限制存放数据5M
-        if (requestSize >= limitSize) {
-            console.warn(`[${config.url}]: ` + '请求数据大小超出允许的5M限制，无法进行防重复提交验证。')
-            return config
-        }
-        const sessionObj = cache.session.getJSON('sessionObj')
-        if (sessionObj === undefined || sessionObj === null || sessionObj === '') {
-            cache.session.setJSON('sessionObj', requestObj)
-        } else {
-            const s_url = sessionObj.url                // 请求地址
-            const s_data = sessionObj.data              // 请求数据
-            const s_time = sessionObj.time              // 请求时间
-            if (s_data === requestObj.data && requestObj.time - s_time < interval && s_url === requestObj.url) {
-                const message = '数据正在处理，请勿重复提交'
-                console.warn(`[${s_url}]: ` + message)
-                return Promise.reject(new Error(message))
-            } else {
-                cache.session.setJSON('sessionObj', requestObj)
-            }
-        }
+}
+
+// 页面权限属于初始化时的会话。另一窗口换号后，先重新加载权限，阻止旧页面代新账号提交。
+function currentAuthorization() {
+    const token = getToken()
+    if (token && token !== useUserStore().token) {
+        // 首次加载时由路由守卫处理，令牌被移除时保留原有的登录跳转目标。
+        if (!isRelogin.show) location.reload()
+        throw new axios.CanceledError('登录会话已变更')
     }
+    return token ? 'Bearer ' + token : undefined
+}
+
+service.interceptors.request.use(config => {
+    if (!(config as RequestOptions).anonymous) config.headers.Authorization = currentAuthorization()
     return config
-}, (error: any) => {
-    console.error(error)
-    return Promise.reject(error)
 })
 
 // 普通 JSON、导入回执和下载失败回执共用同一判断。未提供 code 不能判定写入成功。
-export function checkResponse<T extends Pick<R, 'code' | 'msg'>>(data: T, showError = reportError): T {
+export function checkResponse<T extends Pick<R, 'code' | 'msg'> | Pick<PageRes<unknown>, 'code' | 'message'>>(data: T, showError = reportError): T {
     const code = data?.code
     if (code === SUCCESS_CODE) return data
-    const msg = errorMessage(code, data?.msg)
+    const msg = errorMessage(code, data && typeof data === 'object' && ('message' in data ? data.message : data.msg))
     if (code === UNAUTHORIZED_CODE) {
-        if (!isRelogin.show) {
+        if (!isRelogin.show && useUserStore().token) {
             isRelogin.show = true
+            useUserStore().clearSession()
             ElMessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', {
                 confirmButtonText: '重新登录',
                 cancelButtonText: '取消',
                 type: 'warning'
             }).then(() => {
                 isRelogin.show = false
-                useUserStore().logOut().then(() => {
-                    location.href = import.meta.env.BASE_URL + 'index'
-                })
+                location.replace(import.meta.env.BASE_URL + 'login')
             }).catch(() => {
                 isRelogin.show = false
             })
@@ -107,15 +97,20 @@ export function checkResponse<T extends Pick<R, 'code' | 'msg'>>(data: T, showEr
 }
 
 // 响应拦截器
-service.interceptors.response.use((res: any) => {
-        if (res.request?.responseType === 'blob' || res.request?.responseType === 'arraybuffer') {
-            return res.data
+service.interceptors.response.use(res => {
+        const options = res.config as RequestOptions
+        if (!options.anonymous && res.config.headers.Authorization !== currentAuthorization()) {
+            throw new axios.CanceledError('忽略旧会话的响应')
         }
-        return checkResponse(res.data, res.config?.silentError ? () => {} : reportError)
+        if (res.config.responseType === 'blob' || res.config.responseType === 'arraybuffer') {
+            return res
+        }
+        if (res.config.url === '/logout' && res.data?.code === UNAUTHORIZED_CODE) return res
+        checkResponse(res.data, options.silentError ? () => {} : options.onBusinessError ?? reportError)
+        return res
     },
     (error: any) => {
         if (axios.isCancel(error)) return Promise.reject(error)
-        console.error(error)
         let {message} = error
         if (message == "Network Error") {
             message = "后端接口连接异常"
@@ -125,35 +120,26 @@ service.interceptors.response.use((res: any) => {
             message = "系统接口" + message.slice(-3) + "异常"
         }
         if (!error.config?.silentError) reportError(message)
-        return Promise.reject(Object.assign(error, {notified: !error.config?.silentError}))
+        return Promise.reject(Object.assign(error, {message, notified: !error.config?.silentError}))
     }
 )
 
-// 通用下载方法
-export function download(url: string, params: any, filename: string, config?: any) {
-    const loadingInstance = ElLoading.service({text: "正在下载数据，请稍候", customClass: "admin-loading-mask",})
-    return service.post(url, params, {
-        transformRequest: [(params: any) => {
-            return tansParams(params)
-        }],
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        responseType: 'blob',
-        ...config
-    }).then(async (data: any) => {
-        const isBlob = blobValidate(data)
-        if (isBlob) {
-            const blob = new Blob([data])
-            saveAs(blob, filename)
+// 导出复用列表的筛选条件，不传分页字段。通用文件的名称由服务端提供。
+export async function download(url: string, params: Partial<BasePageDto> & Record<string, unknown>, filename?: string) {
+    const {pageNum, pageSize, ...data} = params
+    const loading = ElLoading.service({text: '正在下载数据，请稍候', customClass: 'admin-loading-mask'})
+    try {
+        const response = await guardRequest<{data: Blob, headers: Record<string, string>}>(
+            () => service.post(url, data, {responseType: 'blob'}), false)
+        if (blobValidate(response.data)) {
+            saveAs(response.data, filename || decodeURIComponent(response.headers['download-filename']))
         } else {
-            checkResponse(JSON.parse(await data.text()))
+            checkResponse(JSON.parse(await response.data.text()))
         }
-    }).catch((r: any) => {
-        if (r?.notified || axios.isCancel(r)) return
-        console.error(r)
+    } catch (error) {
+        if (axios.isCancel(error) || (error instanceof Error && 'notified' in error && error.notified)) return
         reportError('下载文件出现错误，请联系管理员！')
-    }).finally(() => {
-        loadingInstance.close()
-    })
+    } finally {
+        loading.close()
+    }
 }
-
-export default service

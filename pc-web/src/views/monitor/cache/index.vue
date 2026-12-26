@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts" name="Cache">
+import modal from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import {getCache} from '@/api/monitor/cache'
 import type {CacheInfo} from '@/types/api/monitor/cache'
@@ -52,7 +53,6 @@ const infoRows = computed(() => {
 })
 const commandstats = ref<HTMLElement | null>(null)
 const usedmemory = ref<HTMLElement | null>(null)
-const {proxy} = getCurrentInstance()
 
 function updateChartTheme() {
   const style = getComputedStyle(document.documentElement)
@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
 const failure = ref<'forbidden' | 'failed'>()
 function getList(): void {
   failure.value = undefined
-  proxy.$modal.loading("正在加载缓存监控数据，请稍候！")
+  modal.loading("正在加载缓存监控数据，请稍候！")
   getCache().then(response => {
     cache.value = response.data
 
@@ -162,7 +162,7 @@ function getList(): void {
   }).catch(error => {
     failure.value = queryFailure(error)
   }).finally(() => {
-    proxy.$modal.closeLoading()
+    modal.closeLoading()
   })
 }
 

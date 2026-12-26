@@ -1,7 +1,11 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Arrays;
@@ -13,13 +17,15 @@ import java.util.List;
  * @author ruoyi
  */
 public interface SysRoleMapper extends BaseMapper<SysRole> {
+    List<String> lockReferences(@Param("ids") List<String> ids);
+
     /**
      * 根据条件分页查询角色数据
      *
      * @param role 角色信息
      * @return 角色数据集合信息
      */
-    public List<SysRole> selectRoleList(SysRole role);
+    public List<SysRole> selectRoleList(@Param("query") SysRoleQueryPojo role, @Param("page") IPage<SysRole> page);
 
     /**
      * 根据用户ID查询角色
@@ -99,7 +105,10 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      * @return 结果
      */
     default int deleteRoleById(String roleId) {
-        return deleteById(roleId);
+        return update(new SysRole(), Wrappers.<SysRole>lambdaUpdate()
+                .eq(SysRole::getId, roleId)
+                .set(SysRole::getDelFlag, Constants.DELETED)
+                .setIncrBy(SysRole::getVersion, 1));
     }
 
     /**
@@ -109,7 +118,10 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      * @return 结果
      */
     default int deleteRoleByIds(String[] roleIds) {
-        return deleteByIds(Arrays.asList(roleIds));
+        return update(new SysRole(), Wrappers.<SysRole>lambdaUpdate()
+                .in(SysRole::getId, Arrays.asList(roleIds))
+                .set(SysRole::getDelFlag, Constants.DELETED)
+                .setIncrBy(SysRole::getVersion, 1));
     }
 
     int batchInsertOrUpdate(@Param("list") List<SysRole> list);

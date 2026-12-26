@@ -62,7 +62,10 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item style="width:100%;">
-          <async-button kind="confirm" :loading="loading" size="large" style="width:100%;" @click.prevent="handleLogin">
+          <async-button v-if="configFailed" kind="refresh" size="large" style="width:100%;" @click="getCode">
+            重新加载登录配置
+          </async-button>
+          <async-button v-else kind="confirm" :disabled="configLoading" :loading="loading" size="large" style="width:100%;" @click.prevent="handleLogin">
             <span v-if="!loading">登 录</span>
             <span v-else>登 录 中...</span>
           </async-button>
@@ -80,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import type {FormInstance} from 'element-plus'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
@@ -97,7 +101,7 @@ const footerContent = defaultSettings.footerContent
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
-const {proxy} = getCurrentInstance()
+const loginRef = useTemplateRef<FormInstance>('loginRef')
 
 const loginForm = ref<LoginForm>({
   username: "",
@@ -116,24 +120,21 @@ const loginRules = {
 const codeUrl = ref("")
 const loading = ref(false)
 // 验证码开关
-const captchaEnabled = ref(true)
+const captchaEnabled = ref(false)
+const configLoading = ref(false)
+const configFailed = ref(false)
 // 注册开关
 const register = ref(false)
-const redirect = ref<string | undefined>(undefined)
-
-watch(route, (newRoute: any) => {
-  redirect.value = (newRoute.query && newRoute.query.redirect) as string | undefined
-}, {immediate: true})
 
 function onEnter(event: KeyboardEvent) {
   if (submitOnEnter(event)) void handleLogin()
 }
 
 async function handleLogin() {
-  if (loading.value) return
+  if (loading.value || configLoading.value || configFailed.value) return
   loading.value = true
   try {
-    if (!await validForm(proxy.$refs.loginRef)) return
+    if (!await validForm(loginRef.value)) return
     if (loginForm.value.rememberMe) {
       Cookies.set("username", loginForm.value.username, {expires: 30})
       Cookies.set("password", encrypt(loginForm.value.password), {expires: 30})
@@ -144,8 +145,9 @@ async function handleLogin() {
       Cookies.remove("rememberMe")
     }
     await userStore.login(loginForm.value)
-    const {redirect: _redirect, ...otherQueryParams} = route.query
-    await router.push({path: redirect.value || "/", query: otherQueryParams})
+    const {redirect, ...extra} = route.query
+    const target = router.resolve(typeof redirect === 'string' && /^\/(?![\\/])/.test(redirect) ? redirect : '/')
+    await router.replace({path: target.path, query: {...target.query, ...extra}, hash: target.hash})
   } catch (error: any) {
     if (captchaEnabled.value) getCode()
     if (!error?.notified) throw error
@@ -154,14 +156,24 @@ async function handleLogin() {
   }
 }
 
-function getCode(): void {
-  getCodeImg().then(({data}) => {
+async function getCode() {
+  if (configLoading.value) return
+  configLoading.value = true
+  configFailed.value = false
+  try {
+    const {data} = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
     if (captchaEnabled.value) {
+      loginForm.value.code = ''
       codeUrl.value = "data:image/gif;base64," + data.img
       loginForm.value.uuid = data.uuid
     }
-  })
+  } catch {
+    // 请求层已提示错误，保留输入内容并允许原地重试。
+    configFailed.value = true
+  } finally {
+    configLoading.value = false
+  }
 }
 
 function getCookie(): void {
@@ -169,8 +181,9 @@ function getCookie(): void {
   const password = Cookies.get("password")
   const rememberMe = Cookies.get("rememberMe")
   loginForm.value = {
+    ...loginForm.value,
     username: username === undefined ? loginForm.value.username : username,
-    password: password === undefined ? loginForm.value.password : decrypt(password),
+    password: password === undefined ? loginForm.value.password : decrypt(password) || '',
     rememberMe: rememberMe === 'true'
   }
 }

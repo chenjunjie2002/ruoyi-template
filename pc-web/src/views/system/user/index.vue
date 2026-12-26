@@ -45,7 +45,7 @@
                 :disabled="row.userId === adminUserId || !checkPermi(['system:user:edit'])"
                 @change="handleStatusChange(row)"
             >
-              <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
+              <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value!">{{
                   dict.label
                 }}
               </el-radio>
@@ -76,7 +76,7 @@
           <el-col :xs="24" :sm="12">
             <field-item label="归属部门" prop="deptId">
               <el-tree-select v-model="form.deptId" :data="enabledDeptOptions"
-                              :props="{ value: 'id', label: 'label', children: 'children' }" value-key="id"
+                              :props="{ label: 'label', children: 'children' }" value-key="id"
                               placeholder="请选择归属部门" clearable check-strictly/>
             </field-item>
           </el-col>
@@ -88,7 +88,7 @@
           <el-col :xs="24" :sm="12">
             <field-item label="状态">
               <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
+                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value!">{{
                     dict.label
                   }}
                 </el-radio>
@@ -110,7 +110,7 @@
             <field-item label="用户性别">
               <el-select v-model="form.sex" placeholder="请选择">
                 <el-option v-for="dict in sys_user_sex" :key="dict.value" :label="dict.label"
-                           :value="dict.value"></el-option>
+                           :value="dict.value!"></el-option>
               </el-select>
             </field-item>
           </el-col>
@@ -147,12 +147,18 @@
 </template>
 
 <script setup lang="ts" name="User">
+import {ElMessageBox} from 'element-plus'
+import {download} from '@/utils/request'
+import {getConfigKey} from '@/api/system/config'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import useUserStore from '@/store/modules/user'
-import {adminUserId} from '@shared/ui-fields.js'
-import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields.js'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import {adminUserId} from '@shared/ui-fields'
+import {isVersionConflict} from '@shared/error-code'
+import {useEventBus} from '@vueuse/core'
+import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import TreePanel from "@/components/TreePanel/index.vue"
 import ExcelImportDialog from "@/components/ExcelImportDialog/index.vue"
@@ -189,7 +195,11 @@ function rowActions(row: SysUser) {
 
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const router = useRouter()
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const userRef = useTemplateRef<FormInstance>('userRef')
+const userViewRef = useTemplateRef('userViewRef')
+const importUserRef = useTemplateRef('importUserRef')
+const deptTreeRef = useTemplateRef('deptTreeRef')
 const {pwdValidator, pwdPromptValidator} = usePasswordRule()
 const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
 
@@ -249,10 +259,12 @@ const data = reactive({
 
 const {queryParams, form, rules} = toRefs(data)
 
+useEventBus('user-roles-changed').on(getList)
+
 /** 查询用户列表 */
 function getList() {
   return loadTable(queryParams.value, () => listUser(queryParams.value), res => {
-    userList.value = res.rows
+    userList.value = res.data
     total.value = res.total
   }, () => {
     userList.value = []
@@ -295,26 +307,26 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   queryParams.value.deptId = undefined
-  proxy.$refs.deptTreeRef.setCurrentKey(null)
+  deptTreeRef.value?.setCurrentKey(null)
   handleQuery()
 }
 
 /** 删除按钮操作 */
 function handleDelete(userIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function () {
     return delUser(userIds)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("system/user/export", {
+  return download("system/user/export", {
     ...queryParams.value,
   }, `user_${new Date().getTime()}.xlsx`)
 }
@@ -322,12 +334,14 @@ function handleExport() {
 /** 用户状态修改  */
 function handleStatusChange(row: SysUser) {
   const text = row.status === "0" ? "启用" : "停用"
-  proxy.$modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function () {
-    return changeUserStatus(row.userId!, row.status!)
+  modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function () {
+    return changeUserStatus(row.userId!, row.status!, row.version!)
   }).then(() => {
-    proxy.$modal.msgSuccess(text + "成功")
-  }).catch(function () {
+    getList()
+    modal.msgSuccess(text + "成功")
+  }).catch(error => {
     row.status = row.status === "0" ? "1" : "0"
+    if (isVersionConflict(error)) return getList()
   })
 }
 
@@ -339,14 +353,15 @@ function handleAuthRole(row: SysUser) {
 
 /** 重置密码按钮操作 */
 function handleResetPwd(row: SysUser) {
-  return proxy.$prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
+  return ElMessageBox.prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     closeOnClickModal: false,
     inputValidator: pwdPromptValidator
   }).then(({value}: { value: string }) => {
-    return resetUserPwd(row.userId!, value).then(() => {
-      proxy.$modal.msgSuccess("修改成功")
+    return resetUserPwd(row.userId!, value).then(async () => {
+      await getList()
+      modal.msgSuccess("修改成功")
     })
   }).catch(() => {
   })
@@ -360,12 +375,12 @@ function handleSelectionChange(selection: SysUser[]) {
 
 /** 详情按钮操作 */
 function handleViewData(row: SysUser) {
-  proxy.$refs["userViewRef"].open(row.userId)
+  userViewRef.value?.open(row.userId!)
 }
 
 /** 导入按钮操作 */
 function handleImport() {
-  proxy.$refs["importUserRef"].open()
+  importUserRef.value?.open()
 }
 
 /** 重置操作表单 */
@@ -384,7 +399,7 @@ function reset() {
     postIds: [],
     roleIds: []
   }
-  proxy.resetForm("userRef")
+  userRef.value?.resetFields()
 }
 
 /** 取消按钮 */
@@ -423,10 +438,10 @@ function handleUpdate(row: SysUser) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.userRef)) return
+  if (!await validForm(userRef.value)) return
   const editing = form.value.userId != null
   await (editing ? updateUser : addUser)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
@@ -434,7 +449,7 @@ async function submitForm() {
 onMounted(() => {
   getDeptTree()
   getList()
-  proxy.getConfigKey("sys.user.initPassword").then(({data}: R<string>) => {
+  getConfigKey("sys.user.initPassword").then(({data}: R<string>) => {
     initPassword.value = data
   })
 })

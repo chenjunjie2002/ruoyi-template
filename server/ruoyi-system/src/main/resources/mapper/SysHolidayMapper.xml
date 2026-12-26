@@ -63,48 +63,72 @@
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.scheduleYear != null) or (item.holidayDate != null) or (item.dayType != null) or (item.isWeekend != null) or (item.syncedAt != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.version != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_holiday`
-      <set>
-        <if test="item.scheduleYear != null">
-          `schedule_year` = #{item.scheduleYear,jdbcType=INTEGER},
-        </if>
-        <if test="item.holidayDate != null">
-          `holiday_date` = #{item.holidayDate,jdbcType=DATE},
-        </if>
-        <if test="item.dayType != null">
-          `day_type` = #{item.dayType,jdbcType=TINYINT},
-        </if>
-        <if test="item.isWeekend != null">
-          `is_weekend` = #{item.isWeekend,jdbcType=BIT},
-        </if>
-        <if test="item.syncedAt != null">
-          `synced_at` = #{item.syncedAt,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.version != null">
-          `version` = #{item.version,jdbcType=INTEGER},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `id` = #{item.id,jdbcType=VARCHAR}
+    update `sys_holiday`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`schedule_year` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.scheduleYear,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`holiday_date` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.holidayDate,jdbcType=DATE}
+        </foreach>
+      </trim>
+      <trim prefix="`day_type` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.dayType,jdbcType=TINYINT}
+        </foreach>
+      </trim>
+      <trim prefix="`is_weekend` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.isWeekend,jdbcType=BIT}
+        </foreach>
+      </trim>
+      <trim prefix="`synced_at` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.syncedAt,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
@@ -394,36 +418,47 @@
 
   <!-- 同一公告年度的同步串行。包含已撤回的跨年日期，再次发布时保留原主键。 -->
   <select id="lockSchedule" resultMap="BaseResultMap">
+    <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="retired" value="@com.ruoyi.common.constant.Constants@DELETED"/>
     SELECT <include refid="Base_Column_List"/>
     FROM sys_holiday
     WHERE schedule_year = #{year,jdbcType=INTEGER}
+      AND del_flag IN (#{active,jdbcType=CHAR}, #{retired,jdbcType=CHAR})
     ORDER BY holiday_date
     FOR UPDATE
   </select>
 
-  <sql id="calendarRows">
+  <sql id="insertCalendar">
+    <bind name="_list" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Collection must not be empty')" />
     INSERT INTO sys_holiday
       (id, schedule_year, holiday_date, day_type, is_weekend, synced_at,
        create_by, create_time, update_by, update_time, del_flag, version)
     VALUES
-    <foreach collection="list" item="day" separator=",">
+  </sql>
+
+  <sql id="calendarRow">
       (#{day.id,jdbcType=VARCHAR}, #{day.scheduleYear,jdbcType=INTEGER}, #{day.holidayDate,jdbcType=DATE},
        #{day.dayType,jdbcType=TINYINT}, #{day.isWeekend,jdbcType=BIT}, #{day.syncedAt,jdbcType=TIMESTAMP},
        #{day.createBy,jdbcType=VARCHAR}, #{day.createTime,jdbcType=TIMESTAMP},
        #{day.updateBy,jdbcType=VARCHAR}, #{day.updateTime,jdbcType=TIMESTAMP},
        #{day.delFlag,jdbcType=CHAR}, #{day.version,jdbcType=INTEGER})
-    </foreach>
   </sql>
 
   <!-- 首次查询补齐日期，已有的公告及同步时间保持不变。 -->
   <insert id="ensureDays">
-    <include refid="calendarRows"/>
+    <include refid="insertCalendar"/>
+    <foreach collection="list" item="day" separator=",">
+      <include refid="calendarRow"/>
+    </foreach>
     ON DUPLICATE KEY UPDATE id = sys_holiday.id
   </insert>
 
   <!-- 在年度锁内批量写入。保留创建信息，同步时更新休班和周末标记。 -->
   <insert id="saveSchedule">
-    <include refid="calendarRows"/>
+    <include refid="insertCalendar"/>
+    <foreach collection="list" item="day" separator=",">
+      <include refid="calendarRow"/>
+    </foreach>
     ON DUPLICATE KEY UPDATE
       day_type = VALUES(day_type), is_weekend = VALUES(is_weekend), synced_at = VALUES(synced_at),
       update_by = VALUES(update_by), update_time = VALUES(update_time), del_flag = VALUES(del_flag),

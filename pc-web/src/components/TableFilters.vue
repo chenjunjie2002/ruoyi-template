@@ -9,7 +9,6 @@
              :class="{ 'filter-range': item.end, 'has-value': active(item) }">
           <label :for="id + item.key">{{ item.label }}</label>
           <holiday-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
-                          :popper-options="rangePopper"
                           :id="[id + item.key, id + item.key + '-end']"
                           :model-value="rangeValue(item)" clearable
                           start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
@@ -60,7 +59,7 @@
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize} from '@vueuse/core'
-import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters.js'
+import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
 
 type Filter = ReturnType<typeof filterFields>[number]
 interface Props {

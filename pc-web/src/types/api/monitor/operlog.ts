@@ -1,11 +1,13 @@
-import type {BaseEntity, PageDomain} from "../common";
-import type {operLogSources} from '@shared/table-filters.js';
+import type {BaseEntity, BasePageDto} from "../common";
+import type {operLogSources} from '@shared/table-filters';
 
 /** 操作日志分页查询参数 */
-export interface OperlogQueryParams extends PageDomain {
+export interface OperlogQueryParams extends BasePageDto {
+    orderByColumn?: string
+    isAsc?: string
     traceId?: string;
     logSource?: keyof typeof operLogSources;
-    clearable?: '0' | '1';
+    clearable?: boolean;
     changeEventId?: string;
     /** 操作地址 */
     operIp?: string;
@@ -94,7 +96,7 @@ export interface SysOperLog extends BaseEntity {
     status?: 0 | 1;
 }
 
-export interface ChangeLogQuery extends PageDomain {
+export interface ChangeLogQuery extends BasePageDto {
     sourceKey?: string
     actionKey?: string
     actorName?: string

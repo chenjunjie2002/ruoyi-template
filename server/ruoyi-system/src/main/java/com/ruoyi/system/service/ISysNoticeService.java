@@ -1,7 +1,9 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.pojo.SysNoticeQueryPojo;
 
 import java.util.List;
 
@@ -25,7 +27,7 @@ public interface ISysNoticeService extends IService<SysNotice> {
      * @param notice 公告信息
      * @return 公告集合
      */
-    public List<SysNotice> selectNoticeList(SysNotice notice);
+    public IPage<SysNotice> selectNoticeList(SysNoticeQueryPojo notice, IPage<SysNotice> page);
 
     /**
      * 新增公告

@@ -71,7 +71,7 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   padding: 16px;
 }
 
-.mobile-panel button[type=primary], .crop-actions button[type=primary],
+.mobile-panel button.primary, .crop-actions button.primary,
 .normal-login-container .action-btn button {
   min-height: 46px;
   border-radius: 12px;

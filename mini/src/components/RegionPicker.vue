@@ -31,12 +31,12 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed, ref, shallowRef, onMounted} from 'vue'
 import {regionOptions} from '@/api/common'
 import {loadFailure} from '@/utils/common'
-import {forbiddenMessage} from '@shared/error-code.js'
-import {regionIndex, rootRegion} from '@shared/ui-fields.js'
+import {forbiddenMessage} from '@shared/error-code'
+import {type RegionOption, regionIndex, rootRegion} from '@shared/ui-fields'
 
 const props = defineProps({
   modelValue: {type: String, default: ''},
@@ -44,7 +44,7 @@ const props = defineProps({
   placeholder: {type: String, default: '请选择地区'}
 })
 const emit = defineEmits(['update:modelValue', 'change'])
-const rows = shallowRef([])
+const rows = shallowRef<RegionOption[]>([])
 const open = ref(false)
 const loading = ref(false)
 const failure = ref('')
@@ -84,15 +84,15 @@ async function toggle() {
   open.value = true
 }
 
-function browse(code) {
+function browse(code: string) {
   parent.value = code
   keyword.value = ''
 }
-function select(item) {
+function select(item: RegionOption) {
   if (index.value.children.has(item.regionCode)) browse(item.regionCode)
   else choose(item.regionCode)
 }
-function choose(code) {
+function choose(code: string) {
   emit('update:modelValue', code)
   emit('change', index.value.byCode.get(code) ?? null)
   open.value = false

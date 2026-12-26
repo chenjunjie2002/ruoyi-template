@@ -16,7 +16,7 @@
           :key="tag.path"
           :data-path="tag.path"
           :class="{ 'active': isActive(tag), 'has-icon': tagsIcon }"
-          :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+          :to="{ path: tag.path, query: tag.query }"
           class="tags-view-item"
           :aria-current="isActive(tag) ? 'page' : undefined"
           @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
@@ -56,11 +56,11 @@
             <circle-close style="width: 1em; height: 1em;"/>
             关闭其他
           </el-dropdown-item>
-          <el-dropdown-item command="closeLeft" :disabled="isFirstView()">
+          <el-dropdown-item command="closeLeft" :disabled="isFirstView(selectedDropdownTag)">
             <back style="width: 1em; height: 1em;"/>
             关闭左侧
           </el-dropdown-item>
-          <el-dropdown-item command="closeRight" :disabled="isLastView()">
+          <el-dropdown-item command="closeRight" :disabled="isLastView(selectedDropdownTag)">
             <right style="width: 1em; height: 1em;"/>
             关闭右侧
           </el-dropdown-item>
@@ -123,6 +123,7 @@
 </template>
 
 <script setup lang="ts">
+import tab from '@/plugins/tab'
 import ScrollPane from './ScrollPane.vue'
 import {getNormalPath} from '@/utils/ruoyi'
 import useTagsViewStore, {type View} from '@/store/modules/tagsView'
@@ -141,7 +142,6 @@ const canScrollRight = ref<boolean>(false)
 const isFullscreen = ref<boolean>(false)
 const hiddenElements = ref<any>([])
 
-const {proxy} = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
 const settingsStore = useSettingsStore()
@@ -199,22 +199,12 @@ function isAffix(tag: any): boolean {
   return tag && tag.meta && tag.meta.affix
 }
 
-function isFirstView(): boolean {
-  try {
-    const tag = selectedTag.value && selectedTag.value.fullPath ? selectedTag.value : selectedDropdownTag.value
-    return tag.fullPath === '/index' || tag.fullPath === visitedViews.value[1].fullPath
-  } catch (err) {
-    return false
-  }
+function isFirstView(tag = selectedTag.value): boolean {
+  return visitedViews.value.findIndex(item => item.path === tag.path) <= 1
 }
 
-function isLastView(): boolean {
-  try {
-    const tag = selectedTag.value && selectedTag.value.fullPath ? selectedTag.value : selectedDropdownTag.value
-    return tag.fullPath === visitedViews.value[visitedViews.value.length - 1].fullPath
-  } catch (err) {
-    return false
-  }
+function isLastView(tag = selectedTag.value): boolean {
+  return tag.path === visitedViews.value.at(-1)?.path
 }
 
 function filterAffixTags(routes: any[], basePath = ''): any[] {
@@ -240,7 +230,7 @@ function filterAffixTags(routes: any[], basePath = ''): any[] {
 }
 
 function initTags(): void {
-  if (tagsViewPersist) {
+  if (tagsViewPersist.value) {
     useTagsViewStore().loadPersistedViews()
   }
   const res = filterAffixTags(routes.value)
@@ -357,14 +347,14 @@ function handleDropdownCommand(command: string): void {
 }
 
 function refreshSelectedTag(view: any): void {
-  proxy.$tab.refreshPage(view)
+  tab.refreshPage(view)
   if (route.meta.link) {
     useTagsViewStore().delIframeView(route)
   }
 }
 
 function closeSelectedTag(view: any): void {
-  proxy.$tab.closePage(view)
+  tab.closePage(view)
 }
 
 async function closeRange(right: boolean) {
@@ -373,8 +363,8 @@ async function closeRange(right: boolean) {
   if (index < 0) return
   const remaining = tags.filter((tag, i) => tag.meta?.affix || (right ? i <= index : i >= index))
   if (!remaining.some(tag => tag.path === route.path) && await router.push(remaining[remaining.length - 1].fullPath)) return
-  if (right) proxy.$tab.closeRightPage(selectedTag.value)
-  else proxy.$tab.closeLeftPage(selectedTag.value)
+  if (right) tab.closeRightPage(selectedTag.value)
+  else tab.closeLeftPage(selectedTag.value)
 }
 
 function closeRightTags() {
@@ -387,13 +377,13 @@ function closeLeftTags() {
 
 async function closeOthersTags() {
   if (!isActive(selectedTag.value) && await router.push(selectedTag.value)) return
-  await proxy.$tab.closeOtherPage(selectedTag.value)
+  await tab.closeOtherPage(selectedTag.value)
   moveToCurrentTag()
 }
 
 async function closeAllTags(_view: any) {
   if (!affixTags.value.some((tag: any) => tag.path === route.path) && await router.push('/')) return
-  await proxy.$tab.closeAllPage()
+  await tab.closeAllPage()
 }
 
 function openMenu(tag: any, e: MouseEvent): void {

@@ -1,11 +1,12 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
-import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
-import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
+import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
+import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
+import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
 
 import java.util.List;
 
@@ -21,7 +22,7 @@ public interface ISysDeptService extends IService<SysDept> {
      * @param dept 部门信息
      * @return 部门信息集合
      */
-    public List<SysDept> selectDeptList(SysDept dept);
+    public List<SysDept> selectDeptList(SysDeptQueryPojo dept);
 
     /**
      * 查询部门树结构信息
@@ -29,7 +30,7 @@ public interface ISysDeptService extends IService<SysDept> {
      * @param dept 部门信息
      * @return 部门树信息集合
      */
-    public List<TreeSelect> selectDeptTreeList(SysDept dept);
+    public List<TreeSelect> selectDeptTreeList(SysDeptQueryPojo dept);
 
     /**
      * 构建前端所需要树结构
@@ -90,9 +91,10 @@ public interface ISysDeptService extends IService<SysDept> {
      * 保存部门排序
      *
      * @param deptIds   部门ID数组
-     * @param orderNums 排序数组
+     * @param orderNums 排序值
+     * @param versions  列表中各部门的版本，顺序与 ID 一致
      */
-    public void updateDeptSort(String[] deptIds, String[] orderNums);
+    public void updateDeptSort(String[] deptIds, String[] orderNums, Integer[] versions);
 
     /**
      * 删除部门管理信息

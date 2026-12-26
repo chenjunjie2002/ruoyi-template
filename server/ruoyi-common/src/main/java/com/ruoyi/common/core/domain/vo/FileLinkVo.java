@@ -14,5 +14,6 @@ import lombok.experimental.FieldNameConstants;
 public class FileLinkVo {
     private String fileId;
     private String url;
+    private String ticket;
     private long expiresAt;
 }

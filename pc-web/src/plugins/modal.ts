@@ -130,7 +130,8 @@ export function submitOnEnter(event: KeyboardEvent) {
     return true
 }
 
-export async function validForm(form: {validate: () => Promise<boolean>, $el: HTMLElement}) {
+export async function validForm(form: {validate: () => Promise<boolean>, $el: HTMLElement} | null) {
+    if (!form) return false
     try {
         return await form.validate()
     } catch {

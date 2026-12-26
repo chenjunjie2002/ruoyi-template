@@ -11,10 +11,10 @@ let checking = false
 let uploading = () => false
 let timer: number | undefined
 
-export async function guardRequest<T>(send: () => Promise<T>, method = 'post') {
+export async function guardRequest<T>(send: () => Promise<T>, write = true) {
     if (locked) throw new axios.CanceledError('强制更新')
     const pending = send()
-    if (method.toLowerCase() === 'get') return pending
+    if (!write) return pending
     writes.add(pending)
     try {
         return await pending
@@ -27,7 +27,7 @@ async function checkVersion() {
     if (checking || locked || document.hidden) return
     checking = true
     const [server, resource] = await Promise.all([
-        client.get('/system/version', {baseURL: import.meta.env.VITE_APP_BASE_API})
+        client.post('/system/version', {}, {baseURL: import.meta.env.VITE_APP_BASE_API})
             .then(({data}: {data: {code: number, data?: {serverVersion?: string}}}) => data?.code === 200 && data.data?.serverVersion).catch(() => null),
         client.get(import.meta.env.BASE_URL + 'version.json', {params: {t: Date.now()}})
             .then(({data}: {data: {version?: string}}) => data?.version).catch(() => null)

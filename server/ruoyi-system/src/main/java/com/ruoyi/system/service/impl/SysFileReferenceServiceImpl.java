@@ -6,14 +6,13 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysFileReference;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
-import com.ruoyi.common.core.domain.entity.SysNotice;
-import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
 import com.ruoyi.common.interf.IFileStorage;
@@ -30,8 +29,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 
@@ -72,22 +76,21 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     private IFileStorage storage;
 
     @Override
-    @DataScope(deptAlias = "u", userAlias = "u", permission = USER_QUERY)
-    public FileAccessPojo access(SysFileResource scope) {
+    @DataScope(permission = USER_QUERY)
+    public FileAccessPojo access(FileAccessPojo accessScope) {
         boolean admin = SecurityUtils.isAdmin();
-        return new FileAccessPojo()
+        return accessScope
                 .setBucketName(storage.getBucket())
                 .setUserId(SecurityUtils.getUserId())
                 .setManage(admin || SecurityUtils.hasPermi(MANAGE))
                 .setReadUser(admin || SecurityUtils.hasPermi(USER_QUERY))
-                .setReadNotice(admin || SecurityUtils.hasPermi(NOTICE_QUERY))
-                .setDataScope((String) scope.getParams().get("dataScope"));
+                .setReadNotice(admin || SecurityUtils.hasPermi(NOTICE_QUERY));
     }
 
     @Override
-    @DataScope(deptAlias = "u", userAlias = "u", permission = USER_QUERY)
-    public List<FileReferenceVo> references(SysFileResource scope, String fileId) {
-        FileAccessPojo access = access(scope);
+    @DataScope(permission = USER_QUERY)
+    public List<FileReferenceVo> references(FileAccessPojo accessScope, String fileId) {
+        FileAccessPojo access = access(accessScope);
         List<SysFileResource> files = resourceMapper.selectReadableFiles(List.of(fileId), access);
         SysFileReferenceServiceImplFacility.requireReadable(files);
         return baseMapper.selectReferences(fileId, access);
@@ -99,10 +102,10 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         if (files.isEmpty()) {
             return;
         }
-        register(files, false, false);
+        register(files, RESOURCE);
     }
 
-    private void register(List<SysFileResource> files, boolean checkImages, boolean avatar) {
+    private void register(List<SysFileResource> files, String source) {
         // 重复打开或并发刷新不改写已有资源，唯一索引兜底并发发现同一对象的情况。
         List<String> keys = files.stream().map(SysFileResource::getObjectKey).toList();
         Set<String> existing = new LambdaQueryChainWrapper<>(resourceMapper)
@@ -113,8 +116,8 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         List<SysFileResource> missing = files.stream().filter(f -> !existing.contains(f.getObjectKey()))
                 .sorted(Comparator.comparing(SysFileResource::getObjectKey)).toList();
         // 已登记的公告图片可复用，重新提交头像时始终验证图片元数据。
-        if (checkImages) {
-            (avatar ? files : missing).forEach(this::loadImageMetadata);
+        if (AVATAR.equals(source) || NOTICE.equals(source)) {
+            (AVATAR.equals(source) ? files : missing).forEach(this::loadImageMetadata);
         }
         if (!missing.isEmpty()) {
             resourceMapper.registerObjects(missing);
@@ -128,7 +131,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
             return;
         }
         release(businessType, List.of(businessId));
-        link(businessType, Map.of(businessId, content), false);
+        link(businessType, businessId, content);
     }
 
     @Override
@@ -137,81 +140,58 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         if (businessIds.isEmpty()) {
             return;
         }
-        lambdaUpdate().eq(SysFileReference::getBusinessType, businessType)
-                .in(SysFileReference::getBusinessId, businessIds.stream().map(String::valueOf).toList())
-                .remove();
+        // 解除关系允许重复调用。仅为当前有效的引用递增版本并填充修改信息。
+        baseMapper.update(new SysFileReference(), Wrappers.<SysFileReference>lambdaUpdate()
+                .eq(SysFileReference::getBusinessType, businessType)
+                .in(SysFileReference::getBusinessId, businessIds)
+                .set(SysFileReference::getDelFlag, Constants.DELETED)
+                .setIncrBy(SysFileReference::getVersion, 1));
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public String registerHistoryPage(String type, String after) {
-        if (AVATAR.equals(type)) {
-            List<SysUser> users = baseMapper.selectAvatarPage(after, LIST_BATCH);
-            if (!users.isEmpty()) {
-                link(AVATAR, users.stream().collect(Collectors.toMap(SysUser::getUserId, SysUser::getAvatar)), true);
-            }
-            return users.size() == LIST_BATCH ? users.get(users.size() - 1).getUserId() : null;
-        }
-        List<SysNotice> notices = baseMapper.selectNoticePage(after, LIST_BATCH);
-        if (!notices.isEmpty()) {
-            link(NOTICE, notices.stream().collect(Collectors.toMap(SysNotice::getNoticeId, SysNotice::getNoticeContent)), true);
-        }
-        return notices.size() == LIST_BATCH ? notices.get(notices.size() - 1).getNoticeId() : null;
-    }
-
-    private void link(String type, Map<String, String> records, boolean history) {
+    private void link(String type, String id, String content) {
         if (!storage.isConfigured()) {
             return;
         }
         String host = storage.getResourceHost() + "/";
         String uploadHost = storage.getUploadHost() + "/";
         Map<String, SysFileResource> files = new TreeMap<>();
-        Map<String, Set<String>> references = new HashMap<>();
-        records.forEach((id, text) -> {
-            List<String> urls = AVATAR.equals(type) ? List.of(text) : ReUtil.findAllGroup1(IMAGE_URL, text);
-            for (String url : urls) {
-                String prefix = url.startsWith(host) ? host : uploadHost;
-                if (!url.startsWith(prefix)) {
-                    continue;
-                }
-                String path = StrUtil.subBefore(StrUtil.subBefore(url.substring(prefix.length()), "?", false), "#", false);
-                String key = URLUtil.decode(path, StandardCharsets.UTF_8, false);
-                Matcher match = BUSINESS_OBJECT.matcher(key);
-                if (!match.matches() || !NumberUtil.isLong(match.group(2))) {
-                    continue;
-                }
-                String owner = match.group(2);
-                boolean avatar = key.startsWith(Constants.FILE_AVATAR_PREFIX);
-                if (AVATAR.equals(type) && (!avatar || !owner.equals(id))) {
-                    continue;
-                }
-                String name = match.group(4) != null ? match.group(4) : FileUtil.getName(key);
-                String extension = FileUtil.extName(name).toLowerCase(Locale.ROOT);
-                if (!ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, extension)) {
-                    continue;
-                }
-                references.computeIfAbsent(key, ignored -> new HashSet<>()).add(id);
-                files.computeIfAbsent(key, ignored -> new SysFileResource()
-                        .setObjectKey(key).setFileName(avatar && !history ? AVATAR_NAME : name)
-                        .setExtension(extension).setOwnerId(owner)
-                        .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(storage.getBucket()));
+        List<String> urls = AVATAR.equals(type) ? List.of(content) : ReUtil.findAllGroup1(IMAGE_URL, content);
+        for (String url : urls) {
+            String prefix = url.startsWith(host) ? host : uploadHost;
+            if (!url.startsWith(prefix)) {
+                continue;
             }
-        });
-        SysFileReferenceServiceImplFacility.checkAvatar(type, history, files.isEmpty());
+            String path = StrUtil.subBefore(StrUtil.subBefore(url.substring(prefix.length()), "?", false), "#", false);
+            String key = URLUtil.decode(path, StandardCharsets.UTF_8, false);
+            Matcher match = BUSINESS_OBJECT.matcher(key);
+            if (!match.matches() || !NumberUtil.isLong(match.group(2))) {
+                continue;
+            }
+            String owner = match.group(2);
+            boolean avatar = key.startsWith(Constants.FILE_AVATAR_PREFIX);
+            if (AVATAR.equals(type) && (!avatar || !owner.equals(id))) {
+                continue;
+            }
+            String name = match.group(4) != null ? match.group(4) : FileUtil.getName(key);
+            String extension = FileUtil.extName(name).toLowerCase(Locale.ROOT);
+            if (!ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, extension)) {
+                continue;
+            }
+            files.computeIfAbsent(key, ignored -> new SysFileResource()
+                    .setObjectKey(key).setFileName(avatar ? AVATAR_NAME : name)
+                    .setExtension(extension).setSysUserId(owner)
+                    .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(storage.getBucket()));
+        }
+        SysFileReferenceServiceImplFacility.checkAvatar(type, files.isEmpty());
         if (files.isEmpty()) {
             return;
         }
-        register(new ArrayList<>(files.values()), !history, AVATAR.equals(type));
+        register(new ArrayList<>(files.values()), type);
         // 与回收及彻底删除申请同一行锁，避免在检查引用之后又新增关联。
         List<SysFileResource> stored = resourceMapper.lockObjects(storage.getBucket(), new ArrayList<>(files.keySet()));
         SysFileReferenceServiceImplFacility.checkStored(files.size(), stored);
-        List<SysFileReference> links = new ArrayList<>();
-        for (SysFileResource file : stored) {
-            for (String id : references.get(file.getObjectKey())) {
-                links.add(new SysFileReference().setFileId(file.getFileId()).setBusinessType(type)
-                        .setBusinessId(String.valueOf(id)));
-            }
-        }
+        var links = stored.stream().map(file -> new SysFileReference().setSysFileResourceId(file.getId())
+                .setBusinessType(type).setBusinessId(id)).toList();
         baseMapper.linkObjects(links);
     }
 

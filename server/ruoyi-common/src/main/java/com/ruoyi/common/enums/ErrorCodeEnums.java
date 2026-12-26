@@ -13,6 +13,7 @@ public enum ErrorCodeEnums implements IEnums<String, Integer> {
 
     // 六位业务码由三位模块号和三位顺序号组成。已发布的值不得改号、复用。
     INVALID_ARGUMENT("请求参数不正确", 100001),
+    VERSION_CONFLICT("记录不存在或已被修改，请刷新后重试", 100002),
 
     // 地区管理
     REGION_NOT_FOUND("地区不存在", 120001),

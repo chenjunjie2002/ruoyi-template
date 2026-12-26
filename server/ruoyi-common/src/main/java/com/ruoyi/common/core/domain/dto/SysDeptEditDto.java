@@ -3,6 +3,7 @@ package com.ruoyi.common.core.domain.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,6 +18,9 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysDeptEditDto {
+    @NotNull
+    @PositiveOrZero
+    private Integer version;
     @NotBlank(message = "部门编号不能为空")
     private String deptId;
     @NotBlank(message = "上级部门不能为空")

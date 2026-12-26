@@ -1,5 +1,6 @@
 package com.ruoyi.common.filter;
 
+import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.utils.StringUtils;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,9 +23,11 @@ public class RepeatableFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         ServletRequest requestWrapper = null;
-        if (request instanceof HttpServletRequest
+        // 文件请求由 Jackson 直接从带上限的输入流解码，避免再缓存整个 Base64 请求体。
+        if (request instanceof HttpServletRequest httpRequest
+                && !FileConstants.isFileBody(httpRequest.getServletPath())
                 && StringUtils.startsWithIgnoreCase(request.getContentType(), MediaType.APPLICATION_JSON_VALUE)) {
-            requestWrapper = new RepeatedlyRequestWrapper((HttpServletRequest) request, response);
+            requestWrapper = new RepeatedlyRequestWrapper(httpRequest, response);
         }
         if (null == requestWrapper) {
             chain.doFilter(request, response);

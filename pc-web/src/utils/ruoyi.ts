@@ -3,69 +3,14 @@
  * Copyright (c) 2019 ruoyi
  */
 
-import {parseTime} from '@shared/ui-fields.js'
-import {FORBIDDEN_CODE} from '@shared/error-code.js'
-export {parseTime, formatAmount, formatPhone, formatPercent, fileSizeLabel} from '@shared/ui-fields.js'
+import {parseTime} from '@shared/ui-fields'
+import {FORBIDDEN_CODE} from '@shared/error-code'
+export {parseTime, formatAmount, formatPhone, formatPercent, fileSizeLabel} from '@shared/ui-fields'
 
-// 表单重置
-export function resetForm(refName: string): void {
-    // @ts-ignore
-    if ((this as any).$refs[refName]) {
-        // @ts-ignore
-        (this as any).$refs[refName].resetFields()
-    }
-}
-
-// 添加日期范围
-export function addDateRange(params: Record<string, unknown>, dateRange: string[], propName = 'Time') {
-    const [begin, end] = Array.isArray(dateRange) ? dateRange : []
-    params['begin' + propName] = begin
-    params['end' + propName] = end
-    return params
-}
-
-// 回显数据字典
-export function selectDictLabel(datas: any, value: any): string {
-    if (value === undefined) {
-        return ""
-    }
-    const actions: string[] = []
-    Object.keys(datas).some((key) => {
-        if (datas[key].value == ('' + value)) {
-            actions.push(datas[key].label)
-            return true
-        }
-    })
-    if (actions.length === 0) {
-        actions.push(value)
-    }
-    return actions.join('')
-}
-
-// 回显数据字典（字符串、数组）
-export function selectDictLabels(datas: any, value: any, separator?: string): string {
-    if (value === undefined || value.length === 0) {
-        return ""
-    }
-    if (Array.isArray(value)) {
-        value = value.join(",")
-    }
-    const actions: string[] = []
-    const currentSeparator = undefined === separator ? "," : separator
-    const temp = value.split(currentSeparator)
-    Object.keys(value.split(currentSeparator)).some((val) => {
-        let match = false
-        Object.keys(datas).some((key) => {
-            if (datas[key].value == ('' + temp[val])) {
-                actions.push(datas[key].label + currentSeparator)
-                match = true
-            }
-        })
-        if (!match) {
-            actions.push(temp[val] + currentSeparator)
-        }
-    })
-    return actions.join('').substring(0, actions.join('').length - 1)
+// 根据字典值显示标签。无匹配时保留原值。
+export function selectDictLabel(options: {label?: string, value?: string}[], value: unknown): string {
+    if (value == null) return ''
+    return options.find(item => item.value === String(value))?.label ?? String(value)
 }
 
 // 字符串格式化(%s )
@@ -80,14 +25,6 @@ export function sprintf(str: string, ...args: any[]): string {
         return arg
     })
     return flag ? str : ''
-}
-
-// 转换字符串，undefined,null等转化为""
-export function parseStrEmpty(str: any): string {
-    if (!str || str == "undefined" || str == "null") {
-        return ""
-    }
-    return str
 }
 
 // 数据合并
@@ -106,66 +43,17 @@ export function mergeRecursive(source: any, target: any): any {
     return source
 }
 
-/**
- * 构造树型结构数据
- * @param data 数据源
- * @param id id字段 默认 'id'
- * @param parentId 父节点字段 默认 'parentId'
- * @param children 孩子节点字段 默认 'children'
- */
-export function handleTree(data: any[], id?: string, parentId?: string, children?: string): any[] {
-    const config = {
-        id: id || 'id',
-        parentId: parentId || 'parentId',
-        childrenList: children || 'children'
+// 按字符串主键构造部门或菜单树。筛选后缺少可见父节点的记录单独展示。
+export function handleTree<T extends {parentId?: string, children?: T[]}>(data: T[], key: keyof T): T[] {
+    const items = data.map(row => ({...row, children: [] as T[]}))
+    const index = new Map(items.map(row => [String(row[key]), row]))
+    const roots: T[] = []
+    for (const item of items) {
+        const parent = item.parentId && index.get(item.parentId)
+        if (parent && parent !== item) parent.children.push(item)
+        else roots.push(item)
     }
-
-    const childrenListMap: Record<string, any> = {}
-    const tree: any[] = []
-    for (const d of data) {
-        const id = d[config.id]
-        childrenListMap[id] = d
-        if (!d[config.childrenList]) {
-            d[config.childrenList] = []
-        }
-    }
-
-    for (const d of data) {
-        const parentId = d[config.parentId]
-        const parentObj = childrenListMap[parentId]
-        if (!parentObj) {
-            tree.push(d)
-        } else {
-            parentObj[config.childrenList].push(d)
-        }
-    }
-    return tree
-}
-
-/**
- * 参数处理
- * @param params  参数
- */
-export function tansParams(params: Record<string, any>): string {
-    let result = ''
-    for (const propName of Object.keys(params)) {
-        const value = params[propName]
-        const part = encodeURIComponent(propName) + "="
-        if (value !== null && value !== "" && typeof (value) !== "undefined") {
-            if (typeof value === 'object') {
-                for (const key of Object.keys(value)) {
-                    if (value[key] !== null && value[key] !== "" && typeof (value[key]) !== 'undefined') {
-                        const params = propName + '[' + key + ']'
-                        const subPart = encodeURIComponent(params) + "="
-                        result += subPart + encodeURIComponent(value[key]) + "&"
-                    }
-                }
-            } else {
-                result += part + encodeURIComponent(value) + "&"
-            }
-        }
-    }
-    return result
+    return roots
 }
 
 // 返回项目路径

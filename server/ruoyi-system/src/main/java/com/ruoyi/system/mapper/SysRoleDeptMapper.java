@@ -26,7 +26,7 @@ public interface SysRoleDeptMapper extends BaseMapper<SysRoleDept> {
      * @param ids 需要删除的数据ID
      * @return 结果
      */
-    public int deleteRoleDept(String[] ids);
+    public int deleteRoleDept(@Param("ids") String[] ids);
 
     /**
      * 查询部门使用数量

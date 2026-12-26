@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleDetailVo {
+    private Integer version;
     private String roleId;
     private String roleName;
     private String roleKey;

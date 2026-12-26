@@ -9,8 +9,8 @@ public class SysUserRoleConverter {
 
     public SysUserRole sysRoleCancelUserDtoToSysUserRole(SysRoleCancelUserDto source) {
         SysUserRole result = new SysUserRole();
-        result.setRoleId(source.getRoleId());
-        result.setUserId(source.getUserId());
+        result.setSysRoleId(source.getRoleId());
+        result.setSysUserId(source.getUserId());
         return result;
     }
 }

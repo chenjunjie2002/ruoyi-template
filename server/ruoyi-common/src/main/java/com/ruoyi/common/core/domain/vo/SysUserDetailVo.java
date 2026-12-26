@@ -29,6 +29,7 @@ public class SysUserDetailVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class UserVo {
+        private Integer version;
         private String userId;
         private String deptId;
         private String userName;

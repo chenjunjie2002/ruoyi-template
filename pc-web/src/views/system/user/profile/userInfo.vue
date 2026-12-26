@@ -23,10 +23,13 @@
 </template>
 
 <script setup lang="ts">
-import {submitOnEnter, validForm} from '@/plugins/modal'
+import tab from '@/plugins/tab'
+import type {FormInstance} from 'element-plus'
+import modal, {submitOnEnter, validForm} from '@/plugins/modal'
 
-import {mobilePattern, emailPattern} from '@shared/ui-fields.js'
+import {mobilePattern, emailPattern} from '@shared/ui-fields'
 import {updateUserProfile} from "@/api/system/user"
+import useUserStore from '@/store/modules/user'
 import type {SysUser} from '@/types/api/system/user'
 
 const confirm = ref<{run: () => Promise<void>}>()
@@ -40,8 +43,9 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const user = useUserStore()
 
-const {proxy} = getCurrentInstance()
+const userRef = useTemplateRef<FormInstance>('userRef')
 
 const form = ref<SysUser>({})
 const rules = {
@@ -67,17 +71,18 @@ function reset() {
   if (!user) return
   form.value = {nickName: user.nickName, phonenumber: user.phonenumber, email: user.email, sex: user.sex}
   original = JSON.stringify(form.value)
-  proxy.$refs.userRef?.clearValidate()
+  userRef.value?.clearValidate()
 }
 async function submit() {
-  if (!await validForm(proxy.$refs.userRef)) return
+  if (!await validForm(userRef.value)) return
   await updateUserProfile(form.value)
   if (props.user) Object.assign(props.user, form.value)
+  user.nickName = form.value.nickName ?? ''
   original = JSON.stringify(form.value)
-  proxy.$modal.msgSuccess("修改成功")
+  modal.msgSuccess("修改成功")
 }
 function close() {
-  proxy.$tab.closePage()
+  tab.closePage()
 }
 watch(() => props.user, reset, {immediate: true})
 defineExpose({saving, changed, reset})

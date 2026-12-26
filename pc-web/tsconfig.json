@@ -25,7 +25,6 @@
     // 调试和兼容性相关配置
     "sourceMap": true,
     "useDefineForClassFields": true,
-    "allowJs": true,
     "noEmit": true,
     // 类型声明相关配置
     "types": [
@@ -36,6 +35,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "../shared/**/*.ts",
     "src/**/*.vue",
     "vite/**/*.ts",
     "auto-imports.d.ts",
@@ -43,8 +43,7 @@
   ],
   "exclude": [
     "node_modules",
-    "dist",
-    "src/**/*.js"
+    "dist"
   ]
 }
 

@@ -43,4 +43,11 @@ public final class FileConstants {
     public static final String LOCAL_UPLOAD = "file:upload:";
     public static final String LOCAL_READ = "file:read:";
     public static final String LOCAL_PROBE = "file:probe:";
+
+    /** Base64 每三个字节编码为四字符，另为票据、开关和 JSON 结构预留空间。 */
+    public static final int MAX_FILE_BODY_BYTES = (Constants.FILE_MAX_BYTES + 2) / 3 * 4 + 1024;
+
+    public static boolean isFileBody(String servletPath) {
+        return (LOCAL_API + "/upload").equals(servletPath) || "/system/user/importData".equals(servletPath);
+    }
 }

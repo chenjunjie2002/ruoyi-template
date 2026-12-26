@@ -1,9 +1,10 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
 import com.ruoyi.common.core.domain.entity.SysUserOnline;
+import com.ruoyi.common.core.domain.model.LoginUser;
 
 import java.util.List;
 
@@ -13,6 +14,9 @@ import java.util.List;
  * @author ruoyi
  */
 public interface ISysUserOnlineService extends IService<SysUserOnline> {
+    /** 事务提交后标记授权变更，在线用户下次请求时重新核验。 */
+    void invalidatePermissionsAfterCommit();
+
     /**
      * 通过登录地址查询信息
      *
@@ -63,7 +67,7 @@ public interface ISysUserOnlineService extends IService<SysUserOnline> {
 
     int insertOrUpdateWithBLOBs(SysUserOnline record);
 
-    List<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto);
+    IPage<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto);
 
     void forceLogout(String tokenId);
 }

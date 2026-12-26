@@ -1,6 +1,14 @@
 package com.ruoyi;
 
+import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.constant.RegionConstants;
+import com.ruoyi.common.core.domain.dto.RegionCreateDto;
+import com.ruoyi.common.core.domain.dto.RegionEditDto;
+import com.ruoyi.common.core.domain.dto.RegionStatusDto;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysRegionMapper;
+import com.ruoyi.system.service.ISysRegionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,15 +19,62 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 在隔离库验证生成的单条和批量映射，结束时自动回滚。 */
 @EnabledIfEnvironmentVariable(named = "RUOYI_REGION_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
-@SpringBootTest(classes = RuoYiApplication.class)
+@SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 class RegionMapperIntegrationTest {
     @Autowired
     private SysRegionMapper regions;
+
+    @Autowired
+    private ISysRegionService service;
+
+    @Test
+    @Transactional
+    void dtoCodeIdentifiesTheLockedRowAndStaleChangesAreRejected() {
+        String province = "999900";
+        String city = "999901";
+        service.addRegion(new RegionCreateDto().setRegionCode(province).setParentCode(RegionConstants.ROOT)
+                .setRegionName("隔离测试省").setRegionLevel(RegionConstants.PROVINCE)
+                .setOrderNum(0).setStatus(RegionConstants.ENABLED));
+        service.addRegion(new RegionCreateDto().setRegionCode(city).setParentCode(province)
+                .setRegionName("隔离测试市").setRegionLevel(RegionConstants.CITY)
+                .setOrderNum(1).setStatus(RegionConstants.ENABLED));
+        var original = regions.selectById(city);
+        assertThat(original.getSysRegionId()).isEqualTo(province);
+        assertThat(original.getCreateBy()).isNotBlank();
+        assertThat(original.getCreateTime()).isNotNull();
+        assertThat(original.getVersion()).isZero();
+
+        var edit = new RegionEditDto().setRegionCode(city).setParentCode(province)
+                .setRegionName("改名").setRegionLevel(RegionConstants.CITY)
+                .setOrderNum(2).setVersion(original.getVersion());
+        service.editRegion(edit);
+        var updated = service.detail(city);
+        assertThat(updated.getParentCode()).isEqualTo(province);
+        assertThat(updated.getRegionName()).isEqualTo("改名");
+        assertThat(updated.getVersion()).isOne();
+
+        var status = new RegionStatusDto().setRegionCode(city).setStatus(RegionConstants.DISABLED)
+                .setVersion(updated.getVersion());
+        service.changeStatus(status);
+        var disabled = regions.selectById(city);
+        assertThat(disabled.getVersion()).isEqualTo(2);
+        assertThat(disabled.getStatus()).isEqualTo(RegionConstants.DISABLED);
+        assertThat(disabled.getCreateTime()).isEqualTo(original.getCreateTime());
+        assertThat(disabled.getUpdateBy()).isNotBlank();
+        assertThat(disabled.getUpdateTime()).isAfterOrEqualTo(original.getCreateTime());
+        assertThatThrownBy(() -> service.editRegion(edit)).isInstanceOfSatisfying(ServiceException.class,
+                ex -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.REGION_VERSION_CONFLICT.getValue()));
+        assertThat(regions.deleteById(city)).isOne();
+        assertThat(regions.selectById(city)).isNull();
+        assertThat(regions.lockRegionAndParent(city, province, Constants.NOT_DELETED))
+                .singleElement().satisfies(row -> assertThat(row.getId()).isEqualTo(province));
+    }
 
     @Test
     @Transactional

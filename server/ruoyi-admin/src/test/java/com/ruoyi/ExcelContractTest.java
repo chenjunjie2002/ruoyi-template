@@ -1,0 +1,144 @@
+package com.ruoyi;
+
+import com.alibaba.excel.EasyExcel;
+import com.ruoyi.common.constant.OperLogConstants;
+import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.converter.SysConfigConverter;
+import com.ruoyi.common.core.domain.converter.SysDictDataConverter;
+import com.ruoyi.common.core.domain.converter.SysDictTypeConverter;
+import com.ruoyi.common.core.domain.converter.SysLogininforConverter;
+import com.ruoyi.common.core.domain.converter.SysOperLogConverter;
+import com.ruoyi.common.core.domain.converter.SysPostConverter;
+import com.ruoyi.common.core.domain.converter.SysRoleConverter;
+import com.ruoyi.common.core.domain.converter.SysUserConverter;
+import com.ruoyi.common.core.domain.dto.SysUserImportTemplateDto;
+import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.entity.SysLogininfor;
+import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysOperLogPartPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.enums.OperatorType;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.file.FileUtils;
+import com.ruoyi.system.service.impl.facility.SysOperLogServiceImplFacility;
+import com.ruoyi.web.controller.business.SysUserController;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** 以实际的 XLSX 字节验证表头、转换、长编号和日志分段。 */
+class ExcelContractTest {
+    private static final String ID = "1234567890123456789";
+
+    @Test
+    void importUsesTemplateHeadersAndPreservesDepartmentAndPhoneAsText() throws IOException {
+        var template = new MockHttpServletResponse();
+        new SysUserController().importTemplate(new SysUserImportTemplateDto(), template);
+        assertThat(template.getHeader("Content-Disposition")).contains(".xlsx");
+        List<Map<Integer, String>> rows = EasyExcel.read(new ByteArrayInputStream(template.getContentAsByteArray()))
+                .headRowNumber(0).sheet().doReadSync();
+        assertThat(rows).hasSize(1);
+        assertThat(rows.getFirst().values()).containsExactly("部门编号", "登录名称", "用户名称", "用户邮箱", "手机号码", "用户性别", "账号状态");
+
+        var input = new SysUserImportPojo(ID, "alex", "小明", "a@example.test", "13800000000", "男", "正常");
+        var row = roundTrip(input);
+        SysUser user = SysUserConverter.sysUserImportPojoToSysUser(row);
+        assertThat(user.getSysDeptId()).isEqualTo(ID);
+        assertThat(user.getUserName()).isEqualTo("alex");
+        assertThat(user.getPhonenumber()).isEqualTo(input.getPhonenumber());
+        assertThat(user.getStatus()).isEqualTo(UserConstants.NORMAL);
+        assertThat(user.getPassword()).isNull();
+
+        user.setId(ID);
+        user.setDept(new SysDept().setDeptName("研发部").setLeader("王先生"));
+        user.setLoginDate(new Date());
+        var exported = roundTrip(SysUserConverter.sysUserToSysUserExportPojo(user));
+        assertThat(exported.getUserId()).isEqualTo(ID);
+        assertThat(exported.getSex()).isEqualTo("男");
+        assertThat(exported.getStatus()).isEqualTo("正常");
+        assertThat(exported.getDeptName()).isEqualTo("研发部");
+        assertThat(exported.getLeader()).isEqualTo("王先生");
+        row.setSex("不正确");
+        assertThatThrownBy(() -> SysUserConverter.sysUserImportPojoToSysUser(row))
+                .isInstanceOf(ServiceException.class).hasMessageContaining("用户性别");
+    }
+
+    @Test
+    void managementExportsHaveReadableBusinessValues() throws IOException {
+        var config = new SysConfig().setId(ID).setConfigType(UserConstants.YES);
+        assertThat(roundTrip(SysConfigConverter.sysConfigToSysConfigExportPojo(config)).getConfigType()).isEqualTo("是");
+        var data = new SysDictData().setId(ID).setIsDefault(UserConstants.YES);
+        assertThat(roundTrip(SysDictDataConverter.sysDictDataToSysDictDataExportPojo(data)).getIsDefault()).isEqualTo("是");
+        var type = new SysDictType().setId(ID).setStatus(UserConstants.NORMAL);
+        assertThat(roundTrip(SysDictTypeConverter.sysDictTypeToSysDictTypeExportPojo(type)).getStatus()).isEqualTo("正常");
+        var post = new SysPost().setId(ID).setStatus(UserConstants.USER_DISABLE);
+        assertThat(roundTrip(SysPostConverter.sysPostToSysPostExportPojo(post)).getStatus()).isEqualTo("停用");
+        var role = new SysRole().setId(ID).setStatus(UserConstants.ROLE_DISABLE);
+        assertThat(roundTrip(SysRoleConverter.sysRoleToSysRoleExportPojo(role)).getStatus()).isEqualTo("停用");
+        var log = new SysLogininfor().setId(ID).setStatus(com.ruoyi.common.constant.Constants.SUCCESS);
+        assertThat(roundTrip(SysLogininforConverter.sysLogininforToSysLogininforExportPojo(log)).getStatus()).isEqualTo("成功");
+    }
+
+    @Test
+    void logSummariesAndDetailPartsKeepOrderAndUnicodeAcrossSheets() {
+        String content = "a".repeat(OperLogConstants.CELL_TEXT_LIMIT - 1) + "😀结尾";
+        var out = new ByteArrayOutputStream();
+        try (var writer = EasyExcel.write(out).build()) {
+            var summary = SysOperLogServiceImplFacility.summarySheet(0);
+            var entry = new SysOperLog().setId(ID).setBusinessType(BusinessType.EXPORT.getValue())
+                    .setOperatorType(OperatorType.MANAGE.getValue()).setLogSource(OperLogConstants.CONTROLLER);
+            writer.write(List.of(SysOperLogConverter.sysOperLogToSysOperLogExportPojo(entry)), summary);
+            var index = new AtomicLong(OperLogConstants.SHEET_DATA_ROWS - 1);
+            SysOperLogServiceImplFacility.writeParts(writer, index, ID, "请求体", content);
+            SysOperLogServiceImplFacility.writeParts(writer, index, ID, "响应体", null);
+            writer.write(List.of(SysOperLogConverter.sysOperLogToSysOperLogExportPojo(entry.setId("2"))), summary);
+        }
+        List<SysOperLogExportPojo> rows = EasyExcel.read(new ByteArrayInputStream(out.toByteArray()))
+                .head(SysOperLogExportPojo.class).sheet("操作日志").doReadSync();
+        assertThat(rows).extracting(SysOperLogExportPojo::getOperId).containsExactly(ID, "2");
+        assertThat(rows.getFirst().getBusinessType()).isEqualTo("导出");
+        assertThat(rows.getFirst().getOperatorType()).isEqualTo("后台用户");
+        var first = part(out, "报文明细1");
+        var last = part(out, "报文明细2");
+        assertThat(first.getOperId()).isEqualTo(ID);
+        assertThat(first.getPart()).isOne();
+        assertThat(last.getPart()).isEqualTo(2);
+        assertThat(first.getContent() + last.getContent()).isEqualTo(content);
+    }
+
+    private SysOperLogPartPojo part(ByteArrayOutputStream out, String sheet) {
+        List<SysOperLogPartPojo> parts = EasyExcel.read(new ByteArrayInputStream(out.toByteArray()))
+                .head(SysOperLogPartPojo.class).sheet(sheet).doReadSync();
+        assertThat(parts).hasSize(1);
+        return parts.getFirst();
+    }
+
+    private <T> T roundTrip(T row) throws IOException {
+        var response = new MockHttpServletResponse();
+        @SuppressWarnings("unchecked")
+        Class<T> type = (Class<T>) row.getClass();
+        FileUtils.writeExcel(response, "数据", type, List.of(row));
+        List<T> rows = EasyExcel.read(new ByteArrayInputStream(response.getContentAsByteArray()))
+                .head(type).sheet().doReadSync();
+        assertThat(rows).hasSize(1);
+        return rows.getFirst();
+    }
+}

@@ -1,9 +1,9 @@
 package com.ruoyi.common.config;
 
-import org.springframework.boot.info.BuildProperties;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Component;
 
 /**
@@ -59,13 +59,6 @@ public class RuoYiConfig {
 
     public void setCaptchaType(String captchaType) {
         RuoYiConfig.captchaType = captchaType;
-    }
-
-    /**
-     * 获取导入上传路径
-     */
-    public static String getImportPath() {
-        return getProfile() + "/import";
     }
 
     /**

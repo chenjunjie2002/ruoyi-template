@@ -1,0 +1,135 @@
+/** 在隔离实例创建一次性用户，使用独立浏览器会话核验强退、解锁、缓存清理。
+ *  全库清理会使当前 Redis DB 中的会话失效，独占测试库可设置 RUOYI_CLEAR_REDIS=isolated。
+ */
+import {strict as assert} from 'node:assert'
+import type {Page} from 'playwright-core'
+import {run, tag, hasRoute, api, login, generatedPassword, action, Resource, accept, closeModal, field, findRow, confirmBox} from '../system/support.ts'
+
+async function sessions(page: Page) {
+  const account = tag+'user'
+  const password = generatedPassword()
+  const users = new Resource(page, 'user')
+  await users.open()
+  await users.search('用户名称', account)
+  await users.add()
+  await users.fill({'用户名称':account, '用户昵称':tag, '用户密码':password})
+  await field(users.dialog, '归属部门').locator('.el-select__wrapper').click()
+  await page.locator('.el-select-dropdown:visible .el-tree-node__content').first().click()
+  await users.submit('add')
+  const visitor = await page.context().browser()!.newPage({locale:'zh-CN'})
+  try {
+    await login(visitor, account, password)
+    const main = page.locator('main')
+    const list = '/monitor/online/list'
+    await api(page, list, () => page.goto(new URL('/monitor/online',page.url()).href))
+    await main.getByPlaceholder('请输入登录名称').fill(account)
+    const matched = await api(page, list, () => action(main, 'search').first().click())
+    assert.equal(matched.total, 1)
+    const online = matched.data[0]
+    assert.equal(online.userName, account)
+    await main.getByPlaceholder('请输入登录地址').fill(online.ipaddr)
+    await action(main,'filter').click()
+    await api(page,list,()=>main.getByPlaceholder('请输入登录名称').press('Enter'))
+    const row = findRow(main, account)
+    await action(row,'detail').click()
+    await page.getByText('在线用户详情',{exact:true}).waitFor()
+    await closeModal(page)
+    await action(row,'logout').click()
+    await confirmBox(page).getByText('取消',{exact:true}).click()
+    await confirmBox(page).waitFor({state:'hidden'})
+    await action(row,'logout').click()
+    const after = await api(page,list,()=>api(page,'/monitor/online/remove',()=>accept(page),{
+      inspect: body => assert(body.tokenId === online.tokenId)
+    }))
+    assert.equal(after.total,0)
+    await row.waitFor({state:'hidden'})
+    await page.getByText('强退成功',{exact:true}).waitFor()
+    await api(page,list,()=>action(main,'reset').click())
+    const response = await api(visitor, '/getInfo', () => visitor.reload(), {fail:true})
+    assert.equal(response.code,401)
+    await visitor.waitForURL('**/login**')
+    console.log('强退使目标会话失效，管理员仍可操作')
+    if (hasRoute('/system/log/logininfor')) {
+      const logList = '/monitor/logininfor/list'
+      await api(page,logList,()=>page.goto(new URL('/system/log/logininfor',page.url()).href))
+      await main.getByPlaceholder('请输入用户名称').fill(account)
+      await api(page,logList,()=>action(main,'search').first().click())
+      await action(findRow(main,account),'unlock').click()
+      await api(page,'/monitor/logininfor/unlock',()=>accept(page),{inspect:body=>assert.equal(body.userName,account)})
+      await login(visitor,account,password)
+      console.log('解锁后可重新登录')
+    }
+  } finally {
+    await visitor.close()
+    await users.open()
+    await users.search('用户名称',account)
+    await users.remove(account)
+  }
+}
+
+async function cache(page: Page) {
+  if (hasRoute('/system/config')) {
+    const config = new Resource(page, 'config')
+    await config.open()
+    await api(page, config.root+'/refreshCache', () => config.bar('refresh').click())
+  }
+  const panel = page.locator('.cache-panel')
+  const tab = (name: string) => panel.getByRole('tab',{name,exact:true})
+  const details = panel.locator('.el-form input, .el-form textarea')
+  const verifyEmpty = async () => {
+    await tab('缓存内容').click()
+    assert(await details.evaluateAll(form=>form.every(el=>!(el as HTMLInputElement).value)))
+  }
+  const names = '/monitor/cache/getNames'
+  const keys = '/monitor/cache/getKeys'
+  await api(page,names,()=>page.goto(new URL('/monitor/cacheList',page.url()).href))
+  await api(page,names,()=>action(panel,'refresh').click())
+  const group = findRow(panel,'配置信息')
+  await api(page,keys,()=>group.click())
+  const current = await api(page,keys,()=>action(panel,'refresh').click())
+  const prefix = 'sys_config:'
+  const key = (current.data as string[]).find(value=>value.startsWith(prefix+'sys.index.'))
+  assert(key, '需要预置系统界面参数缓存')
+  const row = findRow(panel, key.slice(prefix.length))
+  await page.route('**/monitor/cache/getValue',route=>route.abort('failed'),{times:1})
+  await row.click()
+  await page.getByText('后端接口连接异常',{exact:true}).waitFor()
+  const value = await api(page,'/monitor/cache/getValue',()=>row.click())
+  assert.equal(value.data.cacheKey,key.slice(prefix.length))
+  assert.equal(await details.last().inputValue(), value.data.cacheValue)
+  await tab('键名列表').click()
+  await action(row,'clear').click()
+  await confirmBox(page).getByText('取消',{exact:true}).click()
+  await confirmBox(page).waitFor({state:'hidden'})
+  await action(row,'clear').click()
+  const remaining = await api(page,keys,()=>api(page,'/monitor/cache/clearCacheKey',()=>accept(page),{
+    inspect:body=>assert.equal(body.cacheKey,key)
+  }))
+  assert(!remaining.data.includes(key))
+  await verifyEmpty()
+  await tab('缓存列表').click()
+  await action(group,'clear').click()
+  await api(page,keys,()=>api(page,'/monitor/cache/clearCacheName',()=>accept(page),{
+    inspect:body=>assert.equal(body.cacheName,prefix)
+  }))
+  const empty=await api(page,keys,()=>group.click())
+  assert.equal(empty.data.length,0)
+  await verifyEmpty()
+  console.log('缓存名称、键、内容、刷新、单键与整组清理通过')
+  await action(panel,'clear').click()
+  await confirmBox(page).getByText('取消',{exact:true}).click()
+  await confirmBox(page).waitFor({state:'hidden'})
+  if (process.env.RUOYI_CLEAR_REDIS === 'isolated') {
+    await action(panel,'clear').click()
+    await api(page,'/monitor/cache/clearCacheAll',()=>accept(page))
+    const response = await api(page,'/getInfo',()=>page.reload(),{fail:true})
+    assert.equal(response.code,401)
+    await login(page)
+    console.log('清空本测试库后会话失效，可重新登录')
+  }
+}
+
+await run(async page=>{
+  if(hasRoute('/monitor/online') && hasRoute('/system/user')) await sessions(page)
+  if(hasRoute('/monitor/cacheList')) await cache(page)
+})

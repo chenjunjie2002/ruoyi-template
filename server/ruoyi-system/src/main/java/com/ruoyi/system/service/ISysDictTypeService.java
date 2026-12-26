@@ -1,8 +1,10 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.pojo.SysDictTypeQueryPojo;
 
 import java.util.List;
 
@@ -18,7 +20,9 @@ public interface ISysDictTypeService extends IService<SysDictType> {
      * @param dictType 字典类型信息
      * @return 字典类型集合信息
      */
-    public List<SysDictType> selectDictTypeList(SysDictType dictType);
+    public List<SysDictType> selectDictTypeList(SysDictTypeQueryPojo dictType);
+
+    public IPage<SysDictType> selectDictTypeList(SysDictTypeQueryPojo dictType, IPage<SysDictType> page);
 
     /**
      * 根据所有字典类型

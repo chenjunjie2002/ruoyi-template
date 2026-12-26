@@ -3,10 +3,10 @@
     <table-filters :loading="loading" ref="queryRef" resource="online" :model="queryParams"
                    @search="handleQuery" @reset="resetQuery"/>
     <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="monitor-online" v-loading="loading" :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
+                   table-id="monitor-online" v-loading="loading" :data="onlineList"
                    row-key="tokenId" :columns="tableColumns">
       <template #index="{ index }">
-        <span>{{ (pageNum - 1) * pageSize + index + 1 }}</span>
+        <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + index + 1 }}</span>
       </template>
       <template #loginTime="{ row }">
         <span>{{ parseTime(row.loginTime) }}</span>
@@ -16,12 +16,14 @@
     <edit-dialog v-if="inspection" :model-value="true" title="在线用户详情" detail="online"
                  :record="inspection" @cancel="inspection = undefined"/>
 
-    <pagination v-show="total > 0" :total="total" v-model:page="pageNum" v-model:limit="pageSize"/>
+    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize"
+                @pagination="getList"/>
   </div>
 </template>
 
 <script setup lang="ts" name="Online">
-import {useTableQuery} from '@/utils/ruoyi'
+import modal from '@/plugins/modal'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
@@ -47,23 +49,23 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 0.85}
 ]
 
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 
 const onlineList = ref<SysUserOnline[]>([])
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const total = ref<number>(0)
-const pageNum = ref<number>(1)
-const pageSize = ref<number>(10)
 
 const queryParams = ref<OnlineQueryParams>({
+  pageNum: 1,
+  pageSize: 10,
   ipaddr: undefined,
   userName: undefined
 })
 
-/** 查询登录日志列表 */
+/** 查询在线用户列表 */
 function getList() {
   return loadTable(queryParams.value, () => initData(queryParams.value), response => {
-    onlineList.value = response.rows
+    onlineList.value = response.data
     total.value = response.total
   }, () => {
     onlineList.value = []
@@ -73,23 +75,23 @@ function getList() {
 
 /** 搜索按钮操作 */
 function handleQuery() {
-  pageNum.value = 1
+  queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 强退按钮操作 */
 function handleForceLogout(row: SysUserOnline) {
-  return proxy.$modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?', '强退').then(function () {
+  return modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?', '强退').then(function () {
     return forceLogout(row.tokenId!)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("强退成功")
   }).catch(() => {
   })
 }

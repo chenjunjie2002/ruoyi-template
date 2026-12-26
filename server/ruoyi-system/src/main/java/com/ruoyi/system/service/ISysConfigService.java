@@ -1,7 +1,9 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.pojo.SysConfigQueryPojo;
 
 import java.util.List;
 
@@ -40,7 +42,9 @@ public interface ISysConfigService extends IService<SysConfig> {
      * @param config 参数配置信息
      * @return 参数配置集合
      */
-    public List<SysConfig> selectConfigList(SysConfig config);
+    public List<SysConfig> selectConfigList(SysConfigQueryPojo config);
+
+    public IPage<SysConfig> selectConfigList(SysConfigQueryPojo config, IPage<SysConfig> page);
 
     /**
      * 新增参数配置

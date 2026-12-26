@@ -5,8 +5,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 <mapper namespace="com.ruoyi.system.mapper.SysUserMapper">
 
     <resultMap type="com.ruoyi.common.core.domain.entity.SysUser" id="SysUserResult">
-        <id     property="userId"        column="user_id"         />
-        <result property="deptId"        column="dept_id"         />
+        <id     property="id"        column="id"         />
+        <result property="version" column="version"/>
+        <result property="sysDeptId"        column="sys_dept_id"         />
+        <result property="userType" column="user_type"/>
         <result property="userName"      column="user_name"       />
         <result property="nickName"      column="nick_name"       />
         <result property="email"         column="email"           />
@@ -26,219 +28,246 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="remark"        column="remark"          />
         <association property="dept"     javaType="SysDept"         resultMap="deptResult" />
     </resultMap>
-	
+
     <resultMap id="deptResult" type="com.ruoyi.common.core.domain.entity.SysDept">
-        <id     property="deptId"    column="dept_id"     />
-        <result property="parentId"  column="parent_id"   />
+        <id     property="id"    column="sys_dept_id"     />
+        <result property="sysDeptId"  column="dept_parent"   />
         <result property="deptName"  column="dept_name"   />
         <result property="ancestors" column="ancestors"   />
         <result property="orderNum"  column="order_num"   />
         <result property="leader"    column="leader"      />
         <result property="status"    column="dept_status" />
     </resultMap>
-	
+
     <resultMap id="RoleResult" type="com.ruoyi.common.core.domain.entity.SysRole">
-        <id     property="roleId"       column="role_id"        />
+        <id     property="id"       column="id"        />
         <result property="roleName"     column="role_name"      />
         <result property="roleKey"      column="role_key"       />
         <result property="roleSort"     column="role_sort"      />
         <result property="dataScope"    column="data_scope"     />
         <result property="status"       column="role_status"    />
     </resultMap>
-	
+
 	<select id="selectDetailRoles" parameterType="String" resultMap="RoleResult">
-        select r.role_id, r.role_name, r.role_key, r.role_sort, r.data_scope, r.status as role_status
+        select r.id, r.role_name, r.role_key, r.role_sort, r.data_scope, r.status as role_status
         from sys_user_role ur
-        inner join sys_role r on r.role_id = ur.role_id
-        where ur.user_id = #{userId}
+        inner join sys_role r on r.id = ur.sys_role_id and r.del_flag = '0'
+        where ur.del_flag = '0' and ur.sys_user_id = #{userId}
     </select>
 
     <sql id="selectUserVo">
-        select u.user_id, u.dept_id, u.user_name, u.nick_name, u.email, u.avatar, u.phonenumber, u.password,
+        select u.id, u.version, u.sys_dept_id, u.user_type, u.user_name, u.nick_name, u.email, u.avatar, u.phonenumber, u.password,
                u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.pwd_update_date,
                u.create_by, u.create_time, u.update_by, u.update_time, u.remark,
-               d.parent_id, d.ancestors, d.dept_name, d.order_num, d.leader, d.status as dept_status
+               d.sys_dept_id as dept_parent, d.ancestors, d.dept_name, d.order_num, d.leader, d.status as dept_status
         from sys_user u
-        left join sys_dept d on u.dept_id = d.dept_id
+        left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
     </sql>
-    
+
     <sql id="userListFilters">
-        <if test="params.filterUserId != null and params.filterUserId.toString() != ''">
-            AND u.user_id = #{params.filterUserId}
+        <if test="query.filterUserId != null and query.filterUserId.toString() != ''">
+            AND u.id = #{query.filterUserId}
         </if>
-        <if test="params.filterNickName != null and params.filterNickName.toString() != ''">
-            AND LOCATE(#{params.filterNickName}, u.nick_name) > 0
+        <if test="query.filterNickName != null and query.filterNickName.toString() != ''">
+            AND LOCATE(#{query.filterNickName}, u.nick_name) > 0
         </if>
-        <if test="params.filterDeptId != null and params.filterDeptId.toString() != ''">
-            AND u.dept_id = #{params.filterDeptId}
+        <if test="query.filterDeptId != null and query.filterDeptId.toString() != ''">
+            AND u.sys_dept_id = #{query.filterDeptId}
         </if>
-        <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
-            AND u.create_time &gt;= #{params.beginCreateTime}
+        <if test="query.beginCreateTime != null and query.beginCreateTime != ''">
+            AND u.create_time &gt;= #{query.beginCreateTime}
         </if>
-        <if test="params.endCreateTime != null and params.endCreateTime != ''">
-            AND u.create_time &lt;= #{params.endCreateTime}
+        <if test="query.endCreateTime != null and query.endCreateTime != ''">
+            <choose>
+                <when test="query.endCreateTime.length() == 19">
+                    AND u.create_time &lt; DATE_ADD(#{query.endCreateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND u.create_time &lt;= #{query.endCreateTime}</otherwise>
+            </choose>
         </if>
-        <if test="params.filterUserType != null and params.filterUserType.toString() != ''">
-            AND u.user_type = #{params.filterUserType}
+        <if test="query.filterUserType != null and query.filterUserType.toString() != ''">
+            AND u.user_type = #{query.filterUserType}
         </if>
-        <if test="params.filterEmail != null and params.filterEmail.toString() != ''">
-            AND LOCATE(#{params.filterEmail}, u.email) > 0
+        <if test="query.filterEmail != null and query.filterEmail.toString() != ''">
+            AND LOCATE(#{query.filterEmail}, u.email) > 0
         </if>
-        <if test="params.filterSex != null and params.filterSex.toString() != ''">
-            AND u.sex = #{params.filterSex}
+        <if test="query.filterSex != null and query.filterSex.toString() != ''">
+            AND u.sex = #{query.filterSex}
         </if>
-        <if test="params.filterAvatar != null and params.filterAvatar.toString() != ''">
-            AND LOCATE(#{params.filterAvatar}, u.avatar) > 0
+        <if test="query.filterAvatar != null and query.filterAvatar.toString() != ''">
+            AND LOCATE(#{query.filterAvatar}, u.avatar) > 0
         </if>
-        <if test="params.filterPasswordSet == &quot;1&quot;">
+        <if test="query.filterPasswordSet == &quot;1&quot;">
             AND NULLIF(u.password, '') IS NOT NULL
         </if>
-        <if test="params.filterPasswordSet == &quot;0&quot;">
+        <if test="query.filterPasswordSet == &quot;0&quot;">
             AND NULLIF(u.password, '') IS NULL
         </if>
-        <if test="params.filterLoginIp != null and params.filterLoginIp.toString() != ''">
-            AND LOCATE(#{params.filterLoginIp}, u.login_ip) > 0
+        <if test="query.filterLoginIp != null and query.filterLoginIp.toString() != ''">
+            AND LOCATE(#{query.filterLoginIp}, u.login_ip) > 0
         </if>
-        <if test="params.beginLoginDate != null and params.beginLoginDate != ''">
-            AND u.login_date &gt;= #{params.beginLoginDate}
+        <if test="query.beginLoginDate != null and query.beginLoginDate != ''">
+            AND u.login_date &gt;= #{query.beginLoginDate}
         </if>
-        <if test="params.endLoginDate != null and params.endLoginDate != ''">
-            AND u.login_date &lt;= #{params.endLoginDate}
+        <if test="query.endLoginDate != null and query.endLoginDate != ''">
+            AND u.login_date &lt;= #{query.endLoginDate}
         </if>
-        <if test="params.beginPwdUpdateDate != null and params.beginPwdUpdateDate != ''">
-            AND u.pwd_update_date &gt;= #{params.beginPwdUpdateDate}
+        <if test="query.beginPwdUpdateDate != null and query.beginPwdUpdateDate != ''">
+            AND u.pwd_update_date &gt;= #{query.beginPwdUpdateDate}
         </if>
-        <if test="params.endPwdUpdateDate != null and params.endPwdUpdateDate != ''">
-            AND u.pwd_update_date &lt;= #{params.endPwdUpdateDate}
+        <if test="query.endPwdUpdateDate != null and query.endPwdUpdateDate != ''">
+            AND u.pwd_update_date &lt;= #{query.endPwdUpdateDate}
         </if>
-        <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
-            AND LOCATE(#{params.filterCreateBy}, u.create_by) > 0
+        <if test="query.filterCreateBy != null and query.filterCreateBy.toString() != ''">
+            AND LOCATE(#{query.filterCreateBy}, u.create_by) > 0
         </if>
-        <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
-            AND LOCATE(#{params.filterUpdateBy}, u.update_by) > 0
+        <if test="query.filterUpdateBy != null and query.filterUpdateBy.toString() != ''">
+            AND LOCATE(#{query.filterUpdateBy}, u.update_by) > 0
         </if>
-        <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
-            AND u.update_time &gt;= #{params.beginUpdateTime}
+        <if test="query.beginUpdateTime != null and query.beginUpdateTime != ''">
+            AND u.update_time &gt;= #{query.beginUpdateTime}
         </if>
-        <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
-            AND u.update_time &lt;= #{params.endUpdateTime}
+        <if test="query.endUpdateTime != null and query.endUpdateTime != ''">
+            <choose>
+                <when test="query.endUpdateTime.length() == 19">
+                    AND u.update_time &lt; DATE_ADD(#{query.endUpdateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND u.update_time &lt;= #{query.endUpdateTime}</otherwise>
+            </choose>
         </if>
-        <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
-            AND LOCATE(#{params.filterRemark}, u.remark) > 0
+        <if test="query.filterRemark != null and query.filterRemark.toString() != ''">
+            AND LOCATE(#{query.filterRemark}, u.remark) > 0
         </if>
     </sql>
 
-    <select id="selectUserList" parameterType="SysUser" resultMap="SysUserResult">
+    <select id="selectUserList" resultMap="SysUserResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-		select u.user_id, u.dept_id, u.nick_name, u.user_name, u.email, u.avatar, u.phonenumber, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.create_by, u.create_time, u.remark, d.dept_name, d.leader from sys_user u
-		left join sys_dept d on u.dept_id = d.dept_id
+		select u.id, u.version, u.sys_dept_id, u.user_type, u.nick_name, u.user_name, u.email, u.avatar, u.phonenumber, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.create_by, u.create_time, u.update_time, u.update_by, u.pwd_update_date, u.remark, d.dept_name, d.leader from sys_user u
+		left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
 		where u.del_flag = #{active}
-		<if test='userId != null and userId != "0"'>
-			AND u.user_id = #{userId}
+		<if test='query.userId != null and query.userId != "0"'>
+			AND u.id = #{query.userId}
 		</if>
-        <if test="scopeIds != null and scopeIds.size() > 0">
-            AND u.user_id IN
-            <foreach collection="scopeIds" item="scopeId" open="(" separator="," close=")">#{scopeId}</foreach>
+        <if test="query.scopeIds != null and query.scopeIds.size() > 0">
+            AND u.id IN
+            <foreach collection="query.scopeIds" item="scopeId" open="(" separator="," close=")">#{scopeId}</foreach>
         </if>
-		<if test="userName != null and userName != ''">
-			AND LOCATE(#{userName}, u.user_name) > 0
+		<if test="query.userName != null and query.userName != ''">
+			AND LOCATE(#{query.userName}, u.user_name) > 0
 		</if>
-		<if test="status != null and status != ''">
-			AND u.status = #{status}
+		<if test="query.status != null and query.status != ''">
+			AND u.status = #{query.status}
 		</if>
-		<if test="phonenumber != null and phonenumber != ''">
-			AND LOCATE(#{phonenumber}, u.phonenumber) > 0
+		<if test="query.phonenumber != null and query.phonenumber != ''">
+			AND LOCATE(#{query.phonenumber}, u.phonenumber) > 0
 		</if>
-		<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
-			AND date_format(u.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+		<if test="query.beginTime != null and query.beginTime != ''"><!-- 开始时间检索 -->
+			AND date_format(u.create_time,'%Y%m%d') &gt;= date_format(#{query.beginTime},'%Y%m%d')
 		</if>
-		<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
-			AND date_format(u.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+		<if test="query.endTime != null and query.endTime != ''"><!-- 结束时间检索 -->
+			AND date_format(u.create_time,'%Y%m%d') &lt;= date_format(#{query.endTime},'%Y%m%d')
 		</if>
-		<if test='deptId != null and deptId != "0"'>
-			AND (u.dept_id = #{deptId} OR u.dept_id IN ( SELECT t.dept_id FROM sys_dept t WHERE find_in_set(#{deptId}, ancestors) ))
+		<if test='query.deptId != null and query.deptId != "0"'>
+			AND (u.sys_dept_id = #{query.deptId} OR u.sys_dept_id IN ( SELECT t.id FROM sys_dept t WHERE t.del_flag = '0' AND find_in_set(#{query.deptId}, ancestors) ))
 		</if>
         <include refid="userListFilters"/>
 		<!-- 数据范围过滤 -->
-		${params.dataScope}
-	</select>
-	
-	<select id="selectAllocatedList" parameterType="SysUser" resultMap="SysUserResult">
+		<include refid="com.ruoyi.system.mapper.SysDeptMapper.visibility">
+            <property name="range" value="query.scope"/>
+            <property name="department" value="u.sys_dept_id"/>
+            <property name="person" value="u.id"/>
+        </include>
+        ORDER BY u.id
+    </select>
+
+	<select id="selectAllocatedList" resultMap="SysUserResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-        select u.user_id, u.dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
+        select u.id, u.version, u.sys_dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
         from sys_user u
-        left join sys_dept d on u.dept_id = d.dept_id
+        left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
         where u.del_flag = #{active}
           and exists (
             select 1 from sys_user_role ur
-            inner join sys_role r on r.role_id = ur.role_id
-            where ur.user_id = u.user_id and r.role_id = #{roleId}
+            inner join sys_role r on r.id = ur.sys_role_id and r.del_flag = '0'
+            where ur.del_flag = '0' and ur.sys_user_id = u.id and r.id = #{query.roleId}
           )
-        <if test="userName != null and userName != ''">
-			AND LOCATE(#{userName}, u.user_name) > 0
+        <if test="query.userName != null and query.userName != ''">
+			AND LOCATE(#{query.userName}, u.user_name) > 0
 		</if>
-		<if test="phonenumber != null and phonenumber != ''">
-			AND LOCATE(#{phonenumber}, u.phonenumber) > 0
+		<if test="query.phonenumber != null and query.phonenumber != ''">
+			AND LOCATE(#{query.phonenumber}, u.phonenumber) > 0
 		</if>
-		<if test="status != null and status != ''">
-		    AND u.status = #{status}
+		<if test="query.status != null and query.status != ''">
+		    AND u.status = #{query.status}
 		</if>
 		<include refid="userListFilters"/>
 		<!-- 数据范围过滤 -->
-		${params.dataScope}
-	</select>
-	
-	<select id="selectUnallocatedList" parameterType="SysUser" resultMap="SysUserResult">
+		<include refid="com.ruoyi.system.mapper.SysDeptMapper.visibility">
+            <property name="range" value="query.scope"/>
+            <property name="department" value="u.sys_dept_id"/>
+            <property name="person" value="u.id"/>
+        </include>
+        ORDER BY u.id
+    </select>
+
+	<select id="selectUnallocatedList" resultMap="SysUserResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-        select u.user_id, u.dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
+        select u.id, u.version, u.sys_dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
         from sys_user u
-        left join sys_dept d on u.dept_id = d.dept_id
+        left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
         where u.del_flag = #{active}
           and not exists (
-            select 1 from sys_user_role ur where ur.user_id = u.user_id and ur.role_id = #{roleId}
+            select 1 from sys_user_role ur where ur.del_flag = '0' and ur.sys_user_id = u.id and ur.sys_role_id = #{query.roleId}
           )
-        <if test="userName != null and userName != ''">
-			AND LOCATE(#{userName}, u.user_name) > 0
+        <if test="query.userName != null and query.userName != ''">
+			AND LOCATE(#{query.userName}, u.user_name) > 0
 		</if>
-		<if test="phonenumber != null and phonenumber != ''">
-			AND LOCATE(#{phonenumber}, u.phonenumber) > 0
+		<if test="query.phonenumber != null and query.phonenumber != ''">
+			AND LOCATE(#{query.phonenumber}, u.phonenumber) > 0
 		</if>
-		<if test="status != null and status != ''">
-		    AND u.status = #{status}
+		<if test="query.status != null and query.status != ''">
+		    AND u.status = #{query.status}
 		</if>
 		<include refid="userListFilters"/>
 		<!-- 数据范围过滤 -->
-		${params.dataScope}
-	</select>
-	
+		<include refid="com.ruoyi.system.mapper.SysDeptMapper.visibility">
+            <property name="range" value="query.scope"/>
+            <property name="department" value="u.sys_dept_id"/>
+            <property name="person" value="u.id"/>
+        </include>
+        ORDER BY u.id
+    </select>
+
 	<select id="selectUserByUserName" parameterType="String" resultMap="SysUserResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
 	    <include refid="selectUserVo"/>
 		where u.user_name = #{userName} and u.del_flag = #{active}
 	</select>
-	
+
 	<select id="selectUserById" parameterType="String" resultMap="SysUserResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
 		<include refid="selectUserVo"/>
-		where u.user_id = #{userId} and u.del_flag = #{active}
+		where u.id = #{userId} and u.del_flag = #{active}
 	</select>
-	
+
 	<select id="checkUserNameUnique" parameterType="String" resultMap="SysUserResult">
-		select user_id, user_name from sys_user where user_name = #{userName} and del_flag = '0' limit 1
+		select id, user_name from sys_user where user_name = #{userName} and del_flag = '0' limit 1
 	</select>
-	
+
 	<select id="checkPhoneUnique" parameterType="String" resultMap="SysUserResult">
-		select user_id, phonenumber from sys_user where phonenumber = #{phonenumber} and del_flag = '0' limit 1
+		select id, phonenumber from sys_user where phonenumber = #{phonenumber} and del_flag = '0' limit 1
 	</select>
-	
+
 	<select id="checkEmailUnique" parameterType="String" resultMap="SysUserResult">
-		select user_id, email from sys_user where email = #{email} and del_flag = '0' limit 1
+		select id, email from sys_user where email = #{email} and del_flag = '0' limit 1
 	</select>
-	
+
 	<insert id="insertUser" parameterType="SysUser">
+        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="keepDeptId" value="@com.ruoyi.common.constant.UserConstants@KEEP_DEPT_ID"/>
  		insert into sys_user(
-            user_id,
-            <if test='deptId != null and deptId != "0" and deptId != ""'>dept_id,</if>
+            id,
+            <if test="sysDeptId != null and sysDeptId != keepDeptId and sysDeptId != ''">sys_dept_id,</if>
  			<if test="userName != null and userName != ''">user_name,</if>
  			<if test="nickName != null and nickName != ''">nick_name,</if>
  			<if test="email != null and email != ''">email,</if>
@@ -251,9 +280,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             create_by,
  			<if test="remark != null and remark != ''">remark,</if>
             create_time, update_by, update_time
- 		)values(
-            #{userId},
-            <if test='deptId != null and deptId != "0" and deptId != ""'>#{deptId},</if>
+        ) SELECT
+            #{id},
+            <if test="sysDeptId != null and sysDeptId != keepDeptId and sysDeptId != ''">d.id,</if>
  			<if test="userName != null and userName != ''">#{userName},</if>
  			<if test="nickName != null and nickName != ''">#{nickName},</if>
  			<if test="email != null and email != ''">#{email},</if>
@@ -266,13 +295,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{createBy},
  			<if test="remark != null and remark != ''">#{remark},</if>
             #{createTime}, #{updateBy}, #{updateTime}
- 		)
+        <if test="sysDeptId != null and sysDeptId != keepDeptId and sysDeptId != ''">
+            FROM sys_dept d WHERE d.id = #{sysDeptId} AND d.del_flag = #{active}
+        </if>
 	</insert>
-	
+
 	<update id="updateUser" parameterType="SysUser">
  		update sys_user
  		<set>
-            <if test='deptId != "0"'>dept_id = #{deptId},</if>
+            version = version + 1,
+            <if test='sysDeptId != "0"'>sys_dept_id = #{sysDeptId},</if>
  			<if test="nickName != null and nickName != ''">nick_name = #{nickName},</if>
  			<if test="email != null ">email = #{email},</if>
  			<if test="phonenumber != null ">phonenumber = #{phonenumber},</if>
@@ -286,32 +318,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="remark != null">remark = #{remark},</if>
             update_time = #{updateTime}
  		</set>
-        where user_id = #{userId} and del_flag = '0'
-	</update>
-	
+        where id = #{id} and del_flag = '0' and version = #{version}
+    </update>
+
 	<update id="updateUserStatus" parameterType="SysUser">
-        update sys_user set status = #{status}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
-	</update>
-	
+        update sys_user set version = version + 1, status = #{status}, update_by = #{updateBy}, update_time = #{updateTime} where id = #{id} and del_flag = '0' and version = #{version}
+    </update>
+
 	<update id="updateUserAvatar" parameterType="SysUser">
-        update sys_user set avatar = #{avatar}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
-	</update>
-	
+        update sys_user set version = version + 1, avatar = #{avatar}, update_by = #{updateBy}, update_time = #{updateTime} where id = #{id} and del_flag = '0' and version = #{version}
+    </update>
+
   	<update id="updateLoginInfo" parameterType="SysUser">
-        update sys_user set login_ip = #{loginIp}, login_date = #{loginDate}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
+        update sys_user set version = version + 1, login_ip = #{loginIp}, login_date = #{loginDate}, update_by = #{updateBy}, update_time = #{updateTime} where id = #{id} and del_flag = '0'
 	</update>
-	
+
 	<update id="resetUserPwd" parameterType="SysUser">
-        update sys_user set pwd_update_date = sysdate(), password = #{password}, update_by = #{updateBy}, update_time = #{updateTime} where user_id = #{userId} and del_flag = '0'
-	</update>
-	
- 	
+        update sys_user set version = version + 1, pwd_update_date = sysdate(), password = #{password}, update_by = #{updateBy}, update_time = #{updateTime} where id = #{id} and del_flag = '0' and version = #{version}
+    </update>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUser">
     <!--@mbg.generated-->
     <!--@Table `sys_user`-->
-    <id column="user_id" jdbcType="VARCHAR" property="userId" />
-    <result column="dept_id" jdbcType="VARCHAR" property="deptId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
+    <result column="sys_dept_id" jdbcType="VARCHAR" property="sysDeptId" />
     <result column="user_name" jdbcType="VARCHAR" property="userName" />
     <result column="nick_name" jdbcType="VARCHAR" property="nickName" />
     <result column="user_type" jdbcType="VARCHAR" property="userType" />
@@ -330,33 +360,35 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
     <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="version" jdbcType="INTEGER" property="version" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, 
-    `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, 
-    `create_by`, `create_time`, `update_by`, `update_time`, `remark`
+    `id`, `sys_dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+    `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
+    `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `version`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_user`
-    (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+    (`id`, `sys_dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
       `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
-      `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+      `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `version`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.userId,jdbcType=VARCHAR}, #{item.deptId,jdbcType=VARCHAR}, #{item.userName,jdbcType=VARCHAR},
+      (#{item.id,jdbcType=VARCHAR}, #{item.sysDeptId,jdbcType=VARCHAR}, #{item.userName,jdbcType=VARCHAR},
         #{item.nickName,jdbcType=VARCHAR}, #{item.userType,jdbcType=VARCHAR}, #{item.email,jdbcType=VARCHAR},
         #{item.phonenumber,jdbcType=VARCHAR}, #{item.sex,jdbcType=CHAR}, #{item.avatar,jdbcType=VARCHAR},
         #{item.password,jdbcType=VARCHAR}, #{item.status,jdbcType=CHAR}, #{item.delFlag,jdbcType=CHAR},
         #{item.loginIp,jdbcType=VARCHAR}, #{item.loginDate,jdbcType=TIMESTAMP}, #{item.pwdUpdateDate,jdbcType=TIMESTAMP},
-        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, 
-        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
+        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR},
+        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}
+        )
     </foreach>
-    on duplicate key update 
-    `user_id`=values(`user_id`),
-    `dept_id`=values(`dept_id`),
+    on duplicate key update
+    `id`=values(`id`),
+    `sys_dept_id`=values(`sys_dept_id`),
     `user_name`=values(`user_name`),
     `nick_name`=values(`nick_name`),
     `user_type`=values(`user_type`),
@@ -374,14 +406,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time`=values(`create_time`),
     `update_by`=values(`update_by`),
     `update_time`=values(`update_time`),
-    `remark`=values(`remark`)
+    `remark`=values(`remark`),
+    `version`=values(`version`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_user` where `user_id` in 
-    <foreach close=")" collection="list" item="userId" open="(" separator=", ">
-      #{userId,jdbcType=VARCHAR}
+    delete from `sys_user` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -389,120 +422,125 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     update `sys_user`
     <trim prefix="set" suffixOverrides=",">
-      <trim prefix="`dept_id` = case" suffix="end,">
+      <trim prefix="`sys_dept_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.deptId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sysDeptId,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`user_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.userName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.userName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`nick_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.nickName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.nickName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`user_type` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.userType,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.userType,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`email` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.email,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.email,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`phonenumber` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.phonenumber,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.phonenumber,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`sex` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.sex,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sex,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`avatar` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.avatar,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.avatar,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`password` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.password,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.password,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`del_flag` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`login_ip` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.loginIp,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.loginIp,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`login_date` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.loginDate,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.loginDate,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`pwd_update_date` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.pwdUpdateDate,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.pwdUpdateDate,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `user_id` = #{item.userId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
         </foreach>
       </trim>
     </trim>
-    where `user_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.userId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_user`
-    (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+    (`id`, `sys_dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
       `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
-      `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+      `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `version`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.userId != null">
-          #{item.userId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -510,8 +548,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </otherwise>
       </choose>
       <choose>
-        <when test="item.deptId != null">
-          #{item.deptId,jdbcType=VARCHAR},
+        <when test="item.sysDeptId != null">
+          #{item.sysDeptId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -673,7 +711,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.remark != null">
-          #{item.remark,jdbcType=VARCHAR}
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -686,20 +733,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysUser">
     <!--@mbg.generated-->
     insert into `sys_user`
-    (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
+    (`id`, `sys_dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`,
       `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`,
-      `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+      `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `version`)
     values
-    (#{userId,jdbcType=VARCHAR}, #{deptId,jdbcType=VARCHAR}, #{userName,jdbcType=VARCHAR},
+    (#{id,jdbcType=VARCHAR}, #{sysDeptId,jdbcType=VARCHAR}, #{userName,jdbcType=VARCHAR},
       #{nickName,jdbcType=VARCHAR}, #{userType,jdbcType=VARCHAR}, #{email,jdbcType=VARCHAR},
       #{phonenumber,jdbcType=VARCHAR}, #{sex,jdbcType=CHAR}, #{avatar,jdbcType=VARCHAR},
       #{password,jdbcType=VARCHAR}, #{status,jdbcType=CHAR}, #{delFlag,jdbcType=CHAR},
       #{loginIp,jdbcType=VARCHAR}, #{loginDate,jdbcType=TIMESTAMP}, #{pwdUpdateDate,jdbcType=TIMESTAMP},
       #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `user_id` = #{userId,jdbcType=VARCHAR},
-    `dept_id` = #{deptId,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}
+      )
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `sys_dept_id` = #{sysDeptId,jdbcType=VARCHAR},
     `user_name` = #{userName,jdbcType=VARCHAR},
     `nick_name` = #{nickName,jdbcType=VARCHAR},
     `user_type` = #{userType,jdbcType=VARCHAR},
@@ -717,17 +765,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time` = #{createTime,jdbcType=TIMESTAMP},
     `update_by` = #{updateBy,jdbcType=VARCHAR},
     `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-    `remark` = #{remark,jdbcType=VARCHAR}
+    `remark` = #{remark,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysUser">
     <!--@mbg.generated-->
     insert into `sys_user`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null and userId != ''">
-        `user_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
-      <if test="deptId != null and deptId != ''">
-        `dept_id`,
+      <if test="sysDeptId != null and sysDeptId != ''">
+        `sys_dept_id`,
       </if>
       <if test="userName != null and userName != ''">
         `user_name`,
@@ -783,14 +832,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         `remark`,
       </if>
+      <if test="version != null">
+        `version`,
+      </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="userId != null and userId != ''">
-        #{userId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
-      <if test="deptId != null and deptId != ''">
-        #{deptId,jdbcType=VARCHAR},
+      <if test="sysDeptId != null and sysDeptId != ''">
+        #{sysDeptId,jdbcType=VARCHAR},
       </if>
       <if test="userName != null and userName != ''">
         #{userName,jdbcType=VARCHAR},
@@ -846,14 +898,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         #{remark,jdbcType=VARCHAR},
       </if>
-    </trim>
-    on duplicate key update 
-    <trim suffixOverrides=",">
-      <if test="userId != null and userId != ''">
-        `user_id` = #{userId,jdbcType=VARCHAR},
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
       </if>
-      <if test="deptId != null and deptId != ''">
-        `dept_id` = #{deptId,jdbcType=VARCHAR},
+    </trim>
+    on duplicate key update
+    <trim suffixOverrides=",">
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
+      </if>
+      <if test="sysDeptId != null and sysDeptId != ''">
+        `sys_dept_id` = #{sysDeptId,jdbcType=VARCHAR},
       </if>
       <if test="userName != null and userName != ''">
         `user_name` = #{userName,jdbcType=VARCHAR},
@@ -908,6 +963,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="remark != null and remark != ''">
         `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
       </if>
     </trim>
   </insert>

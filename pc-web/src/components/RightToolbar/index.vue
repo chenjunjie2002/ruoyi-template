@@ -1,5 +1,5 @@
 <template>
-  <div class="top-right-btn">
+  <div ref="toolbar" class="top-right-btn">
     <div class="table-tool-actions">
       <el-tooltip v-if="search" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top">
         <async-button kind="search" icon-only :aria-expanded="showSearch" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'"
@@ -49,12 +49,12 @@ const columnPopover = ref<PopoverInstance>()
 const hiddenCount = computed(() => props.columns?.items.filter((item: TableColumnMenu['items'][number]) => !item.visible).length ?? 0)
 onDeactivated(() => { open.value = false })
 
-const {proxy} = getCurrentInstance()!
+const toolbar = useTemplateRef<HTMLElement>('toolbar')
 
 function toggleSearch(): void {
-  let el: HTMLElement | null = proxy!.$el
+  let el = toolbar.value
   let formEl: HTMLElement | null = null
-  while ((el = el!.parentElement) && el !== document.body) {
+  while (el && (el = el.parentElement) && el !== document.body) {
     if ((formEl = el.querySelector('.table-filters'))) break
   }
   if (!formEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return emits('update:showSearch', !props.showSearch)

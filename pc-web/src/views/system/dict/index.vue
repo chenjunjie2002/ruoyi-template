@@ -78,9 +78,12 @@
 </template>
 
 <script setup lang="ts" name="Dict">
+import tab from '@/plugins/tab'
+import {download} from '@/utils/request'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import DictDataDrawer from './detail.vue'
 import useDictStore from '@/store/modules/dict'
@@ -112,7 +115,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.12}
 ]
 
-const {proxy} = getCurrentInstance()
+const dictRef = useTemplateRef<FormInstance>('dictRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const typeList = ref<SysDictType[]>([])
@@ -124,7 +128,7 @@ const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
 const drawerVisible = ref<boolean>(false)
-const drawerRow = ref<SysDictType[]>([])
+const drawerRow = ref<SysDictType>({})
 
 const data = reactive({
   form: {} as SysDictType,
@@ -146,7 +150,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询字典类型列表 */
 function getList() {
   return loadTable(queryParams.value, () => listType(queryParams.value), response => {
-    typeList.value = response.rows
+    typeList.value = response.data
     total.value = response.total
   }, () => {
     typeList.value = []
@@ -169,7 +173,7 @@ function reset() {
     status: "0",
     remark: undefined
   }
-  proxy.resetForm("dictRef")
+  dictRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -180,7 +184,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -205,7 +209,7 @@ function handleViewData(row: SysDictType) {
 
 /** 字典数据列表页面 */
 function handleDataList(row: SysDictType) {
-  proxy.$tab.openPage("字典数据", '/system/dict-data/index/' + row.dictId)
+  tab.openPage("字典数据", '/system/dict-data/index/' + row.dictId)
 }
 
 /** 修改按钮操作 */
@@ -221,28 +225,30 @@ function handleUpdate(row: SysDictType) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.dictRef)) return
+  if (!await validForm(dictRef.value)) return
   const editing = form.value.dictId != null
   await (editing ? updateType : addType)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  void useDictStore().refreshAll()
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(dictIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除字典编号为"' + dictIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除字典编号为"' + dictIds + '"的数据项？', '删除').then(function () {
     return delType(dictIds)
   }).then(() => {
+    void useDictStore().refreshAll()
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("system/dict/type/export", {
+  return download("system/dict/type/export", {
     ...queryParams.value
   }, `dict_${new Date().getTime()}.xlsx`)
 }
@@ -250,8 +256,8 @@ function handleExport() {
 /** 刷新缓存按钮操作 */
 function handleRefreshCache() {
   return refreshCache().then(() => {
-    proxy.$modal.msgSuccess("刷新成功")
-    useDictStore().cleanDict()
+    modal.msgSuccess("刷新成功")
+    void useDictStore().refreshAll()
   })
 }
 

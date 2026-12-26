@@ -1,15 +1,19 @@
 package com.ruoyi.web.controller.business;
 
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.dto.SysLoginDetailDto;
 import com.ruoyi.common.core.domain.dto.SysLoginDto;
+import com.ruoyi.common.core.domain.dto.SysLogoutDto;
+import com.ruoyi.common.core.domain.dto.SysRoutersDto;
 import com.ruoyi.common.core.domain.vo.RouterVo;
 import com.ruoyi.common.core.domain.vo.SysLoginInfoVo;
 import com.ruoyi.common.core.domain.vo.SysLoginVo;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.framework.web.service.SysLoginService;
 import com.ruoyi.system.service.ISysMenuService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,10 +39,16 @@ public class SysLoginController {
      * @param sysLoginDto 登录信息
      * @return 结果
      */
+    @Anonymous
     @PostMapping("/login")
-    public R<SysLoginVo> login(@RequestBody SysLoginDto sysLoginDto) {
+    public R<SysLoginVo> login(@Valid @RequestBody SysLoginDto sysLoginDto) {
         return R.ok(new SysLoginVo(loginService.login(sysLoginDto.getUsername(), sysLoginDto.getPassword(),
                 sysLoginDto.getCode(), sysLoginDto.getUuid())));
+    }
+
+    @PostMapping("/logout")
+    public R<Void> logout(@RequestBody SysLogoutDto request) {
+        return R.ok(null, loginService.logout());
     }
 
     /**
@@ -46,8 +56,8 @@ public class SysLoginController {
      *
      * @return 用户信息
      */
-    @GetMapping("getInfo")
-    public R<SysLoginInfoVo> getInfo() {
+    @PostMapping("/getInfo")
+    public R<SysLoginInfoVo> getInfo(@RequestBody SysLoginDetailDto request) {
         return R.ok(loginService.currentInfo());
     }
 
@@ -56,8 +66,8 @@ public class SysLoginController {
      *
      * @return 路由信息
      */
-    @GetMapping("getRouters")
-    public R<List<RouterVo>> getRouters() {
+    @PostMapping("/getRouters")
+    public R<List<RouterVo>> getRouters(@RequestBody SysRoutersDto request) {
         return R.ok(menuService.routers(SecurityUtils.getUserId()));
     }
 }

@@ -1,7 +1,6 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysRoleConverter;
 import com.ruoyi.common.core.domain.converter.SysUserConverter;
@@ -10,26 +9,28 @@ import com.ruoyi.common.core.domain.dto.SysRoleAllocatedUserListDto;
 import com.ruoyi.common.core.domain.dto.SysRoleCancelUserDto;
 import com.ruoyi.common.core.domain.dto.SysRoleCancelUsersDto;
 import com.ruoyi.common.core.domain.dto.SysRoleCreateDto;
+import com.ruoyi.common.core.domain.dto.SysRoleDeptTreeDto;
+import com.ruoyi.common.core.domain.dto.SysRoleDetailDto;
 import com.ruoyi.common.core.domain.dto.SysRoleEditDto;
 import com.ruoyi.common.core.domain.dto.SysRoleExportDto;
 import com.ruoyi.common.core.domain.dto.SysRoleListDto;
+import com.ruoyi.common.core.domain.dto.SysRoleOptionsDto;
+import com.ruoyi.common.core.domain.dto.SysRoleRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysRoleScopeDto;
 import com.ruoyi.common.core.domain.dto.SysRoleSelectUsersDto;
 import com.ruoyi.common.core.domain.dto.SysRoleStatusDto;
 import com.ruoyi.common.core.domain.dto.SysRoleUnallocatedUserListDto;
 import com.ruoyi.common.core.domain.entity.SysRole;
-import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.pojo.SysRoleExportPojo;
 import com.ruoyi.common.core.domain.vo.SysRoleAllocatedUserListVo;
 import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
 import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
 import com.ruoyi.common.core.domain.vo.SysRoleListVo;
 import com.ruoyi.common.core.domain.vo.SysRoleOptionVo;
 import com.ruoyi.common.core.domain.vo.SysRoleUnallocatedUserListVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.poi.ExcelUtil;
-import com.ruoyi.framework.web.service.SysPermissionService;
-import com.ruoyi.framework.web.service.TokenService;
+import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.system.service.ISysDeptService;
 import com.ruoyi.system.service.ISysRoleService;
 import com.ruoyi.system.service.ISysUserService;
@@ -37,8 +38,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -48,15 +53,9 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/system/role")
-public class SysRoleController extends BaseController {
+public class SysRoleController {
     @Autowired
     private ISysRoleService roleService;
-
-    @Autowired
-    private TokenService tokenService;
-
-    @Autowired
-    private SysPermissionService permissionService;
 
     @Autowired
     private ISysUserService userService;
@@ -65,30 +64,29 @@ public class SysRoleController extends BaseController {
     private ISysDeptService deptService;
 
     @PreAuthorize("@ss.hasPermi('system:role:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysRoleListVo> list(SysRoleListDto sysRoleListDto) {
-        SysRole role = SysRoleConverter.sysRoleListDtoToSysRole(sysRoleListDto);
-        startPage();
-        return getDataTable(roleService.selectRoleList(role), SysRoleConverter::sysRoleToSysRoleListVo);
+    @PostMapping("/list")
+    public PageRes<SysRoleListVo> list(@Valid @RequestBody SysRoleListDto sysRoleListDto) {
+        var role = SysRoleConverter.sysRoleListDtoToSysRoleQueryPojo(sysRoleListDto);
+        return PageRes.from(roleService.selectRoleList(role, sysRoleListDto.toPage()), SysRoleConverter::sysRoleToSysRoleListVo);
     }
 
     @Log(title = "角色管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:role:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysRoleExportDto sysRoleExportDto) {
-        SysRole role = SysRoleConverter.sysRoleExportDtoToSysRole(sysRoleExportDto);
-        List<SysRole> list = roleService.selectRoleList(role);
-        ExcelUtil<SysRole> util = new ExcelUtil<SysRole>(SysRole.class);
-        util.exportExcel(response, list, "角色数据");
+    public void export(HttpServletResponse response, @Valid @RequestBody SysRoleExportDto sysRoleExportDto) throws IOException {
+        var role = SysRoleConverter.sysRoleExportDtoToSysRoleQueryPojo(sysRoleExportDto);
+        var rows = roleService.selectRoleList(role).stream()
+                .map(SysRoleConverter::sysRoleToSysRoleExportPojo).toList();
+        FileUtils.writeExcel(response, "角色数据", SysRoleExportPojo.class, rows);
     }
 
     /**
      * 根据角色编号获取详细信息
      */
     @PreAuthorize("@ss.hasPermi('system:role:query')")
-    @GetMapping(value = "/{roleId}")
-    public R<SysRoleDetailVo> getInfo(@PathVariable String roleId) {
-        return R.ok(roleService.detail(roleId));
+    @PostMapping("/detail")
+    public R<SysRoleDetailVo> getInfo(@Valid @RequestBody SysRoleDetailDto request) {
+        return R.ok(roleService.detail(request.getRoleId()));
     }
 
     /**
@@ -96,9 +94,9 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:add')")
     @Log(title = "角色管理", businessType = BusinessType.INSERT)
-    @PostMapping
+    @PostMapping("/add")
     public R<Void> add(@Valid @RequestBody SysRoleCreateDto sysRoleCreateDto) {
-        return toResult(roleService.insertRole(SysRoleConverter.sysRoleCreateDtoToSysRole(sysRoleCreateDto)));
+        return R.changed(roleService.insertRole(SysRoleConverter.sysRoleCreateDtoToSysRole(sysRoleCreateDto)));
     }
 
     /**
@@ -106,11 +104,10 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
-    @PutMapping
+    @PostMapping("/edit")
     public R<Void> edit(@Valid @RequestBody SysRoleEditDto sysRoleEditDto) {
         SysRole role = SysRoleConverter.sysRoleEditDtoToSysRole(sysRoleEditDto);
         roleService.updateRole(role);
-        tokenService.refreshPermissionByRoleId(role.getRoleId(), permissionService);
         return R.ok();
     }
 
@@ -119,9 +116,9 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
-    @PutMapping("/dataScope")
+    @PostMapping("/dataScope")
     public R<Void> dataScope(@Valid @RequestBody SysRoleScopeDto sysRoleScopeDto) {
-        return toResult(roleService.authDataScope(SysRoleConverter.sysRoleScopeDtoToSysRole(sysRoleScopeDto)));
+        return R.changed(roleService.authDataScope(SysRoleConverter.sysRoleScopeDtoToSysRole(sysRoleScopeDto)));
     }
 
     /**
@@ -129,9 +126,9 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
-    @PutMapping("/changeStatus")
+    @PostMapping("/changeStatus")
     public R<Void> changeStatus(@Valid @RequestBody SysRoleStatusDto sysRoleStatusDto) {
-        return toResult(roleService.updateRoleStatus(SysRoleConverter.sysRoleStatusDtoToSysRole(sysRoleStatusDto)));
+        return R.changed(roleService.updateRoleStatus(SysRoleConverter.sysRoleStatusDtoToSysRole(sysRoleStatusDto)));
     }
 
     /**
@@ -139,17 +136,17 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:remove')")
     @Log(title = "角色管理", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{roleIds}")
-    public R<Void> remove(@PathVariable String[] roleIds) {
-        return toResult(roleService.deleteRoleByIds(roleIds));
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysRoleRemoveDto request) {
+        return R.changed(roleService.deleteRoleByIds(request.getRoleIds()));
     }
 
     /**
      * 获取角色选择框列表
      */
     @PreAuthorize("@ss.hasPermi('system:role:query')")
-    @GetMapping("/optionselect")
-    public R<List<SysRoleOptionVo>> optionselect() {
+    @PostMapping("/optionselect")
+    public R<List<SysRoleOptionVo>> optionselect(@RequestBody SysRoleOptionsDto request) {
         return R.ok(roleService.selectRoleAll().stream()
                 .map(SysRoleConverter::sysRoleToSysRoleOptionVo).toList());
     }
@@ -158,22 +155,20 @@ public class SysRoleController extends BaseController {
      * 查询已分配用户角色列表
      */
     @PreAuthorize("@ss.hasPermi('system:role:list')")
-    @GetMapping("/authUser/allocatedList")
-    public TableDataInfo<SysRoleAllocatedUserListVo> allocatedList(SysRoleAllocatedUserListDto sysRoleAllocatedUserListDto) {
-        SysUser user = SysUserConverter.sysRoleAllocatedUserListDtoToSysUser(sysRoleAllocatedUserListDto);
-        startPage();
-        return getDataTable(userService.selectAllocatedList(user), SysUserConverter::sysUserToSysRoleAllocatedUserListVo);
+    @PostMapping("/authUser/allocatedList")
+    public PageRes<SysRoleAllocatedUserListVo> allocatedList(@Valid @RequestBody SysRoleAllocatedUserListDto sysRoleAllocatedUserListDto) {
+        var user = SysUserConverter.sysRoleAllocatedUserListDtoToSysUserQueryPojo(sysRoleAllocatedUserListDto);
+        return PageRes.from(userService.selectAllocatedList(user, sysRoleAllocatedUserListDto.toPage()), SysUserConverter::sysUserToSysRoleAllocatedUserListVo);
     }
 
     /**
      * 查询未分配用户角色列表
      */
     @PreAuthorize("@ss.hasPermi('system:role:list')")
-    @GetMapping("/authUser/unallocatedList")
-    public TableDataInfo<SysRoleUnallocatedUserListVo> unallocatedList(SysRoleUnallocatedUserListDto sysRoleUnallocatedUserListDto) {
-        SysUser user = SysUserConverter.sysRoleUnallocatedUserListDtoToSysUser(sysRoleUnallocatedUserListDto);
-        startPage();
-        return getDataTable(userService.selectUnallocatedList(user), SysUserConverter::sysUserToSysRoleUnallocatedUserListVo);
+    @PostMapping("/authUser/unallocatedList")
+    public PageRes<SysRoleUnallocatedUserListVo> unallocatedList(@Valid @RequestBody SysRoleUnallocatedUserListDto sysRoleUnallocatedUserListDto) {
+        var user = SysUserConverter.sysRoleUnallocatedUserListDtoToSysUserQueryPojo(sysRoleUnallocatedUserListDto);
+        return PageRes.from(userService.selectUnallocatedList(user, sysRoleUnallocatedUserListDto.toPage()), SysUserConverter::sysUserToSysRoleUnallocatedUserListVo);
     }
 
     /**
@@ -181,9 +176,9 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
-    @PutMapping("/authUser/cancel")
+    @PostMapping("/authUser/cancel")
     public R<Void> cancelAuthUser(@Valid @RequestBody SysRoleCancelUserDto sysRoleCancelUserDto) {
-        return toResult(roleService.deleteAuthUser(
+        return R.changed(roleService.deleteAuthUser(
                 SysUserRoleConverter.sysRoleCancelUserDtoToSysUserRole(sysRoleCancelUserDto)));
     }
 
@@ -192,9 +187,9 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
-    @PutMapping("/authUser/cancelAll")
-    public R<Void> cancelAuthUserAll(@Valid SysRoleCancelUsersDto sysRoleCancelUsersDto) {
-        return toResult(roleService.deleteAuthUsers(sysRoleCancelUsersDto.getRoleId(), sysRoleCancelUsersDto.getUserIds()));
+    @PostMapping("/authUser/cancelAll")
+    public R<Void> cancelAuthUserAll(@Valid @RequestBody SysRoleCancelUsersDto sysRoleCancelUsersDto) {
+        return R.changed(roleService.deleteAuthUsers(sysRoleCancelUsersDto.getRoleId(), sysRoleCancelUsersDto.getUserIds()));
     }
 
     /**
@@ -202,17 +197,17 @@ public class SysRoleController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
-    @PutMapping("/authUser/selectAll")
-    public R<Void> selectAuthUserAll(@Valid SysRoleSelectUsersDto sysRoleSelectUsersDto) {
-        return toResult(roleService.insertAuthUsers(sysRoleSelectUsersDto.getRoleId(), sysRoleSelectUsersDto.getUserIds()));
+    @PostMapping("/authUser/selectAll")
+    public R<Void> selectAuthUserAll(@Valid @RequestBody SysRoleSelectUsersDto sysRoleSelectUsersDto) {
+        return R.changed(roleService.insertAuthUsers(sysRoleSelectUsersDto.getRoleId(), sysRoleSelectUsersDto.getUserIds()));
     }
 
     /**
      * 获取对应角色部门树列表
      */
     @PreAuthorize("@ss.hasPermi('system:role:query')")
-    @GetMapping(value = "/deptTree/{roleId}")
-    public R<SysRoleDeptTreeVo> deptTree(@PathVariable String roleId) {
-        return R.ok(deptService.roleTree(roleId));
+    @PostMapping("/deptTree")
+    public R<SysRoleDeptTreeVo> deptTree(@Valid @RequestBody SysRoleDeptTreeDto request) {
+        return R.ok(deptService.roleTree(request.getRoleId()));
     }
 }

@@ -1,5 +1,5 @@
 <template>
-  <main class="app-main" :aria-label="route.meta.title">
+  <main class="app-main" :aria-label="String(route.meta.title || title)">
     <header v-if="route.name === 'Index'" class="home-header">
       <img class="profile-avatar" v-if="user.avatar" :src="user.avatar" alt=""/>
       <span>{{ title }}</span>

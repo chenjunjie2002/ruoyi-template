@@ -29,7 +29,7 @@ const originList: string[] = []
 const key = ref<string>('')
 const active = ref<string>('')
 const emit = defineEmits(['select'])
-const value = defineModel()
+const value = defineModel<boolean>({required: true})
 for (const [key] of Object.entries(ElementPlusIconsVue)) {
   iconList.value.push(key)
   originList.push(key)

@@ -1,11 +1,13 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
-import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.entity.SysMenu;
+import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
 import com.ruoyi.common.core.domain.vo.RouterVo;
+import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
+import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
 
 import java.util.List;
 import java.util.Set;
@@ -31,7 +33,7 @@ public interface ISysMenuService extends IService<SysMenu> {
      * @param userId 用户ID
      * @return 菜单列表
      */
-    public List<SysMenu> selectMenuList(SysMenu menu, String userId);
+    public List<SysMenu> selectMenuList(SysMenuQueryPojo menu, String userId);
 
     /**
      * 根据用户ID查询权限
@@ -41,13 +43,8 @@ public interface ISysMenuService extends IService<SysMenu> {
      */
     public Set<String> selectMenuPermsByUserId(String userId);
 
-    /**
-     * 根据角色ID查询权限
-     *
-     * @param roleId 角色ID
-     * @return 权限列表
-     */
-    public Set<String> selectMenuPermsByRoleId(String roleId);
+    /** 回填各角色的权限集合并返回合并后的权限。 */
+    Set<String> selectRolePermissions(List<SysRole> roles);
 
     /**
      * 根据用户ID查询菜单树信息
@@ -117,9 +114,10 @@ public interface ISysMenuService extends IService<SysMenu> {
      * 保存菜单排序
      *
      * @param menuIds   菜单ID
-     * @param orderNums 排序ID
+     * @param orderNums 排序值
+     * @param versions  列表中各菜单的版本，顺序与 ID 一致
      */
-    public void updateMenuSort(String[] menuIds, String[] orderNums);
+    public void updateMenuSort(String[] menuIds, String[] orderNums, Integer[] versions);
 
     /**
      * 删除菜单管理信息
@@ -141,7 +139,7 @@ public interface ISysMenuService extends IService<SysMenu> {
 
     int insertOnDuplicateUpdateSelective(SysMenu record);
 
-    List<SysMenuTreeVo> treeOptions(SysMenu menu, String userId);
+    List<SysMenuTreeVo> treeOptions(SysMenuQueryPojo menu, String userId);
 
     SysRoleMenuTreeVo roleTree(String roleId, String userId);
 

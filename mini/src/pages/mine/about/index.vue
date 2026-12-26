@@ -25,7 +25,7 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {useConfigStore} from '@/store'

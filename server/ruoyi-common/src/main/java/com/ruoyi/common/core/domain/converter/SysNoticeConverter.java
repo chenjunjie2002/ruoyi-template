@@ -4,6 +4,7 @@ import com.ruoyi.common.core.domain.dto.SysNoticeCreateDto;
 import com.ruoyi.common.core.domain.dto.SysNoticeEditDto;
 import com.ruoyi.common.core.domain.dto.SysNoticeListDto;
 import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.pojo.SysNoticeQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysNoticeDetailVo;
 import com.ruoyi.common.core.domain.vo.SysNoticeListVo;
 import com.ruoyi.common.core.domain.vo.SysNoticeTopVo;
@@ -12,20 +13,20 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class SysNoticeConverter {
 
-    public SysNotice sysNoticeListDtoToSysNotice(SysNoticeListDto source) {
-        SysNotice result = new SysNotice();
+    public SysNoticeQueryPojo sysNoticeListDtoToSysNoticeQueryPojo(SysNoticeListDto source) {
+        SysNoticeQueryPojo result = new SysNoticeQueryPojo();
         result.setNoticeTitle(source.getNoticeTitle());
         result.setNoticeType(source.getNoticeType());
         result.setCreateBy(source.getCreateBy());
-        result.getParams().put(SysNoticeListDto.Fields.filterNoticeId, source.getFilterNoticeId());
-        result.getParams().put(SysNoticeListDto.Fields.filterStatus, source.getFilterStatus());
-        result.getParams().put(SysNoticeListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysNoticeListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysNoticeListDto.Fields.filterNoticeContent, source.getFilterNoticeContent());
-        result.getParams().put(SysNoticeListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysNoticeListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysNoticeListDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysNoticeListDto.Fields.filterRemark, source.getFilterRemark());
+        result.setFilterNoticeId(source.getFilterNoticeId());
+        result.setFilterStatus(source.getFilterStatus());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterNoticeContent(source.getFilterNoticeContent());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
         return result;
     }
 
@@ -41,12 +42,13 @@ public class SysNoticeConverter {
 
     public SysNotice sysNoticeEditDtoToSysNotice(SysNoticeEditDto source) {
         SysNotice result = new SysNotice();
-        result.setNoticeId(source.getNoticeId());
+        result.setId(source.getNoticeId());
         result.setNoticeTitle(source.getNoticeTitle());
         result.setNoticeType(source.getNoticeType());
         result.setNoticeContent(source.getNoticeContent());
         result.setStatus(source.getStatus());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -55,7 +57,7 @@ public class SysNoticeConverter {
             return null;
         }
         SysNoticeListVo result = new SysNoticeListVo();
-        result.setNoticeId(source.getNoticeId());
+        result.setNoticeId(source.getId());
         result.setNoticeTitle(source.getNoticeTitle());
         result.setNoticeType(source.getNoticeType());
         result.setNoticeContent(source.getNoticeContent());
@@ -65,6 +67,7 @@ public class SysNoticeConverter {
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -73,7 +76,7 @@ public class SysNoticeConverter {
             return null;
         }
         SysNoticeDetailVo result = new SysNoticeDetailVo();
-        result.setNoticeId(source.getNoticeId());
+        result.setNoticeId(source.getId());
         result.setNoticeTitle(source.getNoticeTitle());
         result.setNoticeType(source.getNoticeType());
         result.setNoticeContent(source.getNoticeContent());
@@ -83,6 +86,7 @@ public class SysNoticeConverter {
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -91,7 +95,7 @@ public class SysNoticeConverter {
             return null;
         }
         SysNoticeTopVo.NoticeVo result = new SysNoticeTopVo.NoticeVo();
-        result.setNoticeId(source.getNoticeId());
+        result.setNoticeId(source.getId());
         result.setNoticeTitle(source.getNoticeTitle());
         result.setNoticeType(source.getNoticeType());
         result.setStatus(source.getStatus());

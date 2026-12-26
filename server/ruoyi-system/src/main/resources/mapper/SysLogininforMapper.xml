@@ -4,81 +4,72 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysLogininforMapper">
 
-	<resultMap type="com.ruoyi.common.core.domain.entity.SysLogininfor" id="SysLogininforResult">
-		<id     property="infoId"        column="info_id"           />
-		<result property="userName"      column="user_name"         />
-		<result property="status"        column="status"            />
-		<result property="ipaddr"        column="ipaddr"            />
-		<result property="loginLocation" column="login_location"    />
-		<result property="browser"       column="browser"           />
-		<result property="os"            column="os"                />
-		<result property="msg"           column="msg"               />
-		<result property="loginTime"     column="login_time"        />
-	</resultMap>
-
-	<insert id="insertLogininfor" parameterType="SysLogininfor">
-		insert into sys_logininfor (info_id, user_name, status, ipaddr, login_location, browser, os, msg, login_time)
-		values (#{infoId}, #{userName}, #{status}, #{ipaddr}, #{loginLocation}, #{browser}, #{os}, #{msg}, sysdate())
-	</insert>
-	
-	<select id="selectLogininforList" parameterType="SysLogininfor" resultMap="SysLogininforResult">
-		select info_id, user_name, ipaddr, login_location, browser, os, status, msg, login_time from sys_logininfor
-		<where>
-			<if test="ipaddr != null and ipaddr != ''">
-				AND LOCATE(#{ipaddr}, ipaddr) > 0
-			</if>
-			<if test="status != null and status != ''">
-				AND status = #{status}
-			</if>
-			<if test="userName != null and userName != ''">
-				AND LOCATE(#{userName}, user_name) > 0
-			</if>
-			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
-				AND login_time &gt;= #{params.beginTime}
-			</if>
-			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
-				AND login_time &lt;= #{params.endTime}
-			</if>
-			<if test="params.filterInfoId != null and params.filterInfoId.toString() != ''">
-			    AND info_id = #{params.filterInfoId}
-			</if>
-			<if test="params.filterLoginLocation != null and params.filterLoginLocation.toString() != ''">
-			    AND LOCATE(#{params.filterLoginLocation}, login_location) > 0
-			</if>
-			<if test="params.filterOs != null and params.filterOs.toString() != ''">
-			    AND LOCATE(#{params.filterOs}, os) > 0
-			</if>
-			<if test="params.filterBrowser != null and params.filterBrowser.toString() != ''">
-			    AND LOCATE(#{params.filterBrowser}, browser) > 0
-			</if>
-			<if test="params.filterMsg != null and params.filterMsg.toString() != ''">
-			    AND LOCATE(#{params.filterMsg}, msg) > 0
-			</if>
-			<if test="params.beginLoginTime != null and params.beginLoginTime != ''">
-			    AND login_time &gt;= #{params.beginLoginTime}
-			</if>
-			<if test="params.endLoginTime != null and params.endLoginTime != ''">
-			    AND login_time &lt;= #{params.endLoginTime}
-			</if>
-		</where>
-		order by login_time desc, info_id desc
-	</select>
-	
-	<delete id="deleteLogininforByIds" parameterType="String">
- 		delete from sys_logininfor where info_id in
- 		<foreach collection="array" item="infoId" open="(" separator="," close=")">
- 			#{infoId}
-        </foreach> 
- 	</delete>
-    
-    <update id="cleanLogininfor">
-        truncate table sys_logininfor
-    </update>
+    <select id="selectLogininforList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_logininfor
+        <where>
+            <if test="query.ipaddr != null and query.ipaddr != ''">
+                AND LOCATE(#{query.ipaddr}, ipaddr) > 0
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND status = #{query.status}
+            </if>
+            <if test="query.userName != null and query.userName != ''">
+                AND LOCATE(#{query.userName}, user_name) > 0
+            </if>
+            <if test="query.beginTime != null and query.beginTime != ''">
+                AND login_time &gt;= #{query.beginTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <choose>
+                    <when test="query.endTime.length() == 19">
+                        AND login_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 SECOND)
+                    </when>
+                    <otherwise>AND login_time &lt;= #{query.endTime}</otherwise>
+                </choose>
+            </if>
+            <if test="query.filterInfoId != null and query.filterInfoId != ''">
+                AND id = #{query.filterInfoId}
+            </if>
+            <if test="query.filterLoginLocation != null and query.filterLoginLocation != ''">
+                AND LOCATE(#{query.filterLoginLocation}, login_location) > 0
+            </if>
+            <if test="query.filterOs != null and query.filterOs != ''">
+                AND LOCATE(#{query.filterOs}, os) > 0
+            </if>
+            <if test="query.filterBrowser != null and query.filterBrowser != ''">
+                AND LOCATE(#{query.filterBrowser}, browser) > 0
+            </if>
+            <if test="query.filterMsg != null and query.filterMsg != ''">
+                AND LOCATE(#{query.filterMsg}, msg) > 0
+            </if>
+            <if test="query.beginLoginTime != null and query.beginLoginTime != ''">
+                AND login_time &gt;= #{query.beginLoginTime}
+            </if>
+            <if test="query.endLoginTime != null and query.endLoginTime != ''">
+                <choose>
+                    <when test="query.endLoginTime.length() == 19">
+                        AND login_time &lt; DATE_ADD(#{query.endLoginTime}, INTERVAL 1 SECOND)
+                    </when>
+                    <otherwise>AND login_time &lt;= #{query.endLoginTime}</otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY
+        <choose>
+            <when test='query.orderByColumn == "userName" and query.isAsc == "ascending"'>user_name ASC,</when>
+            <when test='query.orderByColumn == "userName" and query.isAsc == "descending"'>user_name DESC,</when>
+            <when test='query.orderByColumn == "loginTime" and query.isAsc == "ascending"'>login_time ASC,</when>
+            <when test='query.orderByColumn == "loginTime" and query.isAsc == "descending"'>login_time DESC,</when>
+            <otherwise>login_time DESC,</otherwise>
+        </choose>
+        id DESC
+    </select>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysLogininfor">
     <!--@mbg.generated-->
     <!--@Table `sys_logininfor`-->
-    <id column="info_id" jdbcType="VARCHAR" property="infoId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="user_name" jdbcType="VARCHAR" property="userName" />
     <result column="ipaddr" jdbcType="VARCHAR" property="ipaddr" />
     <result column="login_location" jdbcType="VARCHAR" property="loginLocation" />
@@ -87,27 +78,37 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="status" jdbcType="CHAR" property="status" />
     <result column="msg" jdbcType="VARCHAR" property="msg" />
     <result column="login_time" jdbcType="TIMESTAMP" property="loginTime" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `info_id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`, 
-    `login_time`
+    `id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
+    `login_time`, `create_time`, `update_time`, `create_by`, `update_by`, `version`,
+    `remark`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_logininfor`
-    (`info_id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
-      `login_time`)
+    (`id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
+      `login_time`, `create_time`, `update_time`, `create_by`, `update_by`, `version`,
+      `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.infoId,jdbcType=VARCHAR}, #{item.userName,jdbcType=VARCHAR}, #{item.ipaddr,jdbcType=VARCHAR},
+      (#{item.id,jdbcType=VARCHAR}, #{item.userName,jdbcType=VARCHAR}, #{item.ipaddr,jdbcType=VARCHAR},
         #{item.loginLocation,jdbcType=VARCHAR}, #{item.browser,jdbcType=VARCHAR}, #{item.os,jdbcType=VARCHAR},
-        #{item.status,jdbcType=CHAR}, #{item.msg,jdbcType=VARCHAR}, #{item.loginTime,jdbcType=TIMESTAMP}
+        #{item.status,jdbcType=CHAR}, #{item.msg,jdbcType=VARCHAR}, #{item.loginTime,jdbcType=TIMESTAMP},
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.createBy,jdbcType=VARCHAR},
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}, #{item.remark,jdbcType=VARCHAR}
         )
     </foreach>
-    on duplicate key update 
-    `info_id`=values(`info_id`),
+    on duplicate key update
+    `id`=values(`id`),
     `user_name`=values(`user_name`),
     `ipaddr`=values(`ipaddr`),
     `login_location`=values(`login_location`),
@@ -115,14 +116,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `os`=values(`os`),
     `status`=values(`status`),
     `msg`=values(`msg`),
-    `login_time`=values(`login_time`)
+    `login_time`=values(`login_time`),
+    `create_time`=values(`create_time`),
+    `update_time`=values(`update_time`),
+    `create_by`=values(`create_by`),
+    `update_by`=values(`update_by`),
+    `version`=values(`version`),
+    `remark`=values(`remark`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_logininfor` where `info_id` in 
-    <foreach close=")" collection="list" item="infoId" open="(" separator=", ">
-      #{infoId,jdbcType=VARCHAR}
+    delete from `sys_logininfor` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -132,62 +139,93 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`user_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.userName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.userName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`ipaddr` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.ipaddr,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.ipaddr,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`login_location` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.loginLocation,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.loginLocation,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`browser` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.browser,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.browser,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`os` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.os,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.os,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`msg` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.msg,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.msg,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`login_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `info_id` = #{item.infoId,jdbcType=VARCHAR} then #{item.loginTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.loginTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
         </foreach>
       </trim>
     </trim>
-    where `info_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.infoId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_logininfor`
-    (`info_id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
-      `login_time`)
+    (`id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
+      `login_time`, `create_time`, `update_time`, `create_by`, `update_by`, `version`,
+      `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.infoId != null">
-          #{item.infoId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -259,7 +297,61 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.loginTime != null">
-          #{item.loginTime,jdbcType=TIMESTAMP}
+          #{item.loginTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -272,15 +364,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysLogininfor">
     <!--@mbg.generated-->
     insert into `sys_logininfor`
-    (`info_id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
-      `login_time`)
+    (`id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`,
+      `login_time`, `create_time`, `update_time`, `create_by`, `update_by`, `version`,
+      `remark`)
     values
-    (#{infoId,jdbcType=VARCHAR}, #{userName,jdbcType=VARCHAR}, #{ipaddr,jdbcType=VARCHAR},
+    (#{id,jdbcType=VARCHAR}, #{userName,jdbcType=VARCHAR}, #{ipaddr,jdbcType=VARCHAR},
       #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR}, #{os,jdbcType=VARCHAR},
-      #{status,jdbcType=CHAR}, #{msg,jdbcType=VARCHAR}, #{loginTime,jdbcType=TIMESTAMP}
+      #{status,jdbcType=CHAR}, #{msg,jdbcType=VARCHAR}, #{loginTime,jdbcType=TIMESTAMP},
+      #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}, #{createBy,jdbcType=VARCHAR},
+      #{updateBy,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}, #{remark,jdbcType=VARCHAR}
       )
-    on duplicate key update 
-    `info_id` = #{infoId,jdbcType=VARCHAR},
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
     `user_name` = #{userName,jdbcType=VARCHAR},
     `ipaddr` = #{ipaddr,jdbcType=VARCHAR},
     `login_location` = #{loginLocation,jdbcType=VARCHAR},
@@ -288,14 +383,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `os` = #{os,jdbcType=VARCHAR},
     `status` = #{status,jdbcType=CHAR},
     `msg` = #{msg,jdbcType=VARCHAR},
-    `login_time` = #{loginTime,jdbcType=TIMESTAMP}
+    `login_time` = #{loginTime,jdbcType=TIMESTAMP},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysLogininfor">
     <!--@mbg.generated-->
     insert into `sys_logininfor`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="infoId != null and infoId != ''">
-        `info_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="userName != null and userName != ''">
         `user_name`,
@@ -321,11 +422,29 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="loginTime != null">
         `login_time`,
       </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="infoId != null and infoId != ''">
-        #{infoId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="userName != null and userName != ''">
         #{userName,jdbcType=VARCHAR},
@@ -351,11 +470,29 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="loginTime != null">
         #{loginTime,jdbcType=TIMESTAMP},
       </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="infoId != null and infoId != ''">
-        `info_id` = #{infoId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="userName != null and userName != ''">
         `user_name` = #{userName,jdbcType=VARCHAR},
@@ -380,6 +517,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="loginTime != null">
         `login_time` = #{loginTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
       </if>
     </trim>
   </insert>

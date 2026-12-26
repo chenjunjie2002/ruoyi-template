@@ -28,8 +28,6 @@
         <druid.version>1.2.28</druid.version>
         <yauaa.version>8.3.0</yauaa.version>
         <kaptcha.version>2.3.3</kaptcha.version>
-        <pagehelper.boot.version>2.1.1</pagehelper.boot.version>
-        <pagehelper.sqlparser.version>6.1.1</pagehelper.sqlparser.version>
         <fastjson.version>2.0.66</fastjson.version>
         <oshi.version>7.7.3</oshi.version>
         <commons.io.version>2.22.0</commons.io.version>
@@ -92,13 +90,6 @@
                 <version>${yauaa.version}</version>
             </dependency>
 
-            <!-- pagehelper 分页插件 -->
-            <dependency>
-                <groupId>com.github.pagehelper</groupId>
-                <artifactId>pagehelper-spring-boot-starter</artifactId>
-                <version>${pagehelper.boot.version}</version>
-            </dependency>
-
 
             <!-- 获取系统信息 -->
             <dependency>
@@ -121,7 +112,12 @@
                 <version>${commons.io.version}</version>
             </dependency>
 
-            <!-- excel工具 -->
+            <!-- EasyExcel 的两个 POI 传递依赖保持同版本。 -->
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.apache.poi</groupId>
                 <artifactId>poi-ooxml</artifactId>

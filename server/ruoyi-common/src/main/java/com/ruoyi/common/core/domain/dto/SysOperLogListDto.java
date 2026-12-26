@@ -2,6 +2,7 @@ package com.ruoyi.common.core.domain.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
@@ -12,7 +13,8 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class SysOperLogListDto {
+@EqualsAndHashCode(callSuper = true)
+public class SysOperLogListDto extends BasePageDto {
     private String traceId;
     private String logSource;
     private Boolean clearable;
@@ -46,4 +48,6 @@ public class SysOperLogListDto {
     private String filterOperParam;
     private String filterJsonResult;
     private String filterErrorMsg;
+    private String orderByColumn;
+    private String isAsc;
 }

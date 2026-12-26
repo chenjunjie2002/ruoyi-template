@@ -6,7 +6,7 @@
   <!-- #endif -->
   <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave">
     <view class="edit-page mobile-panel">
-      <view v-if="!page" class="page-state">{{ forbiddenMessage }}</view>
+      <view v-if="!authorized" class="page-state">{{ forbiddenMessage }}</view>
       <view v-else-if="loading" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadForm">
@@ -29,7 +29,7 @@
               <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
                 <text>{{ choice.text }}</text>
                 <uni-data-checkbox class="mac-options" mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
-                                   :model-value="form[item.key].includes(choice.value) ? yesNo.yes : yesNo.no"
+                                   :model-value="assigned(item.key).includes(choice.value) ? yesNo.yes : yesNo.no"
                                    @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
               </view>
             </template>
@@ -55,6 +55,7 @@
               <!-- #endif -->
             </template>
             <uni-easyinput v-else v-model="form[item.key]" :type="item.input || 'text'"
+                           @blur="finishInput(item.key, $event.detail.value)"
                            :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
                            :clearable="!item.readonly"/>
           </uni-forms-item>
@@ -75,7 +76,7 @@
         </view>
         <view class="actions">
           <button :disabled="saving" @click="cancel">取消</button>
-          <button type="primary" :loading="saving" :disabled="saving || uploading" @click="submit">确定</button>
+          <button class="primary" :loading="saving" :disabled="saving || uploading" @click="submit">确定</button>
         </view>
       </template>
     </view>
@@ -83,16 +84,16 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import TreeGuides from '@/components/TreeGuides.vue'
-import {listedTreeRows, treeRows} from '@shared/tree-branches.js'
+import {listedTreeRows, treeRows} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
-import {pageSelection} from '@shared/ui-fields.js'
-import {buttonActions} from '@shared/button-actions.js'
+import {pageSelection} from '@shared/ui-fields'
+import {buttonActions} from '@shared/button-actions'
 import {mobilePattern, emailPattern} from '@/utils/validate'
 import {computed, nextTick, ref} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
@@ -111,29 +112,54 @@ import {
   workPages,
   yesNo
 } from '@/utils/constant'
+import type {Menu, TreeOption, UserDetail, WorkForm, WorkRow} from '@/api/system/work'
+import type {EditablePage} from '@/utils/constant'
 import {getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
 import {useDict} from '@/utils/dict'
 import useDictStore from '@/store/modules/dict'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
-import {forbiddenMessage} from '@shared/error-code.js'
+import {forbiddenMessage} from '@shared/error-code'
+
+interface FormField {
+  key: string
+  label: string
+  dict?: string
+  initial?: string | number
+  input?: string
+  max?: number
+  required?: boolean
+  multiple?: boolean
+  select?: boolean
+  radio?: boolean
+  readonly?: boolean
+}
+interface Choice {
+  value: string
+  text: string
+  disabled?: boolean
+  branch?: WorkRow['branch']
+}
+type MenuNode = ReturnType<typeof flattenTree>[number]
+type Selection = 'all' | 'invert' | 'clear'
 
 const navigationTitle = ref('系统管理')
-const type = ref('')
+const type = ref<EditablePage>('user')
+const authorized = ref(false)
 const id = ref('')
 const dictType = ref('')
 const loading = ref(true)
-const failed = ref(false)
+const failed = ref<false | ReturnType<typeof loadFailure>>(false)
 const saving = ref(false)
 // #ifndef H5
 const editorFocused = ref(false)
 // #endif
 const uploading = ref(false)
-const form = ref({})
-const options = ref({})
-const menuNodes = ref([])
-const selectedMenus = ref(new Set())
+const form = ref<WorkForm>({})
+const options = ref<Record<string, Choice[]>>({})
+const menuNodes = ref<MenuNode[]>([])
+const selectedMenus = ref(new Set<string>())
 const activeTab = ref(0)
 const editorGuard = protectEditor(() => JSON.stringify([
   {...form.value, postIds: form.value.postIds?.slice().sort(), roleIds: form.value.roleIds?.slice().sort()},
@@ -146,7 +172,7 @@ const status = {key: 'status', label: '状态', dict: 'sys_normal_disable', init
 const remark = {key: 'remark', label: '备注', input: 'textarea', max: 500}
 const order = {key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true}
 const email = {key: 'email', label: '邮箱', max: 50}
-const fields = {
+const fields: Record<EditablePage, FormField[]> = {
   user: [
     {key: 'userName', label: '用户名称', required: true, max: 20},
     {key: 'nickName', label: '用户昵称', required: true, max: 30},
@@ -237,23 +263,23 @@ const visibleFields = computed(() => fields[type.value].filter(({key}) => {
   return true
 }))
 
-function hasParent(option) {
+function hasParent(option: Choice) {
   return !!option.branch?.lines.length
 }
 
-function flattenTree(nodes) {
+function flattenTree(nodes: TreeOption[]) {
   return treeRows(nodes, node => node.id, node => node.children).map(({node, parents, lines, open}) => ({
     value: node.id, text: node.label, disabled: !!node.disabled, parentIds: parents, branch: {lines, open}
   }))
 }
 
-async function loadOptions(data) {
-  const choices = {}
-  const dictFields = fields[type.value].filter(item => item.dict)
+async function loadOptions(data?: UserDetail) {
+  const choices: Record<string, Choice[]> = {}
+  const dictFields = fields[type.value].filter((item): item is FormField & {dict: string} => !!item.dict)
   const dictionaries = await useDict(...dictFields.map(item => item.dict))
   for (const item of dictFields) choices[item.key] = dictionaries[item.dict]
 
-  if (type.value === 'user') {
+  if (data) {
     const {data: departments} = await getDeptTree()
     choices.deptId = flattenTree(departments)
     choices.postIds = data.posts.map(post => ({
@@ -272,8 +298,8 @@ async function loadOptions(data) {
   }
   if (type.value === 'role') {
     const {data: tree} = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
-    menuNodes.value = flattenTree(id.value ? tree.menus : tree)
-    const selected = new Set(id.value ? tree.checkedKeys : [])
+    menuNodes.value = flattenTree(Array.isArray(tree) ? tree : tree.menus)
+    const selected = new Set(Array.isArray(tree) ? [] : tree.checkedKeys)
     if (form.value.menuCheckStrictly) {
       for (const node of menuNodes.value) {
         if (selected.has(node.value)) node.parentIds.forEach(parent => selected.add(parent))
@@ -287,8 +313,8 @@ async function loadOptions(data) {
     const candidates = []
     for (const menu of menus) {
       if (menu.menuType === menuType.button) continue
-      const path = new Set()
-      let parent = menu
+      const path = new Set<string>()
+      let parent: Menu | undefined = menu
       while (parent && !path.has(parent.menuId)) {
         path.add(parent.menuId)
         parent = byId.get(parent.parentId)
@@ -322,14 +348,19 @@ const selectionButtons = [
   {key: 'all', ...buttonActions.all},
   {key: 'invert', ...buttonActions.invert},
   {key: 'clear', ...buttonActions.deselect}
-]
+] as const
 
-function selectOptions(key, action) {
-  const enabled = options.value[key].filter(choice => !choice.disabled).map(choice => choice.value)
-  form.value[key] = pageSelection(form.value[key], enabled, action)
+function assigned(key: string) {
+  const selected = form.value[key]
+  return Array.isArray(selected) ? selected : []
 }
 
-function selectMenus(action) {
+function selectOptions(key: string, action: Selection) {
+  const enabled = options.value[key].filter(choice => !choice.disabled).map(choice => choice.value)
+  form.value[key] = pageSelection(assigned(key), enabled, action)
+}
+
+function selectMenus(action: Selection) {
   const nodes = menuNodes.value.filter(node => !node.disabled)
   const keys = nodes.map(node => node.value)
   const selected = new Set(pageSelection([...selectedMenus.value], keys, action))
@@ -342,14 +373,14 @@ function selectMenus(action) {
   selectedMenus.value = selected
 }
 
-function setAssignment(key, id, flag) {
-  const selected = new Set(form.value[key])
+function setAssignment(key: string, id: string, flag: string) {
+  const selected = new Set(assigned(key))
   if (flag === yesNo.yes) selected.add(id)
   else selected.delete(id)
   form.value[key] = [...selected]
 }
 
-function toggleMenu(node) {
+function toggleMenu(node: MenuNode) {
   if (node.disabled) return
   const selected = selectedMenus.value
   const checked = !selected.has(node.value)
@@ -375,27 +406,38 @@ async function loadForm() {
   loading.value = true
   failed.value = false
   try {
-    const api = workApi[type.value]
-    const data = id.value || type.value === 'user' ? (await api.get(id.value)).data : {}
-    const record = type.value === 'user' ? data.user : data
-    if (id.value && (!record || record.admin || String(record[page.value.id]) !== id.value)) {
-      type.value = ''
+    const key = type.value
+    let data: UserDetail | undefined
+    let record: WorkRow = {}
+    if (key === 'user') {
+      data = (await workApi.user.get(id.value)).data
+      record = data.user ?? {}
+    } else if (id.value) {
+      record = (await workApi[key].get(id.value)).data
+    }
+    if (id.value && (!record || record.admin || record[page.value.id] !== id.value)) {
+      authorized.value = false
       return
     }
-    const values = {}
-    for (const field of fields[type.value]) {
-      if (field.key === 'password' && id.value) continue
-      values[field.key] = record?.[field.key] ?? field.initial ?? ''
+    const values: WorkForm = {}
+    for (const field of fields[key]) {
+      if (field.multiple || (field.key === 'password' && id.value)) continue
+      const value = record[field.key]
+      values[field.key] = typeof value === 'string' || typeof value === 'number' ? value : field.initial ?? ''
     }
-    if (id.value) values[page.value.id] = record[page.value.id]
-    if (type.value === 'user') {
-      values.roleIds = data.roleIds || []
-      values.postIds = data.postIds || []
+    if (id.value) {
+      if (typeof record.version !== 'number') throw new Error('记录缺少版本号')
+      values[page.value.id] = id.value
+      values.version = record.version
+    }
+    if (data) {
+      values.roleIds = data.roleIds ?? []
+      values.postIds = data.postIds ?? []
     }
     if (type.value === 'data') values.dictType = record.dictType || dictType.value
     if (type.value === 'role') {
-      values.menuCheckStrictly = record.menuCheckStrictly ?? true
-      values.deptCheckStrictly = record.deptCheckStrictly ?? true
+      values.menuCheckStrictly = record.menuCheckStrictly !== false
+      values.deptCheckStrictly = record.deptCheckStrictly !== false
     }
     form.value = values
     await loadOptions(data)
@@ -424,19 +466,19 @@ async function loadForm() {
 }
 
 // #ifdef H5
-let editor
+let editor: Quill
 
 function chooseImage() {
   if (!editor || uploading.value) return
   const range = editor.getSelection() || {index: editor.getLength() - 1, length: 0}
   uni.chooseImage({
     count: 1,
-    success: result => insertImages(range, result.tempFiles)
+    success: result => insertImages(range, result.tempFiles as File[])
   })
 }
 
 // 选择、粘贴和拖放图片都复用直传，避免把图片二进制写入公告正文。
-async function insertImages(range, files) {
+async function insertImages(range: {index: number}, files: File[]) {
   if (saving.value || uploading.value) return
   uploading.value = true
   let index = range.index
@@ -456,8 +498,8 @@ async function insertImages(range, files) {
       }
     }
     editor.setSelection(index, 0)
-  } catch {
-    modal.msgError('上传图片失败')
+  } catch (error) {
+    if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
   } finally {
     uploading.value = false
   }
@@ -470,7 +512,7 @@ async function uploadInlineImages() {
     const src = image.getAttribute('src') || ''
     if (/^https?:\/\//i.test(src)) continue
     const mime = /^data:(image\/[a-z]+);base64,/i.exec(src)?.[1]?.toLowerCase()
-    if (!imageMimeTypes.includes(mime)) {
+    if (!mime || !imageMimeTypes.includes(mime)) {
       modal.msgError('图片格式错误!')
       return false
     }
@@ -478,8 +520,8 @@ async function uploadInlineImages() {
       const {url} = await uploadFile(src, 'notice.' + mime.split('/')[1], false)
       image.src = url
       form.value.noticeContent = editor.root.innerHTML
-    } catch {
-      modal.msgError('上传图片失败')
+    } catch (error) {
+      if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
       return false
     }
   }
@@ -491,12 +533,18 @@ async function uploadInlineImages() {
 // #ifndef H5
 function initEditor() {
   if (!form.value.noticeContent) return
-  uni.createSelectorQuery().select('#noticeEditor').context(({context}) => {
-    context.setContents({html: form.value.noticeContent})
+  uni.createSelectorQuery().select('#noticeEditor').context(node => {
+    if (!Array.isArray(node) && node.context && 'setContents' in node.context) {
+      node.context.setContents({html: form.value.noticeContent})
+    }
   }).exec()
 }
 
 // #endif
+
+function finishInput(key: string, value: string) {
+  if (String(form.value[key] ?? '') !== value) form.value[key] = value
+}
 
 function validate() {
   for (const item of visibleFields.value) {
@@ -536,8 +584,12 @@ async function submit() {
       data.noticeContent = form.value.noticeContent
     }
     // #endif
-    if (id.value) await api.update(data)
-    else await api.add(data)
+    if (id.value) {
+      if (data.version === undefined) throw new Error('记录缺少版本号')
+      await api.update({...data, version: data.version})
+    } else {
+      await api.add(data)
+    }
     if (type.value === 'dict' || type.value === 'data') useDictStore().cleanDict()
     editorGuard.finish()
     back()
@@ -558,8 +610,8 @@ function back() {
   tab.switchTab('/pages/work/index')
 }
 
-onLoad(params => {
-  const key = params.type
+onLoad((params = {}) => {
+  const key = params.type as EditablePage
   if (!Object.prototype.hasOwnProperty.call(fields, key)) return
   if (params.id && !/^[1-9]\d*$/.test(params.id)) return
   if (key === 'data' && !params.dictType) return
@@ -568,6 +620,7 @@ onLoad(params => {
   if (params.id && !auth.hasPermiAnd([permission + ':edit', permission + ':query'])) return
   if (!params.id && !auth.hasPermi(permission + ':add')) return
   if (key === 'user' && !auth.hasPermi(permission + ':query')) return
+  authorized.value = true
   type.value = key
   id.value = params.id || ''
   dictType.value = params.dictType || ''
@@ -689,7 +742,7 @@ onPageScroll(scroll)
   box-shadow: var(--control-shadow);
 }
 
-.actions button[type=primary] {
+.actions button.primary {
   color: #fff;
   background: var(--primary-fill);
 }

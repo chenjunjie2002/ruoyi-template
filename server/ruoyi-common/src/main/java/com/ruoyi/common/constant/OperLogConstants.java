@@ -12,6 +12,10 @@ public final class OperLogConstants {
     public static final String FEIGN_REQUEST = "FEIGN_REQUEST";
     public static final String FEIGN_SUCCESS = "FEIGN_SUCCESS";
     public static final String FEIGN_FAILURE = "FEIGN_FAILURE";
+    /** XLSX 每张表扣除一行表头后的容量，及单个单元格最多可写的 UTF-16 长度。 */
+    public static final int SHEET_DATA_ROWS = 1_048_575;
+    public static final int CELL_TEXT_LIMIT = 32_767;
+
     public static final int TITLE_MAX_LENGTH = 50;
     public static final String TRACE_ID = "traceId";
     public static final String TRACE_HEADER = "X-Trace-Id";

@@ -22,20 +22,20 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {buttonActions} from '@shared/button-actions.js'
+import {buttonActions} from '@shared/button-actions'
 import {formatPhone, parseTime, loadFailure} from '@/utils/common'
-import {forbiddenMessage} from '@shared/error-code.js'
+import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {getUserProfile} from "@/api/system/user"
+import {type ProfileUser, getUserProfile} from "@/api/system/user"
 import {computed, ref} from 'vue'
 import {onShow} from "@dcloudio/uni-app"
 
 const loading = ref(false)
-const failed = ref(false)
-const user = ref({})
+const failed = ref<false | ReturnType<typeof loadFailure>>(false)
+const user = ref<Partial<ProfileUser>>({})
 const roleGroup = ref("")
 const postGroup = ref("")
 

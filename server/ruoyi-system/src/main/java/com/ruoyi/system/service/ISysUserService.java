@@ -1,22 +1,25 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.dto.SysUserImportDto;
-import java.io.IOException;
-import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
 import com.ruoyi.common.core.domain.dto.TestUserCreateDto;
-import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
-import com.ruoyi.common.core.domain.vo.TestUserListVo;
-import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
+import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
 import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
 import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
 import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
-import com.ruoyi.common.core.domain.vo.SysProfileVo;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
+import com.ruoyi.common.core.domain.vo.SysProfileVo;
 import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
-import com.baomidou.mybatisplus.extension.service.IService;
-import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
+import com.ruoyi.common.core.domain.vo.TestUserListVo;
+import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
 
+import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 
@@ -32,7 +35,9 @@ public interface ISysUserService extends IService<SysUser> {
      * @param user 用户信息
      * @return 用户信息集合信息
      */
-    public List<SysUser> selectUserList(SysUser user);
+    public List<SysUser> selectUserList(SysUserQueryPojo user);
+
+    public IPage<SysUser> selectUserList(SysUserQueryPojo user, IPage<SysUser> page);
 
     /**
      * 根据条件分页查询已分配用户角色列表
@@ -40,7 +45,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param user 用户信息
      * @return 用户信息集合信息
      */
-    public List<SysUser> selectAllocatedList(SysUser user);
+    public IPage<SysUser> selectAllocatedList(SysUserQueryPojo user, IPage<SysUser> page);
 
     /**
      * 根据条件分页查询未分配用户角色列表
@@ -48,7 +53,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param user 用户信息
      * @return 用户信息集合信息
      */
-    public List<SysUser> selectUnallocatedList(SysUser user);
+    public IPage<SysUser> selectUnallocatedList(SysUserQueryPojo user, IPage<SysUser> page);
 
     /**
      * 通过用户名查询用户
@@ -142,8 +147,9 @@ public interface ISysUserService extends IService<SysUser> {
      *
      * @param userId  用户ID
      * @param roleIds 角色组
+     * @param version 打开授权页时读取的用户版本
      */
-    public void insertUserAuth(String userId, String[] roleIds);
+    public void insertUserAuth(String userId, String[] roleIds, Integer version);
 
     /**
      * 修改用户状态
@@ -195,7 +201,7 @@ public interface ISysUserService extends IService<SysUser> {
      * @param password 密码
      * @return 结果
      */
-    public int resetUserPwd(String userId, String password);
+    public int resetUserPwd(String userId, String password, Integer version);
 
     /**
      * 通过用户ID删除用户
@@ -216,11 +222,11 @@ public interface ISysUserService extends IService<SysUser> {
     /**
      * 导入用户数据
      *
-     * @param userList        用户数据列表
+     * @param rows            待校验的用户导入行
      * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
      * @return 结果
      */
-    public String importUser(List<SysUser> userList, Boolean isUpdateSupport);
+    public String importUser(List<SysUserImportPojo> rows, Boolean isUpdateSupport);
 
     int batchInsertOrUpdate(List<SysUser> list);
 

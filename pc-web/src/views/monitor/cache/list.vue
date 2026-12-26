@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts" name="CacheList">
+import modal from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import {
   clearCacheAll,
@@ -92,7 +93,6 @@ const cacheKeysColumns = [
   {key: 'actions', title: '操作', weight: 0.7}
 ]
 
-const {proxy} = getCurrentInstance()
 
 const cacheNames = ref<CacheName[]>([])
 const cacheKeys = ref<string[]>([])
@@ -102,6 +102,12 @@ const {loading, failure, loadTable} = useTableQuery()
 const {loading: subLoading, failure: keyFailure, loadTable: loadKeys} = useTableQuery()
 const nowCacheName = ref<string>("")
 const activeTab = ref("names")
+let detailRequest = 0
+
+function resetValue() {
+  ++detailRequest
+  cacheForm.value = {}
+}
 
 /** 查询缓存名称列表 */
 function getCacheNames() {
@@ -113,16 +119,20 @@ function getCacheNames() {
 async function refreshCacheNames() {
   if (loading.value) return
   await getCacheNames()
-  if (!failure.value) proxy.$modal.msgSuccess("刷新缓存列表成功")
+  if (!failure.value) modal.msgSuccess("刷新缓存列表成功")
 }
 
 /** 清理指定名称缓存 */
-function handleClearCacheName(row: SysCache) {
+async function handleClearCacheName(row: SysCache) {
   if (!row.cacheName) return
-  return clearCacheName(row.cacheName).then(() => {
-    proxy.$modal.msgSuccess("清理缓存名称[" + row.cacheName + "]成功")
-    getCacheKeys()
-  })
+  const name = nameFormatter(row)
+  if (!await modal.confirm(`确认清空「${name}」下的全部缓存？`, '清空').catch(() => false)) return
+  await clearCacheName(row.cacheName)
+  if (row.cacheName === nowCacheName.value) {
+    resetValue()
+    await getCacheKeys()
+  }
+  modal.msgSuccess(`已清空「${name}」缓存`)
 }
 
 function selectCacheName(row: SysCache): void {
@@ -135,24 +145,32 @@ function selectCacheName(row: SysCache): void {
 function getCacheKeys(row?: SysCache) {
   const cacheName = row?.cacheName ?? nowCacheName.value
   if (!cacheName) return
+  if (cacheName !== nowCacheName.value) {
+    cacheKeys.value = []
+    resetValue()
+  }
   nowCacheName.value = cacheName
   return loadKeys({}, () => listCacheKey(cacheName), response => {
+    if (cacheName !== nowCacheName.value) return
     cacheKeys.value = response.data ?? []
+    if (cacheForm.value.cacheKey && !cacheKeys.value.includes(cacheName + cacheForm.value.cacheKey)) resetValue()
   }, () => { cacheKeys.value = [] })
 }
 
 async function refreshCacheKeys() {
   if (subLoading.value || !nowCacheName.value) return
   await getCacheKeys()
-  if (!keyFailure.value) proxy.$modal.msgSuccess("刷新键名列表成功")
+  if (!keyFailure.value) modal.msgSuccess("刷新键名列表成功")
 }
 
 /** 清理指定键名缓存 */
-function handleClearCacheKey(cacheKey: string) {
-  return clearCacheKey(cacheKey).then(() => {
-    proxy.$modal.msgSuccess("清理缓存键名[" + cacheKey + "]成功")
-    getCacheKeys()
-  })
+async function handleClearCacheKey(cacheKey: string) {
+  const key = keyFormatter(cacheKey)
+  if (!await modal.confirm(`确认删除缓存键「${key}」？`, '删除').catch(() => false)) return
+  await clearCacheKey(cacheKey)
+  if (key === cacheForm.value.cacheKey) resetValue()
+  await getCacheKeys()
+  modal.msgSuccess('缓存键已删除')
 }
 
 /** 列表前缀去除 */
@@ -167,20 +185,29 @@ function keyFormatter(cacheKey: string): string {
 }
 
 /** 查询缓存内容详细 */
-function handleCacheValue(cacheKey: string): void {
+async function handleCacheValue(cacheKey: string) {
   const cacheName = nowCacheName.value
-  getCacheValue(cacheName, cacheKey).then(response => {
-    if (cacheName !== nowCacheName.value || activeTab.value !== "keys") return
-    cacheForm.value = response.data!
+  const request = ++detailRequest
+  try {
+    const response = await getCacheValue(cacheName, cacheKey)
+    if (request !== detailRequest || activeTab.value !== "keys") return
+    cacheForm.value = response.data ?? {}
     activeTab.value = "value"
-  })
+  } catch {
+    // 接口层已提示错误，停留在键名列表以便重试。
+    if (request === detailRequest) resetValue()
+  }
 }
 
 /** 清理全部缓存 */
-function handleClearCacheAll() {
-  return clearCacheAll().then(() => {
-    proxy.$modal.msgSuccess("清理全部缓存成功")
-  })
+async function handleClearCacheAll() {
+  if (!await modal.confirm('清空全部缓存会使所有登录会话失效，包括当前会话。确认清空？', '清空').catch(() => false)) return
+  await clearCacheAll()
+  resetValue()
+  cacheKeys.value = []
+  nowCacheName.value = ''
+  activeTab.value = 'names'
+  modal.msgSuccess('缓存已清空，请重新登录')
 }
 
 getCacheNames()

@@ -1,5 +1,5 @@
 <template>
-  <el-dialog title="用户信息详情" v-model="visible" append-to-body @closed="handleClose" class="user-detail-dialog">
+  <el-dialog title="用户信息详情" v-model="visible" append-to-body destroy-on-close @close="handleClose" class="user-detail-dialog">
     <div v-loading="loading" class="user-detail-content">
       <el-tabs>
         <el-tab-pane v-for="section in sections" :key="section.title" :label="section.title">
@@ -29,22 +29,22 @@ import type {SysPost} from '@/types/api/system/post'
 
 const visible = ref<boolean>(false)
 const loading = ref<boolean>(false)
-const info = reactive<SysUser>({})
+const info = ref<SysUser>({})
 const postOptions = ref<SysPost[]>([])
 const roleOptions = ref<SysRole[]>([])
 
 const {sys_user_sex} = useDict("sys_user_sex")
 
-const sexLabel = computed(() => selectDictLabel(sys_user_sex.value, info.sex) || '-')
+const sexLabel = computed(() => selectDictLabel(sys_user_sex.value, info.value.sex) || '-')
 
 const postNames = computed<string>(() => {
-  if (!postOptions.value.length || !info.postIds) return ''
-  return postOptions.value.filter((p: SysPost) => info.postIds?.includes(p.postId)).map((p: SysPost) => p.postName).join('、') || ''
+  if (!postOptions.value.length || !info.value.postIds) return ''
+  return postOptions.value.filter((p: SysPost) => info.value.postIds?.includes(p.postId!)).map((p: SysPost) => p.postName).join('、') || ''
 })
 
 const roleNames = computed<string>(() => {
-  if (!roleOptions.value.length || !info.roleIds) return ''
-  return roleOptions.value.filter((r: SysRole) => info.roleIds?.includes(r.roleId)).map((r: SysRole) => r.roleName).join('、') || ''
+  if (!roleOptions.value.length || !info.value.roleIds) return ''
+  return roleOptions.value.filter((r: SysRole) => info.value.roleIds?.includes(r.roleId!)).map((r: SysRole) => r.roleName).join('、') || ''
 })
 
 const normalStatus = '0'
@@ -52,12 +52,12 @@ const sections = computed(() => [
   {
     title: '基本信息',
     fields: [
-      {label: '用户昵称', value: info.nickName},
-      {label: '归属部门', value: info.dept?.deptName},
-      {label: '手机号码', value: info.phonenumber},
-      {label: '邮箱', value: info.email},
-      {label: '登录账号', value: info.userName},
-      {label: '用户状态', value: info.status, status: true},
+      {label: '用户昵称', value: info.value.nickName},
+      {label: '归属部门', value: info.value.dept?.deptName},
+      {label: '手机号码', value: info.value.phonenumber},
+      {label: '邮箱', value: info.value.email},
+      {label: '登录账号', value: info.value.userName},
+      {label: '用户状态', value: info.value.status, status: true},
       {label: '岗位', value: postNames.value || '无岗位'},
       {label: '用户性别', value: sexLabel.value},
       {label: '角色', value: roleNames.value || '无角色'}
@@ -66,36 +66,40 @@ const sections = computed(() => [
   {
     title: '其他信息',
     fields: [
-      {label: '创建者', value: info.createBy},
-      {label: '创建时间', value: info.createTime},
-      {label: '更新者', value: info.updateBy},
-      {label: '更新时间', value: info.updateTime},
-      {label: '最后登录IP', value: info.loginIp},
-      {label: '最后登录时间', value: info.loginDate},
-      {label: '备注', value: info.remark}
+      {label: '创建者', value: info.value.createBy},
+      {label: '创建时间', value: info.value.createTime},
+      {label: '更新者', value: info.value.updateBy},
+      {label: '更新时间', value: info.value.updateTime},
+      {label: '最后登录IP', value: info.value.loginIp},
+      {label: '最后登录时间', value: info.value.loginDate},
+      {label: '备注', value: info.value.remark}
     ]
   }
 ])
 
+let requestId = 0
 const open = async (userId: string): Promise<void> => {
+  const current = ++requestId
+  info.value = {}
   visible.value = true
   loading.value = true
   try {
     const {data} = await getUser(userId)
-    Object.assign(info, data.user)
+    if (current !== requestId) return
+    info.value = {...data.user, postIds: data.postIds, roleIds: data.roleIds}
     postOptions.value = data.posts
     roleOptions.value = data.roles
-    info.postIds = data.postIds || []
-    info.roleIds = data.roleIds || []
-  } catch (error) {
-    console.error('获取用户信息失败:', error)
+  } catch {
+    if (current === requestId) handleClose()
   } finally {
-    loading.value = false
+    if (current === requestId) loading.value = false
   }
 }
 
 const handleClose = (): void => {
+  ++requestId
   visible.value = false
+  loading.value = false
 }
 
 defineExpose({

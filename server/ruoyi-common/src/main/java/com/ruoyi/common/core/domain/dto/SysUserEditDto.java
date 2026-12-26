@@ -3,6 +3,8 @@ package com.ruoyi.common.core.domain.dto;
 import com.ruoyi.common.xss.Xss;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,6 +19,9 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserEditDto {
+    @NotNull
+    @PositiveOrZero
+    private Integer version;
     @NotBlank(message = "用户编号不能为空")
     private String userId;
     private String deptId;

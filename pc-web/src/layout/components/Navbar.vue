@@ -28,9 +28,7 @@
           <size-select id="size-select" class="right-menu-item hover-effect"/>
         </el-tooltip>
 
-        <el-tooltip content="消息通知" effect="dark" placement="bottom">
-          <header-notice id="header-notice" class="right-menu-item hover-effect"/>
-        </el-tooltip>
+        <header-notice id="header-notice" class="right-menu-item hover-effect"/>
       </template>
 
       <el-popover v-if="canOpenTasks || appStore.activeUploads.length || appStore.uploadTasks.length"
@@ -165,9 +163,7 @@ function logout(): void {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    userStore.logOut().then(() => {
-      location.href = '/index'
-    })
+    return userStore.logOut().finally(() => location.replace(import.meta.env.BASE_URL + 'login'))
   }).catch(() => {
   })
 }

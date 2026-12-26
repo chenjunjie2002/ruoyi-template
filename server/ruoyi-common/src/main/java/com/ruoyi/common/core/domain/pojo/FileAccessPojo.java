@@ -19,5 +19,5 @@ public class FileAccessPojo {
     private boolean readUser;
     private boolean readNotice;
     /** 仅从服务端 DataScope 切面获取。 */
-    private String dataScope;
+    private DataScopePojo scope;
 }

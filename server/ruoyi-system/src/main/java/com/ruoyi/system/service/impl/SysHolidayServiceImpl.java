@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.converter.SysHolidayConverter;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
@@ -48,12 +49,12 @@ public class SysHolidayServiceImpl extends ServiceImpl<SysHolidayMapper, SysHoli
         boolean missingDates = rows.stream().filter(row -> row.getScheduleYear() == year).count() != length;
         if (missingDates || events.stream().filter(event -> SOLAR_TERM.getValue().equals(event.getEventType())).count()
                 != SOLAR_TERMS_PER_YEAR) {
-            // 仅首次使用或从旧公告迁移时需要补历法。普通查询始终不调用外部接口。
+            // 按需补全日期和历法事件。普通查询始终不调用外部接口。
             if (missingDates) {
                 baseMapper.ensureDays(SysHolidayConverter.localDays(year));
             }
             var locked = baseMapper.lockSchedule(year);
-            if (locked.stream().filter(day -> ACTIVE.equals(day.getDelFlag())
+            if (locked.stream().filter(day -> Constants.NOT_DELETED.equals(day.getDelFlag())
                     && day.getHolidayDate().getYear() == year).count() != length) {
                 throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
             }

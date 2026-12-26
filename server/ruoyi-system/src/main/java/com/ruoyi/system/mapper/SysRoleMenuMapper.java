@@ -34,7 +34,7 @@ public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
      * @param ids 需要删除的数据ID
      * @return 结果
      */
-    public int deleteRoleMenu(String[] ids);
+    public int deleteRoleMenu(@Param("ids") String[] ids);
 
     /**
      * 批量新增角色菜单信息

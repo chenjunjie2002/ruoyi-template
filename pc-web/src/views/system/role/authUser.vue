@@ -4,13 +4,13 @@
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5" v-hasPermi="['system:role:add']">
+      <el-col :span="1.5" v-if="canAssign">
         <async-button kind="add" @click="openSelectUser">添加用户</async-button>
       </el-col>
       <el-col :span="1.5">
         <async-button kind="close" @click="handleClose"/>
       </el-col>
-      <el-col :span="1.5" v-hasPermi="['system:role:remove']">
+      <el-col :span="1.5" v-if="canAssign">
         <async-button kind="revoke" :disabled="multiple" :action="cancelAuthUserAll">批量取消授权</async-button>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
@@ -34,27 +34,34 @@
         v-model:limit="queryParams.pageSize"
         @pagination="getList"
     />
-    <select-user ref="selectRef" :roleId="queryParams.roleId" @ok="handleQuery"/>
+    <select-user ref="selectRef" :roleId="queryParams.roleId" @ok="handleGranted"/>
   </div>
 </template>
 
 <script setup lang="ts" name="AuthUser">
+import modal from '@/plugins/modal'
+import {useEventBus} from '@vueuse/core'
+import {isVersionConflict} from '@shared/error-code'
+import tab from '@/plugins/tab'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {useTableQuery} from '@/utils/ruoyi'
 import type {TableColumnMenu} from '@/types/api/common'
 import selectUser from "./selectUser.vue"
 import {allocatedUserList, authUserCancel, authUserCancelAll} from "@/api/system/role"
 import type {AuthUserQueryParams, SysUser} from '@/types/api/system/user'
 
+const roleChanges = useEventBus('user-roles-changed')
+const canAssign = checkPermi(['system:role:edit'])
+
 function rowActions(row: SysUser) {
   return {
-    revoke: checkPermi(['system:role:remove']) && (() => cancelAuthUser(row))
+    revoke: canAssign && (() => cancelAuthUser(row))
   }
 }
 
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
-  ...(checkPermi(['system:role:remove']) ? [{key: 'selection', weight: 0.46}] : []),
+  ...(canAssign ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
   {key: 'nickName', title: '用户昵称', align: 'left'},
   {key: 'email', title: '邮箱', weight: 1.7, align: 'left'},
@@ -65,7 +72,8 @@ const tableColumns = [
 ]
 
 const route = useRoute()
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const selectRef = useTemplateRef('selectRef')
 const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
 
 const userList = ref<SysUser[]>([])
@@ -75,7 +83,7 @@ const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const userIds = ref<string[]>([])
 
-const queryParams = reactive<AuthUserQueryParams>({
+const queryParams = reactive<AuthUserQueryParams & {roleId: string}>({
   pageNum: 1,
   pageSize: 10,
   roleId: String(route.params.roleId),
@@ -86,7 +94,7 @@ const queryParams = reactive<AuthUserQueryParams>({
 /** 查询授权用户列表 */
 function getList() {
   return loadTable(queryParams, () => allocatedUserList(queryParams), response => {
-    userList.value = response.rows
+    userList.value = response.data
     total.value = response.total
   }, () => {
     userList.value = []
@@ -97,7 +105,7 @@ function getList() {
 /** 返回按钮 */
 function handleClose() {
   const obj = {path: "/system/role"}
-  proxy.$tab.closeOpenPage(obj)
+  tab.closeOpenPage(obj)
 }
 
 /** 搜索按钮操作 */
@@ -108,7 +116,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -120,31 +128,38 @@ function handleSelectionChange(selection: SysUser[]) {
 
 /** 打开授权用户表弹窗 */
 function openSelectUser() {
-  proxy.$refs["selectRef"].show()
+  selectRef.value?.show()
+}
+
+function handleGranted() {
+  roleChanges.emit()
+  handleQuery()
+}
+
+function handleRevoked() {
+  roleChanges.emit()
+  modal.msgSuccess("取消授权成功")
+  return getList()
+}
+
+function handleRevokeError(error: unknown) {
+  if (isVersionConflict(error)) return getList()
 }
 
 /** 取消授权按钮操作 */
 function cancelAuthUser(row: SysUser) {
-  return proxy.$modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？').then(function () {
+  return modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？').then(function () {
     return authUserCancel({userId: row.userId!, roleId: queryParams.roleId})
-  }).then(() => {
-    getList()
-    proxy.$modal.msgSuccess("取消授权成功")
-  }).catch(() => {
-  })
+  }).then(handleRevoked).catch(handleRevokeError)
 }
 
 /** 批量取消授权按钮操作 */
 function cancelAuthUserAll() {
   const roleId = queryParams.roleId
-  const uIds = userIds.value.join(",")
-  return proxy.$modal.confirm("是否取消选中用户授权数据项?").then(function () {
+  const uIds = userIds.value
+  return modal.confirm("是否取消选中用户授权数据项?").then(function () {
     return authUserCancelAll({roleId: roleId, userIds: uIds})
-  }).then(() => {
-    getList()
-    proxy.$modal.msgSuccess("取消授权成功")
-  }).catch(() => {
-  })
+  }).then(handleRevoked).catch(handleRevokeError)
 }
 
 getList()

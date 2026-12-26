@@ -87,7 +87,7 @@
 <script setup lang="ts" name="Calendar">
 import modal from '@/plugins/modal'
 import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
-import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday.js'
+import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday'
 import {calendarDay, calendarErrors, calendarLoading, calendars, loadHolidays, loadPanelDates, syncHolidays} from '@/utils/holiday'
 
 const date = ref(new Date())

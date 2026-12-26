@@ -87,10 +87,11 @@
 </template>
 
 <script setup lang="ts">
+import type {FormInstance} from 'element-plus'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
-import {accountLength} from '@shared/ui-fields.js'
+import {accountLength} from '@shared/ui-fields'
 import {ElMessageBox} from "element-plus"
 import {getCodeImg, register} from "@/api/login"
 import useSettingsStore from '@/store/modules/settings'
@@ -102,7 +103,7 @@ const settings = useSettingsStore()
 const title = import.meta.env.VITE_APP_TITLE
 const footerContent = defaultSettings.footerContent
 const router = useRouter()
-const {proxy} = getCurrentInstance()
+const registerRef = useTemplateRef<FormInstance>('registerRef')
 const {registerPwdValidator} = usePasswordRule()
 
 const registerForm = ref<RegisterForm>({
@@ -145,7 +146,7 @@ async function handleRegister() {
   if (loading.value) return
   loading.value = true
   try {
-    if (!await validForm(proxy.$refs.registerRef)) return
+    if (!await validForm(registerRef.value)) return
     const username = registerForm.value.username
     await register(registerForm.value)
     const confirmed = await ElMessageBox.alert('恭喜你，您的账号 ' + username + ' 注册成功！', '系统提示', {

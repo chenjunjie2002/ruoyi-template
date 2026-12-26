@@ -7,6 +7,7 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -21,14 +22,14 @@ import java.util.stream.Collectors;
 @UtilityClass
 public class SysUserServiceImplFacility {
     public void checkDataScope(List<String> userIds, List<SysUser> visible) {
-        Set<String> allowed = visible.stream().map(SysUser::getUserId).collect(Collectors.toSet());
+        Set<String> allowed = visible.stream().map(SysUser::getId).collect(Collectors.toSet());
         if (!allowed.containsAll(userIds)) {
             throw new ServiceException("没有权限访问用户数据！");
         }
     }
 
     public boolean unique(SysUser user, SysUser existing) {
-        return existing == null || existing.getUserId().equals(user.getUserId());
+        return existing == null || existing.getId().equals(user.getId());
     }
 
     public void checkUnique(SysUser user, boolean unique, boolean create, String field) {
@@ -54,8 +55,8 @@ public class SysUserServiceImplFacility {
         checkAllowed(userIds);
     }
 
-    public void checkImportRows(List<SysUser> users) {
-        if (CollUtil.isEmpty(users)) {
+    public void checkImportRows(List<SysUserImportPojo> rows) {
+        if (CollUtil.isEmpty(rows)) {
             throw new ServiceException("导入用户数据不能为空！");
         }
     }
@@ -94,20 +95,20 @@ public class SysUserServiceImplFacility {
             throw new ServiceException("用户账号已存在");
         }
         if (existing != null) {
-            checkAllowed(existing.getUserId());
-            if (!admin && !allowedUsers.contains(existing.getUserId())) {
+            checkAllowed(existing.getId());
+            if (!admin && !allowedUsers.contains(existing.getId())) {
                 throw new ServiceException("没有权限访问用户数据！");
             }
         }
-        String deptId = user.getDeptId();
+        String deptId = user.getSysDeptId();
         if (!admin && deptId != null && !UserConstants.KEEP_DEPT_ID.equals(deptId) && !allowedDepts.contains(deptId)) {
             throw new ServiceException("没有权限访问部门数据！");
         }
     }
 
-    public void requireImportResult(int rows) {
+    public void requireImportResult(int rows, boolean insert) {
         if (rows != 1) {
-            throw new ServiceException("保存用户信息失败");
+            throw new ServiceException(insert ? "所属部门不存在或已删除" : ErrorCodeEnums.VERSION_CONFLICT.getLabel());
         }
     }
 }

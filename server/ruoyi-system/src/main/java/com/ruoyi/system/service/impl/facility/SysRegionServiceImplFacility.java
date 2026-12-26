@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl.facility;
 
 import cn.hutool.core.util.ReUtil;
+import com.ruoyi.common.core.domain.dto.RegionCreateDto;
 import com.ruoyi.common.core.domain.entity.SysRegion;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
@@ -19,7 +20,7 @@ public class SysRegionServiceImplFacility {
         if (errors.isEmpty()) {
             return;
         }
-        if (errors.stream().anyMatch(error -> SysRegion.Fields.regionCode.equals(error.getPropertyPath().toString()))) {
+        if (errors.stream().anyMatch(error -> RegionCreateDto.Fields.regionCode.equals(error.getPropertyPath().toString()))) {
             throw new ServiceException(ErrorCodeEnums.REGION_CODE_INVALID);
         }
         throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT).setMessage(errors.iterator().next().getMessage());
@@ -31,12 +32,9 @@ public class SysRegionServiceImplFacility {
         }
     }
 
-    public void checkCode(String code, String submittedCode) {
-        if (!ReUtil.isMatch(CODE, code)) {
+    public void checkCode(String code) {
+        if (code == null || !ReUtil.isMatch(CODE, code)) {
             throw new ServiceException(ErrorCodeEnums.REGION_CODE_INVALID);
-        }
-        if (submittedCode != null && !code.equals(submittedCode)) {
-            throw new ServiceException(ErrorCodeEnums.REGION_CODE_IMMUTABLE);
         }
     }
 
@@ -49,15 +47,15 @@ public class SysRegionServiceImplFacility {
 
     /** 校验当前行、父行，返回本次是否修改了层级。 */
     public boolean validateHierarchy(SysRegion region, List<SysRegion> rows, boolean create) {
-        String code = region.getRegionCode();
-        SysRegion current = rows.stream().filter(r -> code.equals(r.getRegionCode())).findFirst().orElse(null);
+        String code = region.getId();
+        SysRegion current = rows.stream().filter(r -> code.equals(r.getId())).findFirst().orElse(null);
         if (create && current != null) {
             throw new ServiceException(ErrorCodeEnums.REGION_CODE_EXISTS);
         }
         if (!create) {
             requireRegion(current);
         }
-        SysRegion parent = rows.stream().filter(r -> region.getParentCode().equals(r.getRegionCode())).findFirst().orElse(null);
+        SysRegion parent = rows.stream().filter(r -> region.getSysRegionId().equals(r.getId())).findFirst().orElse(null);
         checkParent(region, parent);
         return current != null && !current.getRegionLevel().equals(region.getRegionLevel());
     }
@@ -70,7 +68,7 @@ public class SysRegionServiceImplFacility {
 
     private void checkParent(SysRegion region, SysRegion parent) {
         if (region.getRegionLevel() == PROVINCE) {
-            if (!ROOT.equals(region.getParentCode())) {
+            if (!ROOT.equals(region.getSysRegionId())) {
                 throw new ServiceException(ErrorCodeEnums.REGION_PROVINCE_HAS_PARENT);
             }
             return;
@@ -79,7 +77,7 @@ public class SysRegionServiceImplFacility {
             throw new ServiceException(ErrorCodeEnums.REGION_PARENT_NOT_FOUND);
         }
         // 每条边严格从低级别指向高级别，允许省直管区县，不允许自引用或环。
-        if (region.getRegionCode().equals(region.getParentCode())
+        if (region.getId().equals(region.getSysRegionId())
                 || parent.getRegionLevel() >= region.getRegionLevel()) {
             throw new ServiceException(ErrorCodeEnums.REGION_PARENT_LEVEL_INVALID);
         }

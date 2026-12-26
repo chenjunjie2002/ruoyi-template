@@ -1,5 +1,6 @@
 package com.ruoyi.common.core.domain.converter;
 
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
@@ -39,8 +40,9 @@ public class SysHolidayConverter {
 
     private SysHoliday day(int year, LocalDate date, HolidayDayType type) {
         var row = new SysHoliday().setScheduleYear(year).setHolidayDate(date).setDayType(type.getValue())
-                .setIsWeekend(isWeekend(date)).setVersion(0);
-        row.setDelFlag(ACTIVE);
+                .setIsWeekend(isWeekend(date));
+        row.setVersion(0);
+        row.setDelFlag(Constants.NOT_DELETED);
         return row;
     }
 
@@ -58,9 +60,9 @@ public class SysHolidayConverter {
             var current = schedule.get(old.getHolidayDate());
             if (current != null) {
                 current.setId(old.getId());
-            } else if (ACTIVE.equals(old.getDelFlag())) {
+            } else if (Constants.NOT_DELETED.equals(old.getDelFlag())) {
                 // 公告撤回上年十二月的安排，不改变原年度的记录。
-                old.setDelFlag(RETIRED);
+                old.setDelFlag(Constants.DELETED);
                 schedule.put(old.getHolidayDate(), old);
             }
         }
@@ -70,7 +72,7 @@ public class SysHolidayConverter {
 
     /** rows 先按日期再按公告年度排列，次年的元旦安排只覆盖出勤状态和公告名称。 */
     public HolidayCalendarVo sysHolidayToHolidayCalendarVo(int year, List<SysHoliday> rows, List<SysHolidayEvent> events) {
-        var byDay = events.stream().collect(Collectors.groupingBy(SysHolidayEvent::getHolidayId));
+        var byDay = events.stream().collect(Collectors.groupingBy(SysHolidayEvent::getSysHolidayId));
         var days = new TreeMap<LocalDate, HolidayCalendarVo.Day>();
         var result = new HolidayCalendarVo().setYear(year);
         for (var row : rows) {

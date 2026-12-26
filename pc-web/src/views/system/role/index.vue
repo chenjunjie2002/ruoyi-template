@@ -76,10 +76,10 @@
           </el-radio-group>
         </field-item>
         <field-item label="菜单权限">
-          <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand($event, 'menu')">展开/折叠</el-checkbox>
-          <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll($event, 'menu')">全选/全不选
+          <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand(Boolean($event), 'menu')">展开/折叠</el-checkbox>
+          <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'menu')">全选/全不选
           </el-checkbox>
-          <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect($event, 'menu')">父子联动
+          <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'menu')">父子联动
           </el-checkbox>
           <el-tree
               class="tree-border"
@@ -117,11 +117,11 @@
             ></el-option>
           </el-select>
         </field-item>
-        <field-item label="数据权限" v-show="form.dataScope == 2">
-          <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand($event, 'dept')">展开/折叠</el-checkbox>
-          <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll($event, 'dept')">全选/全不选
+        <field-item label="数据权限" v-show="form.dataScope === '2'">
+          <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand(Boolean($event), 'dept')">展开/折叠</el-checkbox>
+          <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'dept')">全选/全不选
           </el-checkbox>
-          <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect($event, 'dept')">父子联动
+          <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'dept')">父子联动
           </el-checkbox>
           <el-tree
               class="tree-border"
@@ -141,10 +141,13 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import {download} from '@/utils/request'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {adminRoleId} from '@shared/ui-fields.js'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import {adminRoleId} from '@shared/ui-fields'
+import {isVersionConflict} from '@shared/error-code'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {
   addRole,
@@ -188,7 +191,8 @@ const tableColumns = [
 ]
 
 const router = useRouter()
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const roleRef = useTemplateRef<FormInstance>('roleRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const roleList = ref<SysRole[]>([])
@@ -239,7 +243,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询角色列表 */
 function getList() {
   return loadTable(queryParams.value, () => listRole(queryParams.value), response => {
-    roleList.value = response.rows
+    roleList.value = response.data
     total.value = response.total
   }, () => {
     roleList.value = []
@@ -255,24 +259,24 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 删除按钮操作 */
 function handleDelete(roleIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function () {
     return delRole(roleIds)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("system/role/export", {
+  return download("system/role/export", {
     ...queryParams.value,
   }, `role_${new Date().getTime()}.xlsx`)
 }
@@ -286,12 +290,14 @@ function handleSelectionChange(selection: SysRole[]) {
 /** 角色状态修改 */
 function handleStatusChange(row: SysRole) {
   const text = row.status === "0" ? "启用" : "停用"
-  proxy.$modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function () {
-    return changeRoleStatus(row.roleId!, row.status!)
+  modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function () {
+    return changeRoleStatus(row.roleId!, row.status!, row.version!)
   }).then(() => {
-    proxy.$modal.msgSuccess(text + "成功")
-  }).catch(function () {
+    getList()
+    modal.msgSuccess(text + "成功")
+  }).catch(error => {
     row.status = row.status === "0" ? "1" : "0"
+    if (isVersionConflict(error)) return getList()
   })
 }
 
@@ -338,7 +344,7 @@ function reset() {
     deptCheckStrictly: true,
     remark: undefined
   }
-  proxy.resetForm("roleRef")
+  roleRef.value?.resetFields()
 }
 
 /** 添加角色 */
@@ -385,12 +391,12 @@ function handleCheckedTreeExpand(value: boolean, type: string) {
   if (type == "menu") {
     let treeList = menuOptions.value
     for (let i = 0; i < treeList.length; i++) {
-      menuRef.value.store.nodesMap[treeList[i].id].expanded = value
+      menuRef.value.store.nodesMap[treeList[i].id!].expanded = value
     }
   } else if (type == "dept") {
     let treeList = deptOptions.value
     for (let i = 0; i < treeList.length; i++) {
-      deptRef.value.store.nodesMap[treeList[i].id].expanded = value
+      deptRef.value.store.nodesMap[treeList[i].id!].expanded = value
     }
   }
 }
@@ -425,11 +431,11 @@ function getMenuAllCheckedKeys(): string[] {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.roleRef)) return
+  if (!await validForm(roleRef.value)) return
   const editing = form.value.roleId != null
   const payload = {...form.value, menuIds: getMenuAllCheckedKeys()}
   await (editing ? updateRole : addRole)(payload)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
@@ -462,7 +468,7 @@ function handleDataScope(row: SysRole) {
 async function submitDataScope() {
   if (form.value.roleId == null) return
   await dataScope({...form.value, deptIds: getDeptAllCheckedKeys()})
-  proxy.$modal.msgSuccess("修改成功")
+  modal.msgSuccess("修改成功")
   openDataScope.value = false
   getList()
 }

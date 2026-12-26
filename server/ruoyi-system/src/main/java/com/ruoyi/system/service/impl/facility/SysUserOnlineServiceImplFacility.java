@@ -36,7 +36,4 @@ public class SysUserOnlineServiceImplFacility {
         return StrUtil.isBlank(keyword) || StrUtil.containsIgnoreCase(value, keyword);
     }
 
-    /**
-     * 强退用户
-     */
 }

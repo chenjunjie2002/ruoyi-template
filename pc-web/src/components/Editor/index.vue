@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import modal from '@/plugins/modal'
 import {QuillEditor} from "@vueup/vue-quill"
 import "@vueup/vue-quill/dist/vue-quill.snow.css"
 import {uploadFile} from '@/api/common'
@@ -24,7 +25,6 @@ import axios from 'axios'
 const emit = defineEmits(['update:modelValue', 'uploading'])
 const uploadRef = ref<HTMLInputElement>()
 
-const {proxy} = getCurrentInstance()
 
 const quillEditorRef = ref()
 
@@ -100,7 +100,7 @@ const styles = computed(() => {
 })
 
 const content = ref("")
-watch(() => props.modelValue, (v: string) => {
+watch(() => props.modelValue, v => {
   if (v !== content.value) {
     content.value = v == undefined ? "<p></p>" : v
   }
@@ -167,14 +167,14 @@ onBeforeUnmount(() => {
 // 上传前校检格式和大小
 function handleBeforeUpload(file: File) {
   if (!["image/jpeg", "image/jpg", "image/png"].includes(file.type) || !/\.(jpe?g|png)$/i.test(file.name)) {
-    proxy.$modal.msgError(`图片格式错误!`)
+    modal.msgError(`图片格式错误!`)
     return false
   }
   // 校检文件大小
   if (props.fileSize) {
     const isLt = file.size <= props.fileSize * 1024 * 1024
     if (!isLt) {
-      proxy.$modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
+      modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
       return false
     }
   }
@@ -208,7 +208,7 @@ async function insertImage(file: File) {
     insertion.url = url
   } catch (error) {
     insertion.url = ''
-    if (editor === quillInstance && !axios.isCancel(error)) proxy.$modal.msgError('图片插入失败')
+    if (editor === quillInstance && !axios.isCancel(error)) modal.msgError('图片插入失败')
   }
   if (editor !== quillInstance) return
   // 并发上传按选择顺序落位，不把完成较晚的图片插入新的光标位置或其他公告。

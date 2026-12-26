@@ -1,13 +1,16 @@
 package com.ruoyi.framework.aspectj;
 
-import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.annotation.DataScope;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
-import com.ruoyi.common.core.domain.BaseEntity;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.pojo.DataScopePojo;
+import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -18,133 +21,56 @@ import org.aspectj.lang.annotation.Before;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.List;
 
-/**
- * 数据过滤处理
- *
- * @author ruoyi
- */
+/** 权限范围只由当前登录主体生成。SQL 与列名留在 Mapper，所有值使用预编译参数。 */
 @Aspect
 @Component
 public class DataScopeAspect {
-    /**
-     * 数据权限过滤关键字
-     */
-    public static final String DATA_SCOPE = "dataScope";
-
-    @Before("@annotation(controllerDataScope)")
-    public void doBefore(JoinPoint point, DataScope controllerDataScope) throws Throwable {
-        clearDataScope(point);
-        handleDataScope(point, controllerDataScope);
-    }
-
-    protected void handleDataScope(final JoinPoint joinPoint, DataScope controllerDataScope) {
-        // 获取当前的用户
-        LoginUser loginUser = SecurityUtils.getLoginUser();
-        if (StringUtils.isNotNull(loginUser)) {
-            SysUser currentUser = loginUser.getUser();
-            // 如果是超级管理员，则不过滤数据
-            if (StringUtils.isNotNull(currentUser) && !currentUser.isAdmin()) {
-                String permission = StringUtils.defaultIfEmpty(controllerDataScope.permission(), PermissionContextHolder.getContext());
-                dataScopeFilter(joinPoint, currentUser, controllerDataScope.userAlias(), controllerDataScope.deptAlias(), controllerDataScope.userField(), controllerDataScope.deptField(), permission);
-            }
+    @Before("@annotation(annotation)")
+    public void applyScope(JoinPoint point, DataScope annotation) {
+        String permission = StringUtils.defaultIfEmpty(annotation.permission(), PermissionContextHolder.getContext());
+        DataScopePojo scope = visibility(SecurityUtils.getLoginUser().getUser(), permission);
+        switch (point.getArgs()[0]) {
+            case SysDeptQueryPojo query -> query.setScope(scope);
+            case SysRoleQueryPojo query -> query.setScope(scope);
+            case SysUserQueryPojo query -> query.setScope(scope);
+            case FileAccessPojo access -> access.setScope(scope);
+            default -> throw new IllegalStateException("数据权限查询缺少范围载体");
         }
     }
 
-    /**
-     * 数据范围过滤
-     *
-     * @param joinPoint  切点
-     * @param user       用户
-     * @param deptAlias  部门别名
-     * @param userAlias  用户别名
-     * @param permission 权限字符
-     */
-    public static void dataScopeFilter(JoinPoint joinPoint, SysUser user, String userAlias, String deptAlias, String userField, String deptField, String permission) {
-        if (joinPoint.getArgs()[0] instanceof BaseEntity entity) {
-            entity.getParams().put(DATA_SCOPE, dataScopeSql(user, userAlias, deptAlias, userField, deptField, permission));
+    public static DataScopePojo changeScope(LoginUser viewer, String permission) {
+        if (!viewer.getUser().isAdmin() && !viewer.getPermissions().contains(permission)) {
+            return new DataScopePojo();
         }
+        return visibility(viewer.getUser(), permission);
     }
 
-    /** 变更日志按被查看对象分别计算实时范围，所有别名均由服务端指定。 */
-    public static String dataScopeSql(SysUser user, String userAlias, String deptAlias, String userField,
-                                      String deptField, String permission) {
-        StringBuilder sqlString = new StringBuilder();
-        List<String> conditions = new ArrayList<String>();
-        List<String> scopeCustomIds = new ArrayList<String>();
-        user.getRoles().forEach(role -> {
-            if (Constants.Dept.DATA_SCOPE_CUSTOM.equals(role.getDataScope()) && StringUtils.equals(role.getStatus(), UserConstants.ROLE_NORMAL) && (StringUtils.isEmpty(permission) || StringUtils.containsAny(role.getPermissions(), Convert.toStrArray(permission)))) {
-                scopeCustomIds.add(scopeId(role.getRoleId()));
-            }
-        });
-
+    static DataScopePojo visibility(SysUser user, String permission) {
+        DataScopePojo scope = new DataScopePojo().setRoleIds(new ArrayList<>());
+        if (user.isAdmin()) {
+            return scope.setUnrestricted(true);
+        }
         for (SysRole role : user.getRoles()) {
-            String dataScope = role.getDataScope();
-            if (conditions.contains(dataScope) || StringUtils.equals(role.getStatus(), UserConstants.ROLE_DISABLE)) {
+            if (!UserConstants.ROLE_NORMAL.equals(role.getStatus())
+                    || (StringUtils.isNotEmpty(permission)
+                    && !StringUtils.containsAny(role.getPermissions(), Convert.toStrArray(permission)))) {
                 continue;
             }
-            if (StringUtils.isNotEmpty(permission) && !StringUtils.containsAny(role.getPermissions(), Convert.toStrArray(permission))) {
-                continue;
+            String range = role.getDataScope();
+            if (Constants.Dept.DATA_SCOPE_ALL.equals(range)) {
+                return scope.setUnrestricted(true);
             }
-            if (Constants.Dept.DATA_SCOPE_ALL.equals(dataScope)) {
-                sqlString = new StringBuilder();
-                conditions.add(dataScope);
-                break;
-            } else if (Constants.Dept.DATA_SCOPE_CUSTOM.equals(dataScope)) {
-                if (scopeCustomIds.size() > 1) {
-                    // 多个自定数据权限使用in查询，避免多次拼接。
-                    sqlString.append(StringUtils.format(" OR {}.{} IN ( SELECT dept_id FROM sys_role_dept WHERE role_id in ({}) ) ", deptAlias, deptField, String.join(",", scopeCustomIds)));
-                } else {
-                    sqlString.append(StringUtils.format(" OR {}.{} IN ( SELECT dept_id FROM sys_role_dept WHERE role_id = {} ) ", deptAlias, deptField, scopeId(role.getRoleId())));
-                }
-            } else if (Constants.Dept.DATA_SCOPE_DEPT.equals(dataScope)) {
-                sqlString.append(StringUtils.format(" OR {}.{} = {} ", deptAlias, deptField, scopeId(user.getDeptId())));
-            } else if (Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD.equals(dataScope)) {
-                sqlString.append(StringUtils.format(" OR {}.{} IN ( SELECT dept_id FROM sys_dept WHERE dept_id = {} or find_in_set( {} , ancestors ) )", deptAlias, deptField, scopeId(user.getDeptId()), scopeId(user.getDeptId())));
-            } else if (Constants.Dept.DATA_SCOPE_SELF.equals(dataScope)) {
-                if (StringUtils.isNotBlank(userAlias)) {
-                    sqlString.append(StringUtils.format(" OR {}.{} = {} ", userAlias, userField, scopeId(user.getUserId())));
-                } else {
-                    // 数据权限为仅本人且没有userAlias别名不查询任何数据
-                    sqlString.append(" OR 1 = 0 ");
-                }
+            if (Constants.Dept.DATA_SCOPE_CUSTOM.equals(range)) {
+                scope.getRoleIds().add(role.getId());
+            } else if (Constants.Dept.DATA_SCOPE_DEPT.equals(range)) {
+                scope.setDeptId(user.getSysDeptId());
+            } else if (Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD.equals(range)) {
+                scope.setSubtreeId(user.getSysDeptId());
+            } else if (Constants.Dept.DATA_SCOPE_SELF.equals(range)) {
+                scope.setUserId(user.getId());
             }
-            conditions.add(dataScope);
         }
-
-        // 角色都不包含传递过来的权限字符，这个时候sqlString也会为空，所以要限制一下,不查询任何数据
-        if (StringUtils.isEmpty(conditions)) {
-            sqlString.append(" OR 1 = 0 ");
-        }
-
-        return sqlString.length() == 0 ? "" : " AND (" + sqlString.substring(4) + ")";
-    }
-
-    // ID 只取自登录用户。限定为十进制串，避免 SQL 把 19 位雪花 ID 当作数值隐式比较。
-    private static String scopeId(String id) {
-        return StrUtil.isNumeric(id) ? "'" + id + "'" : "NULL";
-    }
-
-    /**
-     * 拼接权限sql前先清空params.dataScope参数防止注入
-     */
-    private void clearDataScope(final JoinPoint joinPoint) {
-        Object params = joinPoint.getArgs()[0];
-        if (StringUtils.isNotNull(params) && params instanceof BaseEntity) {
-            BaseEntity baseEntity = (BaseEntity) params;
-            baseEntity.getParams().put(DATA_SCOPE, "");
-        }
-    }
-
-    public static String changeScope(LoginUser viewer, String permission, String userAlias, String deptAlias) {
-        if (viewer.getUser().isAdmin()) {
-            return "";
-        }
-        if (!viewer.getPermissions().contains(permission)) {
-            return null;
-        }
-        return dataScopeSql(viewer.getUser(), userAlias, deptAlias,
-                SysUser.COL_USER_ID, SysUser.COL_DEPT_ID, permission);
+        return scope;
     }
 }

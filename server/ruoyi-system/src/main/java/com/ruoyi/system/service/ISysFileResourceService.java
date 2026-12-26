@@ -1,22 +1,23 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.dto.CommonResourceDownloadDto;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.dto.CommonDownloadDto;
-import jakarta.servlet.http.HttpServletResponse;
-import com.ruoyi.common.core.domain.vo.FileUploadVo;
-import com.ruoyi.common.core.domain.dto.FileUploadDto;
-import com.ruoyi.common.core.domain.dto.FileQueryDto;
+import com.ruoyi.common.core.domain.dto.CommonResourceDownloadDto;
 import com.ruoyi.common.core.domain.dto.FileLinkDto;
+import com.ruoyi.common.core.domain.dto.FileQueryDto;
 import com.ruoyi.common.core.domain.dto.FileRenameDto;
+import com.ruoyi.common.core.domain.dto.FileUploadDto;
+import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileSyncVo;
-import com.ruoyi.common.core.page.TableDataInfo;
-import java.util.List;
-import com.ruoyi.common.core.domain.entity.SysFileResource;
-import com.baomidou.mybatisplus.extension.service.IService;
-public interface ISysFileResourceService extends IService<SysFileResource>{
+import com.ruoyi.common.core.domain.vo.FileUploadVo;
+import com.ruoyi.common.core.page.PageRes;
+import jakarta.servlet.http.HttpServletResponse;
 
+import java.util.List;
+
+public interface ISysFileResourceService extends IService<SysFileResource>{
 
     int batchInsertOrUpdate(List<SysFileResource> list);
 
@@ -30,10 +31,7 @@ public interface ISysFileResourceService extends IService<SysFileResource>{
 
     int insertOnDuplicateUpdateSelective(SysFileResource record);
 
-
-    TableDataInfo<FileItemVo> selectFiles(FileQueryDto query);
-
-    void registerHistory();
+    PageRes<FileItemVo> selectFiles(FileQueryDto query);
 
     FileSyncVo sync(String continuationToken);
 

@@ -53,6 +53,11 @@ public class RedisCache {
         redisTemplate.opsForValue().set(key, value, timeout, timeUnit);
     }
 
+    /** 仅更新仍有效的缓存，防止并发注销、强退或过期后重新写入。 */
+    public <T> boolean updateCacheObjectIfPresent(String key, T value, long timeout, TimeUnit unit) {
+        return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfPresent(key, value, timeout, unit));
+    }
+
     /**
      * 设置有效时间
      *

@@ -34,7 +34,7 @@ public interface SysUserPostMapper extends BaseMapper<SysUserPost> {
      * @param ids 需要删除的数据ID
      * @return 结果
      */
-    public int deleteUserPost(String[] ids);
+    public int deleteUserPost(@Param("ids") String[] ids);
 
     /**
      * 批量新增用户岗位信息

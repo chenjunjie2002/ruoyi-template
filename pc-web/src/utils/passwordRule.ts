@@ -10,7 +10,7 @@
  *   4 - 字母 + 数字 + 特殊字符（必须同时包含，特殊字符：~!@#$%^&*()-=_+）
  */
 
-import {passwordLength, passwordPattern} from '@shared/ui-fields.js'
+import {passwordLength, passwordPattern} from '@shared/ui-fields'
 import cache from '@/plugins/cache'
 
 // 密码限制类型
@@ -47,6 +47,7 @@ export function usePasswordRule() {
         if (!rule.pattern.test(value)) {
             return rule.message
         }
+        return true
     }
     // 个人中心密码校验
     const infoPwdValidator = computed(() => {

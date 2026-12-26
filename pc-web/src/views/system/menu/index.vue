@@ -8,7 +8,7 @@
         <async-button kind="add" :action="handleAdd"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:menu:edit']">
-        <async-button kind="saveOrder" :action="handleSaveSort"/>
+        <async-button kind="saveOrder" v-model:busy="savingSort" :disabled="loading" :action="handleSaveSort"/>
       </el-col>
       <el-col :span="1.5">
         <async-button kind="expand" @click="toggleExpandAll"/>
@@ -36,7 +36,7 @@
         <el-tag v-else-if="row.menuType === 'F'" type="warning" size="small">按钮</el-tag>
       </template>
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" :disabled="!checkPermi(['system:menu:edit'])" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:menu:edit'])" controls-position="right" :min="0"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -55,7 +55,7 @@
               <el-tree-select
                   v-model="form.parentId"
                   :data="menuOptions"
-                  :props="{ value: 'menuId', label: 'menuName', children: 'children' }"
+                  :props="{ label: 'menuName', children: 'children' }"
                   value-key="menuId"
                   placeholder="选择上级菜单"
                   check-strictly
@@ -188,10 +188,12 @@
 </template>
 
 <script setup lang="ts" name="Menu">
+import {handleTree, useTableQuery} from '@/utils/ruoyi'
+import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
-import {rootId} from '@shared/ui-fields.js'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import {isVersionConflict} from '@shared/error-code'
+import {rootId} from '@shared/ui-fields'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort,} from "@/api/system/menu"
 import SvgIcon from "@/components/SvgIcon/index.vue"
@@ -222,7 +224,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.36}
 ]
 
-const {proxy} = getCurrentInstance()
+const menuRef = useTemplateRef<FormInstance>('menuRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_show_hide, sys_normal_disable} = useDict("sys_show_hide", "sys_normal_disable")
 
 const menuList = ref<any[]>([])
@@ -233,7 +236,8 @@ const title = ref<string>("")
 const menuOptions = ref<any[]>([])
 const isExpandAll = ref<boolean>(false)
 const iconSelectRef = ref<any | null>(null)
-const originalOrders = ref<Record<number, number>>({})
+const originalOrders = ref<Record<string, number>>({})
+const savingSort = ref(false)
 
 const data = reactive({
   form: {} as SysMenu,
@@ -253,7 +257,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询菜单列表 */
 function getList() {
   return loadTable(queryParams.value, () => listMenu(queryParams.value), response => {
-    menuList.value = proxy.handleTree(response.data, "menuId")
+    menuList.value = handleTree(response.data, "menuId")
     recordOriginalOrders(menuList.value)
   }, () => {
     menuList.value = []
@@ -264,8 +268,8 @@ function getList() {
 function getTreeselect() {
   menuOptions.value = []
   return listMenu().then(response => {
-    const menu = {menuId: rootId, menuName: "主类目", children: []}
-    menu.children = proxy.handleTree(response.data, "menuId")
+    const menu: SysMenu = {menuId: rootId, menuName: "主类目", children: []}
+    menu.children = handleTree(response.data, "menuId")
     menuOptions.value.push(menu)
   })
 }
@@ -290,7 +294,7 @@ function reset() {
     visible: "0",
     status: "0"
   }
-  proxy.resetForm("menuRef")
+  menuRef.value?.resetFields()
 }
 
 /** 展示下拉图标 */
@@ -310,7 +314,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -345,10 +349,10 @@ async function handleUpdate(row: SysMenu) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.menuRef)) return
+  if (!await validForm(menuRef.value)) return
   const editing = form.value.menuId != null
   await (editing ? updateMenu : addMenu)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
@@ -356,7 +360,7 @@ async function submitForm() {
 /** 递归记录原始排序 */
 function recordOriginalOrders(list: SysMenu[]) {
   list.forEach(item => {
-    originalOrders.value[item.menuId] = item.orderNum
+    if (item.menuId && item.orderNum != null) originalOrders.value[item.menuId] = item.orderNum
     if (item.children && item.children.length) {
       recordOriginalOrders(item.children)
     }
@@ -364,14 +368,12 @@ function recordOriginalOrders(list: SysMenu[]) {
 }
 
 /** 保存排序 */
-function handleSaveSort() {
-  const changedMenuIds: string[] = []
-  const changedOrderNums: number[] = []
+async function handleSaveSort() {
+  const changes: SysMenu[] = []
   const collectChanged = (list: SysMenu[]) => {
     list.forEach(item => {
       if (String(originalOrders.value[item.menuId!]) !== String(item.orderNum)) {
-        changedMenuIds.push(item.menuId!)
-        changedOrderNums.push(item.orderNum!)
+        changes.push(item)
       }
       if (item.children && item.children.length) {
         collectChanged(item.children)
@@ -379,23 +381,30 @@ function handleSaveSort() {
     })
   }
   collectChanged(menuList.value)
-  if (changedMenuIds.length === 0) {
-    proxy.$modal.msgWarning("未检测到排序修改")
+  if (changes.length === 0) {
+    modal.msgWarning("未检测到排序修改")
     return
   }
-  return updateMenuSort({menuIds: changedMenuIds.join(","), orderNums: changedOrderNums.join(",")}).then(() => {
-    proxy.$modal.msgSuccess("排序保存成功")
-    recordOriginalOrders(menuList.value)
-  })
+  try {
+    await updateMenuSort({
+      menuIds: changes.map(item => item.menuId!),
+      orderNums: changes.map(item => String(item.orderNum)),
+      versions: changes.map(item => item.version!)
+    })
+    modal.msgSuccess("排序保存成功")
+  } catch (error) {
+    if (!isVersionConflict(error)) throw error
+  }
+  await getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(row: SysMenu) {
-  return proxy.$modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function () {
     return delMenu(row.menuId!)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }

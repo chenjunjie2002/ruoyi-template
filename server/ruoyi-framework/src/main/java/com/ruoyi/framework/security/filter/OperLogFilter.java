@@ -2,6 +2,7 @@ package com.ruoyi.framework.security.filter;
 
 import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.constant.ChangeLogConstants;
+import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.framework.aspectj.LogAspect;
 import jakarta.servlet.*;
@@ -46,7 +47,8 @@ public class OperLogFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         ContentCachingRequestWrapper input = null;
-        if (LogAspect.isText(request.getContentType()) && request.getContentLengthLong() != 0) {
+        if (!FileConstants.isFileBody(request.getServletPath()) && LogAspect.isText(request.getContentType())
+                && request.getContentLengthLong() != 0) {
             boolean form = HttpMethod.POST.matches(request.getMethod())
                     && StrUtil.startWithIgnoreCase(request.getContentType(), MediaType.APPLICATION_FORM_URLENCODED_VALUE);
             input = form ? new FormInput(request, server.getTomcat()) : new ContentCachingRequestWrapper(request);
@@ -110,7 +112,7 @@ public class OperLogFilter extends OncePerRequestFilter {
     private void finish(HttpServletRequest request, ContentCachingRequestWrapper input,
                         Capture output, SysOperLog entry) {
         try {
-            if (input != null) {
+            if (input != null && entry.getRequestBody() == null) {
                 entry.setRequestBody(StrUtil.emptyToNull(input.getContentAsString()));
             }
             entry.setChangeEventId((String) request.getAttribute(ChangeLogConstants.EVENT_ATTRIBUTE));
@@ -120,7 +122,7 @@ public class OperLogFilter extends OncePerRequestFilter {
             entry.setResponseHeaders(logs.json(headers));
             entry.setJsonResult(output.body(logs));
         } catch (RuntimeException e) {
-            log.warn("操作日志响应采集失败，编号 {}", entry.getOperId(), e);
+            log.warn("操作日志响应采集失败，编号 {}", entry.getId(), e);
         }
         logs.finish(entry, output.failure);
     }

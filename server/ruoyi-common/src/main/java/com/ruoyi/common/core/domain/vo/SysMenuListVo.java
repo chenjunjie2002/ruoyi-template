@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysMenuListVo {
+    private Integer version;
     private String menuId;
     private String menuName;
     private String parentName;

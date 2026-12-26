@@ -1,5 +1,6 @@
 package com.ruoyi.common.core.domain.converter;
 
+import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.core.domain.dto.SysRoleCreateDto;
 import com.ruoyi.common.core.domain.dto.SysRoleEditDto;
 import com.ruoyi.common.core.domain.dto.SysRoleExportDto;
@@ -7,6 +8,8 @@ import com.ruoyi.common.core.domain.dto.SysRoleListDto;
 import com.ruoyi.common.core.domain.dto.SysRoleScopeDto;
 import com.ruoyi.common.core.domain.dto.SysRoleStatusDto;
 import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.pojo.SysRoleExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
 import com.ruoyi.common.core.domain.vo.SysRoleListVo;
 import com.ruoyi.common.core.domain.vo.SysRoleOptionVo;
@@ -17,49 +20,49 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class SysRoleConverter {
 
-    public SysRole sysRoleListDtoToSysRole(SysRoleListDto source) {
-        SysRole result = new SysRole();
+    public SysRoleQueryPojo sysRoleListDtoToSysRoleQueryPojo(SysRoleListDto source) {
+        SysRoleQueryPojo result = new SysRoleQueryPojo();
         result.setRoleId(source.getRoleId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysRoleListDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysRoleListDto.Fields.endTime, source.getEndTime());
-        result.getParams().put(SysRoleListDto.Fields.filterRoleId, source.getFilterRoleId());
-        result.getParams().put(SysRoleListDto.Fields.filterRoleSort, source.getFilterRoleSort());
-        result.getParams().put(SysRoleListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysRoleListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysRoleListDto.Fields.filterDataScope, source.getFilterDataScope());
-        result.getParams().put(SysRoleListDto.Fields.filterMenuCheckStrictly, source.getFilterMenuCheckStrictly());
-        result.getParams().put(SysRoleListDto.Fields.filterDeptCheckStrictly, source.getFilterDeptCheckStrictly());
-        result.getParams().put(SysRoleListDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysRoleListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysRoleListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysRoleListDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysRoleListDto.Fields.filterRemark, source.getFilterRemark());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
+        result.setFilterRoleId(source.getFilterRoleId());
+        result.setFilterRoleSort(source.getFilterRoleSort());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterDataScope(source.getFilterDataScope());
+        result.setFilterMenuCheckStrictly(source.getFilterMenuCheckStrictly());
+        result.setFilterDeptCheckStrictly(source.getFilterDeptCheckStrictly());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
         return result;
     }
 
-    public SysRole sysRoleExportDtoToSysRole(SysRoleExportDto source) {
-        SysRole result = new SysRole();
+    public SysRoleQueryPojo sysRoleExportDtoToSysRoleQueryPojo(SysRoleExportDto source) {
+        SysRoleQueryPojo result = new SysRoleQueryPojo();
         result.setRoleId(source.getRoleId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysRoleExportDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysRoleExportDto.Fields.endTime, source.getEndTime());
-        result.getParams().put(SysRoleExportDto.Fields.filterRoleId, source.getFilterRoleId());
-        result.getParams().put(SysRoleExportDto.Fields.filterRoleSort, source.getFilterRoleSort());
-        result.getParams().put(SysRoleExportDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysRoleExportDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysRoleExportDto.Fields.filterDataScope, source.getFilterDataScope());
-        result.getParams().put(SysRoleExportDto.Fields.filterMenuCheckStrictly, source.getFilterMenuCheckStrictly());
-        result.getParams().put(SysRoleExportDto.Fields.filterDeptCheckStrictly, source.getFilterDeptCheckStrictly());
-        result.getParams().put(SysRoleExportDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysRoleExportDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysRoleExportDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysRoleExportDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysRoleExportDto.Fields.filterRemark, source.getFilterRemark());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
+        result.setFilterRoleId(source.getFilterRoleId());
+        result.setFilterRoleSort(source.getFilterRoleSort());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterDataScope(source.getFilterDataScope());
+        result.setFilterMenuCheckStrictly(source.getFilterMenuCheckStrictly());
+        result.setFilterDeptCheckStrictly(source.getFilterDeptCheckStrictly());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
         return result;
     }
 
@@ -79,7 +82,7 @@ public class SysRoleConverter {
 
     public SysRole sysRoleEditDtoToSysRole(SysRoleEditDto source) {
         SysRole result = new SysRole();
-        result.setRoleId(source.getRoleId());
+        result.setId(source.getRoleId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setRoleSort(source.getRoleSort());
@@ -89,22 +92,25 @@ public class SysRoleConverter {
         result.setStatus(source.getStatus());
         result.setMenuIds(source.getMenuIds());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
     public SysRole sysRoleScopeDtoToSysRole(SysRoleScopeDto source) {
         SysRole result = new SysRole();
-        result.setRoleId(source.getRoleId());
+        result.setId(source.getRoleId());
         result.setDataScope(source.getDataScope());
         result.setDeptCheckStrictly(source.isDeptCheckStrictly());
         result.setDeptIds(source.getDeptIds());
+        result.setVersion(source.getVersion());
         return result;
     }
 
     public SysRole sysRoleStatusDtoToSysRole(SysRoleStatusDto source) {
         SysRole result = new SysRole();
-        result.setRoleId(source.getRoleId());
+        result.setId(source.getRoleId());
         result.setStatus(source.getStatus());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -113,13 +119,13 @@ public class SysRoleConverter {
             return null;
         }
         SysRoleListVo result = new SysRoleListVo();
-        result.setRoleId(source.getRoleId());
+        result.setRoleId(source.getId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setRoleSort(source.getRoleSort());
         result.setDataScope(source.getDataScope());
-        result.setMenuCheckStrictly(source.isMenuCheckStrictly());
-        result.setDeptCheckStrictly(source.isDeptCheckStrictly());
+        result.setMenuCheckStrictly(source.getMenuCheckStrictly());
+        result.setDeptCheckStrictly(source.getDeptCheckStrictly());
         result.setStatus(source.getStatus());
         result.setAdmin(source.isAdmin());
         result.setFlag(source.isFlag());
@@ -128,6 +134,7 @@ public class SysRoleConverter {
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -136,13 +143,13 @@ public class SysRoleConverter {
             return null;
         }
         SysRoleDetailVo result = new SysRoleDetailVo();
-        result.setRoleId(source.getRoleId());
+        result.setRoleId(source.getId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setRoleSort(source.getRoleSort());
         result.setDataScope(source.getDataScope());
-        result.setMenuCheckStrictly(source.isMenuCheckStrictly());
-        result.setDeptCheckStrictly(source.isDeptCheckStrictly());
+        result.setMenuCheckStrictly(source.getMenuCheckStrictly());
+        result.setDeptCheckStrictly(source.getDeptCheckStrictly());
         result.setStatus(source.getStatus());
         result.setAdmin(source.isAdmin());
         result.setFlag(source.isFlag());
@@ -151,6 +158,7 @@ public class SysRoleConverter {
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -159,7 +167,7 @@ public class SysRoleConverter {
             return null;
         }
         SysRoleOptionVo result = new SysRoleOptionVo();
-        result.setRoleId(source.getRoleId());
+        result.setRoleId(source.getId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setRoleSort(source.getRoleSort());
@@ -174,13 +182,13 @@ public class SysRoleConverter {
             return null;
         }
         SysUserDetailVo.RoleVo result = new SysUserDetailVo.RoleVo();
-        result.setRoleId(source.getRoleId());
+        result.setRoleId(source.getId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setRoleSort(source.getRoleSort());
         result.setDataScope(source.getDataScope());
-        result.setMenuCheckStrictly(source.isMenuCheckStrictly());
-        result.setDeptCheckStrictly(source.isDeptCheckStrictly());
+        result.setMenuCheckStrictly(source.getMenuCheckStrictly());
+        result.setDeptCheckStrictly(source.getDeptCheckStrictly());
         result.setStatus(source.getStatus());
         result.setAdmin(source.isAdmin());
         result.setFlag(source.isFlag());
@@ -197,13 +205,13 @@ public class SysRoleConverter {
             return null;
         }
         SysUserAuthRoleVo.RoleVo result = new SysUserAuthRoleVo.RoleVo();
-        result.setRoleId(source.getRoleId());
+        result.setRoleId(source.getId());
         result.setRoleName(source.getRoleName());
         result.setRoleKey(source.getRoleKey());
         result.setRoleSort(source.getRoleSort());
         result.setDataScope(source.getDataScope());
-        result.setMenuCheckStrictly(source.isMenuCheckStrictly());
-        result.setDeptCheckStrictly(source.isDeptCheckStrictly());
+        result.setMenuCheckStrictly(source.getMenuCheckStrictly());
+        result.setDeptCheckStrictly(source.getDeptCheckStrictly());
         result.setStatus(source.getStatus());
         result.setAdmin(source.isAdmin());
         result.setFlag(source.isFlag());
@@ -213,5 +221,16 @@ public class SysRoleConverter {
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
         return result;
+    }
+
+    public SysRoleExportPojo sysRoleToSysRoleExportPojo(SysRole source) {
+        SysRoleExportPojo row = new SysRoleExportPojo();
+        row.setRoleId(source.getId());
+        row.setRoleName(source.getRoleName());
+        row.setRoleKey(source.getRoleKey());
+        row.setRoleSort(source.getRoleSort());
+        row.setDataScope(ChangeLogConstants.label(SysRole.Fields.dataScope, source.getDataScope()));
+        row.setStatus(ChangeLogConstants.label(SysRole.Fields.status, source.getStatus()));
+        return row;
     }
 }

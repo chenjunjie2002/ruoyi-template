@@ -42,25 +42,25 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {buttonActions} from '@shared/button-actions.js'
+import {buttonActions} from '@shared/button-actions'
 import {loadFailure, pageTop, environment} from '@/utils/common'
-import {forbiddenMessage} from '@shared/error-code.js'
+import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getToken} from '@/utils/auth'
-import {listNoticeTop, markNoticeRead, workApi} from '@/api/system/work'
+import {type NoticeItem, listNoticeTop, markNoticeRead, workApi} from '@/api/system/work'
 
-const notices = ref([])
+const notices = ref<NoticeItem[]>([])
 const unreadCount = ref(0)
-const selectedId = ref()
+const selectedId = ref<string>()
 const content = ref('')
 const loading = ref(false)
 const reading = ref(false)
-const failed = ref(false)
+const failed = ref<false | ReturnType<typeof loadFailure>>(false)
 
 async function loadNotices() {
   if (!getToken() || loading.value) return
@@ -80,7 +80,7 @@ async function loadNotices() {
   }
 }
 
-async function openNotice(item) {
+async function openNotice(item: NoticeItem) {
   if (reading.value) return
   if (selectedId.value === item.noticeId) {
     selectedId.value = undefined
@@ -107,7 +107,9 @@ async function openNotice(item) {
 
 onShow(loadNotices)
 onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
+// #ifdef MP-WEIXIN
 onShow(() => uni.hideTabBar({animation: false}))
+// #endif
 
 const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)

@@ -60,10 +60,10 @@ watchEffect(() => {
   }
 })
 
-const settingRef = ref(null)
+const settingRef = useTemplateRef('settingRef')
 
 function setLayout() {
-  settingRef.value.openSetting()
+  settingRef.value?.openSetting()
 }
 </script>
 

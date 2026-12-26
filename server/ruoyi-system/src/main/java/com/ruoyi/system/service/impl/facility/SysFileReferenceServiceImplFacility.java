@@ -19,8 +19,8 @@ public class SysFileReferenceServiceImplFacility {
         }
     }
 
-    public void checkAvatar(String type, boolean history, boolean missing) {
-        if (missing && !history && FileConstants.AVATAR.equals(type)) {
+    public void checkAvatar(String type, boolean missing) {
+        if (missing && FileConstants.AVATAR.equals(type)) {
             throw new ServiceException("头像地址不正确");
         }
     }

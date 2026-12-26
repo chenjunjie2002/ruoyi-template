@@ -26,12 +26,14 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment} from '@/utils/common'
+// #ifdef MP-WEIXIN
 import {onShow} from '@dcloudio/uni-app'
+// #endif
 import {useUserStore} from '@/store'
 import tab from '@/plugins/tab'
 
@@ -44,10 +46,12 @@ const items = [
   {title: '应用设置', icon: 'gear', path: 'setting/index'}
 ]
 
-function open(path) {
+function open(path: string) {
   tab.navigateTo('/pages/mine/' + path)
 }
+// #ifdef MP-WEIXIN
 onShow(() => uni.hideTabBar({animation: false}))
+// #endif
 </script>
 
 <style scoped>

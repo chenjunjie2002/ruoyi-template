@@ -10,16 +10,16 @@
         <button class="mobile-action" :class="buttonActions.upload.tone" :disabled="busy" @click="choose">
           <uni-icons :type="buttonActions.upload.mobileIcon" size="18" color="var(--action-tone)"/>选择头像
         </button>
-        <button type="primary" :disabled="busy || !ready" :loading="busy" @click="submit">提交</button>
+        <button class="primary" :disabled="busy || !ready" :loading="busy" @click="submit">提交</button>
       </image-cropper>
     </view>
     <page-feedback/>
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {buttonActions} from '@shared/button-actions.js'
+import {buttonActions} from '@shared/button-actions'
 import {ref} from 'vue'
 import {onReady, onResize} from '@dcloudio/uni-app'
 import {useUserStore} from '@/store'
@@ -30,18 +30,18 @@ import ImageCropper from '@/components/ImageCropper.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 
 const user = useUserStore()
-const cropper = ref()
+const cropper = ref<InstanceType<typeof ImageCropper>>()
 const busy = ref(false)
 const ready = ref(false)
 const selected = ref('')
 const selection = ref('')
 const guard = protectEditor(() => selected.value + '|' + selection.value, () => busy.value)
 
-async function load(src, initial = false) {
+async function load(src: string, initial = false) {
   if (!src || busy.value) return
   busy.value = true
   try {
-    await cropper.value.load(src)
+    await cropper.value!.load(src)
     selected.value = src
     ready.value = true
   } catch {
@@ -55,7 +55,7 @@ onReady(() => {
   guard.begin()
   load(user.avatar, true)
 })
-onResize(({size}) => cropper.value?.resize(size))
+onResize(({size}) => { if (size) cropper.value?.resize(size) })
 
 function choose() {
   if (busy.value) return
@@ -69,14 +69,14 @@ async function submit() {
   if (busy.value || !ready.value) return
   busy.value = true
   try {
-    const file = await cropper.value.cropImage()
+    const file = await cropper.value!.cropImage()
     const {data} = await uploadAvatar(file)
-    user.SET_AVATAR(data.url)
+    user.setAvatar(data.url)
     guard.finish()
     modal.msgSuccess('修改成功')
     uni.navigateBack()
   } catch (error) {
-    if (!error.notified) modal.msgError('上传图片失败')
+    if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
   } finally {
     busy.value = false
   }

@@ -1,17 +1,8 @@
-import request from '@/utils/request'
+import {post, query} from '@/utils/request'
 import type {R} from '@/types'
 
-export interface RegionOption {
-    regionCode: string
-    parentCode: string
-    regionName: string
-    regionAbbr?: string | null
-    postalCode?: string | null
-    centerLongitude?: number | null
-    centerLatitude?: number | null
-    regionLevel: number
-    status: string
-}
+import type {RegionOption} from '@shared/ui-fields'
+export type {RegionOption} from '@shared/ui-fields'
 
 export interface Region extends RegionOption {
     orderNum: number
@@ -27,15 +18,15 @@ export interface Region extends RegionOption {
 const path = '/system/region'
 
 export function listRegions(): Promise<R<Region[]>> {
-    return request.get(path + '/list')
+    return query(path + '/list')
 }
 
 export function regionOptions(): Promise<R<RegionOption[]>> {
-    return request.get(path + '/options')
+    return query(path + '/options')
 }
 
-export function regionDetail(code: string): Promise<R<Region>> {
-    return request.get(path + '/' + code)
+export function regionDetail(regionCode: string): Promise<R<Region>> {
+    return query(path + '/detail', {regionCode})
 }
 
 export function saveRegion(form: Region, editing: boolean): Promise<R> {
@@ -48,10 +39,10 @@ export function saveRegion(form: Region, editing: boolean): Promise<R> {
         centerLatitude: form.centerLatitude ?? null
     }
     return editing
-        ? request.put(path + '/' + regionCode, {...common, version})
-        : request.post(path, {...common, regionCode, status})
+        ? post(path + '/edit', {...common, regionCode, version})
+        : post(path + '/add', {...common, regionCode, status})
 }
 
 export function toggleRegion({regionCode, version}: Region, status: string): Promise<R> {
-    return request.put(path + '/' + regionCode + '/status', {status, version})
+    return post(path + '/status', {regionCode, status, version})
 }

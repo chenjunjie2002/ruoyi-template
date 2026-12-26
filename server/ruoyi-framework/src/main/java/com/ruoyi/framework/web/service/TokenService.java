@@ -14,7 +14,6 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
-import javax.crypto.SecretKey;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,10 +22,11 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import javax.crypto.SecretKey;
 
 /**
  * token验证处理
@@ -57,6 +57,9 @@ public class TokenService {
     @Autowired
     private RedisCache redisCache;
 
+    @Autowired
+    private SysPermissionService permissionService;
+
     /**
      * 获取用户身份信息
      *
@@ -71,8 +74,14 @@ public class TokenService {
                 // 解析对应的权限以及用户信息
                 String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
                 String userKey = getTokenKey(uuid);
-                LoginUser user = redisCache.getCacheObject(userKey);
-                return user;
+                List<Object> entries = redisCache.getCacheObjects(List.of(userKey, CacheConstants.AUTHORIZATION_VERSION));
+                if (!(entries.getFirst() instanceof LoginUser user)) {
+                    return null;
+                }
+                if (user.getUser().isAdmin()) {
+                    return user;
+                }
+                return currentSession(userKey, user, (String) entries.get(1));
             } catch (Exception e) {
                 log.error("获取用户信息异常'{}'", e.getMessage());
             }
@@ -226,35 +235,22 @@ public class TokenService {
         return CacheConstants.LOGIN_TOKEN_KEY + uuid;
     }
 
-    /**
-     * 角色权限变更后，刷新所有持有该角色的在线用户权限
-     *
-     * @param roleId            变更的角色ID
-     * @param permissionService 权限服务
-     */
-    public void refreshPermissionByRoleId(String roleId, SysPermissionService permissionService) {
-        // 扫描所有在线 token
-        String pattern = CacheConstants.LOGIN_TOKEN_KEY + "*";
-        Collection<String> keys = redisCache.keys(pattern);
-        if (keys == null || keys.isEmpty()) {
-            return;
+    /** 授权版本变化时再查库。先读取版本，避免把并发提交前的权限标为最新。 */
+    private LoginUser currentSession(String key, LoginUser user, String version) {
+        if (version == null) {
+            version = IdUtil.fastSimpleUUID();
+            redisCache.setCacheObject(CacheConstants.AUTHORIZATION_VERSION, version);
+        } else if (version.equals(user.getAuthorizationVersion())) {
+            return user;
         }
-        for (String key : keys) {
-            LoginUser loginUser = redisCache.getCacheObject(key);
-            if (loginUser == null || loginUser.getUser() == null || loginUser.getUser().isAdmin()) {
-                // 管理员拥有所有权限，跳过
-                continue;
-            }
-            // 判断该用户是否拥有此角色
-            boolean hasRole = loginUser.getUser().getRoles() != null
-                    && loginUser.getUser().getRoles().stream().anyMatch(r -> roleId.equals(r.getRoleId()));
-            if (!hasRole) {
-                continue;
-            }
-            // 刷新权限缓存
-            loginUser.setPermissions(permissionService.getMenuPermission(loginUser.getUser()));
-            refreshToken(loginUser);
-            log.info("角色[{}]权限变更，已刷新在线用户[{}]的权限缓存", roleId, loginUser.getUsername());
+        if (!permissionService.refreshPermissions(user)) {
+            redisCache.deleteObject(key);
+            return null;
         }
+        user.setAuthorizationVersion(version);
+        long remaining = user.getExpireTime() - System.currentTimeMillis();
+        // 权限同步不改变登录时间或续期，也不能让已经强退的会话复活。
+        return remaining > 0 && redisCache.updateCacheObjectIfPresent(key, user, remaining, TimeUnit.MILLISECONDS)
+                ? user : null;
     }
 }

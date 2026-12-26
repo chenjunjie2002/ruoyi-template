@@ -34,13 +34,13 @@
 
 <script setup lang="ts">
 import ImageCropper from '@/components/ImageCropper.vue'
-import {allowDiscard} from '@/plugins/modal'
+import modal, {allowDiscard} from '@/plugins/modal'
 import {uploadAvatar} from "@/api/system/user"
 import axios from 'axios'
 import useUserStore from "@/store/modules/user"
 
 const userStore = useUserStore()
-const {proxy} = getCurrentInstance()
+const cropper = useTemplateRef('cropper')
 
 const open = ref<boolean>(false)
 const visible = ref<boolean>(false)
@@ -67,24 +67,24 @@ function modalOpened() {
 
 /** 向左旋转 */
 function rotateLeft() {
-  proxy.$refs.cropper.rotateLeft()
+  cropper.value?.rotateLeft()
 }
 
 /** 向右旋转 */
 function rotateRight() {
-  proxy.$refs.cropper.rotateRight()
+  cropper.value?.rotateRight()
 }
 
 /** 图片缩放 */
 function changeScale(num: number) {
   num = num || 1
-  proxy.$refs.cropper.changeScale(num)
+  cropper.value?.changeScale(num)
 }
 
 /** 上传预处理 */
 function beforeUpload(file: File) {
   if (!["image/jpeg", "image/png"].includes(file.type)) {
-    proxy.$modal.msgError("文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。")
+    modal.msgError("文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。")
   } else {
     const reader = new FileReader()
     reader.onload = () => {
@@ -92,7 +92,7 @@ function beforeUpload(file: File) {
       dirty.value = true
       options.img = reader.result
     }
-    reader.onerror = () => proxy.$modal.msgError("上传图片失败")
+    reader.onerror = () => modal.msgError("上传图片失败")
     reader.readAsDataURL(file)
   }
   return false
@@ -109,18 +109,18 @@ async function requestClose(done: () => void) {
 defineExpose({saving: uploading, changed, reset: () => { open.value = false }})
 
 async function uploadImg() {
-  if (uploading.value || !ready.value || !proxy.$refs.cropper) return
+  if (uploading.value || !ready.value || !cropper.value) return
   const owner = userStore.id
   uploading.value = true
   try {
-    const data = await proxy.$refs.cropper.getCropBlob()
+    const data = await cropper.value.getCropBlob()
     const response = await uploadAvatar(data)
     if (owner !== userStore.id) return
     open.value = false
     userStore.avatar = response.data.url
-    proxy.$modal.msgSuccess("修改成功")
+    modal.msgSuccess("修改成功")
   } catch (error: any) {
-    if (!axios.isCancel(error) && !error?.notified) proxy.$modal.msgError("上传图片失败")
+    if (!axios.isCancel(error) && !error?.notified) modal.msgError("上传图片失败")
   } finally {
     uploading.value = false
   }

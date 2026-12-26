@@ -2,13 +2,17 @@ package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.dto.LocalFileProbeDto;
+import com.ruoyi.common.core.domain.dto.LocalFileReadDto;
+import com.ruoyi.common.core.domain.dto.LocalFileUploadDto;
 import com.ruoyi.framework.web.service.LocalFileStorage;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
@@ -22,19 +26,19 @@ public class LocalFileController {
     private final LocalFileStorage storage;
 
     @PostMapping("/upload")
-    public void upload(@RequestParam String ticket, @RequestParam MultipartFile file, HttpServletResponse response)
-            throws IOException {
-        storage.upload(ticket, file, response);
+    public void upload(@Valid @RequestBody LocalFileUploadDto request, HttpServletResponse response) throws IOException {
+        storage.upload(request.getTicket(), request.getFile(), response);
     }
 
-    @RequestMapping(value = "/probe/{ticket}", method = RequestMethod.HEAD)
-    public void probe(@PathVariable String ticket, HttpServletResponse response) throws IOException {
-        storage.probe(ticket, response);
+    @PostMapping("/probe")
+    public R<Long> probe(@Valid @RequestBody LocalFileProbeDto request, HttpServletResponse response) throws IOException {
+        return storage.probe(request.getTicket(), response);
     }
 
-    @GetMapping("/read/{ticket}")
-    public void read(@PathVariable String ticket, @RequestHeader(value = HttpHeaders.RANGE, required = false) String range,
+    @PostMapping("/read")
+    public void read(@Valid @RequestBody LocalFileReadDto request,
+                     @RequestHeader(value = HttpHeaders.RANGE, required = false) String range,
                      HttpServletResponse response) throws IOException {
-        storage.read(ticket, range, response);
+        storage.read(request.getTicket(), range, response);
     }
 }

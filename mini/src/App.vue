@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {onBeforeUnmount} from 'vue'
 import modal from '@/plugins/modal'
 import config from './config'
@@ -14,9 +14,10 @@ const motionTargets = [
   '.uni-pagination__btn', '.login-code-img', '.login-form-content .auth-link'
 ].join(',')
 
-function showRipple(event) {
+function showRipple(event: PointerEvent) {
   if (!event.isPrimary || event.button !== 0 || !window.CSS?.registerProperty ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!(event.target instanceof Element)) return
   const item = event.target.closest(motionTargets)
   if (!item || item.closest('[disabled], [aria-disabled="true"], .is-disabled, .is-loading')) return
   const rect = item.getBoundingClientRect()
@@ -36,9 +37,9 @@ function showRipple(event) {
 onBeforeUnmount(() => document.removeEventListener('pointerdown', showRipple, true))
 // #endif
 
-let online
-let dismissNetworkMessage
-function networkStatus({isConnected}) {
+let online: boolean | undefined
+let dismissNetworkMessage: (() => void) | undefined
+function networkStatus({isConnected}: {isConnected: boolean}) {
   if (online === isConnected) return
   dismissNetworkMessage?.()
   if (!isConnected) dismissNetworkMessage = modal.msgWarning('网络连接已断开')
@@ -66,7 +67,7 @@ onShow(() => {
 })
 onHide(pauseVersionCheck)
 
-onLaunch(({path}) => {
+onLaunch(options => {
   // #ifdef H5
   window.addEventListener('offline', browserNetworkStatus)
   window.addEventListener('online', browserNetworkStatus)
@@ -86,7 +87,7 @@ onLaunch(({path}) => {
   appearance.applyTheme()
   // #ifdef H5
   document.addEventListener('pointerdown', showRipple, {capture: true, passive: true})
-  if (path && path !== 'pages/login') checkLogin('/' + path)
+  if (options?.path && options.path !== 'pages/login') checkLogin('/' + options.path)
   // #endif
 })
 </script>

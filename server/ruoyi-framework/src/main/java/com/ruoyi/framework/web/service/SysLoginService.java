@@ -27,7 +27,6 @@ import com.ruoyi.framework.security.context.AuthenticationContextHolder;
 import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.system.service.ISysUserService;
 import jakarta.annotation.Resource;
-import javax.imageio.ImageIO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -41,6 +40,7 @@ import java.io.IOException;
 import java.util.Date;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
 
 /**
  * 登录校验方法
@@ -176,6 +176,15 @@ public class SysLoginService {
      */
     public void recordLoginInfo(String userId) {
         userService.updateLoginInfo(userId, IpUtils.getIpAddr(), DateUtils.getNowDate());
+    }
+
+    /** 撤销当前令牌并记录退出事件。 */
+    public String logout() {
+        LoginUser user = SecurityUtils.getLoginUser();
+        tokenService.delLoginUser(user.getToken());
+        String message = MessageUtils.message("user.logout.success");
+        AsyncManager.me().execute(AsyncFactory.recordLogininfor(user.getUsername(), Constants.LOGOUT, message));
+        return message;
     }
 
     /** 同步当前会话的授权，并计算密码提醒。 */

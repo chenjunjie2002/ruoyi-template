@@ -20,7 +20,13 @@ const isWhiteList = (path: string): boolean => {
 
 router.beforeEach(async (to, from) => {
     NProgress.start()
-    if (getToken()) {
+    const token = getToken()
+    if (token) {
+        const user = useUserStore()
+        if (token !== user.token) {
+            location.reload()
+            return false
+        }
         to.meta.title && useSettingsStore().setTitle(to.meta.title as string)
         const isLock = useLockStore().isLock
         if (to.path === '/login') {
@@ -38,12 +44,11 @@ router.beforeEach(async (to, from) => {
             NProgress.done()
             return {path: '/'}
         }
-        if (useUserStore().roles.length === 0) {
+        if (user.roles.length === 0) {
             isRelogin.show = true
             try {
                 // 拉取user_info信息
-                await useUserStore().getInfo()
-                isRelogin.show = false
+                await user.getInfo()
                 // 根据roles权限生成可访问的路由
                 const accessRoutes = await usePermissionStore().generateRoutes()
                 accessRoutes.forEach((route: any) => {
@@ -54,9 +59,17 @@ router.beforeEach(async (to, from) => {
                 // 重新导航到目标路由，确保动态路由已注册
                 return {...to, replace: true}
             } catch (err) {
-                await useUserStore().logOut()
-                ElMessage.error(err)
-                return {path: '/'}
+                if (token !== getToken() || token !== user.token) {
+                    location.reload()
+                    return false
+                }
+                user.clearSession()
+                if (!(err instanceof Error && 'notified' in err)) {
+                    ElMessage.error(err instanceof Error ? err.message : String(err))
+                }
+                return {path: '/login', query: {redirect: to.fullPath}, replace: true}
+            } finally {
+                isRelogin.show = false
             }
         }
         return true
@@ -67,7 +80,13 @@ router.beforeEach(async (to, from) => {
             return true
         }
         NProgress.done()
-        return `/login?redirect=${to.fullPath}` // 否则全部重定向到登录页
+        const login = {path: '/login', query: {redirect: to.fullPath}, replace: true}
+        // 会话在操作中失效时，重新进入登录页需卸载上一账号的动态路由和页面缓存。
+        if (usePermissionStore().routes.length) {
+            location.replace(router.resolve(login).href)
+            return false
+        }
+        return login
     }
 })
 

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysConfigListVo {
+    private Integer version;
     private String configId;
     private String configName;
     private String configKey;

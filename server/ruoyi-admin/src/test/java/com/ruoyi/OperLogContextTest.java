@@ -3,6 +3,7 @@ package com.ruoyi;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.OperLogConstants;
+import com.ruoyi.common.core.domain.dto.SysHolidaySyncDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
@@ -96,8 +97,8 @@ class OperLogContextTest {
         var root = records.getLast();
         assertThat(root.getLogSource()).isEqualTo(OperLogConstants.XXL_JOB);
         assertThat(root.getTraceId()).isNotBlank().isNotEqualTo(outer.traceId());
-        assertThat(root.getParentOperId()).isNull();
-        assertThat(root.getPreviousOperId()).isNull();
+        assertThat(root.getParentSysOperLogId()).isNull();
+        assertThat(root.getPreviousSysOperLogId()).isNull();
         assertThat(root.getOperParam()).contains("testJob", "99", "test");
         assertThat(root.getStatus()).isZero();
         assertThat(root.getHttpStatus()).isNull();
@@ -109,13 +110,13 @@ class OperLogContextTest {
         });
         assertThat(records.subList(0, 2)).allSatisfy(item -> {
             assertThat(item.getLogSource()).isEqualTo(OperLogConstants.FEIGN);
-            assertThat(item.getParentOperId()).isEqualTo(root.getOperId());
+            assertThat(item.getParentSysOperLogId()).isEqualTo(root.getId());
             assertThat(item.getRequestHeaders()).contains(root.getTraceId());
         });
-        assertThat(records.getFirst().getPreviousOperId()).isEqualTo(root.getOperId());
+        assertThat(records.getFirst().getPreviousSysOperLogId()).isEqualTo(root.getId());
         assertThat(records.getFirst().getTitle()).isEqualTo("获取2026年节假日");
         assertThat(records.get(1).getTitle()).isEqualTo("获取2027年节假日");
-        assertThat(records.get(1).getPreviousOperId()).isEqualTo(records.getFirst().getOperId());
+        assertThat(records.get(1).getPreviousSysOperLogId()).isEqualTo(records.getFirst().getId());
         assertThat(LogAspect.currentCall()).isSameAs(outer);
         assertThat(MDC.get(OperLogConstants.TRACE_ID)).isEqualTo("old");
 
@@ -136,13 +137,13 @@ class OperLogContextTest {
         assertThat(records).hasSize(5);
 
         // 手动同步由 MVC 建立独立入口，不能沿用调度线程的操作类别。
-        var request = new MockHttpServletRequest("POST", "/system/holiday/sync/2026");
-        var handler = new HandlerMethod(new SysHolidayController(null), "sync", int.class);
+        var request = new MockHttpServletRequest("POST", "/system/holiday/sync");
+        var handler = new HandlerMethod(new SysHolidayController(null), "sync", SysHolidaySyncDto.class);
         aspect.preHandle(request, new MockHttpServletResponse(), handler);
         client.getYear(2026);
         var manual = (SysOperLog) request.getAttribute(LogAspect.REQUEST_LOG);
         assertThat(manual.getLogSource()).isEqualTo(OperLogConstants.CONTROLLER);
-        assertThat(records.getLast().getParentOperId()).isEqualTo(manual.getOperId());
+        assertThat(records.getLast().getParentSysOperLogId()).isEqualTo(manual.getId());
         assertThat(records.getLast().getOperatorType()).isEqualTo(OperatorType.MANAGE.getValue());
     }
 
@@ -152,9 +153,9 @@ class OperLogContextTest {
         try (var pool = config.virtualThreadPool()) {
             AsyncTaskExecutor executor = config.virtualThreadExecutor(pool);
             SysUser user = new SysUser();
-            user.setUserId("9007199254740993");
+            user.setId("9007199254740993");
             user.setUserName("original");
-            LoginUser login = new LoginUser(user.getUserId(), "100", user, Set.of("test:read"));
+            LoginUser login = new LoginUser(user.getId(), "100", user, Set.of("test:read"));
             var auth = UsernamePasswordAuthenticationToken.authenticated(login, null, List.of());
             SecurityContextHolder.getContext().setAuthentication(auth);
             MDC.put(OperLogConstants.TRACE_ID, "first");
@@ -167,7 +168,7 @@ class OperLogContextTest {
                 assertThat(RequestContextHolder.getRequestAttributes()).isNull();
                 var principal = (LoginUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
                 assertThat(principal).isNotSameAs(login);
-                assertThat(principal.getUserId()).isEqualTo(user.getUserId());
+                assertThat(principal.getUserId()).isEqualTo(user.getId());
                 assertThat(principal.getUsername()).isEqualTo("original");
                 assertThat(principal.getPermissions()).containsExactly("test:read");
                 assertThat(MDC.get(OperLogConstants.TRACE_ID)).isEqualTo("first");

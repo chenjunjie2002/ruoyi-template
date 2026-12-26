@@ -21,7 +21,11 @@ public class FileUploadVo {
 
     private String key;
 
+    private String ticket;
+
     private String probeUrl;
+
+    private String probeTicket;
 
     private int successActionStatus;
 

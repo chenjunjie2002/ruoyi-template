@@ -1,13 +1,11 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysChangeLog;
-import com.ruoyi.common.core.domain.entity.SysDept;
-import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.domain.entity.SysRole;
-import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo;
+import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import org.apache.ibatis.annotations.Param;
 
@@ -30,11 +28,11 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
 
     int insertOrUpdateWithBLOBs(SysChangeLog record);
 
-    List<String> selectAffectedDeptIds(@Param(SysDept.Fields.deptId) String deptId, @Param(SysDept.Fields.parentId) String parentId);
+    List<String> selectAffectedDeptIds(@Param("deptId") String deptId, @Param("parentId") String parentId);
 
-    List<String> selectDictCodes(@Param(SysDictType.Fields.dictType) String dictType);
+    List<String> selectDictCodes(String dictType);
 
-    List<Map<String, Object>> selectAuditObjects(@Param(SysChangeLog.Fields.objectType) String objectType,
+    List<Map<String, Object>> selectAuditObjects(@Param("objectType") String objectType,
                                                  @Param("ids") Collection<String> ids);
 
     List<Map<String, Object>> selectAuditLinks(@Param("relation") String relation,
@@ -43,13 +41,11 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
     List<SysChangeLogVo> selectChanges(@Param("query") SysChangeLogQueryDto query,
                                        @Param("objectTypes") Collection<String> objectTypes,
                                        @Param("menuRoles") Collection<String> menuRoles,
-                                       @Param("deptScope") String deptScope,
-                                       @Param("userScope") String userScope,
-                                       @Param("roleScope") String roleScope,
-                                       @Param("deletedDetail") boolean deletedDetail);
+                                       @Param("deptScope") DataScopePojo deptScope,
+                                       @Param("userScope") DataScopePojo userScope,
+                                       @Param("roleScope") DataScopePojo roleScope,
+                                       @Param("deletedDetail") boolean deletedDetail,
+                                       @Param("page") IPage<SysChangeLogVo> page);
 
-    List<SysRole> selectViewerRoles(@Param(SysUser.Fields.userId) String userId);
-
-    List<SysViewerPermissionPojo> selectViewerPermissions(@Param("ids") Collection<String> ids,
-                                                          @Param("active") String active);
+    List<SysRole> selectViewerRoles(@Param("userId") String userId);
 }

@@ -16,18 +16,6 @@ interface ImportMeta {
     readonly env: ImportMetaEnv
 }
 
-// element-plus
-declare module 'element-plus'
-
-// vue
-declare module 'vue' {
-    export {createApp, useId, useAttrs, shallowReactive, computed, type App, type DefineComponent} from '@vue/runtime-dom'
-
-    interface ComponentInternalInstance {
-        proxy: any
-    }
-}
-
 // nprogress
 declare module 'nprogress' {
     export interface NProgressOptions {
@@ -81,8 +69,9 @@ declare module 'jsencrypt/bin/jsencrypt.min' {
     export default JSEncrypt
 }
 
-// axios
-declare module 'axios'
+declare module 'js-beautify' {
+    export function html(source: string, options?: Record<string, unknown>): string
+}
 
 // vue-quill
 declare module '@vueup/vue-quill'

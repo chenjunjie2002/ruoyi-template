@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysNoticeListVo {
+    private Integer version;
     private String noticeId;
     private String noticeTitle;
     private String noticeType;

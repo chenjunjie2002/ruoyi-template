@@ -1,7 +1,9 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.pojo.SysNoticeQueryPojo;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -12,53 +14,9 @@ import java.util.List;
  * @author ruoyi
  */
 public interface SysNoticeMapper extends BaseMapper<SysNotice> {
-    /**
-     * 查询公告信息
-     *
-     * @param noticeId 公告ID
-     * @return 公告信息
-     */
-    public SysNotice selectNoticeById(String noticeId);
+    List<SysNotice> selectNoticeList(@Param("query") SysNoticeQueryPojo query, @Param("page") IPage<SysNotice> page);
 
-    /**
-     * 查询公告列表
-     *
-     * @param notice 公告信息
-     * @return 公告集合
-     */
-    public List<SysNotice> selectNoticeList(SysNotice notice);
-
-    /**
-     * 新增公告
-     *
-     * @param notice 公告信息
-     * @return 结果
-     */
-    public int insertNotice(SysNotice notice);
-
-    /**
-     * 修改公告
-     *
-     * @param notice 公告信息
-     * @return 结果
-     */
-    public int updateNotice(SysNotice notice);
-
-    /**
-     * 批量删除公告
-     *
-     * @param noticeId 公告ID
-     * @return 结果
-     */
-    public int deleteNoticeById(String noticeId);
-
-    /**
-     * 批量删除公告信息
-     *
-     * @param noticeIds 需要删除的公告ID
-     * @return 结果
-     */
-    public int deleteNoticeByIds(String[] noticeIds);
+    SysNotice selectNoticeById(@Param("id") String id);
 
     int batchInsertOrUpdate(@Param("list") List<SysNotice> list);
 

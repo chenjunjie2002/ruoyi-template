@@ -4,9 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -14,97 +12,54 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
-
-import java.io.Serial;
 
 /**
- * 参数配置表 sys_config
- *
- * @author ruoyi
+ * 参数配置表
  */
-@EqualsAndHashCode(callSuper = true)
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @FieldNameConstants
 @AllArgsConstructor
 @NoArgsConstructor
-@TableName(value = "`sys_config`", excludeProperty = "delFlag")
+@TableName(value = "`sys_config`")
 public class SysConfig extends BaseEntity {
-    @Serial
-    private static final long serialVersionUID = 1L;
-
     /**
      * 参数主键
      */
-    @Excel(name = "参数主键")
-    @TableId(value = "config_id", type = IdType.ASSIGN_ID)
-    private String configId;
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @Size(max = 32, message = "参数主键最大长度要小于 32")
+    private String id;
 
     /**
      * 参数名称
      */
-    @Excel(name = "参数名称")
     @TableField(value = "`config_name`")
+    @Size(max = 100, message = "参数名称最大长度要小于 100")
     private String configName;
 
     /**
      * 参数键名
      */
-    @Excel(name = "参数键名")
     @TableField(value = "`config_key`")
+    @Size(max = 100, message = "参数键名最大长度要小于 100")
     private String configKey;
 
     /**
      * 参数键值
      */
-    @Excel(name = "参数键值")
     @TableField(value = "`config_value`")
+    @Size(max = 500, message = "参数键值最大长度要小于 500")
     private String configValue;
 
     /**
      * 系统内置（Y是 N否）
      */
-    @Excel(name = "系统内置", readConverterExp = "Y=是,N=否")
     @TableField(value = "`config_type`")
+    @Size(max = 1, message = "系统内置（Y是 N否）最大长度要小于 1")
     private String configType;
 
-    @NotBlank(message = "参数名称不能为空")
-    @Size(min = 0, max = 100, message = "参数名称不能超过100个字符")
-    public String getConfigName() {
-        return configName;
-    }
-
-    @NotBlank(message = "参数键名长度不能为空")
-    @Size(min = 0, max = 100, message = "参数键名长度不能超过100个字符")
-    public String getConfigKey() {
-        return configKey;
-    }
-
-    @NotBlank(message = "参数键值不能为空")
-    @Size(min = 0, max = 500, message = "参数键值长度不能超过500个字符")
-    public String getConfigValue() {
-        return configValue;
-    }
-
-    @Override
-    public String toString() {
-        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
-                .append("configId", getConfigId())
-                .append("configName", getConfigName())
-                .append("configKey", getConfigKey())
-                .append("configValue", getConfigValue())
-                .append("configType", getConfigType())
-                .append("createBy", getCreateBy())
-                .append("createTime", getCreateTime())
-                .append("updateBy", getUpdateBy())
-                .append("updateTime", getUpdateTime())
-                .append("remark", getRemark())
-                .toString();
-    }
-
-    public static final String COL_CONFIG_ID = "config_id";
+    public static final String COL_ID = "id";
     public static final String COL_CONFIG_NAME = "config_name";
     public static final String COL_CONFIG_KEY = "config_key";
     public static final String COL_CONFIG_VALUE = "config_value";
@@ -114,4 +69,6 @@ public class SysConfig extends BaseEntity {
     public static final String COL_UPDATE_BY = "update_by";
     public static final String COL_UPDATE_TIME = "update_time";
     public static final String COL_REMARK = "remark";
+    public static final String COL_VERSION = "version";
+    public static final String COL_DEL_FLAG = "del_flag";
 }

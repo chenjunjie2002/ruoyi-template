@@ -1,7 +1,7 @@
-import type {BaseEntity, PageDomain, TreeSelect} from "../common";
+import type {BaseEntity, BasePageDto, TreeSelect} from "../common";
 
 /** 角色分页查询参数 */
-export interface RoleQueryParams extends PageDomain {
+export interface RoleQueryParams extends BasePageDto {
     /** 角色名称 */
     roleName?: string;
     /** 角色权限 */
@@ -29,7 +29,7 @@ export interface RoleQueryParams extends PageDomain {
 /** 批量授权用户参数 */
 export interface AuthUserSelectParams {
     roleId: string;
-    userIds: string;
+    userIds: string[];
 }
 
 /** 用户和角色关联信息 */
@@ -44,8 +44,9 @@ export interface SysUserRole {
 export interface SysUserRoles {
     /** 用户编号 */
     userId: string;
+    version: number;
     /** 角色编号组 */
-    roleIds: string;
+    roleIds: string[];
 }
 
 

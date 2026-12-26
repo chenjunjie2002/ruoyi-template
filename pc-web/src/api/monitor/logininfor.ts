@@ -1,35 +1,22 @@
-import request from '@/utils/request'
-import type {R, LogininforQueryParams, SysLogininfor, TableDataInfo} from '@/types'
+import {post, query} from '@/utils/request'
+import type {R, LogininforQueryParams, SysLogininfor, PageRes} from '@/types'
 
 // 查询登录日志列表
-export function list(query: LogininforQueryParams): Promise<TableDataInfo<SysLogininfor>> {
-    return request({
-        url: '/monitor/logininfor/list',
-        method: 'get',
-        params: query
-    })
+export function list(filters: LogininforQueryParams): Promise<PageRes<SysLogininfor>> {
+    return query('/monitor/logininfor/list', filters)
 }
 
 // 删除登录日志
 export function delLogininfor(infoId: string | string[]): Promise<R> {
-    return request({
-        url: '/monitor/logininfor/' + infoId,
-        method: 'delete'
-    })
+    return post('/monitor/logininfor/remove', {infoIds: Array.isArray(infoId) ? infoId : [infoId]})
 }
 
 // 解锁用户登录状态
 export function unlockLogininfor(userName: string): Promise<R> {
-    return request({
-        url: '/monitor/logininfor/unlock/' + userName,
-        method: 'get'
-    })
+    return post('/monitor/logininfor/unlock', {userName})
 }
 
 // 清空登录日志
 export function cleanLogininfor(): Promise<R> {
-    return request({
-        url: '/monitor/logininfor/clean',
-        method: 'delete'
-    })
+    return post('/monitor/logininfor/clean')
 }

@@ -5,7 +5,7 @@
     <!--@mbg.generated-->
     <!--@Table `sys_holiday_event`-->
     <id column="id" jdbcType="VARCHAR" property="id" />
-    <result column="holiday_id" jdbcType="VARCHAR" property="holidayId" />
+    <result column="sys_holiday_id" jdbcType="VARCHAR" property="sysHolidayId" />
     <result column="event_type" jdbcType="TINYINT" property="eventType" />
     <result column="event_name" jdbcType="VARCHAR" property="eventName" />
     <result column="create_by" jdbcType="VARCHAR" property="createBy" />
@@ -18,25 +18,25 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
+    `id`, `sys_holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
     `update_time`, `del_flag`, `version`, `remark`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_holiday_event`
-    (`id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `del_flag`, `version`, `remark`)
+    (`id`, `sys_holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `del_flag`, `version`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.id,jdbcType=VARCHAR}, #{item.holidayId,jdbcType=VARCHAR}, #{item.eventType,jdbcType=TINYINT},
+      (#{item.id,jdbcType=VARCHAR}, #{item.sysHolidayId,jdbcType=VARCHAR}, #{item.eventType,jdbcType=TINYINT},
         #{item.eventName,jdbcType=VARCHAR}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP},
         #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.delFlag,jdbcType=CHAR},
         #{item.version,jdbcType=INTEGER}, #{item.remark,jdbcType=VARCHAR})
     </foreach>
     on duplicate key update
     `id`=values(`id`),
-    `holiday_id`=values(`holiday_id`),
+    `sys_holiday_id`=values(`sys_holiday_id`),
     `event_type`=values(`event_type`),
     `event_name`=values(`event_name`),
     `create_by`=values(`create_by`),
@@ -58,50 +58,70 @@
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.holidayId != null and item.holidayId != '') or (item.eventType != null) or (item.eventName != null and item.eventName != '') or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.version != null) or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_holiday_event`
-      <set>
-        <if test="item.holidayId != null and item.holidayId != ''">
-          `holiday_id` = #{item.holidayId,jdbcType=VARCHAR},
-        </if>
-        <if test="item.eventType != null">
-          `event_type` = #{item.eventType,jdbcType=TINYINT},
-        </if>
-        <if test="item.eventName != null and item.eventName != ''">
-          `event_name` = #{item.eventName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.version != null">
-          `version` = #{item.version,jdbcType=INTEGER},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `id` = #{item.id,jdbcType=VARCHAR}
+    update `sys_holiday_event`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`sys_holiday_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sysHolidayId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`event_type` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.eventType,jdbcType=TINYINT}
+        </foreach>
+      </trim>
+      <trim prefix="`event_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.eventName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_holiday_event`
-    (`id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `del_flag`, `version`, `remark`)
+    (`id`, `sys_holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `del_flag`, `version`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
@@ -115,8 +135,8 @@
         </otherwise>
       </choose>
       <choose>
-        <when test="item.holidayId != null">
-          #{item.holidayId,jdbcType=VARCHAR},
+        <when test="item.sysHolidayId != null">
+          #{item.sysHolidayId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -210,16 +230,16 @@
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysHolidayEvent">
     <!--@mbg.generated-->
     insert into `sys_holiday_event`
-    (`id`, `holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `del_flag`, `version`, `remark`)
+    (`id`, `sys_holiday_id`, `event_type`, `event_name`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `del_flag`, `version`, `remark`)
     values
-    (#{id,jdbcType=VARCHAR}, #{holidayId,jdbcType=VARCHAR}, #{eventType,jdbcType=TINYINT},
+    (#{id,jdbcType=VARCHAR}, #{sysHolidayId,jdbcType=VARCHAR}, #{eventType,jdbcType=TINYINT},
       #{eventName,jdbcType=VARCHAR}, #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},
       #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=CHAR},
       #{version,jdbcType=INTEGER}, #{remark,jdbcType=VARCHAR})
     on duplicate key update
     `id` = #{id,jdbcType=VARCHAR},
-    `holiday_id` = #{holidayId,jdbcType=VARCHAR},
+    `sys_holiday_id` = #{sysHolidayId,jdbcType=VARCHAR},
     `event_type` = #{eventType,jdbcType=TINYINT},
     `event_name` = #{eventName,jdbcType=VARCHAR},
     `create_by` = #{createBy,jdbcType=VARCHAR},
@@ -237,8 +257,8 @@
       <if test="id != null and id != ''">
         `id`,
       </if>
-      <if test="holidayId != null and holidayId != ''">
-        `holiday_id`,
+      <if test="sysHolidayId != null and sysHolidayId != ''">
+        `sys_holiday_id`,
       </if>
       <if test="eventType != null">
         `event_type`,
@@ -273,8 +293,8 @@
       <if test="id != null and id != ''">
         #{id,jdbcType=VARCHAR},
       </if>
-      <if test="holidayId != null and holidayId != ''">
-        #{holidayId,jdbcType=VARCHAR},
+      <if test="sysHolidayId != null and sysHolidayId != ''">
+        #{sysHolidayId,jdbcType=VARCHAR},
       </if>
       <if test="eventType != null">
         #{eventType,jdbcType=TINYINT},
@@ -309,8 +329,8 @@
       <if test="id != null and id != ''">
         `id` = #{id,jdbcType=VARCHAR},
       </if>
-      <if test="holidayId != null and holidayId != ''">
-        `holiday_id` = #{holidayId,jdbcType=VARCHAR},
+      <if test="sysHolidayId != null and sysHolidayId != ''">
+        `sys_holiday_id` = #{sysHolidayId,jdbcType=VARCHAR},
       </if>
       <if test="eventType != null">
         `event_type` = #{eventType,jdbcType=TINYINT},
@@ -344,10 +364,14 @@
 
   <!-- 已撤回的同名事件可以复用原编号。自动同步不触碰自定义事件。 -->
   <select id="lockEvents" resultMap="BaseResultMap">
+    <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="retired" value="@com.ruoyi.common.constant.Constants@DELETED"/>
+    <bind name="_holidayIds" value="@java.util.Objects@requireNonNull((holidayIds != null and !holidayIds.isEmpty) ? holidayIds : null, 'Collection must not be empty')" />
     SELECT <include refid="Base_Column_List"/>
     FROM sys_holiday_event
     WHERE event_type &lt;&gt; #{customType,jdbcType=TINYINT}
-      AND holiday_id IN
+      AND del_flag IN (#{active,jdbcType=CHAR}, #{retired,jdbcType=CHAR})
+      AND sys_holiday_id IN
       <foreach collection="holidayIds" item="id" open="(" separator="," close=")">
         #{id,jdbcType=VARCHAR}
       </foreach>
@@ -355,12 +379,13 @@
   </select>
 
   <update id="changeVisibility">
+    <bind name="_rows" value="@java.util.Objects@requireNonNull((rows != null and !rows.isEmpty) ? rows : null, 'Collection must not be empty')" />
     UPDATE sys_holiday_event
     SET del_flag = #{et.delFlag,jdbcType=CHAR}, version = version + 1,
         update_time = #{et.updateTime,jdbcType=TIMESTAMP}, update_by = #{et.updateBy,jdbcType=VARCHAR}
-    WHERE del_flag = #{previous,jdbcType=CHAR} AND id IN
-      <foreach collection="ids" item="id" open="(" separator="," close=")">
-        #{id,jdbcType=VARCHAR}
+    WHERE del_flag = #{previous,jdbcType=CHAR} AND (id, version) IN
+      <foreach collection="rows" item="row" open="(" separator="," close=")">
+        (#{row.id,jdbcType=VARCHAR}, #{row.version,jdbcType=INTEGER})
       </foreach>
   </update>
 </mapper>

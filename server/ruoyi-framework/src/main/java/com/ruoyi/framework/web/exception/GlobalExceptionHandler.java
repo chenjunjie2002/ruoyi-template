@@ -2,23 +2,20 @@ package com.ruoyi.framework.web.exception;
 
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.exception.DemoModeException;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.html.EscapeUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
-import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 全局异常处理器
@@ -47,7 +44,7 @@ public class GlobalExceptionHandler {
                                                     HttpServletRequest request) {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',不支持'{}'请求", requestURI, e.getMethod());
-        return R.no(e.getMessage());
+        return R.no(HttpStatus.BAD_METHOD, "请求方法不支持");
     }
 
     /**
@@ -75,28 +72,19 @@ public class GlobalExceptionHandler {
         return R.no("数据处理失败，请联系管理员");
     }
 
-    /**
-     * 请求路径中缺少必需的路径变量
-     */
-    @ExceptionHandler(MissingPathVariableException.class)
-    public R<?> handleMissingPathVariableException(MissingPathVariableException e, HttpServletRequest request) {
-        String requestURI = request.getRequestURI();
-        log.error("请求路径中缺少必需的路径变量'{}',发生系统异常.", requestURI, e);
-        return R.no(String.format("请求路径中缺少必需的路径变量[%s]", e.getVariableName()));
+    @ExceptionHandler(NoResourceFoundException.class)
+    public R<?> handleMissingResource(NoResourceFoundException e) {
+        return R.no(HttpStatus.NOT_FOUND, "请求的资源不存在");
     }
 
-    /**
-     * 请求参数类型不匹配
-     */
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public R<?> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e, HttpServletRequest request) {
-        String requestURI = request.getRequestURI();
-        String value = Convert.toStr(e.getValue());
-        if (StringUtils.isNotEmpty(value)) {
-            value = EscapeUtil.clean(value);
-        }
-        log.error("请求参数类型不匹配'{}',发生系统异常.", requestURI, e);
-        return R.no(String.format("请求参数类型不匹配，参数[%s]要求类型为：'%s'，但输入值为：'%s'", e.getName(), e.getRequiredType().getName(), value));
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public R<?> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException e) {
+        return R.no(HttpStatus.UNSUPPORTED_TYPE, "请使用 application/json 提交请求");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public R<?> handleInvalidBody(HttpMessageNotReadableException e) {
+        return R.no(HttpStatus.BAD_REQUEST, "请提供有效的 JSON 请求体并检查字段类型");
     }
 
     /**
@@ -119,28 +107,11 @@ public class GlobalExceptionHandler {
         return R.no(e.getMessage());
     }
 
-    /**
-     * 自定义验证异常
-     */
     @ExceptionHandler(BindException.class)
     public R<?> handleBindException(BindException e) {
-        log.error(e.getMessage(), e);
-        String message = e.getAllErrors().get(0).getDefaultMessage();
-        return R.no(message);
-    }
-
-    /**
-     * 自定义验证异常
-     */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public R<?> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
-        log.error(e.getMessage(), e);
-        FieldError fieldError = e.getBindingResult().getFieldError();
-        String message = null;
-        if (fieldError != null) {
-            message = fieldError.getDefaultMessage();
-        }
-        return R.no(message);
+        String message = e.getAllErrors().stream().map(error -> error.getDefaultMessage())
+                .filter(StringUtils::isNotBlank).findFirst().orElse("请求参数校验失败");
+        return R.no(HttpStatus.BAD_REQUEST, message);
     }
 
     /**

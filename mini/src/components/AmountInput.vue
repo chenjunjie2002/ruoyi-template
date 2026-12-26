@@ -6,9 +6,9 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed, ref, nextTick} from 'vue'
-import {amountInput, amountPrecision, formatAmount} from '@shared/ui-fields.js'
+import {amountInput, amountPrecision, formatAmount} from '@shared/ui-fields'
 
 const props = defineProps({
   modelValue: {type: String, default: ''},
@@ -31,8 +31,8 @@ function focus() {
   focused.value = true
   draft.value = props.modelValue
 }
-async function input(event) {
-  const value = event.detail.value
+async function input(event: Event) {
+  const value = (event as CustomEvent<{value: string}>).detail.value
   const next = amountInput(value, props.precision, draft.value)
   if (next !== value) {
     // 在原生输入框已经写入多余字符时，触发一次视图值同步。

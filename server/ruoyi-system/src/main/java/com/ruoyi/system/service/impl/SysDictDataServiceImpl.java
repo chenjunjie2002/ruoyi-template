@@ -1,18 +1,25 @@
 package com.ruoyi.system.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.pojo.SysDictDataQueryPojo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DictUtils;
-import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysDictDataMapper;
+import com.ruoyi.system.mapper.SysDictTypeMapper;
 import com.ruoyi.system.service.ISysDictDataService;
 import com.ruoyi.system.service.impl.facility.SysDictDataServiceImplFacility;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
@@ -22,119 +29,103 @@ import java.util.stream.Collectors;
 
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
-/**
- * 字典 业务层处理
- *
- * @author ruoyi
- */
 @Service
+@RequiredArgsConstructor
 public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDictData> implements ISysDictDataService {
-    @Autowired
-    private SysDictDataMapper dictDataMapper;
+    private final SysDictTypeMapper dictTypeMapper;
 
-    /**
-     * 根据条件分页查询字典数据
-     *
-     * @param dictData 字典数据信息
-     * @return 字典数据集合信息
-     */
     @Override
-    public List<SysDictData> selectDictDataList(SysDictData dictData) {
-        return dictDataMapper.selectDictDataList(dictData);
+    public List<SysDictData> selectDictDataList(SysDictDataQueryPojo query) {
+        return baseMapper.selectDictDataList(query, null);
     }
 
-    /**
-     * 根据字典类型和字典键值查询字典数据信息
-     *
-     * @param dictType  字典类型
-     * @param dictValue 字典键值
-     * @return 字典标签
-     */
+    @Override
+    public IPage<SysDictData> selectDictDataList(SysDictDataQueryPojo query, IPage<SysDictData> page) {
+        return page.setRecords(baseMapper.selectDictDataList(query, page));
+    }
+
     @Override
     public String selectDictLabel(String dictType, String dictValue) {
-        return dictDataMapper.selectDictLabel(dictType, dictValue);
+        return baseMapper.selectDictLabel(dictType, dictValue);
     }
 
-    /**
-     * 根据字典数据ID查询信息
-     *
-     * @param dictCode 字典数据ID
-     * @return 字典数据
-     */
     @Override
     public SysDictData selectDictDataById(String dictCode) {
-        return dictDataMapper.selectDictDataById(dictCode);
+        return baseMapper.selectDictDataById(dictCode);
     }
 
-    /**
-     * 批量删除字典数据信息
-     *
-     * @param dictCodes 需要删除的字典数据ID
-     */
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     @ChangeAudit(source = DICT, objectType = DATA, action = DELETE)
     public void deleteDictDataByIds(String[] dictCodes) {
-        List<String> types = lambdaQuery().select(SysDictData::getDictType).in(SysDictData::getDictCode, Arrays.asList(dictCodes))
-                .groupBy(SysDictData::getDictType).list().stream().map(SysDictData::getDictType).toList();
-        dictDataMapper.deleteDictDataByIds(dictCodes);
-        refreshDictCache(types);
+        List<String> ids = Arrays.stream(dictCodes).distinct().toList();
+        List<SysDictData> records = baseMapper.selectByIdsWithType(ids);
+        if (ids.isEmpty() || records.size() != ids.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        List<String> typeIds = records.stream().map(SysDictData::getSysDictTypeId).distinct().sorted().toList();
+        List<SysDictType> types = dictTypeMapper.lockByIds(typeIds);
+        if (types.size() != typeIds.size()
+                || baseMapper.deleteDictDataByIds(records, SecurityUtils.getUsername()) != records.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        refreshDictCache(types.stream().map(SysDictType::getDictType).toList());
     }
 
-    /**
-     * 新增保存字典数据信息
-     *
-     * @param data 字典数据信息
-     * @return 结果
-     */
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DICT, objectType = DATA, action = CREATE, idField = SysDictData.Fields.dictCode)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
+    @ChangeAudit(source = DICT, objectType = DATA, action = CREATE, idField = SysDictData.Fields.id)
     public int insertDictData(SysDictData data) {
-        SysDictDataServiceImplFacility.checkUnique(data, dictDataMapper.checkDictDataUnique(data), true);
-        data.setDictCode(IdWorker.getIdStr());
-        int row = dictDataMapper.insertDictData(data);
-        if (row > 0) {
-            refreshDictCache(List.of(data.getDictType()));
-        }
-        return row;
-    }
-
-    /**
-     * 修改保存字典数据信息
-     *
-     * @param data 字典数据信息
-     * @return 结果
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DICT, objectType = DATA, action = UPDATE, idField = SysDictData.Fields.dictCode)
-    public int updateDictData(SysDictData data) {
-        SysDictDataServiceImplFacility.checkUnique(data, dictDataMapper.checkDictDataUnique(data), false);
-        SysDictData old = dictDataMapper.selectDictDataById(data.getDictCode());
-        int row = dictDataMapper.updateDictData(data);
-        if (row > 0) {
-            refreshDictCache(old != null && !StringUtils.equals(data.getDictType(), old.getDictType())
-                    ? List.of(old.getDictType(), data.getDictType()) : List.of(data.getDictType()));
-        }
-        return row;
-    }
-
-    /** 导出等调用直接读取字典缓存，批量删除或更换类型时也要保留未删除的条目。 */
-    private void refreshDictCache(List<String> types) {
-        if (types.isEmpty()) {
-            return;
-        }
-        Map<String, List<SysDictData>> values = lambdaQuery().in(SysDictData::getDictType, types)
-                .eq(SysDictData::getStatus, UserConstants.DICT_NORMAL).orderByAsc(SysDictData::getDictSort)
-                .list().stream().collect(Collectors.groupingBy(SysDictData::getDictType));
-        SpringUtils.afterCommit(() -> types.forEach(type -> {
-            if (values.containsKey(type)) {
-                DictUtils.setDictCache(type, values.get(type));
-            } else {
-                DictUtils.removeDictCache(type);
+        SysDictType type = dictTypeMapper.lockByType(data.getDictType());
+        SysDictDataServiceImplFacility.bindType(data, type);
+        checkUnique(data, true);
+        try {
+            if (baseMapper.insert(data) != 1) {
+                throw new ServiceException(ErrorCodeEnums.FAIL);
             }
-        }));
+        } catch (DuplicateKeyException e) {
+            throw SysDictDataServiceImplFacility.duplicate(data, true);
+        }
+        refreshDictCache(List.of(type.getDictType()));
+        return 1;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
+    @ChangeAudit(source = DICT, objectType = DATA, action = UPDATE, idField = SysDictData.Fields.id)
+    public int updateDictData(SysDictData data) {
+        SysDictData original = baseMapper.selectById(data.getId());
+        if (original == null || !original.getVersion().equals(data.getVersion())) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        // 支持跨类型移动。固定加锁顺序，提交后同时刷新原类型和新类型。
+        List<SysDictType> types = dictTypeMapper.lockForMove(original.getSysDictTypeId(), data.getDictType());
+        SysDictType target = types.stream().filter(type -> type.getDictType().equals(data.getDictType())).findFirst().orElse(null);
+        SysDictDataServiceImplFacility.bindType(data, target);
+        checkUnique(data, false);
+        try {
+            if (baseMapper.updateById(data) != 1) {
+                throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+            }
+        } catch (DuplicateKeyException e) {
+            throw SysDictDataServiceImplFacility.duplicate(data, false);
+        }
+        refreshDictCache(types.stream().map(SysDictType::getDictType).toList());
+        return 1;
+    }
+
+    private void checkUnique(SysDictData data, boolean create) {
+        SysDictData existing = lambdaQuery().select(SysDictData::getId)
+                .eq(SysDictData::getSysDictTypeId, data.getSysDictTypeId())
+                .eq(SysDictData::getDictValue, data.getDictValue()).one();
+        SysDictDataServiceImplFacility.checkUnique(data, existing, create);
+    }
+
+    private void refreshDictCache(List<String> types) {
+        Map<String, List<SysDictData>> entries = baseMapper.selectEnabledByTypes(types, UserConstants.DICT_NORMAL)
+                .stream().collect(Collectors.groupingBy(SysDictData::getDictType));
+        SpringUtils.afterCommit(() -> types.forEach(type ->
+                DictUtils.setDictCache(type, entries.getOrDefault(type, List.of()))));
     }
 
     @Override

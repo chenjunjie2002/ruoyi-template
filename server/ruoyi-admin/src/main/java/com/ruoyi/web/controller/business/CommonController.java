@@ -9,7 +9,10 @@ import com.ruoyi.system.service.ISysFileResourceService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 通用请求处理
@@ -22,8 +25,8 @@ public class CommonController {
     @Autowired
     private ISysFileResourceService fileResourceService;
 
-    @GetMapping("/download")
-    public void fileDownload(@Valid CommonDownloadDto commonDownloadDto, HttpServletResponse response) {
+    @PostMapping("/download")
+    public void fileDownload(@Valid @RequestBody CommonDownloadDto commonDownloadDto, HttpServletResponse response) {
         fileResourceService.download(commonDownloadDto, response);
     }
 
@@ -38,8 +41,8 @@ public class CommonController {
     /**
      * 本地资源通用下载
      */
-    @GetMapping("/download/resource")
-    public void resourceDownload(@Valid CommonResourceDownloadDto commonResourceDownloadDto, HttpServletResponse response) {
+    @PostMapping("/download/resource")
+    public void resourceDownload(@Valid @RequestBody CommonResourceDownloadDto commonResourceDownloadDto, HttpServletResponse response) {
         fileResourceService.downloadResource(commonResourceDownloadDto, response);
     }
 }

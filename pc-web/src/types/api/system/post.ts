@@ -1,7 +1,7 @@
-import type {BaseEntity, PageDomain} from "../common";
+import type {BaseEntity, BasePageDto} from "../common";
 
 /** 岗位分页查询参数 */
-export interface PostQueryParams extends PageDomain {
+export interface PostQueryParams extends BasePageDto {
     /** 岗位编码 */
     postCode?: string;
     /** 岗位名称 */

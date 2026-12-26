@@ -34,185 +34,177 @@
   </view>
 </template>
 
-<script>
-import {buttonActions} from '@shared/button-actions.js'
+<script setup lang="ts">
+import {computed, getCurrentInstance, nextTick, reactive, ref} from 'vue'
+import {buttonActions} from '@shared/button-actions'
 
 const MIN_CROP_SIZE = 44
 const ACTIONS_SPACE = 110
-let serial = 0
+const edges = ['top', 'right', 'bottom', 'left', 'corner'] as const
+type Edge = typeof edges[number] | 'move'
+type DragEvent = TouchEvent | MouseEvent
+type WindowSize = {windowWidth: number; windowHeight: number}
+type Crop = {x: number; y: number; width: number; height: number}
 
-function cropFrameSize({windowWidth, windowHeight}) {
+const props = defineProps<{ratio?: number[]; disabled?: boolean}>()
+const emit = defineEmits<{change: [selection: string]}>()
+const component = getCurrentInstance()!
+const instance = component.proxy!
+const canvasId = 'crop' + component.uid
+const {rotateLeft, rotateRight} = buttonActions
+const frameSize = ref(cropFrameSize(uni.getSystemInfoSync()))
+const imageSrc = ref('')
+const angle = ref(0)
+const frame = reactive({width: 0, height: 0})
+const crop = ref<Crop>({x: 0, y: 0, width: 0, height: 0})
+const drag = ref<(Crop & {pageX: number; pageY: number; edge: Edge}) | null>(null)
+const imageStyle = computed(() => ({width: frame.width + 'px', height: frame.height + 'px'}))
+const aspect = computed(() => props.ratio?.[1] ? props.ratio[0] / props.ratio[1] : 0)
+const sourceWidth = computed(() => angle.value % 2 ? frame.height : frame.width)
+const sourceHeight = computed(() => angle.value % 2 ? frame.width : frame.height)
+const sourceStyle = computed(() => ({
+  width: sourceWidth.value + 'px', height: sourceHeight.value + 'px',
+  transform: 'rotate(' + angle.value * 90 + 'deg)'
+}))
+const cropStyle = computed(() => {
+  const {x, y, width, height} = crop.value
+  return {marginLeft: x + 'px', marginTop: y + 'px', width: width + 'px', height: height + 'px'}
+})
+
+function cropFrameSize({windowWidth, windowHeight}: WindowSize) {
   return Math.min(windowWidth, Math.max(MIN_CROP_SIZE, windowHeight - ACTIONS_SPACE))
 }
 
-export default {
-  props: {
-    ratio: Array,
-    disabled: Boolean
-  },
-  emits: ['change'],
-  data() {
-    return {
-      rotateLeft: buttonActions.rotateLeft,
-      rotateRight: buttonActions.rotateRight,
-      canvasId: 'crop' + ++serial,
-      frameSize: cropFrameSize(uni.getSystemInfoSync()),
-      imageSrc: '',
-      angle: 0,
-      width: 0,
-      height: 0,
-      crop: {x: 0, y: 0, width: 0, height: 0},
-      edges: ['top', 'right', 'bottom', 'left', 'corner'],
-      drag: null
-    }
-  },
-  computed: {
-    imageStyle() {
-      return {width: this.width + 'px', height: this.height + 'px'}
-    },
-    aspect() {
-      return this.ratio?.[0] / this.ratio?.[1] || 0
-    },
-    sourceWidth() {
-      return this.angle % 2 ? this.height : this.width
-    },
-    sourceHeight() {
-      return this.angle % 2 ? this.width : this.height
-    },
-    sourceStyle() {
-      return {
-        width: this.sourceWidth + 'px',
-        height: this.sourceHeight + 'px',
-        transform: 'rotate(' + this.angle * 90 + 'deg)'
-      }
-    },
-    cropStyle() {
-      const {x, y, width, height} = this.crop
-      return {
-        marginLeft: x + 'px', marginTop: y + 'px',
-        width: width + 'px', height: height + 'px'
-      }
-    }
-  },
-  methods: {
-    async availableSize(size) {
-      await this.$nextTick()
-      const width = await new Promise(resolve => {
-        uni.createSelectorQuery().in(this).select('.crop-area').boundingClientRect(
-          area => resolve(area?.width || size.windowWidth)
-        ).exec()
-      })
-      return Math.min(Math.floor(width), cropFrameSize(size))
-    },
-    async load(src) {
-      const image = await uni.getImageInfo({src})
-      this.frameSize = await this.availableSize(uni.getSystemInfoSync())
-      this.imageSrc = image.path || src
-      this.angle = 0
-      const scale = this.frameSize / Math.max(image.width, image.height)
-      this.width = Math.max(1, Math.round(image.width * scale))
-      this.height = Math.max(1, Math.round(image.height * scale))
-      this.center()
-      await this.$nextTick()
-    },
-    center() {
-      const aspect = this.aspect || 1
-      const width = Math.max(1, Math.min(this.width, Math.round(this.height * aspect)))
-      const height = Math.max(1, Math.min(this.height, Math.round(width / aspect)))
-      this.crop = {x: Math.floor((this.width - width) / 2), y: Math.floor((this.height - height) / 2), width, height}
-      this.changed()
-    },
-    changed() {
-      this.$emit('change', [this.angle, this.crop.x, this.crop.y, this.crop.width, this.crop.height].join(','))
-    },
-    async resize(size) {
-      const nextSize = await this.availableSize(size)
-      if (this.disabled || nextSize === this.frameSize) return
-      const scale = nextSize / this.frameSize
-      this.frameSize = nextSize
-      if (!this.imageSrc) return
-      this.endDrag()
-      this.width = Math.max(1, Math.round(this.width * scale))
-      this.height = Math.max(1, Math.round(this.height * scale))
-      const width = Math.max(1, Math.min(this.width, Math.round(this.crop.width * scale)))
-      const height = Math.max(1, Math.min(this.height, Math.round(this.crop.height * scale)))
-      // 屏幕尺寸变化按比例保留选区，不算用户修改。
-      this.crop = {
-        x: Math.min(this.width - width, Math.round(this.crop.x * scale)),
-        y: Math.min(this.height - height, Math.round(this.crop.y * scale)),
-        width, height
-      }
-    },
-    rotate(direction) {
-      if (this.disabled || !this.imageSrc) return
-      this.endDrag()
-      const {x, y, width, height} = this.crop
-      const oldWidth = this.width
-      this.width = this.height
-      this.height = oldWidth
-      this.angle = (this.angle + direction + 4) % 4
-      if (this.aspect && this.aspect !== 1) return this.center()
-      this.crop = {
-        x: direction > 0 ? this.width - y - height : y,
-        y: direction > 0 ? x : this.height - x - width,
-        width: height, height: width
-      }
-      this.changed()
-    },
-    startDrag(event, edge) {
-      if (this.disabled) return
-      const {pageX, pageY} = event.touches?.[0] || event
-      this.drag = {...this.crop, edge, pageX, pageY}
-    },
-    endDrag() {
-      this.drag = null
-    },
-    moveCrop(event) {
-      if (!this.drag || this.disabled) return
-      const {x, y, width, height, edge, pageX, pageY} = this.drag
-      const point = event.touches?.[0] || event
-      const dx = Math.round(point.pageX - pageX)
-      const dy = Math.round(point.pageY - pageY)
-      const clamp = (value, max, min = MIN_CROP_SIZE) => Math.min(max, Math.max(min, value))
-      if (edge === 'move') {
-        this.crop.x = clamp(x + dx, this.width - width, 0)
-        this.crop.y = clamp(y + dy, this.height - height, 0)
-        this.changed()
-        return
-      }
-      const maxWidth = edge === 'left' ? x + width : this.width - x
-      const maxHeight = edge === 'top' ? y + height : this.height - y
-      let w = width
-      let h = height
-      if (edge === 'left') w -= dx
-      if (edge === 'top') h -= dy
-      if (edge === 'right' || edge === 'corner') w += dx
-      if (edge === 'bottom' || edge === 'corner') h += dy
-      if (this.aspect) {
-        const vertical = edge === 'top' || edge === 'bottom' || (edge === 'corner' && Math.abs(dy) > Math.abs(dx))
-        w = clamp(vertical ? h * this.aspect : w, Math.min(maxWidth, maxHeight * this.aspect))
-        h = w / this.aspect
-      }
-      w = clamp(Math.round(w), maxWidth, this.aspect ? 1 : MIN_CROP_SIZE)
-      h = clamp(Math.round(h), maxHeight, this.aspect ? 1 : MIN_CROP_SIZE)
-      this.crop = {x: edge === 'left' ? x + width - w : x, y: edge === 'top' ? y + height - h : y, width: w, height: h}
-      this.changed()
-    },
-    async cropImage() {
-      const ctx = uni.createCanvasContext(this.canvasId, this)
-      ctx.translate(this.width / 2, this.height / 2)
-      ctx.rotate(this.angle * Math.PI / 2)
-      ctx.drawImage(this.imageSrc, -this.sourceWidth / 2, -this.sourceHeight / 2, this.sourceWidth, this.sourceHeight)
-      await new Promise(resolve => ctx.draw(false, resolve))
-      const {x, y, width, height} = this.crop
-      const {tempFilePath} = await uni.canvasToTempFilePath({
-        canvasId: this.canvasId, x, y, width, height,
-        destWidth: width, destHeight: height, fileType: 'png'
-      }, this)
-      return tempFilePath
-    }
+async function availableSize(size: WindowSize) {
+  await nextTick()
+  const width = await new Promise<number>(resolve => {
+    uni.createSelectorQuery().in(instance).select('.crop-area').boundingClientRect(
+      area => resolve((!Array.isArray(area) && area?.width) || size.windowWidth)
+    ).exec()
+  })
+  return Math.min(Math.floor(width), cropFrameSize(size))
+}
+
+async function load(src: string) {
+  const image = await uni.getImageInfo({src})
+  frameSize.value = await availableSize(uni.getSystemInfoSync())
+  imageSrc.value = image.path || src
+  angle.value = 0
+  const scale = frameSize.value / Math.max(image.width, image.height)
+  frame.width = Math.max(1, Math.round(image.width * scale))
+  frame.height = Math.max(1, Math.round(image.height * scale))
+  center()
+  await nextTick()
+}
+
+function center() {
+  const ratio = aspect.value || 1
+  const width = Math.max(1, Math.min(frame.width, Math.round(frame.height * ratio)))
+  const height = Math.max(1, Math.min(frame.height, Math.round(width / ratio)))
+  crop.value = {x: Math.floor((frame.width - width) / 2), y: Math.floor((frame.height - height) / 2), width, height}
+  changed()
+}
+
+function changed() {
+  emit('change', [angle.value, crop.value.x, crop.value.y, crop.value.width, crop.value.height].join(','))
+}
+
+async function resize(size: WindowSize) {
+  const nextSize = await availableSize(size)
+  if (props.disabled || nextSize === frameSize.value) return
+  const scale = nextSize / frameSize.value
+  frameSize.value = nextSize
+  if (!imageSrc.value) return
+  endDrag()
+  frame.width = Math.max(1, Math.round(frame.width * scale))
+  frame.height = Math.max(1, Math.round(frame.height * scale))
+  const width = Math.max(1, Math.min(frame.width, Math.round(crop.value.width * scale)))
+  const height = Math.max(1, Math.min(frame.height, Math.round(crop.value.height * scale)))
+  // 屏幕尺寸变化按比例保留选区，不算用户修改。
+  crop.value = {
+    x: Math.min(frame.width - width, Math.round(crop.value.x * scale)),
+    y: Math.min(frame.height - height, Math.round(crop.value.y * scale)),
+    width, height
   }
 }
+
+function rotate(direction: -1 | 1) {
+  if (props.disabled || !imageSrc.value) return
+  endDrag()
+  const {x, y, width, height} = crop.value
+  const oldWidth = frame.width
+  frame.width = frame.height
+  frame.height = oldWidth
+  angle.value = (angle.value + direction + 4) % 4
+  if (aspect.value && aspect.value !== 1) return center()
+  crop.value = {
+    x: direction > 0 ? frame.width - y - height : y,
+    y: direction > 0 ? x : frame.height - x - width,
+    width: height, height: width
+  }
+  changed()
+}
+
+function startDrag(event: DragEvent, edge: Edge) {
+  if (props.disabled) return
+  const {pageX, pageY} = 'touches' in event ? event.touches[0] : event
+  drag.value = {...crop.value, edge, pageX, pageY}
+}
+
+function endDrag() {
+  drag.value = null
+}
+
+function moveCrop(event: DragEvent) {
+  if (!drag.value || props.disabled) return
+  const {x, y, width, height, edge, pageX, pageY} = drag.value
+  const point = 'touches' in event ? event.touches[0] : event
+  const dx = Math.round(point.pageX - pageX)
+  const dy = Math.round(point.pageY - pageY)
+  const clamp = (value: number, max: number, min = MIN_CROP_SIZE) => Math.min(max, Math.max(min, value))
+  if (edge === 'move') {
+    crop.value.x = clamp(x + dx, frame.width - width, 0)
+    crop.value.y = clamp(y + dy, frame.height - height, 0)
+    changed()
+    return
+  }
+  const maxWidth = edge === 'left' ? x + width : frame.width - x
+  const maxHeight = edge === 'top' ? y + height : frame.height - y
+  let w = width
+  let h = height
+  if (edge === 'left') w -= dx
+  if (edge === 'top') h -= dy
+  if (edge === 'right' || edge === 'corner') w += dx
+  if (edge === 'bottom' || edge === 'corner') h += dy
+  if (aspect.value) {
+    const vertical = edge === 'top' || edge === 'bottom' || (edge === 'corner' && Math.abs(dy) > Math.abs(dx))
+    w = clamp(vertical ? h * aspect.value : w, Math.min(maxWidth, maxHeight * aspect.value))
+    h = w / aspect.value
+  }
+  w = clamp(Math.round(w), maxWidth, aspect.value ? 1 : MIN_CROP_SIZE)
+  h = clamp(Math.round(h), maxHeight, aspect.value ? 1 : MIN_CROP_SIZE)
+  crop.value = {x: edge === 'left' ? x + width - w : x, y: edge === 'top' ? y + height - h : y, width: w, height: h}
+  changed()
+}
+
+async function cropImage() {
+  const ctx = uni.createCanvasContext(canvasId, instance)
+  ctx.translate(frame.width / 2, frame.height / 2)
+  ctx.rotate(angle.value * Math.PI / 2)
+  ctx.drawImage(imageSrc.value, -sourceWidth.value / 2, -sourceHeight.value / 2, sourceWidth.value, sourceHeight.value)
+  await new Promise<void>(resolve => ctx.draw(false, resolve))
+  const {x, y, width, height} = crop.value
+  return new Promise<string>((resolve, reject) => {
+    uni.canvasToTempFilePath({
+      canvasId, x, y, width, height,
+      destWidth: width, destHeight: height, fileType: 'png',
+      success: result => resolve(result.tempFilePath),
+      fail: reject
+    }, instance)
+  })
+}
+
+defineExpose({load, resize, cropImage})
 </script>
 
 <style scoped>

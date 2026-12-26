@@ -94,7 +94,7 @@ const source = route.meta.changeSource as string | undefined
 const objectId = route.params.objectId as string | undefined
 const backPath = source === 'data' && typeof route.query.dictId === 'string' && /^\d+$/.test(route.query.dictId)
     ? '/system/dict-data/index/' + route.query.dictId : String(route.meta.activeMenu || '/system/dict')
-const context: ChangeLogQuery = objectId ? {objectType: source, objectId}
+const context: Partial<ChangeLogQuery> = objectId ? {objectType: source, objectId}
     : source === 'data' ? {sourceKey: 'dict', objectType: 'data'} : source ? {sourceKey: source} : {}
 const query = reactive<ChangeLogQuery>({pageNum: 1, pageSize: 10})
 if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(route.query.operationId)) {
@@ -124,7 +124,7 @@ const detailLoading = ref(false)
 const detail = ref<ChangeLog>()
 const detailPage = ref(1)
 const detailTotal = ref(0)
-const applied = ref<ChangeLogQuery>({})
+const applied = ref<ChangeLogQuery>({...query})
 // 从操作日志进入时，清除或更换操作编号也同步到地址和页签，刷新后沿用当前条件。
 watch(() => applied.value.operationId, (operationId?: string) => {
   if (!source && route.query.operationId && route.query.operationId !== operationId) {
@@ -190,7 +190,7 @@ async function getList() {
     }
     const result = await listChanges({...applied.value, pageNum: query.pageNum, pageSize: query.pageSize})
     if (request !== listRequest) return
-    rows.value = result.rows.map((row, i) => ({...row, rowKey: row.eventId || 'deleted-' + i}))
+    rows.value = result.data.map((row, i) => ({...row, rowKey: row.eventId || 'deleted-' + i}))
     total.value = result.total
   } catch (error) {
     if (request !== listRequest) return
@@ -223,7 +223,7 @@ async function loadDetail(page: number) {
   try {
     const result = await listChanges({...applied.value, eventId: selectedId, pageNum: page, pageSize: 1})
     if (request !== detailRequest) return
-    detail.value = result.rows[0]
+    detail.value = result.data[0]
     detailTotal.value = result.total
     detailPage.value = page
   } catch {

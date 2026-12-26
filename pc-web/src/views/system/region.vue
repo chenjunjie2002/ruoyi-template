@@ -21,7 +21,7 @@
       <template #status="{row}">
         <el-switch v-if="canChange" :model-value="row.status" active-value="0" inactive-value="1"
                    :aria-label="row.regionName + '状态'" :loading="changing === row.regionCode"
-                   :disabled="!!changing || loading" @change="changeStatus(row, $event)"/>
+                   :disabled="!!changing || loading" @change="changeStatus(row, String($event))"/>
         <dict-tag v-else :options="sys_normal_disable" :value="row.status"/>
       </template>
     </virtual-table>
@@ -104,8 +104,8 @@ import {checkPermi} from '@/utils/permission'
 import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '@/api/system/region'
 import {useTableQuery} from '@/utils/ruoyi'
 import modal, {validForm} from '@/plugins/modal'
-import {regionIndex, regionLevels, rootRegion} from '@shared/ui-fields.js'
-import {filterFields, filterValue} from '@shared/table-filters.js'
+import {regionIndex, regionLevels, rootRegion} from '@shared/ui-fields'
+import {filterFields, filterValue} from '@shared/table-filters'
 
 const PROVINCE = regionLevels[0].value
 const COUNTY = regionLevels[2].value
@@ -144,7 +144,7 @@ const expanded = ref(false)
 const query = reactive<Record<string, string>>({})
 const applied = ref<Record<string, string>>({})
 const rows = shallowRef<Region[]>([])
-const index = computed(() => regionIndex(rows.value))
+const index = computed(() => regionIndex<Region>(rows.value))
 const fields = filterFields('region')
 
 function getList() {

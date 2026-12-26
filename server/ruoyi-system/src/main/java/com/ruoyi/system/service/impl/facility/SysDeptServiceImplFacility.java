@@ -21,14 +21,14 @@ import java.util.stream.Collectors;
 @UtilityClass
 public class SysDeptServiceImplFacility {
     public void checkDataScope(List<String> deptIds, List<SysDept> visible) {
-        Set<String> allowed = visible.stream().map(SysDept::getDeptId).collect(Collectors.toSet());
+        Set<String> allowed = visible.stream().map(SysDept::getId).collect(Collectors.toSet());
         if (!allowed.containsAll(deptIds)) {
             throw new ServiceException("没有权限访问部门数据！");
         }
     }
 
     public void checkNameUnique(SysDept dept, SysDept existing, boolean create) {
-        if (existing != null && (create || !existing.getDeptId().equals(dept.getDeptId()))) {
+        if (existing != null && (create || !existing.getId().equals(dept.getId()))) {
             String action = create ? "新增" : "修改";
             throw new ServiceException(action + "部门'" + dept.getDeptName() + "'失败，部门名称已存在");
         }
@@ -40,9 +40,12 @@ public class SysDeptServiceImplFacility {
         }
     }
 
-    public void checkParent(SysDept dept) {
-        if (dept.getDeptId().equals(dept.getParentId())) {
+    public void checkParent(SysDept dept, SysDept parent) {
+        if (dept.getId().equals(dept.getSysDeptId())) {
             throw new ServiceException("修改部门'" + dept.getDeptName() + "'失败，上级部门不能是自己");
+        }
+        if (parent != null && StrUtil.splitTrim(parent.getAncestors(), ',').contains(dept.getId())) {
+            throw new ServiceException("上级部门不能选择自己的下级部门");
         }
     }
 
@@ -64,18 +67,27 @@ public class SysDeptServiceImplFacility {
         }
     }
 
-    public List<SysDept> sortChanges(String[] deptIds, String[] orderNums) {
-        if (ArrayUtil.isEmpty(deptIds) || ArrayUtil.isEmpty(orderNums) || deptIds.length != orderNums.length) {
+    public void checkNoRole(int roles) {
+        if (roles > 0) {
+            throw new ServiceException("部门已用于角色数据权限，请先调整对应角色的数据范围", HttpStatus.WARN);
+        }
+    }
+
+    public List<SysDept> sortChanges(String[] deptIds, String[] orderNums, Integer[] versions) {
+        if (ArrayUtil.isEmpty(deptIds) || ArrayUtil.isEmpty(orderNums) || ArrayUtil.isEmpty(versions)
+                || deptIds.length != orderNums.length || deptIds.length != versions.length) {
             throw new ServiceException("保存排序异常，请联系管理员");
         }
         List<SysDept> changes = new ArrayList<>(deptIds.length);
         for (int i = 0; i < deptIds.length; i++) {
-            if (StrUtil.isBlank(deptIds[i]) || !NumberUtil.isInteger(orderNums[i])) {
+            if (StrUtil.isBlank(deptIds[i]) || !NumberUtil.isInteger(orderNums[i])
+                    || versions[i] == null || versions[i] < 0) {
                 throw new ServiceException("保存排序异常，请联系管理员");
             }
             SysDept item = new SysDept();
-            item.setDeptId(deptIds[i]);
+            item.setId(deptIds[i]);
             item.setOrderNum(Integer.valueOf(orderNums[i]));
+            item.setVersion(versions[i]);
             changes.add(item);
         }
         return changes;
@@ -85,12 +97,12 @@ public class SysDeptServiceImplFacility {
     public List<SysDept> attachChildren(List<SysDept> items, List<SysDept> roots) {
         Map<String, List<SysDept>> children = new HashMap<>();
         for (SysDept item : items) {
-            children.computeIfAbsent(item.getParentId(), ignored -> new ArrayList<>()).add(item);
+            children.computeIfAbsent(item.getSysDeptId(), ignored -> new ArrayList<>()).add(item);
         }
         Deque<SysDept> queue = new ArrayDeque<>(roots);
         while (!queue.isEmpty()) {
             SysDept item = queue.removeFirst();
-            List<SysDept> sub = children.remove(item.getDeptId());
+            List<SysDept> sub = children.remove(item.getId());
             item.setChildren(sub == null ? new ArrayList<>() : sub);
             if (sub != null) {
                 queue.addAll(sub);

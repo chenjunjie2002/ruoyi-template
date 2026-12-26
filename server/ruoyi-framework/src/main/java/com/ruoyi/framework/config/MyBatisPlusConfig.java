@@ -12,9 +12,9 @@ import com.ruoyi.common.utils.SecurityUtils;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.core.Ordered;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.time.LocalDateTime;
@@ -33,6 +33,7 @@ public class MyBatisPlusConfig implements MetaObjectHandler {
         if (metaObject.getOriginalObject() instanceof BaseEntity entity) {
             LocalDateTime now = LocalDateTime.now();
             String operator = currentOperator();
+            entity.setVersion(0);
             entity.setCreateBy(operator);
             entity.setCreateTime(now);
             entity.setUpdateBy(operator);

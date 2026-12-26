@@ -1,13 +1,14 @@
 package com.ruoyi.common.core.domain.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
 
@@ -17,7 +18,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class SysChangeLogQueryDto {
+@EqualsAndHashCode(callSuper = true)
+public class SysChangeLogQueryDto extends BasePageDto {
     @Size(max = 32)
     private String sourceKey;
     @Size(max = 32)
@@ -37,8 +39,8 @@ public class SysChangeLogQueryDto {
     /** 按操作编号检索批次，eventId 仅用于展开已选事件。 */
     @Pattern(regexp = "[0-9]{1,32}")
     private String operationId;
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime beginTime;
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime endTime;
 }

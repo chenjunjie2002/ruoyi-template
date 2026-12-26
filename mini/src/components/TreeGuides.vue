@@ -4,7 +4,7 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 defineOptions({options: {virtualHost: true}})
 defineProps({branch: {type: Object, required: true}, active: Boolean, dot: Boolean})
 </script>

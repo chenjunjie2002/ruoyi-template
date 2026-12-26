@@ -1,6 +1,7 @@
 package com.ruoyi.common.core.domain;
 
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -37,6 +38,14 @@ public class R<T> implements Serializable {
     private String msg;
 
     private T data;
+
+    /** 写入未命中时交给统一异常处理，避免返回空的成功响应。 */
+    public static R<Void> changed(int affectedRows) {
+        if (affectedRows <= 0) {
+            throw new ServiceException(ErrorCodeEnums.FAIL);
+        }
+        return ok();
+    }
 
     public static <T> R<T> ok() {
         return restResult(null, SUCCESS, "操作成功");

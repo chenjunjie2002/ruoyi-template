@@ -1,13 +1,14 @@
 package com.ruoyi.common.constant;
 
 import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.core.domain.dto.SysMenuEditDto;
 import com.ruoyi.common.core.domain.entity.SysConfig;
-import com.ruoyi.common.core.domain.entity.SysNotice;
-import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.domain.entity.SysMenu;
+import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 
@@ -105,6 +106,11 @@ public final class ChangeLogConstants {
                     Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD, "本部门及以下数据权限",
                     Constants.Dept.DATA_SCOPE_SELF, "仅本人数据权限")));
 
+    /** 审计和导出使用同一套字段文本。空值保持为空，未知值保留原值。 */
+    public static String label(String field, String value) {
+        return value == null ? null : VALUE_LABELS.get(field).getOrDefault(value, value);
+    }
+
     public static final Set<String> SENSITIVE_FIELDS = Set.of(
             SysUser.Fields.email, SysUser.Fields.phonenumber, SysUser.Fields.avatar,
             SysDept.Fields.phone, SysConfig.Fields.configValue);
@@ -116,7 +122,7 @@ public final class ChangeLogConstants {
 
     public static final Map<String, String> FIELDS = Map.<String, String>ofEntries(
             Map.entry(SysUser.Fields.userName, "用户名称"), Map.entry(SysUser.Fields.nickName, "用户昵称"),
-            Map.entry(SysUser.Fields.userType, "用户类型"), Map.entry(SysUser.Fields.deptId, "归属部门"),
+            Map.entry(SysUser.Fields.userType, "用户类型"), Map.entry(SysUser.Fields.sysDeptId, "归属部门"),
             Map.entry(SysUser.Fields.email, "用户邮箱"), Map.entry(SysUser.Fields.phonenumber, "手机号码"),
             Map.entry(SysUser.Fields.sex, "用户性别"), Map.entry(SysUser.Fields.avatar, "头像地址"),
             Map.entry(SysUser.Fields.status, "状态"), Map.entry(BaseEntity.Fields.remark, "备注"),
@@ -127,7 +133,7 @@ public final class ChangeLogConstants {
             Map.entry(SysRole.Fields.deptCheckStrictly, "部门关联"),
             Map.entry(SysRole.Fields.menuIds, "菜单权限"), Map.entry(SysRole.Fields.deptIds, "授权部门"),
             Map.entry(SysMenu.Fields.menuName, "菜单名称"),
-            Map.entry(SysMenu.Fields.parentId, "上级编号"),
+            Map.entry(SysMenuEditDto.Fields.parentId, "上级编号"),
             Map.entry(SysMenu.Fields.orderNum, "显示排序"),
             Map.entry(SysMenu.Fields.path, "路由地址"),
             Map.entry(SysMenu.Fields.component, "组件路径"),

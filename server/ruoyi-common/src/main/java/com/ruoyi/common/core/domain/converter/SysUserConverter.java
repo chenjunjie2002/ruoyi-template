@@ -1,13 +1,10 @@
 package com.ruoyi.common.core.domain.converter;
 
 import cn.hutool.core.convert.Convert;
-import com.ruoyi.common.core.domain.dto.TestUserCreateDto;
-import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
-import com.ruoyi.common.core.domain.vo.TestUserListVo;
-import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
-import com.ruoyi.common.core.domain.dto.SysRegisterDto;
-import com.ruoyi.common.utils.DateUtils;
+import cn.hutool.core.util.StrUtil;
+import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.dto.SysRegisterDto;
 import com.ruoyi.common.core.domain.dto.SysRoleAllocatedUserListDto;
 import com.ruoyi.common.core.domain.dto.SysRoleUnallocatedUserListDto;
 import com.ruoyi.common.core.domain.dto.SysUserCreateDto;
@@ -16,8 +13,13 @@ import com.ruoyi.common.core.domain.dto.SysUserExportDto;
 import com.ruoyi.common.core.domain.dto.SysUserListDto;
 import com.ruoyi.common.core.domain.dto.SysUserResetPwdDto;
 import com.ruoyi.common.core.domain.dto.SysUserStatusDto;
+import com.ruoyi.common.core.domain.dto.TestUserCreateDto;
+import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
 import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.pojo.SysUserExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysLoginInfoVo;
 import com.ruoyi.common.core.domain.vo.SysProfileVo;
 import com.ruoyi.common.core.domain.vo.SysRoleAllocatedUserListVo;
@@ -25,6 +27,10 @@ import com.ruoyi.common.core.domain.vo.SysRoleUnallocatedUserListVo;
 import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
 import com.ruoyi.common.core.domain.vo.SysUserListVo;
+import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
+import com.ruoyi.common.core.domain.vo.TestUserListVo;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import lombok.experimental.UtilityClass;
 
@@ -32,7 +38,7 @@ import lombok.experimental.UtilityClass;
 public class SysUserConverter {
     public SysUser updateUserProfileDtoToSysUser(UpdateUserProfileDto updateUserProfileDto) {
         SysUser user = new SysUser();
-        user.setDeptId(UserConstants.KEEP_DEPT_ID);
+        user.setSysDeptId(UserConstants.KEEP_DEPT_ID);
         user.setNickName(updateUserProfileDto.getNickName());
         user.setPhonenumber(updateUserProfileDto.getPhonenumber());
         user.setEmail(updateUserProfileDto.getEmail());
@@ -40,135 +46,135 @@ public class SysUserConverter {
         return user;
     }
 
-    public SysUser sysUserListDtoToSysUser(SysUserListDto source) {
-        SysUser result = new SysUser();
+    public SysUserQueryPojo sysUserListDtoToSysUserQueryPojo(SysUserListDto source) {
+        SysUserQueryPojo result = new SysUserQueryPojo();
         result.setUserId(source.getUserId());
         result.setDeptId(source.getDeptId());
         result.setUserName(source.getUserName());
         result.setPhonenumber(source.getPhonenumber());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysUserListDto.Fields.filterUserId, source.getFilterUserId());
-        result.getParams().put(SysUserListDto.Fields.filterNickName, source.getFilterNickName());
-        result.getParams().put(SysUserListDto.Fields.filterDeptId, source.getFilterDeptId());
-        result.getParams().put(SysUserListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysUserListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysUserListDto.Fields.filterUserType, source.getFilterUserType());
-        result.getParams().put(SysUserListDto.Fields.filterEmail, source.getFilterEmail());
-        result.getParams().put(SysUserListDto.Fields.filterSex, source.getFilterSex());
-        result.getParams().put(SysUserListDto.Fields.filterAvatar, source.getFilterAvatar());
-        result.getParams().put(SysUserListDto.Fields.filterPasswordSet, source.getFilterPasswordSet());
-        result.getParams().put(SysUserListDto.Fields.filterLoginIp, source.getFilterLoginIp());
-        result.getParams().put(SysUserListDto.Fields.beginLoginDate, source.getBeginLoginDate());
-        result.getParams().put(SysUserListDto.Fields.endLoginDate, source.getEndLoginDate());
-        result.getParams().put(SysUserListDto.Fields.beginPwdUpdateDate, source.getBeginPwdUpdateDate());
-        result.getParams().put(SysUserListDto.Fields.endPwdUpdateDate, source.getEndPwdUpdateDate());
-        result.getParams().put(SysUserListDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysUserListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysUserListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysUserListDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysUserListDto.Fields.filterRemark, source.getFilterRemark());
-        result.getParams().put(SysUserListDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysUserListDto.Fields.endTime, source.getEndTime());
+        result.setFilterUserId(source.getFilterUserId());
+        result.setFilterNickName(source.getFilterNickName());
+        result.setFilterDeptId(source.getFilterDeptId());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterUserType(source.getFilterUserType());
+        result.setFilterEmail(source.getFilterEmail());
+        result.setFilterSex(source.getFilterSex());
+        result.setFilterAvatar(source.getFilterAvatar());
+        result.setFilterPasswordSet(source.getFilterPasswordSet());
+        result.setFilterLoginIp(source.getFilterLoginIp());
+        result.setBeginLoginDate(source.getBeginLoginDate());
+        result.setEndLoginDate(source.getEndLoginDate());
+        result.setBeginPwdUpdateDate(source.getBeginPwdUpdateDate());
+        result.setEndPwdUpdateDate(source.getEndPwdUpdateDate());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
         return result;
     }
 
-    public SysUser sysUserExportDtoToSysUser(SysUserExportDto source) {
-        SysUser result = new SysUser();
+    public SysUserQueryPojo sysUserExportDtoToSysUserQueryPojo(SysUserExportDto source) {
+        SysUserQueryPojo result = new SysUserQueryPojo();
         result.setUserId(source.getUserId());
         result.setDeptId(source.getDeptId());
         result.setUserName(source.getUserName());
         result.setPhonenumber(source.getPhonenumber());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysUserExportDto.Fields.filterUserId, source.getFilterUserId());
-        result.getParams().put(SysUserExportDto.Fields.filterNickName, source.getFilterNickName());
-        result.getParams().put(SysUserExportDto.Fields.filterDeptId, source.getFilterDeptId());
-        result.getParams().put(SysUserExportDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysUserExportDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysUserExportDto.Fields.filterUserType, source.getFilterUserType());
-        result.getParams().put(SysUserExportDto.Fields.filterEmail, source.getFilterEmail());
-        result.getParams().put(SysUserExportDto.Fields.filterSex, source.getFilterSex());
-        result.getParams().put(SysUserExportDto.Fields.filterAvatar, source.getFilterAvatar());
-        result.getParams().put(SysUserExportDto.Fields.filterPasswordSet, source.getFilterPasswordSet());
-        result.getParams().put(SysUserExportDto.Fields.filterLoginIp, source.getFilterLoginIp());
-        result.getParams().put(SysUserExportDto.Fields.beginLoginDate, source.getBeginLoginDate());
-        result.getParams().put(SysUserExportDto.Fields.endLoginDate, source.getEndLoginDate());
-        result.getParams().put(SysUserExportDto.Fields.beginPwdUpdateDate, source.getBeginPwdUpdateDate());
-        result.getParams().put(SysUserExportDto.Fields.endPwdUpdateDate, source.getEndPwdUpdateDate());
-        result.getParams().put(SysUserExportDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysUserExportDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysUserExportDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysUserExportDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysUserExportDto.Fields.filterRemark, source.getFilterRemark());
-        result.getParams().put(SysUserExportDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysUserExportDto.Fields.endTime, source.getEndTime());
+        result.setFilterUserId(source.getFilterUserId());
+        result.setFilterNickName(source.getFilterNickName());
+        result.setFilterDeptId(source.getFilterDeptId());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterUserType(source.getFilterUserType());
+        result.setFilterEmail(source.getFilterEmail());
+        result.setFilterSex(source.getFilterSex());
+        result.setFilterAvatar(source.getFilterAvatar());
+        result.setFilterPasswordSet(source.getFilterPasswordSet());
+        result.setFilterLoginIp(source.getFilterLoginIp());
+        result.setBeginLoginDate(source.getBeginLoginDate());
+        result.setEndLoginDate(source.getEndLoginDate());
+        result.setBeginPwdUpdateDate(source.getBeginPwdUpdateDate());
+        result.setEndPwdUpdateDate(source.getEndPwdUpdateDate());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
         return result;
     }
 
-    public SysUser sysRoleAllocatedUserListDtoToSysUser(SysRoleAllocatedUserListDto source) {
-        SysUser result = new SysUser();
+    public SysUserQueryPojo sysRoleAllocatedUserListDtoToSysUserQueryPojo(SysRoleAllocatedUserListDto source) {
+        SysUserQueryPojo result = new SysUserQueryPojo();
         result.setRoleId(source.getRoleId());
         result.setUserName(source.getUserName());
         result.setPhonenumber(source.getPhonenumber());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterUserId, source.getFilterUserId());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterNickName, source.getFilterNickName());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterDeptId, source.getFilterDeptId());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterUserType, source.getFilterUserType());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterEmail, source.getFilterEmail());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterSex, source.getFilterSex());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterAvatar, source.getFilterAvatar());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterPasswordSet, source.getFilterPasswordSet());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterLoginIp, source.getFilterLoginIp());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.beginLoginDate, source.getBeginLoginDate());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.endLoginDate, source.getEndLoginDate());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.beginPwdUpdateDate, source.getBeginPwdUpdateDate());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.endPwdUpdateDate, source.getEndPwdUpdateDate());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.filterRemark, source.getFilterRemark());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysRoleAllocatedUserListDto.Fields.endTime, source.getEndTime());
+        result.setFilterUserId(source.getFilterUserId());
+        result.setFilterNickName(source.getFilterNickName());
+        result.setFilterDeptId(source.getFilterDeptId());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterUserType(source.getFilterUserType());
+        result.setFilterEmail(source.getFilterEmail());
+        result.setFilterSex(source.getFilterSex());
+        result.setFilterAvatar(source.getFilterAvatar());
+        result.setFilterPasswordSet(source.getFilterPasswordSet());
+        result.setFilterLoginIp(source.getFilterLoginIp());
+        result.setBeginLoginDate(source.getBeginLoginDate());
+        result.setEndLoginDate(source.getEndLoginDate());
+        result.setBeginPwdUpdateDate(source.getBeginPwdUpdateDate());
+        result.setEndPwdUpdateDate(source.getEndPwdUpdateDate());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
         return result;
     }
 
-    public SysUser sysRoleUnallocatedUserListDtoToSysUser(SysRoleUnallocatedUserListDto source) {
-        SysUser result = new SysUser();
+    public SysUserQueryPojo sysRoleUnallocatedUserListDtoToSysUserQueryPojo(SysRoleUnallocatedUserListDto source) {
+        SysUserQueryPojo result = new SysUserQueryPojo();
         result.setRoleId(source.getRoleId());
         result.setUserName(source.getUserName());
         result.setPhonenumber(source.getPhonenumber());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterUserId, source.getFilterUserId());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterNickName, source.getFilterNickName());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterDeptId, source.getFilterDeptId());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterUserType, source.getFilterUserType());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterEmail, source.getFilterEmail());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterSex, source.getFilterSex());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterAvatar, source.getFilterAvatar());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterPasswordSet, source.getFilterPasswordSet());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterLoginIp, source.getFilterLoginIp());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.beginLoginDate, source.getBeginLoginDate());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.endLoginDate, source.getEndLoginDate());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.beginPwdUpdateDate, source.getBeginPwdUpdateDate());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.endPwdUpdateDate, source.getEndPwdUpdateDate());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.endUpdateTime, source.getEndUpdateTime());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.filterRemark, source.getFilterRemark());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysRoleUnallocatedUserListDto.Fields.endTime, source.getEndTime());
+        result.setFilterUserId(source.getFilterUserId());
+        result.setFilterNickName(source.getFilterNickName());
+        result.setFilterDeptId(source.getFilterDeptId());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterUserType(source.getFilterUserType());
+        result.setFilterEmail(source.getFilterEmail());
+        result.setFilterSex(source.getFilterSex());
+        result.setFilterAvatar(source.getFilterAvatar());
+        result.setFilterPasswordSet(source.getFilterPasswordSet());
+        result.setFilterLoginIp(source.getFilterLoginIp());
+        result.setBeginLoginDate(source.getBeginLoginDate());
+        result.setEndLoginDate(source.getEndLoginDate());
+        result.setBeginPwdUpdateDate(source.getBeginPwdUpdateDate());
+        result.setEndPwdUpdateDate(source.getEndPwdUpdateDate());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
+        result.setFilterRemark(source.getFilterRemark());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
         return result;
     }
 
     public SysUser sysUserCreateDtoToSysUser(SysUserCreateDto source) {
         SysUser result = new SysUser();
-        result.setDeptId(source.getDeptId());
+        result.setSysDeptId(StrUtil.emptyToNull(StrUtil.trim(source.getDeptId())));
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setEmail(source.getEmail());
@@ -184,8 +190,8 @@ public class SysUserConverter {
 
     public SysUser sysUserEditDtoToSysUser(SysUserEditDto source) {
         SysUser result = new SysUser();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setId(source.getUserId());
+        result.setSysDeptId(StrUtil.emptyToNull(StrUtil.trim(source.getDeptId())));
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setEmail(source.getEmail());
@@ -195,19 +201,21 @@ public class SysUserConverter {
         result.setRoleIds(source.getRoleIds());
         result.setPostIds(source.getPostIds());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
     public SysUser sysUserStatusDtoToSysUser(SysUserStatusDto source) {
         SysUser result = new SysUser();
-        result.setUserId(source.getUserId());
+        result.setId(source.getUserId());
         result.setStatus(source.getStatus());
+        result.setVersion(source.getVersion());
         return result;
     }
 
     public SysUser sysUserResetPwdDtoToSysUser(SysUserResetPwdDto source) {
         SysUser result = new SysUser();
-        result.setUserId(source.getUserId());
+        result.setId(source.getUserId());
         result.setPassword(SecurityUtils.encryptPassword(source.getPassword()));
         return result;
     }
@@ -217,8 +225,8 @@ public class SysUserConverter {
             return null;
         }
         SysRoleAllocatedUserListVo result = new SysRoleAllocatedUserListVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setEmail(source.getEmail());
@@ -236,8 +244,8 @@ public class SysUserConverter {
             return null;
         }
         SysRoleUnallocatedUserListVo result = new SysRoleUnallocatedUserListVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setEmail(source.getEmail());
@@ -255,8 +263,8 @@ public class SysUserConverter {
             return null;
         }
         SysUserListVo result = new SysUserListVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setUserType(source.getUserType());
@@ -275,6 +283,7 @@ public class SysUserConverter {
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
         result.setDept(SysDeptConverter.sysDeptToSysUserListVoDeptVo(source.getDept()));
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -283,8 +292,8 @@ public class SysUserConverter {
             return null;
         }
         SysUserDetailVo.UserVo result = new SysUserDetailVo.UserVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setUserType(source.getUserType());
@@ -303,6 +312,7 @@ public class SysUserConverter {
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
         result.setDept(SysDeptConverter.sysDeptToSysUserDetailVoDeptVo(source.getDept()));
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -311,8 +321,9 @@ public class SysUserConverter {
             return null;
         }
         SysUserAuthRoleVo.UserVo result = new SysUserAuthRoleVo.UserVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setVersion(source.getVersion());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setUserType(source.getUserType());
@@ -339,8 +350,8 @@ public class SysUserConverter {
             return null;
         }
         SysProfileVo.UserVo result = new SysProfileVo.UserVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setUserType(source.getUserType());
@@ -367,8 +378,8 @@ public class SysUserConverter {
             return null;
         }
         SysLoginInfoVo.UserVo result = new SysLoginInfoVo.UserVo();
-        result.setUserId(source.getUserId());
-        result.setDeptId(source.getDeptId());
+        result.setUserId(source.getId());
+        result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());
         result.setNickName(source.getNickName());
         result.setUserType(source.getUserType());
@@ -401,7 +412,7 @@ public class SysUserConverter {
 
     public SysUser testUserCreateDtoToSysUser(TestUserCreateDto source) {
         SysUser user = new SysUser();
-        user.setUserId(Convert.toStr(source.getUserId()));
+        user.setId(Convert.toStr(source.getUserId()));
         user.setUserName(source.getUsername());
         user.setPhonenumber(source.getMobile());
         return user;
@@ -409,19 +420,60 @@ public class SysUserConverter {
 
     public SysUser testUserUpdateDtoToSysUser(TestUserUpdateDto source) {
         SysUser user = new SysUser();
-        user.setUserId(Convert.toStr(source.getUserId()));
+        user.setId(Convert.toStr(source.getUserId()));
         user.setUserName(source.getUsername());
         user.setPhonenumber(source.getMobile());
         return user;
     }
 
     public TestUserListVo sysUserToTestUserListVo(SysUser source) {
-        return new TestUserListVo().setUserId(Convert.toInt(source.getUserId()))
+        return new TestUserListVo().setUserId(Convert.toInt(source.getId()))
                 .setUsername(source.getUserName()).setMobile(source.getPhonenumber());
     }
 
     public TestUserDetailVo sysUserToTestUserDetailVo(SysUser source) {
-        return new TestUserDetailVo().setUserId(Convert.toInt(source.getUserId()))
+        return new TestUserDetailVo().setUserId(Convert.toInt(source.getId()))
                 .setUsername(source.getUserName()).setMobile(source.getPhonenumber());
+    }
+
+    public SysUserExportPojo sysUserToSysUserExportPojo(SysUser source) {
+        SysUserExportPojo row = new SysUserExportPojo();
+        row.setUserId(source.getId());
+        row.setUserName(source.getUserName());
+        row.setNickName(source.getNickName());
+        row.setEmail(source.getEmail());
+        row.setPhonenumber(source.getPhonenumber());
+        row.setSex(ChangeLogConstants.label(SysUser.Fields.sex, source.getSex()));
+        row.setStatus(ChangeLogConstants.label(SysUser.Fields.status, source.getStatus()));
+        row.setLoginIp(source.getLoginIp());
+        row.setLoginDate(source.getLoginDate());
+        row.setDeptName(source.getDept() == null ? null : source.getDept().getDeptName());
+        row.setLeader(source.getDept() == null ? null : source.getDept().getLeader());
+        return row;
+    }
+
+    public SysUser sysUserImportPojoToSysUser(SysUserImportPojo row) {
+        SysUser user = new SysUser();
+        user.setSysDeptId(StrUtil.emptyToNull(StrUtil.trim(row.getDeptId())));
+        user.setUserName(row.getUserName());
+        user.setNickName(row.getNickName());
+        user.setEmail(row.getEmail());
+        user.setPhonenumber(row.getPhonenumber());
+        user.setSex(importCode(SysUser.Fields.sex, row.getSex(), "用户性别"));
+        user.setStatus(importCode(SysUser.Fields.status, row.getStatus(), "账号状态"));
+        return user;
+    }
+
+    private String importCode(String field, String label, String column) {
+        if (label == null || label.isBlank()) {
+            return null;
+        }
+        var labels = ChangeLogConstants.VALUE_LABELS.get(field);
+        for (var option : labels.entrySet()) {
+            if (option.getValue().equals(label)) {
+                return option.getKey();
+            }
+        }
+        throw new ServiceException(column + "应填写" + String.join("、", labels.values()));
     }
 }

@@ -1,6 +1,6 @@
 import {shallowReactive} from 'vue'
 import {getHolidayCalendar, syncHolidayCalendar} from '@/api/system/holiday'
-import {createHolidaySource} from '@shared/holiday.js'
+import {createHolidaySource} from '@shared/holiday'
 
 const source = createHolidaySource(getHolidayCalendar, shallowReactive)
 export const {calendars, calendarErrors, calendarDay, loadHolidays, loadPanelDates, loadRange, pickerInfo} = source

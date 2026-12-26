@@ -51,7 +51,15 @@ const props = defineProps({
   }
 })
 
-const onlyOneChild = ref({})
+interface SidebarEntry {
+  path: string
+  query?: string
+  meta?: {title: string, icon?: string}
+  noShowingChildren?: boolean
+  children?: SidebarEntry[]
+}
+
+const onlyOneChild = ref<SidebarEntry>({path: ''})
 
 function hasOneShowingChild(children: any[] = [], parent: any) {
   if (!children) {
@@ -79,6 +87,8 @@ function hasOneShowingChild(children: any[] = [], parent: any) {
   return false
 }
 
+function resolvePath(routePath: string): string
+function resolvePath(routePath: string, routeQuery?: string): string | {path: string, query: Record<string, unknown>}
 function resolvePath(routePath: string, routeQuery?: string): string | { path: string; query: Record<string, any> } {
   if (isExternal(routePath)) {
     return routePath

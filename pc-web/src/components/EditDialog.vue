@@ -32,7 +32,7 @@
 import {allowDiscard, protectEditor, submitOnEnter} from '@/plugins/modal'
 import {useTableQuery} from '@/utils/ruoyi'
 import type {R} from '@/types/api/common'
-import {recordFields} from '@shared/table-filters.js'
+import {recordFields} from '@shared/table-filters'
 
 defineOptions({inheritAttrs: false})
 const props = defineProps<{
@@ -43,13 +43,14 @@ const props = defineProps<{
   detail?: Parameters<typeof recordFields>[0]
   detailId?: string
   loadDetail?: (id: string) => Promise<R<unknown>>
-  dicts?: Record<string, unknown[]>
+  dicts?: Parameters<typeof recordFields>[2]
 }>()
 const {loading, failure, loadTable} = useTableQuery()
 const inspection = shallowRef<unknown>()
 const fields = computed(() => {
   const record = props.loadDetail ? inspection.value : props.record
-  return props.detail && record ? recordFields(props.detail, record, props.dicts) : []
+  return props.detail && record && typeof record === 'object'
+      ? recordFields(props.detail, {...record}, props.dicts) : []
 })
 
 // 对话框先打开，查询结果只属于当前弹窗。关闭后晚到的响应不会再次打开它。

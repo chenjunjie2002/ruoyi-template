@@ -26,7 +26,7 @@ public interface SysUserRoleMapper extends BaseMapper<SysUserRole> {
      * @param ids 需要删除的数据ID
      * @return 结果
      */
-    public int deleteUserRole(String[] ids);
+    public int deleteUserRole(@Param("ids") String[] ids);
 
     /**
      * 通过角色ID查询角色使用数量

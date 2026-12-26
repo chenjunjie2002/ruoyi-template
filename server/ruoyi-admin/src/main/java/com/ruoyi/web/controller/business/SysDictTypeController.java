@@ -1,27 +1,34 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysDictTypeConverter;
 import com.ruoyi.common.core.domain.dto.SysDictTypeCreateDto;
+import com.ruoyi.common.core.domain.dto.SysDictTypeDetailDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeEditDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeExportDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeListDto;
-import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.dto.SysDictTypeOptionsDto;
+import com.ruoyi.common.core.domain.dto.SysDictTypeRefreshCacheDto;
+import com.ruoyi.common.core.domain.dto.SysDictTypeRemoveDto;
+import com.ruoyi.common.core.domain.pojo.SysDictTypeExportPojo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeListVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeOptionVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.system.service.ISysDictTypeService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -31,35 +38,34 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/system/dict/type")
-public class SysDictTypeController extends BaseController {
+public class SysDictTypeController {
     @Autowired
     private ISysDictTypeService dictTypeService;
 
     @PreAuthorize("@ss.hasPermi('system:dict:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysDictTypeListVo> list(SysDictTypeListDto sysDictTypeListDto) {
-        SysDictType dictType = SysDictTypeConverter.sysDictTypeListDtoToSysDictType(sysDictTypeListDto);
-        startPage();
-        return getDataTable(dictTypeService.selectDictTypeList(dictType), SysDictTypeConverter::sysDictTypeToSysDictTypeListVo);
+    @PostMapping("/list")
+    public PageRes<SysDictTypeListVo> list(@Valid @RequestBody SysDictTypeListDto sysDictTypeListDto) {
+        var dictType = SysDictTypeConverter.sysDictTypeListDtoToSysDictTypeQueryPojo(sysDictTypeListDto);
+        return PageRes.from(dictTypeService.selectDictTypeList(dictType, sysDictTypeListDto.toPage()), SysDictTypeConverter::sysDictTypeToSysDictTypeListVo);
     }
 
     @Log(title = "字典类型", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:dict:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysDictTypeExportDto sysDictTypeExportDto) {
-        SysDictType dictType = SysDictTypeConverter.sysDictTypeExportDtoToSysDictType(sysDictTypeExportDto);
-        List<SysDictType> list = dictTypeService.selectDictTypeList(dictType);
-        ExcelUtil<SysDictType> util = new ExcelUtil<SysDictType>(SysDictType.class);
-        util.exportExcel(response, list, "字典类型");
+    public void export(HttpServletResponse response, @Valid @RequestBody SysDictTypeExportDto sysDictTypeExportDto) throws IOException {
+        var dictType = SysDictTypeConverter.sysDictTypeExportDtoToSysDictTypeQueryPojo(sysDictTypeExportDto);
+        var rows = dictTypeService.selectDictTypeList(dictType).stream()
+                .map(SysDictTypeConverter::sysDictTypeToSysDictTypeExportPojo).toList();
+        FileUtils.writeExcel(response, "字典类型", SysDictTypeExportPojo.class, rows);
     }
 
     /**
      * 查询字典类型详细
      */
     @PreAuthorize("@ss.hasPermi('system:dict:query')")
-    @GetMapping(value = "/{dictId}")
-    public R<SysDictTypeDetailVo> getInfo(@PathVariable String dictId) {
-        return R.ok(SysDictTypeConverter.sysDictTypeToSysDictTypeDetailVo(dictTypeService.selectDictTypeById(dictId)));
+    @PostMapping("/detail")
+    public R<SysDictTypeDetailVo> getInfo(@Valid @RequestBody SysDictTypeDetailDto request) {
+        return R.ok(SysDictTypeConverter.sysDictTypeToSysDictTypeDetailVo(dictTypeService.selectDictTypeById(request.getDictId())));
     }
 
     /**
@@ -67,9 +73,9 @@ public class SysDictTypeController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dict:add')")
     @Log(title = "字典类型", businessType = BusinessType.INSERT)
-    @PostMapping
+    @PostMapping("/add")
     public R<Void> add(@Valid @RequestBody SysDictTypeCreateDto sysDictTypeCreateDto) {
-        return toResult(dictTypeService.insertDictType(SysDictTypeConverter.sysDictTypeCreateDtoToSysDictType(sysDictTypeCreateDto)));
+        return R.changed(dictTypeService.insertDictType(SysDictTypeConverter.sysDictTypeCreateDtoToSysDictType(sysDictTypeCreateDto)));
     }
 
     /**
@@ -77,9 +83,9 @@ public class SysDictTypeController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dict:edit')")
     @Log(title = "字典类型", businessType = BusinessType.UPDATE)
-    @PutMapping
+    @PostMapping("/edit")
     public R<Void> edit(@Valid @RequestBody SysDictTypeEditDto sysDictTypeEditDto) {
-        return toResult(dictTypeService.updateDictType(SysDictTypeConverter.sysDictTypeEditDtoToSysDictType(sysDictTypeEditDto)));
+        return R.changed(dictTypeService.updateDictType(SysDictTypeConverter.sysDictTypeEditDtoToSysDictType(sysDictTypeEditDto)));
     }
 
     /**
@@ -87,9 +93,9 @@ public class SysDictTypeController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dict:remove')")
     @Log(title = "字典类型", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{dictIds}")
-    public R<Void> remove(@PathVariable String[] dictIds) {
-        dictTypeService.deleteDictTypeByIds(dictIds);
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysDictTypeRemoveDto request) {
+        dictTypeService.deleteDictTypeByIds(request.getDictIds());
         return R.ok();
     }
 
@@ -98,8 +104,8 @@ public class SysDictTypeController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:dict:remove')")
     @Log(title = "字典类型", businessType = BusinessType.CLEAN)
-    @DeleteMapping("/refreshCache")
-    public R<Void> refreshCache() {
+    @PostMapping("/refreshCache")
+    public R<Void> refreshCache(@RequestBody SysDictTypeRefreshCacheDto request) {
         dictTypeService.resetDictCache();
         return R.ok();
     }
@@ -107,8 +113,8 @@ public class SysDictTypeController extends BaseController {
     /**
      * 获取字典选择框列表
      */
-    @GetMapping("/optionselect")
-    public R<List<SysDictTypeOptionVo>> optionselect() {
+    @PostMapping("/optionselect")
+    public R<List<SysDictTypeOptionVo>> optionselect(@RequestBody SysDictTypeOptionsDto request) {
         return R.ok(dictTypeService.selectDictTypeAll().stream()
                 .map(SysDictTypeConverter::sysDictTypeToSysDictTypeOptionVo).toList());
     }

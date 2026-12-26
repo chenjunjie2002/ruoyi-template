@@ -96,15 +96,15 @@
 </template>
 
 <script setup lang="ts">
+import modal from '@/plugins/modal'
 import draggable from "vuedraggable/dist/vuedraggable.common"
 import ClipboardJS from 'clipboard'
-//@ts-ignore
 import beautifier from 'js-beautify'
-import {formConf as formConfData, inputComponents, layoutComponents, selectComponents} from '@/utils/generator/config'
+import {type FormConfig, type FormField, type OutputType, formConf as formConfData, inputComponents, layoutComponents, selectComponents} from '@/utils/generator/config'
 import {beautifierConf} from '@/utils/index'
 import {cleanDrawingDefaultValue, drawingDefaultValue, initDrawingDefaultValue} from '@/utils/generator/drawingDefault'
 import {cssStyle, makeUpHtml, vueScript, vueTemplate} from '@/utils/generator/html'
-import {makeUpJs} from '@/utils/generator/js'
+import {makeUpScript} from '@/utils/generator/script'
 import {makeUpCss} from '@/utils/generator/css'
 import Download from '@/plugins/download'
 import {ElNotification} from 'element-plus'
@@ -115,17 +115,15 @@ import CodeTypeDialog from './CodeTypeDialog.vue'
 initDrawingDefaultValue()
 
 const workspaceTab = ref("canvas")
-const drawingList = ref<any[]>(drawingDefaultValue)
-const {proxy} = getCurrentInstance()
+const drawingList = ref<FormField[]>(drawingDefaultValue)
 const dialogVisible = ref<boolean>(false)
 const showFileName = ref<boolean>(false)
 const operationType = ref<string>('')
 const idGlobal = ref<number>(100)
 const activeData = ref<any>(drawingDefaultValue[0])
 const activeId = ref<number>(drawingDefaultValue[0].formId)
-const generateConf = ref<any | null>(null)
-const formData = ref<FormData>({} as FormData)
-const formConf = ref<any>(formConfData)
+const generateConf = ref<{type: OutputType, fileName?: string}>()
+const formConf = ref(formConfData)
 let oldActiveId: number
 let tempActiveData: any
 
@@ -147,7 +145,7 @@ function download(): void {
 }
 
 function empty(): void {
-  proxy.$modal.confirm('确定要清空所有组件吗？', '提示', {type: 'warning'}).then(() => {
+  modal.confirm('确定要清空所有组件吗？', '清空').then(() => {
     idGlobal.value = 100
     drawingList.value = []
     cleanDrawingDefaultValue()
@@ -277,18 +275,14 @@ function execCopy(): void {
   }
 }
 
-function AssembleFormData(): void {
-  formData.value = {fields: JSON.parse(JSON.stringify(drawingList.value)), ...formConf.value}
-}
-
 function generateCode(): string {
   if (!generateConf.value) return ''
   const {type} = generateConf.value
-  AssembleFormData()
-  const script = vueScript(makeUpJs(formData.value, type))
-  const html = vueTemplate(makeUpHtml(formData.value, type))
-  const css = cssStyle(makeUpCss(formData.value))
-  return beautifier.html(html + script + css, beautifierConf.html)
+  const config: FormConfig = {...formConf.value, fields: drawingList.value}
+  const script = vueScript(makeUpScript(config, type))
+  const html = vueTemplate(makeUpHtml(config, type))
+  const css = cssStyle(makeUpCss(config))
+  return [beautifier.html(html, beautifierConf.html), script, css].join('\n\n')
 }
 
 watch(() => activeData.value.label, (val: string, oldVal: string) => {
@@ -315,7 +309,7 @@ onMounted(() => {
     }
   })
   clipboard.on('error', () => {
-    proxy.$modal.msgError('代码复制失败')
+    modal.msgError('代码复制失败')
   })
 })
 onUnmounted(() => {

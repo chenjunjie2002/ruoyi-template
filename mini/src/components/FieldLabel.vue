@@ -6,9 +6,9 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {computed} from 'vue'
-import {fieldIcon} from '@shared/field-icons.js'
+import {fieldIcon} from '@shared/field-icons'
 
 const props = defineProps({label: String, required: Boolean, form: Boolean})
 const icon = computed(() => fieldIcon(props.label))

@@ -1,0 +1,192 @@
+/** 只在可清理的隔离库上执行，额外设置 RUOYI_CLEAR_LOGS=isolated 才会执行删除和清空。 */
+import {strict as assert} from 'node:assert'
+import {readFile} from 'node:fs/promises'
+import type {Page, Locator} from 'playwright-core'
+import {run, tag, hasRoute, api, action, Resource, accept, closeModal, field, findRow, modal, xlsx} from '../system/support.ts'
+
+const changes = '/monitor/operlog/changes'
+const changePath = '/system/log/changes'
+const list = '/monitor/operlog/list'
+const operPath = '/system/log/operlog'
+const button = (target: Page|Locator, name: string) => target.getByRole('button',{name,exact:true})
+const visit = (page: Page, path: string, endpoint: string) => api(page,endpoint,()=>page.goto(new URL(path,page.url()).href))
+
+async function filter(page: Page, endpoint: string, label: string, value: string) {
+  const input = page.getByPlaceholder('请输入'+label,{exact:true})
+  if (!await input.isVisible()) await action(page.locator('main'),'filter').click()
+  await input.fill(value)
+  return api(page,endpoint,()=>button(page,'搜索').click())
+}
+
+async function history(page: Page) {
+  const config = new Resource(page,'config')
+  await config.open()
+  await config.search('参数名称',tag)
+  await config.add()
+  await config.fill({'参数名称':tag,'参数键名':tag,'参数键值':'before'+tag})
+  await field(config.dialog,'系统内置').getByText('否',{exact:true}).click()
+  await config.submit('add')
+  await config.edit(tag)
+  await config.fill({'参数键值':'after'+tag})
+  await config.submit('edit')
+  await config.remove(tag)
+  const main = page.locator('main')
+  await visit(page,changePath,changes)
+  const result = await filter(page,changes,'记录名称',tag)
+  assert.equal(result.total,3)
+  const item = result.data[1]
+  const row = findRow(main,tag)
+  await api(page,changes,()=>row.locator('button[title^="操作人编号"]').click(),{
+    inspect:body=>assert.equal(body.actorId,item.actorId)
+  })
+  await api(page,changes,()=>main.locator('.change-scope .el-tag__close').click(),{
+    inspect:body=>assert(!body.actorId)
+  })
+  const detail = await api(page,changes,()=>action(main,'detail').nth(1).click(),{
+    inspect:body=>assert.equal(body.eventId,item.eventId)
+  })
+  assert.equal(detail.data[0].eventId,item.eventId)
+  await modal(page).locator('.value-before').filter({hasText:'before'+tag}).waitFor()
+  await modal(page).locator('.value-after').filter({hasText:'after'+tag}).waitFor()
+  await closeModal(page)
+  await api(page,changes,()=>action(main,'reset').click())
+  console.log('变更筛选、操作人、变更前后值已核验')
+  if (!hasRoute(operPath)) return
+  await visit(page,operPath,list)
+  const logged = await filter(page,list,'变更操作编号',item.eventId)
+  assert.equal(logged.total,1)
+  const record = logged.data[0]
+  await api(page,'/monitor/operlog/detail',()=>action(findRow(main,record.operId),'detail').click())
+  const dialog = modal(page)
+  const tab = (name:string) => dialog.getByRole('tab',{name,exact:true})
+  await button(dialog,'复制 Trace ID').click()
+  await page.getByText('已复制',{exact:true}).first().waitFor()
+  for(const [label,parts] of [['请求信息',['请求参数','请求头','请求体']],['响应信息',['响应头','响应体']]] as const) {
+    await tab(label).click()
+    for (const part of parts) {
+      await dialog.getByText(part,{exact:true}).click()
+      const text = await dialog.locator('.payload pre').innerText()
+      if (part === '请求体') {
+        assert(text.includes('after'+tag))
+        await button(dialog,'复制').click()
+      }
+    }
+  }
+  await tab('基本信息').click()
+  const linked = await api(page,changes,()=>action(dialog,'history').click())
+  assert.equal(linked.total,1)
+  assert.equal(linked.data[0].eventId,item.eventId)
+  await api(page,changes,()=>main.locator('.change-scope .el-tag__close').click())
+  await page.waitForURL(url=>!url.searchParams.has('operationId'))
+  console.log('操作详情、复制、请求和响应、跳转变更日志与移除条件通过')
+}
+
+async function logs(page: Page, kind: 'operlog' | 'logininfor') {
+  const operation = kind==='operlog'
+  const key = operation ? 'operId' : 'infoId'
+  const title = operation ? '日志编号' : '访问编号'
+  const path = '/system/log/'+kind
+  const root = '/monitor/'+kind
+  const endpoint = root+'/list'
+  const main = page.locator('main')
+  const row = (id:string) => findRow(main,id)
+  const reset = () => api(page,endpoint,()=>button(main,'重置').click())
+  const seed = await visit(page,path,endpoint)
+  assert(seed.total)
+  if (seed.pages! > 1) {
+    const next = await api(page,endpoint,()=>button(main,'下一页').click())
+    assert.equal(next.pageNum,2)
+    await api(page,endpoint,()=>button(main,'上一页').click())
+  }
+  const sort = operation ? ['operName','operTime','costTime'] : ['userName','loginTime']
+  for (const column of sort) {
+    const head=main.locator('.el-table-v2__header-cell[data-key="'+column+'"]')
+    const orders = new Set<string>()
+    for(let i=0; i<2; i++){
+      const pageData = await api(page,endpoint,()=>head.click(),{
+        inspect:body=>{assert.equal(body.orderByColumn,column);orders.add(body.isAsc)}
+      })
+      if (column.endsWith('Time')) {
+        const values = pageData.data.map((item:Record<string,string>)=>item[column])
+        const expected = [...values].sort((a,b)=>a>b ? 1 : a<b ? -1 : 0)
+        if ([...orders][i] === 'descending') expected.reverse()
+        assert.deepEqual(values,expected)
+      }
+    }
+    assert.deepEqual(orders,new Set(['ascending','descending']))
+  }
+  await reset()
+  const id=seed.data[0][key]
+  assert.equal((await filter(page,endpoint,title,id)).total,1)
+  const [download, response] = await Promise.all([
+    page.waitForEvent('download'),page.waitForResponse(r=>r.url().endsWith(root+'/export')),action(main,'export').click()
+  ])
+  const body=response.request().postDataJSON()
+  assert(!('pageNum' in body || 'pageSize' in body))
+  const book=xlsx.read(await readFile(await download.path()))
+  const rows=xlsx.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]],{header:1})
+  assert.equal(rows.length,2)
+  assert.equal(rows[1][0],id)
+  await download.delete()
+  if (operation) {
+    const trace = '/monitor/operlog/trace'
+    const graph = await api(page,trace,()=>action(row(id),'topology').click())
+    assert(graph.data.length)
+    const dialog = modal(page)
+    await api(page,trace,()=>action(dialog,'refresh').click())
+    const detail = await api(page,'/monitor/operlog/detail',()=>dialog.locator('.node.selected').press('Enter'))
+    assert.equal(detail.data.operId,id)
+  } else {
+    await action(row(id),'detail').click()
+    await page.getByText('登录日志详情',{exact:true}).waitFor()
+  }
+  await closeModal(page)
+  console.log(kind,'分页、排序、详情、筛选和 XLSX 编号核验通过')
+  if (process.env.RUOYI_CLEAR_LOGS !== 'isolated') return
+  let protectedId: string | undefined
+  if (operation) {
+    await reset()
+    const option = main.locator('.table-filters').getByText('不可清除',{exact:true})
+    if (!await option.isVisible()) await action(main,'filter').click()
+    await option.click()
+    const protectedRows = await api(page,endpoint,()=>button(main,'搜索').click())
+    protectedId = protectedRows.data[0]?.operId
+    if (protectedId) {
+      assert.equal(await action(row(protectedId),'remove').count(),0)
+      assert(await row(protectedId).locator('.el-checkbox input').isDisabled())
+    }
+  }
+  const remove = async (ids:string[]) => {
+    if (ids.length>1) {
+      for(const item of ids) await row(item).locator('.el-checkbox').click()
+      await action(main,'batchRemove').click()
+    } else await action(row(ids[0]),'remove').click()
+    await api(page,endpoint,()=>api(page,root+'/remove',()=>accept(page),{
+      inspect:body=>assert.deepEqual(new Set(body[key+'s']),new Set(ids))
+    }))
+    for (const item of ids) await row(item).waitFor({state:'hidden'})
+  }
+  const removable = async () => (await reset()).data
+      .filter((item:{clearable?:boolean})=>item.clearable!==false)
+      .map((item:Record<string,string>)=>item[key])
+  const eligible = await removable()
+  if (eligible.length) await remove(eligible.slice(0,1))
+  const batch = await removable()
+  if (batch.length>=2) await remove(batch.slice(0,2))
+  const before = await removable()
+  if (before.length) {
+    await action(main,'clear').click()
+    await api(page,endpoint,()=>api(page,root+'/clean',()=>accept(page)))
+    assert.equal((await filter(page,endpoint,title,before[0])).total,0)
+    if (protectedId) {
+      assert.equal((await filter(page,endpoint,title,protectedId)).total,1)
+      console.log('不可清除记录被正确保留')
+    }
+  }
+  console.log(kind,'删除、批量、清理可用样本数',eligible.length,batch.length,before.length)
+}
+
+await run(async page=>{
+  if(hasRoute(changePath)&&hasRoute('/system/config')) await history(page)
+  for(const kind of ['logininfor','operlog'] as const) if(hasRoute('/system/log/'+kind)) await logs(page,kind)
+})

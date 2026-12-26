@@ -25,8 +25,9 @@ export interface DeptQueryParams {
 
 /** 保存部门排序参数 */
 export interface DeptSortParams {
-    deptIds: string
-    orderNums: string
+    deptIds: string[]
+    orderNums: string[]
+    versions: number[]
 }
 
 /** 部门信息 */

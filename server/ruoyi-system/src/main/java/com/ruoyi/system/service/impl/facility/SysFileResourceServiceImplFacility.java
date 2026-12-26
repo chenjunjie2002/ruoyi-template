@@ -72,7 +72,7 @@ public class SysFileResourceServiceImplFacility {
 
     public void checkPurge(SysFileResource file) {
         if (file.getTrashTime() == null || file.getUploadTime() == null) {
-            throw new ServiceException("只能彻底删除回收站内非历史文件");
+            throw new ServiceException("只能彻底删除回收站内上传信息完整的文件");
         }
     }
 

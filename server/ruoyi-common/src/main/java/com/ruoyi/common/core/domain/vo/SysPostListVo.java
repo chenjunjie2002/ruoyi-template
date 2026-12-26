@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysPostListVo {
+    private Integer version;
     private String postId;
     private String postCode;
     private String postName;

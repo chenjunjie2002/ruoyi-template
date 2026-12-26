@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import {dayjs} from 'element-plus'
 import {useMediaQuery} from '@vueuse/core'
-import {dateKey} from '@shared/holiday.js'
+import {dateKey} from '@shared/holiday'
 import {calendarDay, loadHolidays, loadPanelDates, loadRange, pickerInfo} from '@/utils/holiday'
 
 defineOptions({inheritAttrs: false})

@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 public class SysMenuServiceImplFacility {
     public void checkMenu(SysMenu menu, SysMenu existing, boolean create) {
         String action = create ? "新增" : "修改";
-        if (existing != null && (create || !existing.getMenuId().equals(menu.getMenuId()))) {
+        if (existing != null && (create || !existing.getId().equals(menu.getId()))) {
             throw new ServiceException(action + "菜单'" + menu.getMenuName() + "'失败，菜单名称已存在");
         }
         if (UserConstants.YES_FRAME.equals(menu.getIsFrame()) && !StringUtils.ishttp(menu.getPath())) {
@@ -39,12 +39,12 @@ public class SysMenuServiceImplFacility {
 
     public void checkRouteConfigUnique(SysMenu menu, List<SysMenu> matching, boolean create) {
         for (SysMenu item : matching) {
-            if (item.getMenuId().equals(menu.getMenuId())) {
+            if (item.getId().equals(menu.getId())) {
                 continue;
             }
             boolean samePath = StrUtil.equalsIgnoreCase(menu.getPath(), item.getPath());
-            boolean sameParent = StrUtil.equals(menu.getParentId(), item.getParentId());
-            boolean root = UserConstants.MENU_ROOT_ID.equals(menu.getParentId());
+            boolean sameParent = StrUtil.equals(menu.getSysMenuId(), item.getSysMenuId());
+            boolean root = UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId());
             if ((samePath && (sameParent || root)) || StrUtil.equalsIgnoreCase(routeName(menu), routeName(item))) {
                 String action = create ? "新增" : "修改";
                 throw new ServiceException(action + "菜单'" + menu.getMenuName() + "'失败，路由名称或地址已存在");
@@ -53,11 +53,11 @@ public class SysMenuServiceImplFacility {
     }
 
     public void checkParentCycle(SysMenu menu, List<SysMenu> parents) {
-        Map<String, String> hierarchy = parents.stream().collect(Collectors.toMap(SysMenu::getMenuId, SysMenu::getParentId));
+        Map<String, String> hierarchy = parents.stream().collect(Collectors.toMap(SysMenu::getId, SysMenu::getSysMenuId));
         Set<String> visited = new HashSet<>();
-        String current = menu.getParentId();
+        String current = menu.getSysMenuId();
         while (current != null && visited.add(current)) {
-            if (current.equals(menu.getMenuId())) {
+            if (current.equals(menu.getId())) {
                 throw new ServiceException("修改菜单'" + menu.getMenuName() + "'失败，上级菜单不能选择自己或自己的子菜单");
             }
             current = hierarchy.get(current);
@@ -76,18 +76,21 @@ public class SysMenuServiceImplFacility {
         }
     }
 
-    public List<SysMenu> sortChanges(String[] menuIds, String[] orderNums) {
-        if (ArrayUtil.isEmpty(menuIds) || ArrayUtil.isEmpty(orderNums) || menuIds.length != orderNums.length) {
+    public List<SysMenu> sortChanges(String[] menuIds, String[] orderNums, Integer[] versions) {
+        if (ArrayUtil.isEmpty(menuIds) || ArrayUtil.isEmpty(orderNums) || ArrayUtil.isEmpty(versions)
+                || menuIds.length != orderNums.length || menuIds.length != versions.length) {
             throw new ServiceException("保存排序异常，请联系管理员");
         }
         List<SysMenu> changes = new ArrayList<>(menuIds.length);
         for (int i = 0; i < menuIds.length; i++) {
-            if (StrUtil.isBlank(menuIds[i]) || !NumberUtil.isInteger(orderNums[i])) {
+            if (StrUtil.isBlank(menuIds[i]) || !NumberUtil.isInteger(orderNums[i])
+                    || versions[i] == null || versions[i] < 0) {
                 throw new ServiceException("保存排序异常，请联系管理员");
             }
             SysMenu item = new SysMenu();
-            item.setMenuId(menuIds[i]);
+            item.setId(menuIds[i]);
             item.setOrderNum(Integer.valueOf(orderNums[i]));
+            item.setVersion(versions[i]);
             changes.add(item);
         }
         return changes;
@@ -97,12 +100,12 @@ public class SysMenuServiceImplFacility {
     public List<SysMenu> attachChildren(List<SysMenu> items, List<SysMenu> roots) {
         Map<String, List<SysMenu>> children = new HashMap<>();
         for (SysMenu item : items) {
-            children.computeIfAbsent(item.getParentId(), ignored -> new ArrayList<>()).add(item);
+            children.computeIfAbsent(item.getSysMenuId(), ignored -> new ArrayList<>()).add(item);
         }
         Deque<SysMenu> queue = new ArrayDeque<>(roots);
         while (!queue.isEmpty()) {
             SysMenu item = queue.removeFirst();
-            List<SysMenu> sub = children.remove(item.getMenuId());
+            List<SysMenu> sub = children.remove(item.getId());
             item.setChildren(sub == null ? new ArrayList<>() : sub);
             if (sub != null) {
                 queue.addAll(sub);
@@ -146,11 +149,11 @@ public class SysMenuServiceImplFacility {
     public String getRouterPath(SysMenu menu) {
         String routerPath = menu.getPath();
         // 内链打开外网方式
-        if (!UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && isInnerLink(menu)) {
+        if (!UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && isInnerLink(menu)) {
             routerPath = innerLinkReplaceEach(routerPath);
         }
         // 非外链并且是一级目录（类型为目录）
-        if (UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType())
+        if (UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType())
                 && UserConstants.NO_FRAME.equals(menu.getIsFrame())) {
             routerPath = "/" + menu.getPath();
         }
@@ -171,7 +174,7 @@ public class SysMenuServiceImplFacility {
         String component = UserConstants.LAYOUT;
         if (StringUtils.isNotEmpty(menu.getComponent()) && !isMenuFrame(menu)) {
             component = menu.getComponent();
-        } else if (StringUtils.isEmpty(menu.getComponent()) && !UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && isInnerLink(menu)) {
+        } else if (StringUtils.isEmpty(menu.getComponent()) && !UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && isInnerLink(menu)) {
             component = UserConstants.INNER_LINK;
         } else if (StringUtils.isEmpty(menu.getComponent()) && isParentView(menu)) {
             component = UserConstants.PARENT_VIEW;
@@ -186,7 +189,7 @@ public class SysMenuServiceImplFacility {
      * @return 结果
      */
     public boolean isMenuFrame(SysMenu menu) {
-        return UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && UserConstants.TYPE_MENU.equals(menu.getMenuType())
+        return UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_MENU.equals(menu.getMenuType())
                 && UserConstants.NO_FRAME.equals(menu.getIsFrame());
     }
 
@@ -197,7 +200,7 @@ public class SysMenuServiceImplFacility {
      * @return 结果
      */
     private boolean isParentView(SysMenu menu) {
-        return !UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType());
+        return !UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType());
     }
 
     /**

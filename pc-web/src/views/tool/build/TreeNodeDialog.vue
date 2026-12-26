@@ -34,11 +34,11 @@
   </div>
 </template>
 <script setup lang="ts">
-const open = defineModel()
-const emit = defineEmits(['confirm'])
+const open = defineModel<boolean>({required: true})
+const emit = defineEmits(['commit'])
 const formData = ref({
-  label: undefined,
-  value: undefined
+  label: '',
+  value: ''
 })
 const rules = {
   label: [
@@ -72,8 +72,8 @@ const treeNodeForm = ref<any>()
 
 function onOpen(): void {
   formData.value = {
-    label: undefined,
-    value: undefined
+    label: '',
+    value: ''
   }
 }
 
@@ -86,11 +86,8 @@ function onClose(): void {
 function handelConfirm(): void {
   treeNodeForm.value?.validate((valid: boolean) => {
     if (!valid) return
-    if (dataType.value === 'number') {
-      formData.value.value = parseFloat(String(formData.value.value))
-    }
-    formData.value.id = id.value++
-    emit('commit', formData.value)
+    const {label, value} = formData.value
+    emit('commit', {id: id.value++, label, value: dataType.value === 'number' ? Number(value) : value})
     onClose()
   })
 }

@@ -1,27 +1,33 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysConfigConverter;
 import com.ruoyi.common.core.domain.dto.SysConfigCreateDto;
+import com.ruoyi.common.core.domain.dto.SysConfigDetailDto;
 import com.ruoyi.common.core.domain.dto.SysConfigEditDto;
 import com.ruoyi.common.core.domain.dto.SysConfigExportDto;
+import com.ruoyi.common.core.domain.dto.SysConfigKeyDto;
 import com.ruoyi.common.core.domain.dto.SysConfigListDto;
-import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.dto.SysConfigRefreshCacheDto;
+import com.ruoyi.common.core.domain.dto.SysConfigRemoveDto;
+import com.ruoyi.common.core.domain.pojo.SysConfigExportPojo;
 import com.ruoyi.common.core.domain.vo.SysConfigDetailVo;
 import com.ruoyi.common.core.domain.vo.SysConfigListVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.system.service.ISysConfigService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import java.io.IOException;
 
 /**
  * 参数配置 信息操作处理
@@ -30,7 +36,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/system/config")
-public class SysConfigController extends BaseController {
+public class SysConfigController {
     @Autowired
     private ISysConfigService configService;
 
@@ -38,38 +44,37 @@ public class SysConfigController extends BaseController {
      * 获取参数配置列表
      */
     @PreAuthorize("@ss.hasPermi('system:config:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysConfigListVo> list(SysConfigListDto sysConfigListDto) {
-        SysConfig config = SysConfigConverter.sysConfigListDtoToSysConfig(sysConfigListDto);
-        startPage();
-        return getDataTable(configService.selectConfigList(config), SysConfigConverter::sysConfigToSysConfigListVo);
+    @PostMapping("/list")
+    public PageRes<SysConfigListVo> list(@Valid @RequestBody SysConfigListDto sysConfigListDto) {
+        var config = SysConfigConverter.sysConfigListDtoToSysConfigQueryPojo(sysConfigListDto);
+        return PageRes.from(configService.selectConfigList(config, sysConfigListDto.toPage()), SysConfigConverter::sysConfigToSysConfigListVo);
     }
 
     @Log(title = "参数管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:config:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysConfigExportDto sysConfigExportDto) {
-        SysConfig config = SysConfigConverter.sysConfigExportDtoToSysConfig(sysConfigExportDto);
-        List<SysConfig> list = configService.selectConfigList(config);
-        ExcelUtil<SysConfig> util = new ExcelUtil<SysConfig>(SysConfig.class);
-        util.exportExcel(response, list, "参数数据");
+    public void export(HttpServletResponse response, @Valid @RequestBody SysConfigExportDto sysConfigExportDto) throws IOException {
+        var config = SysConfigConverter.sysConfigExportDtoToSysConfigQueryPojo(sysConfigExportDto);
+        var rows = configService.selectConfigList(config).stream()
+                .map(SysConfigConverter::sysConfigToSysConfigExportPojo).toList();
+        FileUtils.writeExcel(response, "参数数据", SysConfigExportPojo.class, rows);
     }
 
     /**
      * 根据参数编号获取详细信息
      */
     @PreAuthorize("@ss.hasPermi('system:config:query')")
-    @GetMapping(value = "/{configId}")
-    public R<SysConfigDetailVo> getInfo(@PathVariable String configId) {
-        return R.ok(SysConfigConverter.sysConfigToSysConfigDetailVo(configService.selectConfigById(configId)));
+    @PostMapping("/detail")
+    public R<SysConfigDetailVo> getInfo(@Valid @RequestBody SysConfigDetailDto request) {
+        return R.ok(SysConfigConverter.sysConfigToSysConfigDetailVo(configService.selectConfigById(request.getConfigId())));
     }
 
     /**
      * 根据参数键名查询参数值
      */
-    @GetMapping(value = "/configKey/{configKey}")
-    public R<String> getConfigKey(@PathVariable String configKey) {
-        return R.ok(configService.selectConfigByKey(configKey));
+    @PostMapping("/configKey")
+    public R<String> getConfigKey(@Valid @RequestBody SysConfigKeyDto request) {
+        return R.ok(configService.selectConfigByKey(request.getConfigKey()));
     }
 
     /**
@@ -77,9 +82,9 @@ public class SysConfigController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:config:add')")
     @Log(title = "参数管理", businessType = BusinessType.INSERT)
-    @PostMapping
+    @PostMapping("/add")
     public R<Void> add(@Valid @RequestBody SysConfigCreateDto sysConfigCreateDto) {
-        return toResult(configService.insertConfig(SysConfigConverter.sysConfigCreateDtoToSysConfig(sysConfigCreateDto)));
+        return R.changed(configService.insertConfig(SysConfigConverter.sysConfigCreateDtoToSysConfig(sysConfigCreateDto)));
     }
 
     /**
@@ -87,9 +92,9 @@ public class SysConfigController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:config:edit')")
     @Log(title = "参数管理", businessType = BusinessType.UPDATE)
-    @PutMapping
+    @PostMapping("/edit")
     public R<Void> edit(@Valid @RequestBody SysConfigEditDto sysConfigEditDto) {
-        return toResult(configService.updateConfig(SysConfigConverter.sysConfigEditDtoToSysConfig(sysConfigEditDto)));
+        return R.changed(configService.updateConfig(SysConfigConverter.sysConfigEditDtoToSysConfig(sysConfigEditDto)));
     }
 
     /**
@@ -97,9 +102,9 @@ public class SysConfigController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:config:remove')")
     @Log(title = "参数管理", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{configIds}")
-    public R<Void> remove(@PathVariable String[] configIds) {
-        configService.deleteConfigByIds(configIds);
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysConfigRemoveDto request) {
+        configService.deleteConfigByIds(request.getConfigIds());
         return R.ok();
     }
 
@@ -108,8 +113,8 @@ public class SysConfigController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:config:remove')")
     @Log(title = "参数管理", businessType = BusinessType.CLEAN)
-    @DeleteMapping("/refreshCache")
-    public R<Void> refreshCache() {
+    @PostMapping("/refreshCache")
+    public R<Void> refreshCache(@RequestBody SysConfigRefreshCacheDto request) {
         configService.resetConfigCache();
         return R.ok();
     }

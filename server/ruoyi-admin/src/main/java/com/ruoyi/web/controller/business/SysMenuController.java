@@ -1,26 +1,30 @@
 package com.ruoyi.web.controller.business;
 
-import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysMenuConverter;
 import com.ruoyi.common.core.domain.dto.SysMenuCreateDto;
+import com.ruoyi.common.core.domain.dto.SysMenuDetailDto;
 import com.ruoyi.common.core.domain.dto.SysMenuEditDto;
 import com.ruoyi.common.core.domain.dto.SysMenuListDto;
+import com.ruoyi.common.core.domain.dto.SysMenuRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysMenuSortDto;
 import com.ruoyi.common.core.domain.dto.SysMenuTreeDto;
-import com.ruoyi.common.core.domain.entity.SysMenu;
+import com.ruoyi.common.core.domain.dto.SysRoleMenuTreeDto;
 import com.ruoyi.common.core.domain.vo.SysMenuDetailVo;
 import com.ruoyi.common.core.domain.vo.SysMenuListVo;
 import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
 import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.service.ISysMenuService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -31,7 +35,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/system/menu")
-public class SysMenuController extends BaseController {
+public class SysMenuController {
     @Autowired
     private ISysMenuService menuService;
 
@@ -39,10 +43,10 @@ public class SysMenuController extends BaseController {
      * 获取菜单列表
      */
     @PreAuthorize("@ss.hasPermi('system:menu:list')")
-    @GetMapping("/list")
-    public R<List<SysMenuListVo>> list(SysMenuListDto sysMenuListDto) {
-        SysMenu menu = SysMenuConverter.sysMenuListDtoToSysMenu(sysMenuListDto);
-        return R.ok(menuService.selectMenuList(menu, getUserId()).stream()
+    @PostMapping("/list")
+    public R<List<SysMenuListVo>> list(@Valid @RequestBody SysMenuListDto sysMenuListDto) {
+        var menu = SysMenuConverter.sysMenuListDtoToSysMenuQueryPojo(sysMenuListDto);
+        return R.ok(menuService.selectMenuList(menu, SecurityUtils.getUserId()).stream()
                 .map(SysMenuConverter::sysMenuToSysMenuListVo).toList());
     }
 
@@ -50,26 +54,26 @@ public class SysMenuController extends BaseController {
      * 根据菜单编号获取详细信息
      */
     @PreAuthorize("@ss.hasPermi('system:menu:query')")
-    @GetMapping(value = "/{menuId}")
-    public R<SysMenuDetailVo> getInfo(@PathVariable String menuId) {
-        return R.ok(SysMenuConverter.sysMenuToSysMenuDetailVo(menuService.selectMenuById(menuId)));
+    @PostMapping("/detail")
+    public R<SysMenuDetailVo> getInfo(@Valid @RequestBody SysMenuDetailDto request) {
+        return R.ok(SysMenuConverter.sysMenuToSysMenuDetailVo(menuService.selectMenuById(request.getMenuId())));
     }
 
     /**
      * 获取菜单下拉树列表
      */
-    @GetMapping("/treeselect")
-    public R<List<SysMenuTreeVo>> treeselect(SysMenuTreeDto sysMenuTreeDto) {
-        SysMenu menu = SysMenuConverter.sysMenuTreeDtoToSysMenu(sysMenuTreeDto);
-        return R.ok(menuService.treeOptions(menu, getUserId()));
+    @PostMapping("/treeselect")
+    public R<List<SysMenuTreeVo>> treeselect(@Valid @RequestBody SysMenuTreeDto sysMenuTreeDto) {
+        var menu = SysMenuConverter.sysMenuTreeDtoToSysMenuQueryPojo(sysMenuTreeDto);
+        return R.ok(menuService.treeOptions(menu, SecurityUtils.getUserId()));
     }
 
     /**
      * 加载对应角色菜单列表树
      */
-    @GetMapping(value = "/roleMenuTreeselect/{roleId}")
-    public R<SysRoleMenuTreeVo> roleMenuTreeselect(@PathVariable String roleId) {
-        return R.ok(menuService.roleTree(roleId, getUserId()));
+    @PostMapping("/roleMenuTreeselect")
+    public R<SysRoleMenuTreeVo> roleMenuTreeselect(@Valid @RequestBody SysRoleMenuTreeDto request) {
+        return R.ok(menuService.roleTree(request.getRoleId(), SecurityUtils.getUserId()));
     }
 
     /**
@@ -77,9 +81,9 @@ public class SysMenuController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:menu:add')")
     @Log(title = "菜单管理", businessType = BusinessType.INSERT)
-    @PostMapping
+    @PostMapping("/add")
     public R<Void> add(@Valid @RequestBody SysMenuCreateDto sysMenuCreateDto) {
-        return toResult(menuService.insertMenu(SysMenuConverter.sysMenuCreateDtoToSysMenu(sysMenuCreateDto)));
+        return R.changed(menuService.insertMenu(SysMenuConverter.sysMenuCreateDtoToSysMenu(sysMenuCreateDto)));
     }
 
     /**
@@ -87,9 +91,9 @@ public class SysMenuController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:menu:edit')")
     @Log(title = "菜单管理", businessType = BusinessType.UPDATE)
-    @PutMapping
+    @PostMapping("/edit")
     public R<Void> edit(@Valid @RequestBody SysMenuEditDto sysMenuEditDto) {
-        return toResult(menuService.updateMenu(SysMenuConverter.sysMenuEditDtoToSysMenu(sysMenuEditDto)));
+        return R.changed(menuService.updateMenu(SysMenuConverter.sysMenuEditDtoToSysMenu(sysMenuEditDto)));
     }
 
     /**
@@ -97,10 +101,9 @@ public class SysMenuController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:menu:edit')")
     @Log(title = "保存菜单排序", businessType = BusinessType.UPDATE)
-    @PutMapping("/updateSort")
+    @PostMapping("/updateSort")
     public R<Void> updateSort(@Valid @RequestBody SysMenuSortDto sysMenuSortDto) {
-        menuService.updateMenuSort(StrUtil.splitToArray(sysMenuSortDto.getMenuIds(), ','),
-                StrUtil.splitToArray(sysMenuSortDto.getOrderNums(), ','));
+        menuService.updateMenuSort(sysMenuSortDto.getMenuIds(), sysMenuSortDto.getOrderNums(), sysMenuSortDto.getVersions());
         return R.ok();
     }
 
@@ -109,8 +112,8 @@ public class SysMenuController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('system:menu:remove')")
     @Log(title = "菜单管理", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{menuId}")
-    public R<Void> remove(@PathVariable String menuId) {
-        return toResult(menuService.deleteMenuById(menuId));
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysMenuRemoveDto request) {
+        return R.changed(menuService.deleteMenuById(request.getMenuId()));
     }
 }

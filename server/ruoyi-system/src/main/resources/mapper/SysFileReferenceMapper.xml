@@ -4,8 +4,8 @@
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysFileReference">
     <!--@mbg.generated-->
     <!--@Table `sys_file_reference`-->
-    <id column="reference_id" jdbcType="VARCHAR" property="referenceId" />
-    <result column="file_id" jdbcType="VARCHAR" property="fileId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
+    <result column="sys_file_resource_id" jdbcType="VARCHAR" property="sysFileResourceId" />
     <result column="business_type" jdbcType="VARCHAR" property="businessType" />
     <result column="business_id" jdbcType="VARCHAR" property="businessId" />
     <result column="version" jdbcType="INTEGER" property="version" />
@@ -18,25 +18,25 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `reference_id`, `file_id`, `business_type`, `business_id`, `version`, `create_by`, 
+    `id`, `sys_file_resource_id`, `business_type`, `business_id`, `version`, `create_by`,
     `create_time`, `update_by`, `update_time`, `del_flag`, `remark`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_file_reference`
-    (`reference_id`, `file_id`, `business_type`, `business_id`, `version`, `create_by`, 
+    (`id`, `sys_file_resource_id`, `business_type`, `business_id`, `version`, `create_by`,
       `create_time`, `update_by`, `update_time`, `del_flag`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.referenceId,jdbcType=VARCHAR}, #{item.fileId,jdbcType=VARCHAR}, #{item.businessType,jdbcType=VARCHAR}, 
-        #{item.businessId,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR}, 
-        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, 
+      (#{item.id,jdbcType=VARCHAR}, #{item.sysFileResourceId,jdbcType=VARCHAR}, #{item.businessType,jdbcType=VARCHAR},
+        #{item.businessId,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR},
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP},
         #{item.delFlag,jdbcType=CHAR}, #{item.remark,jdbcType=VARCHAR})
     </foreach>
-    on duplicate key update 
-    `reference_id`=values(`reference_id`),
-    `file_id`=values(`file_id`),
+    on duplicate key update
+    `id`=values(`id`),
+    `sys_file_resource_id`=values(`sys_file_resource_id`),
     `business_type`=values(`business_type`),
     `business_id`=values(`business_id`),
     `version`=values(`version`),
@@ -50,64 +50,84 @@
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_file_reference` where `reference_id` in 
-    <foreach close=")" collection="list" item="referenceId" open="(" separator=", ">
-      #{referenceId,jdbcType=VARCHAR}
+    delete from `sys_file_reference` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.fileId != null and item.fileId != '') or (item.businessType != null and item.businessType != '') or (item.businessId != null and item.businessId != '') or (item.version != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.remark != null and item.remark != '')) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_file_reference`
-      <set>
-        <if test="item.fileId != null and item.fileId != ''">
-          `file_id` = #{item.fileId,jdbcType=VARCHAR},
-        </if>
-        <if test="item.businessType != null and item.businessType != ''">
-          `business_type` = #{item.businessType,jdbcType=VARCHAR},
-        </if>
-        <if test="item.businessId != null and item.businessId != ''">
-          `business_id` = #{item.businessId,jdbcType=VARCHAR},
-        </if>
-        <if test="item.version != null">
-          `version` = #{item.version,jdbcType=INTEGER},
-        </if>
-        <if test="item.createBy != null and item.createBy != ''">
-          `create_by` = #{item.createBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.createTime != null">
-          `create_time` = #{item.createTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.updateBy != null and item.updateBy != ''">
-          `update_by` = #{item.updateBy,jdbcType=VARCHAR},
-        </if>
-        <if test="item.updateTime != null">
-          `update_time` = #{item.updateTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.delFlag != null and item.delFlag != ''">
-          `del_flag` = #{item.delFlag,jdbcType=CHAR},
-        </if>
-        <if test="item.remark != null and item.remark != ''">
-          `remark` = #{item.remark,jdbcType=VARCHAR},
-        </if>
-      </set>
-      where `reference_id` = #{item.referenceId,jdbcType=VARCHAR}
+    update `sys_file_reference`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`sys_file_resource_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sysFileResourceId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`business_type` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.businessType,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`business_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.businessId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+    </trim>
+    where `id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_file_reference`
-    (`reference_id`, `file_id`, `business_type`, `business_id`, `version`, `create_by`, 
+    (`id`, `sys_file_resource_id`, `business_type`, `business_id`, `version`, `create_by`,
       `create_time`, `update_by`, `update_time`, `del_flag`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.referenceId != null">
-          #{item.referenceId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -115,8 +135,8 @@
         </otherwise>
       </choose>
       <choose>
-        <when test="item.fileId != null">
-          #{item.fileId,jdbcType=VARCHAR},
+        <when test="item.sysFileResourceId != null">
+          #{item.sysFileResourceId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -210,35 +230,35 @@
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysFileReference">
     <!--@mbg.generated-->
     insert into `sys_file_reference`
-    (`reference_id`, `file_id`, `business_type`, `business_id`, `version`, `create_by`, 
+    (`id`, `sys_file_resource_id`, `business_type`, `business_id`, `version`, `create_by`,
       `create_time`, `update_by`, `update_time`, `del_flag`, `remark`)
     values
-    (#{referenceId,jdbcType=VARCHAR}, #{fileId,jdbcType=VARCHAR}, #{businessType,jdbcType=VARCHAR}, 
-      #{businessId,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR}, 
-      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
+    (#{id,jdbcType=VARCHAR}, #{sysFileResourceId,jdbcType=VARCHAR}, #{businessType,jdbcType=VARCHAR},
+      #{businessId,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP},
       #{delFlag,jdbcType=CHAR}, #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `reference_id` = #{referenceId,jdbcType=VARCHAR}, 
-    `file_id` = #{fileId,jdbcType=VARCHAR}, 
-    `business_type` = #{businessType,jdbcType=VARCHAR}, 
-    `business_id` = #{businessId,jdbcType=VARCHAR}, 
-    `version` = #{version,jdbcType=INTEGER}, 
-    `create_by` = #{createBy,jdbcType=VARCHAR}, 
-    `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
-    `update_by` = #{updateBy,jdbcType=VARCHAR}, 
-    `update_time` = #{updateTime,jdbcType=TIMESTAMP}, 
-    `del_flag` = #{delFlag,jdbcType=CHAR}, 
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `sys_file_resource_id` = #{sysFileResourceId,jdbcType=VARCHAR},
+    `business_type` = #{businessType,jdbcType=VARCHAR},
+    `business_id` = #{businessId,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
     `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysFileReference">
     <!--@mbg.generated-->
     insert into `sys_file_reference`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="referenceId != null and referenceId != ''">
-        `reference_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
-      <if test="fileId != null and fileId != ''">
-        `file_id`,
+      <if test="sysFileResourceId != null and sysFileResourceId != ''">
+        `sys_file_resource_id`,
       </if>
       <if test="businessType != null and businessType != ''">
         `business_type`,
@@ -270,11 +290,11 @@
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="referenceId != null and referenceId != ''">
-        #{referenceId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
-      <if test="fileId != null and fileId != ''">
-        #{fileId,jdbcType=VARCHAR},
+      <if test="sysFileResourceId != null and sysFileResourceId != ''">
+        #{sysFileResourceId,jdbcType=VARCHAR},
       </if>
       <if test="businessType != null and businessType != ''">
         #{businessType,jdbcType=VARCHAR},
@@ -304,13 +324,13 @@
         #{remark,jdbcType=VARCHAR},
       </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="referenceId != null and referenceId != ''">
-        `reference_id` = #{referenceId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
-      <if test="fileId != null and fileId != ''">
-        `file_id` = #{fileId,jdbcType=VARCHAR},
+      <if test="sysFileResourceId != null and sysFileResourceId != ''">
+        `sys_file_resource_id` = #{sysFileResourceId,jdbcType=VARCHAR},
       </if>
       <if test="businessType != null and businessType != ''">
         `business_type` = #{businessType,jdbcType=VARCHAR},
@@ -343,13 +363,14 @@
   </insert>
 
   <insert id="linkObjects">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="_list" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Collection must not be empty')" />
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
     insert into sys_file_reference
-      (reference_id, file_id, business_type, business_id, del_flag, create_by, create_time, update_by, update_time)
+      (id, sys_file_resource_id, business_type, business_id, del_flag, create_by, create_time, update_by, update_time, version)
     values
     <foreach collection="list" item="r" separator=",">
-      (#{r.referenceId}, #{r.fileId}, #{r.businessType}, #{r.businessId}, #{normal}, #{r.createBy}, #{r.createTime},
-       #{r.updateBy}, #{r.updateTime})
+      (#{r.id,jdbcType=VARCHAR}, #{r.sysFileResourceId,jdbcType=VARCHAR}, #{r.businessType}, #{r.businessId}, #{normal}, #{r.createBy}, #{r.createTime},
+       #{r.updateBy}, #{r.updateTime}, #{r.version,jdbcType=INTEGER})
     </foreach>
     on duplicate key update
       update_by = if(del_flag != values(del_flag), values(update_by), update_by),
@@ -359,36 +380,26 @@
   </insert>
 
   <select id="selectReferences" resultType="com.ruoyi.common.core.domain.vo.FileReferenceVo">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
     <bind name="avatar" value="@com.ruoyi.common.constant.FileConstants@AVATAR"/>
     <bind name="notice" value="@com.ruoyi.common.constant.FileConstants@NOTICE"/>
     select r.business_type as businessType, r.business_id as businessId, u.user_name as businessName
-    from sys_file_reference r join sys_user u on u.user_id = r.business_id
-    where r.file_id = #{fileId} and r.business_type = #{avatar}
+    from sys_file_reference r join sys_user u on u.id = r.business_id
+    where r.sys_file_resource_id = #{fileId} and r.business_type = #{avatar}
       and r.del_flag = #{normal} and u.del_flag = #{normal}
     <choose>
-      <when test="access.readUser">${access.dataScope}</when>
-      <otherwise>and u.user_id = #{access.userId}</otherwise>
+      <when test="access.readUser"><include refid="com.ruoyi.system.mapper.SysDeptMapper.visibility">
+            <property name="range" value="access.scope"/>
+            <property name="department" value="u.sys_dept_id"/>
+            <property name="person" value="u.id"/>
+        </include></when>
+      <otherwise>and u.id = #{access.userId}</otherwise>
     </choose>
     <if test="access.readNotice">
       union all
       select r.business_type as businessType, r.business_id as businessId, n.notice_title as businessName
-      from sys_file_reference r join sys_notice n on n.notice_id = r.business_id
-      where r.file_id = #{fileId} and r.business_type = #{notice} and r.del_flag = #{normal}
+      from sys_file_reference r join sys_notice n on n.id = r.business_id
+      where r.sys_file_resource_id = #{fileId} and r.business_type = #{notice} and r.del_flag = #{normal} and n.del_flag = #{normal}
     </if>
-  </select>
-
-  <!-- 仅在启动时分页读取已存在的业务记录，不枚举原 OSS 桶。加锁避免和并发编辑相互覆盖。 -->
-  <select id="selectAvatarPage" resultType="com.ruoyi.common.core.domain.entity.SysUser">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    select user_id as userId, avatar from sys_user
-    where user_id &gt; #{after} and del_flag = #{normal} and avatar is not null and avatar != ''
-    order by user_id limit #{limit} for update
-  </select>
-
-  <select id="selectNoticePage" resultType="com.ruoyi.common.core.domain.entity.SysNotice">
-    select notice_id as noticeId, cast(notice_content as char) as noticeContent from sys_notice
-    where notice_id &gt; #{after} and notice_content is not null
-    order by notice_id limit #{limit} for update
   </select>
 </mapper>

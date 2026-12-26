@@ -1,5 +1,6 @@
 package com.ruoyi.system.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
@@ -8,16 +9,21 @@ import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.converter.SysMenuConverter;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo;
 import com.ruoyi.common.core.domain.vo.MetaVo;
 import com.ruoyi.common.core.domain.vo.RouterVo;
 import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
 import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.mapper.SysMenuMapper;
 import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.mapper.SysRoleMenuMapper;
 import com.ruoyi.system.service.ISysMenuService;
+import com.ruoyi.system.service.ISysUserOnlineService;
 import com.ruoyi.system.service.impl.facility.SysMenuServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -45,6 +51,9 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Autowired
     private SysRoleMenuMapper roleMenuMapper;
 
+    @Autowired
+    private ISysUserOnlineService onlineService;
+
     /**
      * 根据用户查询系统菜单列表
      *
@@ -53,7 +62,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     public List<SysMenu> selectMenuList(String userId) {
-        return selectMenuList(new SysMenu(), userId);
+        return selectMenuList(new SysMenuQueryPojo(), userId);
     }
 
     /**
@@ -63,13 +72,13 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * @return 菜单列表
      */
     @Override
-    public List<SysMenu> selectMenuList(SysMenu menu, String userId) {
+    public List<SysMenu> selectMenuList(SysMenuQueryPojo menu, String userId) {
         List<SysMenu> menuList = null;
         // 管理员显示所有菜单信息
         if (SecurityUtils.isAdmin(userId)) {
             menuList = menuMapper.selectMenuList(menu);
         } else {
-            menu.getParams().put("userId", userId);
+            menu.setUserId(userId);
             menuList = menuMapper.selectMenuListByUserId(menu);
         }
         return menuList;
@@ -93,22 +102,24 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         return permsSet;
     }
 
-    /**
-     * 根据角色ID查询权限
-     *
-     * @param roleId 角色ID
-     * @return 权限列表
-     */
     @Override
-    public Set<String> selectMenuPermsByRoleId(String roleId) {
-        List<String> perms = menuMapper.selectMenuPermsByRoleId(roleId);
-        Set<String> permsSet = new HashSet<>();
-        for (String perm : perms) {
-            if (StringUtils.isNotEmpty(perm)) {
-                permsSet.addAll(Arrays.asList(perm.trim().split(",")));
+    public Set<String> selectRolePermissions(List<SysRole> roles) {
+        Map<String, Set<String>> grants = new HashMap<>();
+        for (SysRole role : roles) {
+            role.setPermissions(new HashSet<>());
+            if (UserConstants.ROLE_NORMAL.equals(role.getStatus()) && !role.isAdmin()) {
+                grants.put(role.getId(), role.getPermissions());
             }
         }
-        return permsSet;
+        Set<String> permissions = new HashSet<>();
+        if (!grants.isEmpty()) {
+            for (SysViewerPermissionPojo row : menuMapper.selectRolePermissions(grants.keySet())) {
+                List<String> values = StrUtil.splitTrim(row.getPerms(), ',');
+                grants.get(row.getRoleId()).addAll(values);
+                permissions.addAll(values);
+            }
+        }
+        return permissions;
     }
 
     /**
@@ -126,7 +137,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
             menus = menuMapper.selectMenuTreeByUserId(userId);
         }
         List<SysMenu> roots = menus.stream()
-                .filter(item -> UserConstants.MENU_ROOT_ID.equals(item.getParentId())).toList();
+                .filter(item -> UserConstants.MENU_ROOT_ID.equals(item.getSysMenuId())).toList();
         return SysMenuServiceImplFacility.attachChildren(menus, roots);
     }
 
@@ -139,7 +150,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Override
     public List<String> selectMenuListByRoleId(String roleId) {
         SysRole role = roleMapper.selectRoleById(roleId);
-        return menuMapper.selectMenuListByRoleId(roleId, role.isMenuCheckStrictly());
+        return menuMapper.selectMenuListByRoleId(roleId, role.getMenuCheckStrictly());
     }
 
     /**
@@ -185,7 +196,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 children.setQuery(menu.getQuery());
                 childrenList.add(children);
                 router.setChildren(childrenList);
-            } else if (UserConstants.MENU_ROOT_ID.equals(menu.getParentId()) && SysMenuServiceImplFacility.isInnerLink(menu)) {
+            } else if (UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && SysMenuServiceImplFacility.isInnerLink(menu)) {
                 router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon()));
                 router.setPath("/");
                 List<RouterVo> childrenList = new ArrayList<RouterVo>();
@@ -211,8 +222,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     public List<SysMenu> buildMenuTree(List<SysMenu> menus) {
-        Set<String> ids = menus.stream().map(SysMenu::getMenuId).collect(Collectors.toSet());
-        List<SysMenu> roots = menus.stream().filter(item -> !ids.contains(item.getParentId())).toList();
+        Set<String> ids = menus.stream().map(SysMenu::getId).collect(Collectors.toSet());
+        List<SysMenu> roots = menus.stream().filter(item -> !ids.contains(item.getSysMenuId())).toList();
         return roots.isEmpty() ? menus : SysMenuServiceImplFacility.attachChildren(menus, roots);
     }
 
@@ -247,15 +258,23 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = MENU, action = CREATE, idField = SysMenu.Fields.menuId)
+    @ChangeAudit(source = MENU, action = CREATE, idField = SysMenu.Fields.id)
     public int insertMenu(SysMenu menu) {
-        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getParentId());
+        checkParentExists(menu.getSysMenuId());
+        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getSysMenuId());
         SysMenuServiceImplFacility.checkMenu(menu, existing, true);
         String route = SysMenuServiceImplFacility.routeName(menu);
         List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
         SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, true);
-        menu.setMenuId(IdWorker.getIdStr());
+        menu.setId(IdWorker.getIdStr());
         return menuMapper.insertMenu(menu);
+    }
+
+    private void checkParentExists(String parentId) {
+        if (parentId != null && !UserConstants.MENU_ROOT_ID.equals(parentId)
+                && menuMapper.lockReferences(List.of(parentId)).isEmpty()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
     }
 
     /**
@@ -266,30 +285,38 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = MENU, action = UPDATE, idField = SysMenu.Fields.menuId)
+    @ChangeAudit(source = MENU, action = UPDATE, idField = SysMenu.Fields.id)
     public int updateMenu(SysMenu menu) {
-        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getParentId());
+        checkParentExists(menu.getSysMenuId());
+        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getSysMenuId());
         SysMenuServiceImplFacility.checkMenu(menu, existing, false);
-        List<SysMenu> parents = lambdaQuery().select(SysMenu::getMenuId, SysMenu::getParentId).list();
+        List<SysMenu> parents = lambdaQuery().select(SysMenu::getId, SysMenu::getSysMenuId).list();
         SysMenuServiceImplFacility.checkParentCycle(menu, parents);
         String route = SysMenuServiceImplFacility.routeName(menu);
         List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
         SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, false);
-        return menuMapper.updateMenu(menu);
+        if (menuMapper.updateMenu(menu) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        onlineService.invalidatePermissionsAfterCommit();
+        return 1;
     }
 
     /**
      * 保存菜单排序
      *
      * @param menuIds   菜单ID
-     * @param orderNums 排序ID
+     * @param orderNums 排序值
+     * @param versions  列表中各菜单的版本，顺序与 ID 一致
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = SORT)
-    public void updateMenuSort(String[] menuIds, String[] orderNums) {
-        List<SysMenu> changes = SysMenuServiceImplFacility.sortChanges(menuIds, orderNums);
-        updateBatchById(changes);
+    public void updateMenuSort(String[] menuIds, String[] orderNums, Integer[] versions) {
+        List<SysMenu> changes = SysMenuServiceImplFacility.sortChanges(menuIds, orderNums, versions);
+        if (menuMapper.updateMenuSort(changes) != changes.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
     }
 
     /**
@@ -338,7 +365,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     }
 
     @Override
-    public List<SysMenuTreeVo> treeOptions(SysMenu menu, String userId) {
+    public List<SysMenuTreeVo> treeOptions(SysMenuQueryPojo menu, String userId) {
         return buildMenuTreeSelect(selectMenuList(menu, userId)).stream()
                 .map(SysMenuConverter::treeSelectToSysMenuTreeVo).toList();
     }

@@ -1,25 +1,24 @@
 package com.ruoyi.framework.web.service;
 
-import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
-import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
-import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.framework.aspectj.DataScopeAspect;
 import com.ruoyi.common.constant.ChangeLogConstants;
-import com.ruoyi.common.core.page.PageDomain;
-import com.ruoyi.common.core.page.TableSupport;
-import com.github.pagehelper.PageHelper;
-import com.ruoyi.system.service.ISysChangeLogService;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.core.domain.pojo.DataScopePojo;
+import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.page.PageRes;
+import com.ruoyi.framework.aspectj.DataScopeAspect;
+import com.ruoyi.system.service.ISysChangeLogService;
 import com.ruoyi.system.service.ISysMenuService;
 import com.ruoyi.system.service.ISysRoleService;
+import com.ruoyi.system.service.ISysUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,6 +39,21 @@ public class SysPermissionService {
     @Autowired
     private ISysChangeLogService changeLogService;
 
+    @Autowired
+    private ISysUserService userService;
+
+    /** 会话刷新必须从账号和角色关系开始，不能沿用登录时的角色列表。 */
+    public boolean refreshPermissions(LoginUser loginUser) {
+        SysUser current = userService.selectUserById(loginUser.getUserId());
+        if (current == null || !UserConstants.NORMAL.equals(current.getStatus())) {
+            return false;
+        }
+        loginUser.setUser(current);
+        loginUser.setDeptId(current.getSysDeptId());
+        loginUser.setPermissions(getMenuPermission(current));
+        return true;
+    }
+
     /**
      * 获取角色数据权限
      *
@@ -52,7 +66,7 @@ public class SysPermissionService {
         if (user.isAdmin()) {
             roles.add(Constants.SUPER_ADMIN);
         } else {
-            roles.addAll(roleService.selectRolePermissionByUserId(user.getUserId()));
+            roles.addAll(roleService.selectRolePermissionByUserId(user.getId()));
         }
         return roles;
     }
@@ -64,41 +78,22 @@ public class SysPermissionService {
      * @return 菜单权限信息
      */
     public Set<String> getMenuPermission(SysUser user) {
-        Set<String> perms = new HashSet<String>();
-        // 管理员拥有所有权限
         if (user.isAdmin()) {
-            perms.add(Constants.ALL_PERMISSION);
-        } else {
-            List<SysRole> roles = user.getRoles();
-            if (!CollectionUtils.isEmpty(roles)) {
-                // 多角色设置permissions属性，以便数据权限匹配权限
-                for (SysRole role : roles) {
-                    if (StringUtils.equals(role.getStatus(), UserConstants.ROLE_NORMAL) && !role.isAdmin()) {
-                        Set<String> rolePerms = menuService.selectMenuPermsByRoleId(role.getRoleId());
-                        role.setPermissions(rolePerms);
-                        perms.addAll(rolePerms);
-                    }
-                }
-            } else {
-                perms.addAll(menuService.selectMenuPermsByUserId(user.getUserId()));
-            }
+            return new HashSet<>(Set.of(Constants.ALL_PERMISSION));
         }
-        return perms;
+        // 只过滤登录身份。用户授权表单仍可显示已分配但停用的角色。
+        List<SysRole> roles = user.getRoles() == null ? new ArrayList<>() : new ArrayList<>(user.getRoles());
+        roles.removeIf(role -> !UserConstants.ROLE_NORMAL.equals(role.getStatus()) || role.isAdmin());
+        user.setRoles(roles);
+        return menuService.selectRolePermissions(roles);
     }
 
-    public List<SysChangeLogVo> accessibleChanges(SysChangeLogQueryDto changeLogQueryDto) {
+    public PageRes<SysChangeLogVo> accessibleChanges(SysChangeLogQueryDto changeLogQueryDto) {
         // 实时核验账号和权限后再启动分页，避免分页的是权限查询。
         LoginUser viewer = changeLogService.currentViewer();
-        String userScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.USER_QUERY, "u", "u");
-        String roleScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.ROLE_QUERY, "", "r");
-        String deptScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.DEPT_QUERY, "", "d");
-        PageDomain page = TableSupport.buildPageRequest();
-        try {
-            PageHelper.startPage(Math.max(1, page.getPageNum()),
-                    Math.min(ChangeLogConstants.MAX_PAGE_SIZE, Math.max(1, page.getPageSize())));
-            return changeLogService.selectChanges(changeLogQueryDto, viewer, userScope, roleScope, deptScope);
-        } finally {
-            PageHelper.clearPage();
-        }
+        DataScopePojo userScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.USER_QUERY);
+        DataScopePojo roleScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.ROLE_QUERY);
+        DataScopePojo deptScope = DataScopeAspect.changeScope(viewer, ChangeLogConstants.DEPT_QUERY);
+        return changeLogService.selectChanges(changeLogQueryDto, viewer, userScope, roleScope, deptScope);
     }
 }

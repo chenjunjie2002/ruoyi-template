@@ -74,11 +74,11 @@
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-checkbox-group'" label="至少应选">
             <el-input-number :value="activeData.min" :min="0" placeholder="至少应选"
-                             @input="$set(activeData, 'min', $event ? $event : undefined)"/>
+                             @input="activeData.min = $event ?? undefined"/>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-checkbox-group'" label="最多可选">
             <el-input-number :value="activeData.max" :min="0" placeholder="最多可选"
-                             @input="$set(activeData, 'max', $event ? $event : undefined)"/>
+                             @input="activeData.max = $event ?? undefined"/>
           </el-form-item>
           <el-form-item v-if="activeData.prepend !== undefined" label="前缀">
             <el-input v-model="activeData.prepend" placeholder="请输入前缀"/>
@@ -531,7 +531,7 @@
       </el-scrollbar>
     </div>
     <icons-dialog v-model="iconsVisible" :current="activeData[currentIconModel]" @select="setIcon"/>
-    <treeNode-dialog v-model="dialogVisible" @commit="addNode"/>
+    <tree-node-dialog v-model="dialogVisible" @commit="addNode"/>
 
   </div>
 </template>
@@ -540,9 +540,9 @@
 import draggable from "vuedraggable/dist/vuedraggable.common"
 import {isNumberStr} from '@/utils/index'
 import IconsDialog from './IconsDialog.vue'
+import TreeNodeDialog from './TreeNodeDialog.vue'
 import {inputComponents, selectComponents} from '@/utils/generator/config'
 
-const {proxy} = getCurrentInstance()
 const dateTimeFormat: Record<string, string> = {
   date: 'YYYY-MM-DD',
   week: 'YYYY 第 ww 周',
@@ -561,10 +561,10 @@ const props = defineProps<{
 
 const data = reactive({
   currentTab: 'field',
-  currentNode: null,
+  currentNode: null as unknown[] | null,
   dialogVisible: false,
   iconsVisible: false,
-  currentIconModel: null,
+  currentIconModel: '',
   dateTypeOptions: [
     {
       label: '日(date)',
@@ -711,7 +711,6 @@ function addSelectItem(): void {
 }
 
 function addTreeItem(): void {
-  ++proxy.idGlobal
   dialogVisible.value = true
   currentNode.value = props.activeData.options
 }
@@ -811,11 +810,11 @@ function setTimeValue(val: string, type?: string): void {
   props.activeData.format = val
 }
 
-function spanChange(val: number): void {
-  props.formConf.span = val
+function spanChange(val: number | number[]): void {
+  if (typeof val === "number") props.formConf.span = val
 }
 
-function multipleChange(val: boolean): void {
+function multipleChange(val: boolean | string | number | undefined): void {
   props.activeData.defaultValue = val ? [] : ''
 }
 
@@ -823,15 +822,15 @@ function dateTypeChange(val: string): void {
   setTimeValue(dateTimeFormat[val], val)
 }
 
-function rangeChange(val: boolean): void {
+function rangeChange(val: boolean | string | number | undefined): void {
   props.activeData.defaultValue = val ? [props.activeData.min, props.activeData.max] : props.activeData.min
 }
 
-function rateTextChange(val: boolean): void {
+function rateTextChange(val: boolean | string | number | undefined): void {
   if (val) props.activeData['show-score'] = false
 }
 
-function rateScoreChange(val: boolean): void {
+function rateScoreChange(val: boolean | string | number | undefined): void {
   if (val) props.activeData['show-text'] = false
 }
 

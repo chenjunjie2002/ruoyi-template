@@ -4,15 +4,10 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.annotation.Version;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ruoyi.common.core.domain.BaseEntity;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import java.io.Serializable;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,23 +15,25 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 /**
  * 年度节假日与工作日安排
  */
 @Data
-@EqualsAndHashCode(callSuper=true)
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @FieldNameConstants
 @AllArgsConstructor
 @NoArgsConstructor
 @TableName(value = "`sys_holiday`")
-public class SysHoliday extends BaseEntity implements Serializable {
+public class SysHoliday extends BaseEntity {
     /**
      * 主键（字符串雪花编号）
      */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
-    @Size(max = 32,message = "主键（字符串雪花编号）最大长度要小于 32")
-    @NotBlank(message = "主键（字符串雪花编号）不能为空")
+    @Size(max = 32, message = "主键（字符串雪花编号）最大长度要小于 32")
     private String id;
 
     /**
@@ -75,37 +72,17 @@ public class SysHoliday extends BaseEntity implements Serializable {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime syncedAt;
 
-    /**
-     * 乐观锁版本号
-     */
-    @Version
-    @TableField(value = "`version`")
-    @NotNull(message = "乐观锁版本号不能为null")
-    private Integer version;
-
     public static final String COL_ID = "id";
-
     public static final String COL_SCHEDULE_YEAR = "schedule_year";
-
     public static final String COL_HOLIDAY_DATE = "holiday_date";
-
     public static final String COL_DAY_TYPE = "day_type";
-
     public static final String COL_IS_WEEKEND = "is_weekend";
-
     public static final String COL_SYNCED_AT = "synced_at";
-
     public static final String COL_CREATE_BY = "create_by";
-
     public static final String COL_CREATE_TIME = "create_time";
-
     public static final String COL_UPDATE_BY = "update_by";
-
     public static final String COL_UPDATE_TIME = "update_time";
-
     public static final String COL_DEL_FLAG = "del_flag";
-
     public static final String COL_VERSION = "version";
-
     public static final String COL_REMARK = "remark";
 }

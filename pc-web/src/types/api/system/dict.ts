@@ -1,7 +1,7 @@
-import type {BaseEntity, PageDomain} from "../common";
+import type {BaseEntity, BasePageDto} from "../common";
 
 /** 字典分页查询参数 */
-export interface DictTypeQueryParams extends PageDomain {
+export interface DictTypeQueryParams extends BasePageDto {
     /** 字典名称 */
     dictName?: string;
     /** 字典类型 */
@@ -22,7 +22,7 @@ export interface DictTypeQueryParams extends PageDomain {
 }
 
 /** 字典数据查询参数 */
-export interface DictDataQueryParams extends PageDomain {
+export interface DictDataQueryParams extends BasePageDto {
     /** 字典名称 */
     dictName?: string;
     /** 字典标签 */
@@ -71,7 +71,7 @@ export interface SysDictData extends BaseEntity {
     /** 样式属性 */
     cssClass?: string;
     /** 表格字典样式 */
-    listClass?: string;
+    listClass?: 'default' | 'primary' | 'success' | 'info' | 'warning' | 'danger';
     /** 字典排序 */
     dictSort?: number;
     /** 是否默认（Y是 N否） */

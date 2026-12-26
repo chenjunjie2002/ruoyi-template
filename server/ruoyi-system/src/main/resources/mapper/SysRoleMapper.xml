@@ -4,8 +4,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysRoleMapper">
 
+    <select id="lockReferences" resultType="String">
+        SELECT id FROM sys_role
+        <include refid="com.ruoyi.system.mapper.SysDeptMapper.lockReferenceRows"/>
+    </select>
+
 	<resultMap type="com.ruoyi.common.core.domain.entity.SysRole" id="SysRoleResult">
-		<id     property="roleId"             column="role_id"               />
+		<id     property="id"             column="id"               />
+        <result property="version" column="version"/>
 		<result property="roleName"           column="role_name"             />
 		<result property="roleKey"            column="role_key"              />
 		<result property="roleSort"           column="role_sort"             />
@@ -20,138 +26,154 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="updateTime"         column="update_time"           />
 		<result property="remark"             column="remark"                />
 	</resultMap>
-	
+
 	<sql id="selectRoleVo">
-        select r.role_id, r.role_name, r.role_key, r.role_sort, r.data_scope,
-               r.menu_check_strictly, r.dept_check_strictly, r.status, r.del_flag, r.create_time, r.remark
+        select r.id, r.version, r.role_name, r.role_key, r.role_sort, r.data_scope,
+               r.menu_check_strictly, r.dept_check_strictly, r.status, r.del_flag,
+               r.create_by, r.create_time, r.update_by, r.update_time, r.remark
         from sys_role r
     </sql>
-    
-    <select id="selectRoleList" parameterType="SysRole" resultMap="SysRoleResult">
+
+    <select id="selectRoleList" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         where r.del_flag = #{active}
-		<if test='roleId != null and roleId != "0"'>
-			AND r.role_id = #{roleId}
+		<if test='query.roleId != null and query.roleId != "0"'>
+			AND r.id = #{query.roleId}
 		</if>
-        <if test="scopeIds != null and scopeIds.size() > 0">
-            AND r.role_id IN
-            <foreach collection="scopeIds" item="scopeId" open="(" separator="," close=")">#{scopeId}</foreach>
+        <if test="query.scopeIds != null and query.scopeIds.size() > 0">
+            AND r.id IN
+            <foreach collection="query.scopeIds" item="scopeId" open="(" separator="," close=")">#{scopeId}</foreach>
         </if>
-		<if test="roleName != null and roleName != ''">
-			AND LOCATE(#{roleName}, r.role_name) > 0
+		<if test="query.roleName != null and query.roleName != ''">
+			AND LOCATE(#{query.roleName}, r.role_name) > 0
 		</if>
-		<if test="status != null and status != ''">
-			AND r.status = #{status}
+		<if test="query.status != null and query.status != ''">
+			AND r.status = #{query.status}
 		</if>
-		<if test="roleKey != null and roleKey != ''">
-			AND LOCATE(#{roleKey}, r.role_key) > 0
+		<if test="query.roleKey != null and query.roleKey != ''">
+			AND LOCATE(#{query.roleKey}, r.role_key) > 0
 		</if>
-		<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
-			and date_format(r.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+		<if test="query.beginTime != null and query.beginTime != ''"><!-- 开始时间检索 -->
+			and date_format(r.create_time,'%Y%m%d') &gt;= date_format(#{query.beginTime},'%Y%m%d')
 		</if>
-		<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
-			and date_format(r.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+		<if test="query.endTime != null and query.endTime != ''"><!-- 结束时间检索 -->
+			and date_format(r.create_time,'%Y%m%d') &lt;= date_format(#{query.endTime},'%Y%m%d')
 		</if>
-        <if test="params.filterRoleId != null and params.filterRoleId.toString() != ''">
-            AND r.role_id = #{params.filterRoleId}
+        <if test="query.filterRoleId != null and query.filterRoleId.toString() != ''">
+            AND r.id = #{query.filterRoleId}
         </if>
-        <if test="params.filterRoleSort != null and params.filterRoleSort.toString() != ''">
-            AND r.role_sort = CAST(#{params.filterRoleSort} AS DECIMAL(20,0))
+        <if test="query.filterRoleSort != null and query.filterRoleSort.toString() != ''">
+            AND r.role_sort = CAST(#{query.filterRoleSort} AS DECIMAL(20,0))
         </if>
-        <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
-            AND r.create_time &gt;= #{params.beginCreateTime}
+        <if test="query.beginCreateTime != null and query.beginCreateTime != ''">
+            AND r.create_time &gt;= #{query.beginCreateTime}
         </if>
-        <if test="params.endCreateTime != null and params.endCreateTime != ''">
-            AND r.create_time &lt;= #{params.endCreateTime}
+        <if test="query.endCreateTime != null and query.endCreateTime != ''">
+            <choose>
+                <when test="query.endCreateTime.length() == 19">
+                    AND r.create_time &lt; DATE_ADD(#{query.endCreateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND r.create_time &lt;= #{query.endCreateTime}</otherwise>
+            </choose>
         </if>
-        <if test="params.filterDataScope != null and params.filterDataScope.toString() != ''">
-            AND r.data_scope = #{params.filterDataScope}
+        <if test="query.filterDataScope != null and query.filterDataScope.toString() != ''">
+            AND r.data_scope = #{query.filterDataScope}
         </if>
-        <if test="params.filterMenuCheckStrictly != null and params.filterMenuCheckStrictly.toString() != ''">
-            AND r.menu_check_strictly = #{params.filterMenuCheckStrictly}
+        <if test="query.filterMenuCheckStrictly != null and query.filterMenuCheckStrictly.toString() != ''">
+            AND r.menu_check_strictly = #{query.filterMenuCheckStrictly}
         </if>
-        <if test="params.filterDeptCheckStrictly != null and params.filterDeptCheckStrictly.toString() != ''">
-            AND r.dept_check_strictly = #{params.filterDeptCheckStrictly}
+        <if test="query.filterDeptCheckStrictly != null and query.filterDeptCheckStrictly.toString() != ''">
+            AND r.dept_check_strictly = #{query.filterDeptCheckStrictly}
         </if>
-        <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
-            AND LOCATE(#{params.filterCreateBy}, r.create_by) > 0
+        <if test="query.filterCreateBy != null and query.filterCreateBy.toString() != ''">
+            AND LOCATE(#{query.filterCreateBy}, r.create_by) > 0
         </if>
-        <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
-            AND LOCATE(#{params.filterUpdateBy}, r.update_by) > 0
+        <if test="query.filterUpdateBy != null and query.filterUpdateBy.toString() != ''">
+            AND LOCATE(#{query.filterUpdateBy}, r.update_by) > 0
         </if>
-        <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
-            AND r.update_time &gt;= #{params.beginUpdateTime}
+        <if test="query.beginUpdateTime != null and query.beginUpdateTime != ''">
+            AND r.update_time &gt;= #{query.beginUpdateTime}
         </if>
-        <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
-            AND r.update_time &lt;= #{params.endUpdateTime}
+        <if test="query.endUpdateTime != null and query.endUpdateTime != ''">
+            <choose>
+                <when test="query.endUpdateTime.length() == 19">
+                    AND r.update_time &lt; DATE_ADD(#{query.endUpdateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND r.update_time &lt;= #{query.endUpdateTime}</otherwise>
+            </choose>
         </if>
-        <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
-            AND LOCATE(#{params.filterRemark}, r.remark) > 0
+        <if test="query.filterRemark != null and query.filterRemark.toString() != ''">
+            AND LOCATE(#{query.filterRemark}, r.remark) > 0
         </if>
         <!-- 无限制时保留尚未分配用户的角色；有限制时按授权用户的部门范围过滤。 -->
-        <if test="params.dataScope != null and params.dataScope != ''">
+        <if test="query.scope == null or !query.scope.unrestricted">
             and exists (
                 select 1 from sys_user_role ur
-                where ur.role_id = r.role_id
-                  and ur.user_id in (
-                    select u.user_id from sys_user u
-                    left join sys_dept d on u.dept_id = d.dept_id
-                    where 1 = 1 ${params.dataScope}
+                where ur.del_flag = '0' and ur.sys_role_id = r.id
+                  and ur.sys_user_id in (
+                    select u.id from sys_user u
+                    where u.del_flag = '0'
+                    <include refid="com.ruoyi.system.mapper.SysDeptMapper.visibility">
+                        <property name="range" value="query.scope"/>
+                        <property name="department" value="u.sys_dept_id"/>
+                        <property name="person" value="NULL"/>
+                    </include>
                 )
             )
         </if>
-		order by r.role_sort
+		order by r.role_sort, r.id
 	</select>
-    
+
 	<select id="selectRolePermissionByUserId" parameterType="String" resultMap="SysRoleResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         <include refid="selectRoleVo"/>
-        inner join sys_user_role ur on ur.role_id = r.role_id
-        where r.del_flag = #{active} and ur.user_id = #{userId}
+        inner join sys_user_role ur on ur.sys_role_id = r.id and ur.del_flag = '0'
+        where r.del_flag = #{active} and ur.sys_user_id = #{userId}
     </select>
-	
+
 	<select id="selectRoleAll" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
-	</select>
-	
-	<select id="selectRoleListByUserId" parameterType="String" resultType="String">
-        select r.role_id
-        from sys_role r
-        inner join sys_user_role ur on ur.role_id = r.role_id
-        where ur.user_id = #{userId}
-          and exists (select 1 from sys_user u where u.user_id = ur.user_id)
+	where r.del_flag = '0'
     </select>
-	
+
+	<select id="selectRoleListByUserId" parameterType="String" resultType="String">
+        select r.id
+        from sys_role r
+        inner join sys_user_role ur on ur.sys_role_id = r.id and ur.del_flag = '0'
+        where r.del_flag = '0' and ur.sys_user_id = #{userId}
+          and exists (select 1 from sys_user u where u.del_flag = '0' and u.id = ur.sys_user_id)
+    </select>
+
 	<select id="selectRoleById" parameterType="String" resultMap="SysRoleResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         <include refid="selectRoleVo"/>
-        where r.role_id = #{roleId} and r.del_flag = #{active}
+        where r.id = #{roleId} and r.del_flag = #{active}
     </select>
-	
+
 	<select id="selectRolesByUserName" parameterType="String" resultMap="SysRoleResult">
         <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
         <include refid="selectRoleVo"/>
         where r.del_flag = #{active} and exists (
             select 1 from sys_user_role ur
-            inner join sys_user u on u.user_id = ur.user_id
-            where ur.role_id = r.role_id and u.user_name = #{userName}
+            inner join sys_user u on u.id = ur.sys_user_id and u.del_flag = '0'
+            where ur.del_flag = '0' and ur.sys_role_id = r.id and u.user_name = #{userName}
         )
     </select>
-	
+
 	<select id="checkRoleNameUnique" parameterType="String" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
 		 where r.role_name=#{roleName} and r.del_flag = '0' limit 1
 	</select>
-	
+
 	<select id="checkRoleKeyUnique" parameterType="String" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
 		 where r.role_key=#{roleKey} and r.del_flag = '0' limit 1
 	</select>
-	
+
     <insert id="insertRole" parameterType="SysRole">
  		insert into sys_role(
-            role_id,
+            id,
  			<if test="roleName != null and roleName != ''">role_name,</if>
  			<if test="roleKey != null and roleKey != ''">role_key,</if>
  			<if test="roleSort != null">role_sort,</if>
@@ -163,7 +185,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             create_by,
             create_time, update_by, update_time
  		)values(
-            #{roleId},
+            #{id},
  			<if test="roleName != null and roleName != ''">#{roleName},</if>
  			<if test="roleKey != null and roleKey != ''">#{roleKey},</if>
  			<if test="roleSort != null">#{roleSort},</if>
@@ -176,10 +198,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{createTime}, #{updateBy}, #{updateTime}
  		)
 	</insert>
-	
+
 	<update id="updateRole" parameterType="SysRole">
  		update sys_role
  		<set>
+            version = version + 1,
  			<if test="roleName != null and roleName != ''">role_name = #{roleName},</if>
  			<if test="roleKey != null and roleKey != ''">role_key = #{roleKey},</if>
  			<if test="roleSort != null">role_sort = #{roleSort},</if>
@@ -191,15 +214,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             update_by = #{updateBy},
             update_time = #{updateTime}
  		</set>
-        where role_id = #{roleId} and del_flag = '0'
-	</update>
-	
- 	
+        where id = #{id} and del_flag = '0' and version = #{version}
+    </update>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysRole">
     <!--@mbg.generated-->
     <!--@Table `sys_role`-->
-    <id column="role_id" jdbcType="VARCHAR" property="roleId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="role_name" jdbcType="VARCHAR" property="roleName" />
     <result column="role_key" jdbcType="VARCHAR" property="roleKey" />
     <result column="role_sort" jdbcType="INTEGER" property="roleSort" />
@@ -213,30 +234,32 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
     <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="version" jdbcType="INTEGER" property="version" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `role_id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`, 
-    `dept_check_strictly`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, 
-    `update_time`, `remark`
+    `id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
+    `dept_check_strictly`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`,
+    `update_time`, `remark`, `version`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_role`
-    (`role_id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
+    (`id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
       `dept_check_strictly`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `remark`)
+      `update_time`, `remark`, `version`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.roleId,jdbcType=VARCHAR}, #{item.roleName,jdbcType=VARCHAR}, #{item.roleKey,jdbcType=VARCHAR},
+      (#{item.id,jdbcType=VARCHAR}, #{item.roleName,jdbcType=VARCHAR}, #{item.roleKey,jdbcType=VARCHAR},
         #{item.roleSort,jdbcType=INTEGER}, #{item.dataScope,jdbcType=CHAR}, #{item.menuCheckStrictly,jdbcType=BOOLEAN},
         #{item.deptCheckStrictly,jdbcType=BOOLEAN}, #{item.status,jdbcType=CHAR}, #{item.delFlag,jdbcType=CHAR},
         #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR},
-        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
+        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}
+        )
     </foreach>
-    on duplicate key update 
-    `role_id`=values(`role_id`),
+    on duplicate key update
+    `id`=values(`id`),
     `role_name`=values(`role_name`),
     `role_key`=values(`role_key`),
     `role_sort`=values(`role_sort`),
@@ -249,14 +272,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time`=values(`create_time`),
     `update_by`=values(`update_by`),
     `update_time`=values(`update_time`),
-    `remark`=values(`remark`)
+    `remark`=values(`remark`),
+    `version`=values(`version`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_role` where `role_id` in 
-    <foreach close=")" collection="list" item="roleId" open="(" separator=", ">
-      #{roleId,jdbcType=VARCHAR}
+    delete from `sys_role` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -266,88 +290,93 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`role_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.roleName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.roleName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`role_key` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.roleKey,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.roleKey,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`role_sort` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.roleSort,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.roleSort,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`data_scope` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.dataScope,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.dataScope,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`menu_check_strictly` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.menuCheckStrictly,jdbcType=BOOLEAN}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.menuCheckStrictly,jdbcType=BOOLEAN}
         </foreach>
       </trim>
       <trim prefix="`dept_check_strictly` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.deptCheckStrictly,jdbcType=BOOLEAN}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.deptCheckStrictly,jdbcType=BOOLEAN}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`del_flag` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `role_id` = #{item.roleId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
         </foreach>
       </trim>
     </trim>
-    where `role_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.roleId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_role`
-    (`role_id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
+    (`id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
       `dept_check_strictly`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `remark`)
+      `update_time`, `remark`, `version`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.roleId != null">
-          #{item.roleId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -464,7 +493,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.remark != null">
-          #{item.remark,jdbcType=VARCHAR}
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -477,17 +515,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysRole">
     <!--@mbg.generated-->
     insert into `sys_role`
-    (`role_id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
+    (`id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`,
       `dept_check_strictly`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `remark`)
+      `update_time`, `remark`, `version`)
     values
-    (#{roleId,jdbcType=VARCHAR}, #{roleName,jdbcType=VARCHAR}, #{roleKey,jdbcType=VARCHAR},
+    (#{id,jdbcType=VARCHAR}, #{roleName,jdbcType=VARCHAR}, #{roleKey,jdbcType=VARCHAR},
       #{roleSort,jdbcType=INTEGER}, #{dataScope,jdbcType=CHAR}, #{menuCheckStrictly,jdbcType=BOOLEAN},
       #{deptCheckStrictly,jdbcType=BOOLEAN}, #{status,jdbcType=CHAR}, #{delFlag,jdbcType=CHAR},
       #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `role_id` = #{roleId,jdbcType=VARCHAR},
+      #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}
+      )
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
     `role_name` = #{roleName,jdbcType=VARCHAR},
     `role_key` = #{roleKey,jdbcType=VARCHAR},
     `role_sort` = #{roleSort,jdbcType=INTEGER},
@@ -500,14 +539,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time` = #{createTime,jdbcType=TIMESTAMP},
     `update_by` = #{updateBy,jdbcType=VARCHAR},
     `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-    `remark` = #{remark,jdbcType=VARCHAR}
+    `remark` = #{remark,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysRole">
     <!--@mbg.generated-->
     insert into `sys_role`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="roleId != null and roleId != ''">
-        `role_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="roleName != null and roleName != ''">
         `role_name`,
@@ -548,11 +588,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         `remark`,
       </if>
+      <if test="version != null">
+        `version`,
+      </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="roleId != null and roleId != ''">
-        #{roleId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="roleName != null and roleName != ''">
         #{roleName,jdbcType=VARCHAR},
@@ -593,11 +636,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         #{remark,jdbcType=VARCHAR},
       </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="roleId != null and roleId != ''">
-        `role_id` = #{roleId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="roleName != null and roleName != ''">
         `role_name` = #{roleName,jdbcType=VARCHAR},
@@ -637,6 +683,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="remark != null and remark != ''">
         `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
       </if>
     </trim>
   </insert>

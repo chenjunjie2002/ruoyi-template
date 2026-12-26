@@ -1,10 +1,13 @@
 package com.ruoyi.web.controller.business;
 
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.dto.CaptchaImageDto;
 import com.ruoyi.common.core.domain.vo.CaptchaVo;
 import com.ruoyi.framework.web.service.SysLoginService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -20,8 +23,9 @@ public class CaptchaController {
     /**
      * 生成验证码
      */
-    @GetMapping("/captchaImage")
-    public R<CaptchaVo> getCode() {
+    @Anonymous
+    @PostMapping("/captchaImage")
+    public R<CaptchaVo> getCode(@RequestBody CaptchaImageDto request) {
         return R.ok(loginService.captcha());
     }
 }

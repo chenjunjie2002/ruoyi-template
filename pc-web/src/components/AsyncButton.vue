@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-import {buttonActions} from '@shared/button-actions.js'
+import {buttonActions} from '@shared/button-actions'
 
 const props = defineProps<{
   kind?: keyof typeof buttonActions

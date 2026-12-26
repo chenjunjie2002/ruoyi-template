@@ -4,7 +4,7 @@
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     <!--@Table `sys_user_online`-->
-    <id column="sessionId" jdbcType="VARCHAR" property="sessionid" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="login_name" jdbcType="VARCHAR" property="loginName" />
     <result column="dept_name" jdbcType="VARCHAR" property="deptName" />
     <result column="ipaddr" jdbcType="VARCHAR" property="ipaddr" />
@@ -15,6 +15,13 @@
     <result column="start_timestamp" jdbcType="TIMESTAMP" property="startTimestamp" />
     <result column="last_access_time" jdbcType="TIMESTAMP" property="lastAccessTime" />
     <result column="expire_time" jdbcType="INTEGER" property="expireTime" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
   </resultMap>
   <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
@@ -23,8 +30,9 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
-    `status`, `start_timestamp`, `last_access_time`, `expire_time`
+    `id`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`,
+    `start_timestamp`, `last_access_time`, `expire_time`, `create_time`, `update_time`,
+    `create_by`, `update_by`, `version`, `del_flag`, `remark`
   </sql>
   <sql id="Blob_Column_List">
     <!--@mbg.generated-->
@@ -34,18 +42,21 @@
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_user_online`
-    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
-      `status`, `start_timestamp`, `last_access_time`, `expire_time`, `session_data`)
+    (`id`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`,
+      `start_timestamp`, `last_access_time`, `expire_time`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `del_flag`, `remark`, `session_data`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.sessionid,jdbcType=VARCHAR}, #{item.loginName,jdbcType=VARCHAR}, #{item.deptName,jdbcType=VARCHAR}, 
-        #{item.ipaddr,jdbcType=VARCHAR}, #{item.loginLocation,jdbcType=VARCHAR}, #{item.browser,jdbcType=VARCHAR}, 
-        #{item.os,jdbcType=VARCHAR}, #{item.status,jdbcType=VARCHAR}, #{item.startTimestamp,jdbcType=TIMESTAMP}, 
-        #{item.lastAccessTime,jdbcType=TIMESTAMP}, #{item.expireTime,jdbcType=INTEGER}, 
-        #{item.sessionData,jdbcType=BLOB})
+      (#{item.id,jdbcType=VARCHAR}, #{item.loginName,jdbcType=VARCHAR}, #{item.deptName,jdbcType=VARCHAR},
+        #{item.ipaddr,jdbcType=VARCHAR}, #{item.loginLocation,jdbcType=VARCHAR}, #{item.browser,jdbcType=VARCHAR},
+        #{item.os,jdbcType=VARCHAR}, #{item.status,jdbcType=VARCHAR}, #{item.startTimestamp,jdbcType=TIMESTAMP},
+        #{item.lastAccessTime,jdbcType=TIMESTAMP}, #{item.expireTime,jdbcType=INTEGER},
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.createBy,jdbcType=VARCHAR},
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}, #{item.delFlag,jdbcType=CHAR},
+        #{item.remark,jdbcType=VARCHAR}, #{item.sessionData,jdbcType=BLOB})
     </foreach>
-    on duplicate key update 
-    `sessionId`=values(`sessionId`),
+    on duplicate key update
+    `id`=values(`id`),
     `login_name`=values(`login_name`),
     `dept_name`=values(`dept_name`),
     `ipaddr`=values(`ipaddr`),
@@ -56,72 +67,137 @@
     `start_timestamp`=values(`start_timestamp`),
     `last_access_time`=values(`last_access_time`),
     `expire_time`=values(`expire_time`),
+    `create_time`=values(`create_time`),
+    `update_time`=values(`update_time`),
+    `create_by`=values(`create_by`),
+    `update_by`=values(`update_by`),
+    `version`=values(`version`),
+    `del_flag`=values(`del_flag`),
+    `remark`=values(`remark`),
     `session_data`=values(`session_data`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_user_online` where `sessionId` in 
-    <foreach close=")" collection="list" item="sessionid" open="(" separator=", ">
-      #{sessionid,jdbcType=VARCHAR}
+    delete from `sys_user_online` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.loginName != null and item.loginName != '') or (item.deptName != null and item.deptName != '') or (item.ipaddr != null and item.ipaddr != '') or (item.loginLocation != null and item.loginLocation != '') or (item.browser != null and item.browser != '') or (item.os != null and item.os != '') or (item.status != null and item.status != '') or (item.startTimestamp != null) or (item.lastAccessTime != null) or (item.expireTime != null) or (item.sessionData != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
-      update `sys_user_online`
-      <set>
-        <if test="item.loginName != null and item.loginName != ''">
-          `login_name` = #{item.loginName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.deptName != null and item.deptName != ''">
-          `dept_name` = #{item.deptName,jdbcType=VARCHAR},
-        </if>
-        <if test="item.ipaddr != null and item.ipaddr != ''">
-          `ipaddr` = #{item.ipaddr,jdbcType=VARCHAR},
-        </if>
-        <if test="item.loginLocation != null and item.loginLocation != ''">
-          `login_location` = #{item.loginLocation,jdbcType=VARCHAR},
-        </if>
-        <if test="item.browser != null and item.browser != ''">
-          `browser` = #{item.browser,jdbcType=VARCHAR},
-        </if>
-        <if test="item.os != null and item.os != ''">
-          `os` = #{item.os,jdbcType=VARCHAR},
-        </if>
-        <if test="item.status != null and item.status != ''">
-          `status` = #{item.status,jdbcType=VARCHAR},
-        </if>
-        <if test="item.startTimestamp != null">
-          `start_timestamp` = #{item.startTimestamp,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.lastAccessTime != null">
-          `last_access_time` = #{item.lastAccessTime,jdbcType=TIMESTAMP},
-        </if>
-        <if test="item.expireTime != null">
-          `expire_time` = #{item.expireTime,jdbcType=INTEGER},
-        </if>
-        <if test="item.sessionData != null">
-          `session_data` = #{item.sessionData,jdbcType=BLOB},
-        </if>
-      </set>
-      where `sessionId` = #{item.sessionid,jdbcType=VARCHAR}
+    update `sys_user_online`
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="`login_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.loginName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`dept_name` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.deptName,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`ipaddr` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.ipaddr,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`login_location` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.loginLocation,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`browser` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.browser,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`os` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.os,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`status` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`start_timestamp` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.startTimestamp,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`last_access_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.lastAccessTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`expire_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.expireTime,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`session_data` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sessionData,jdbcType=BLOB}
+        </foreach>
+      </trim>
+    </trim>
+    where `id` in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_user_online`
-    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
-      `status`, `start_timestamp`, `last_access_time`, `expire_time`, `session_data`)
+    (`id`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`,
+      `start_timestamp`, `last_access_time`, `expire_time`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `del_flag`, `remark`, `session_data`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.sessionid != null">
-          #{item.sessionid,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -219,6 +295,69 @@
         </otherwise>
       </choose>
       <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
         <when test="item.sessionData != null">
           #{item.sessionData,jdbcType=BLOB}
         </when>
@@ -233,57 +372,78 @@
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     insert into `sys_user_online`
-    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
-      `status`, `start_timestamp`, `last_access_time`, `expire_time`)
+    (`id`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`,
+      `start_timestamp`, `last_access_time`, `expire_time`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `del_flag`, `remark`)
     values
-    (#{sessionid,jdbcType=VARCHAR}, #{loginName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, 
-      #{ipaddr,jdbcType=VARCHAR}, #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR}, 
-      #{os,jdbcType=VARCHAR}, #{status,jdbcType=VARCHAR}, #{startTimestamp,jdbcType=TIMESTAMP}, 
-      #{lastAccessTime,jdbcType=TIMESTAMP}, #{expireTime,jdbcType=INTEGER})
-    on duplicate key update 
-    `sessionId` = #{sessionid,jdbcType=VARCHAR}, 
-    `login_name` = #{loginName,jdbcType=VARCHAR}, 
-    `dept_name` = #{deptName,jdbcType=VARCHAR}, 
-    `ipaddr` = #{ipaddr,jdbcType=VARCHAR}, 
-    `login_location` = #{loginLocation,jdbcType=VARCHAR}, 
-    `browser` = #{browser,jdbcType=VARCHAR}, 
-    `os` = #{os,jdbcType=VARCHAR}, 
-    `status` = #{status,jdbcType=VARCHAR}, 
-    `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP}, 
-    `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP}, 
-    `expire_time` = #{expireTime,jdbcType=INTEGER}
+    (#{id,jdbcType=VARCHAR}, #{loginName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR},
+      #{ipaddr,jdbcType=VARCHAR}, #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR},
+      #{os,jdbcType=VARCHAR}, #{status,jdbcType=VARCHAR}, #{startTimestamp,jdbcType=TIMESTAMP},
+      #{lastAccessTime,jdbcType=TIMESTAMP}, #{expireTime,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateTime,jdbcType=TIMESTAMP}, #{createBy,jdbcType=VARCHAR}, #{updateBy,jdbcType=VARCHAR},
+      #{version,jdbcType=INTEGER}, #{delFlag,jdbcType=CHAR}, #{remark,jdbcType=VARCHAR}
+      )
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `login_name` = #{loginName,jdbcType=VARCHAR},
+    `dept_name` = #{deptName,jdbcType=VARCHAR},
+    `ipaddr` = #{ipaddr,jdbcType=VARCHAR},
+    `login_location` = #{loginLocation,jdbcType=VARCHAR},
+    `browser` = #{browser,jdbcType=VARCHAR},
+    `os` = #{os,jdbcType=VARCHAR},
+    `status` = #{status,jdbcType=VARCHAR},
+    `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP},
+    `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP},
+    `expire_time` = #{expireTime,jdbcType=INTEGER},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
+    `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
   <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     insert into `sys_user_online`
-    (`sessionId`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, 
-      `status`, `start_timestamp`, `last_access_time`, `expire_time`, `session_data`)
+    (`id`, `login_name`, `dept_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`,
+      `start_timestamp`, `last_access_time`, `expire_time`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `del_flag`, `remark`, `session_data`)
     values
-    (#{sessionid,jdbcType=VARCHAR}, #{loginName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, 
-      #{ipaddr,jdbcType=VARCHAR}, #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR}, 
-      #{os,jdbcType=VARCHAR}, #{status,jdbcType=VARCHAR}, #{startTimestamp,jdbcType=TIMESTAMP}, 
-      #{lastAccessTime,jdbcType=TIMESTAMP}, #{expireTime,jdbcType=INTEGER}, #{sessionData,jdbcType=BLOB}
-      )
-    on duplicate key update 
-    `sessionId` = #{sessionid,jdbcType=VARCHAR}, 
-    `login_name` = #{loginName,jdbcType=VARCHAR}, 
-    `dept_name` = #{deptName,jdbcType=VARCHAR}, 
-    `ipaddr` = #{ipaddr,jdbcType=VARCHAR}, 
-    `login_location` = #{loginLocation,jdbcType=VARCHAR}, 
-    `browser` = #{browser,jdbcType=VARCHAR}, 
-    `os` = #{os,jdbcType=VARCHAR}, 
-    `status` = #{status,jdbcType=VARCHAR}, 
-    `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP}, 
-    `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP}, 
-    `expire_time` = #{expireTime,jdbcType=INTEGER}, 
+    (#{id,jdbcType=VARCHAR}, #{loginName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR},
+      #{ipaddr,jdbcType=VARCHAR}, #{loginLocation,jdbcType=VARCHAR}, #{browser,jdbcType=VARCHAR},
+      #{os,jdbcType=VARCHAR}, #{status,jdbcType=VARCHAR}, #{startTimestamp,jdbcType=TIMESTAMP},
+      #{lastAccessTime,jdbcType=TIMESTAMP}, #{expireTime,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateTime,jdbcType=TIMESTAMP}, #{createBy,jdbcType=VARCHAR}, #{updateBy,jdbcType=VARCHAR},
+      #{version,jdbcType=INTEGER}, #{delFlag,jdbcType=CHAR}, #{remark,jdbcType=VARCHAR},
+      #{sessionData,jdbcType=BLOB})
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `login_name` = #{loginName,jdbcType=VARCHAR},
+    `dept_name` = #{deptName,jdbcType=VARCHAR},
+    `ipaddr` = #{ipaddr,jdbcType=VARCHAR},
+    `login_location` = #{loginLocation,jdbcType=VARCHAR},
+    `browser` = #{browser,jdbcType=VARCHAR},
+    `os` = #{os,jdbcType=VARCHAR},
+    `status` = #{status,jdbcType=VARCHAR},
+    `start_timestamp` = #{startTimestamp,jdbcType=TIMESTAMP},
+    `last_access_time` = #{lastAccessTime,jdbcType=TIMESTAMP},
+    `expire_time` = #{expireTime,jdbcType=INTEGER},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
+    `remark` = #{remark,jdbcType=VARCHAR},
     `session_data` = #{sessionData,jdbcType=BLOB}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysUserOnline">
     <!--@mbg.generated-->
     insert into `sys_user_online`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="sessionid != null and sessionid != ''">
-        `sessionId`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="loginName != null and loginName != ''">
         `login_name`,
@@ -315,14 +475,35 @@
       <if test="expireTime != null">
         `expire_time`,
       </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
+      </if>
       <if test="sessionData != null">
         `session_data`,
       </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="sessionid != null and sessionid != ''">
-        #{sessionid,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="loginName != null and loginName != ''">
         #{loginName,jdbcType=VARCHAR},
@@ -354,14 +535,35 @@
       <if test="expireTime != null">
         #{expireTime,jdbcType=INTEGER},
       </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
+      </if>
       <if test="sessionData != null">
         #{sessionData,jdbcType=BLOB},
       </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="sessionid != null and sessionid != ''">
-        `sessionId` = #{sessionid,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="loginName != null and loginName != ''">
         `login_name` = #{loginName,jdbcType=VARCHAR},
@@ -392,6 +594,27 @@
       </if>
       <if test="expireTime != null">
         `expire_time` = #{expireTime,jdbcType=INTEGER},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
       </if>
       <if test="sessionData != null">
         `session_data` = #{sessionData,jdbcType=BLOB},

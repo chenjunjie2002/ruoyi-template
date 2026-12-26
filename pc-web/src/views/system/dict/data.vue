@@ -5,10 +5,10 @@
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5" v-hasPermi="['system:dict:add']">
-        <async-button kind="add" @click="handleAdd"/>
+        <async-button kind="add" :disabled="!queryParams.dictType" @click="handleAdd"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dict:export']">
-        <async-button kind="export" :action="handleExport"/>
+        <async-button kind="export" :disabled="!queryParams.dictType" :action="handleExport"/>
       </el-col>
       <el-col :span="1.5">
         <async-button kind="close" @click="handleClose"/>
@@ -100,12 +100,14 @@
 </template>
 
 <script setup lang="ts" name="Data">
+import tab from '@/plugins/tab'
+import {download} from '@/utils/request'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import useDictStore from '@/store/modules/dict'
-import {getType, optionselect as getDictOptionselect} from "@/api/system/dict/type"
 import {addData, delData, getData, listData, updateData} from "@/api/system/dict/data"
 import type {DictDataQueryParams, SysDictData, SysDictType} from '@/types/api/system/dict'
 
@@ -139,7 +141,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.94}
 ]
 
-const {proxy} = getCurrentInstance()
+const dataRef = useTemplateRef<FormInstance>('dataRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_normal_disable, sys_yes_no} = useDict("sys_normal_disable", "sys_yes_no")
 
 const dataList = ref<SysDictData[]>([])
@@ -151,9 +154,12 @@ const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
 const defaultDictType = ref<string>("")
-const typeOptions = ref<SysDictType[]>([])
+const dictStore = useDictStore()
+const typeOptions = computed(() => dictStore.typeOptions ?? [])
 const dictNames = computed(() => typeOptions.value.map((item: SysDictType) => ({value: item.dictType, label: item.dictName})))
 const route = useRoute()
+const dictId = String(route.params.dictId)
+const dataPage = {path: route.path, name: route.name, meta: route.meta}
 // 数据标签回显样式
 const listClassOptions = ref<ListClassOption[]>([
   {value: "default", label: "默认"},
@@ -182,26 +188,28 @@ const data = reactive({
 
 const {queryParams, form, rules} = toRefs(data)
 
-/** 查询字典类型详细 */
-function getTypes(dictId: string) {
-  getType(dictId).then(response => {
-    queryParams.value.dictType = response.data!.dictType
-    defaultDictType.value = response.data!.dictType!
-    getList()
-  })
-}
-
-/** 查询字典类型列表 */
-function getTypeList() {
-  getDictOptionselect().then(response => {
-    typeOptions.value = response.data
-  })
-}
+// 路由和关联关系都使用稳定 ID，编码只用于查询和展示。
+watch(() => dictStore.typeOptions, (options, previous) => {
+  if (!options) return
+  const initial = options.find(item => item.dictId === dictId)
+  if (!initial?.dictType) {
+    if (route.path === dataPage.path) handleClose()
+    else void tab.closePage(dataPage)
+    return
+  }
+  defaultDictType.value = initial.dictType
+  const currentId = previous?.find(item => item.dictType === queryParams.value.dictType)?.dictId
+  const type = options.find(item => item.dictId === currentId)?.dictType ?? initial.dictType
+  if (queryParams.value.dictType === type) return
+  queryParams.value.dictType = type
+  handleQuery()
+}, {immediate: true})
 
 /** 查询字典数据列表 */
 function getList() {
+  if (!dictStore.typeOptions) return dictStore.loadTypes()
   return loadTable(queryParams.value, () => listData(queryParams.value), response => {
-    dataList.value = response.rows
+    dataList.value = response.data
     total.value = response.total
   }, () => {
     dataList.value = []
@@ -227,7 +235,7 @@ function reset() {
     status: "0",
     remark: undefined
   }
-  proxy.resetForm("dataRef")
+  dataRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -239,12 +247,12 @@ function handleQuery() {
 /** 返回按钮操作 */
 function handleClose() {
   const obj = {path: "/system/dict"}
-  proxy.$tab.closeOpenPage(obj)
+  tab.closeOpenPage(obj)
 }
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   queryParams.value.dictType = defaultDictType.value
   handleQuery()
 }
@@ -276,34 +284,33 @@ function handleUpdate(row: SysDictData) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.dataRef)) return
+  if (!await validForm(dataRef.value)) return
   const editing = form.value.dictCode != null
   await (editing ? updateData : addData)(form.value)
-  useDictStore().removeDict(queryParams.value.dictType!)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  void dictStore.refreshDict(queryParams.value.dictType!)
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(dictCodes: string[]) {
-  return proxy.$modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？', '删除').then(function () {
     return delData(dictCodes)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
-    useDictStore().removeDict(queryParams.value.dictType!)
+    modal.msgSuccess("删除成功")
+    void dictStore.refreshDict(queryParams.value.dictType!)
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("system/dict/data/export", {
+  return download("system/dict/data/export", {
     ...queryParams.value
   }, `dict_data_${new Date().getTime()}.xlsx`)
 }
 
-getTypes(route.params && String(route.params.dictId))
-getTypeList()
+void dictStore.loadTypes()
 </script>

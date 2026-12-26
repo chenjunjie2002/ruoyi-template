@@ -1,19 +1,12 @@
-import request from '@/utils/request'
-import type {R, OnlineQueryParams, SysUserOnline, TableDataInfo} from '@/types'
+import {post, query} from '@/utils/request'
+import type {R, OnlineQueryParams, SysUserOnline, PageRes} from '@/types'
 
 // 查询在线用户列表
-export function list(query: OnlineQueryParams): Promise<TableDataInfo<SysUserOnline>> {
-    return request({
-        url: '/monitor/online/list',
-        method: 'get',
-        params: query
-    })
+export function list(filters: OnlineQueryParams): Promise<PageRes<SysUserOnline>> {
+    return query('/monitor/online/list', filters)
 }
 
 // 强退用户
 export function forceLogout(tokenId: string): Promise<R> {
-    return request({
-        url: '/monitor/online/' + tokenId,
-        method: 'delete'
-    })
+    return post('/monitor/online/remove', {tokenId})
 }

@@ -5,13 +5,8 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.ruoyi.common.annotation.Excel;
-import com.ruoyi.common.annotation.Excels;
 import com.ruoyi.common.core.domain.BaseEntity;
-import com.ruoyi.common.enums.ExcelColumnType;
-import com.ruoyi.common.enums.ExcelType;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.xss.Xss;
 import jakarta.validation.constraints.Email;
@@ -23,347 +18,148 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
 
 import java.util.Date;
 import java.util.List;
 
 /**
- * 用户对象 sys_user
- *
- * @author ruoyi
+ * 用户信息表
  */
-@EqualsAndHashCode(callSuper = true)
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @FieldNameConstants
 @AllArgsConstructor
 @NoArgsConstructor
 @TableName(value = "`sys_user`")
 public class SysUser extends BaseEntity {
-    @TableField(value = "`user_type`")
-    private String userType;
-
-    private static final long serialVersionUID = 1L;
-
-    /** 仅供批量数据权限校验使用，不参与入参绑定、响应或持久化。 */
-    @JsonIgnore
-    @TableField(exist = false)
-    private List<String> scopeIds;
-
     /**
      * 用户ID
      */
-    @Excel(name = "用户序号", type = ExcelType.EXPORT, prompt = "用户编号")
-    @TableId(value = "user_id", type = IdType.ASSIGN_ID)
-    private String userId;
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @Size(max = 32, message = "用户ID最大长度要小于 32")
+    private String id;
 
     /**
-     * 部门ID
+     * 部门ID，关联 sys_dept.id
      */
-    @Excel(name = "部门编号", type = ExcelType.IMPORT)
-    @TableField(value = "`dept_id`")
-    private String deptId;
+    @TableField(value = "`sys_dept_id`")
+    @Size(max = 32, message = "部门ID，关联 sys_dept.id最大长度要小于 32")
+    private String sysDeptId;
 
     /**
      * 用户账号
      */
-    @Excel(name = "登录名称")
     @TableField(value = "`user_name`")
+    @Size(max = 30, message = "用户账号最大长度要小于 30")
+    @NotBlank(message = "用户账号不能为空")
+    @Xss(message = "用户账号不能包含脚本字符")
     private String userName;
 
     /**
      * 用户昵称
      */
-    @Excel(name = "用户名称")
     @TableField(value = "`nick_name`")
+    @Size(max = 30, message = "用户昵称最大长度要小于 30")
+    @NotBlank(message = "用户昵称不能为空")
+    @Xss(message = "用户昵称不能包含脚本字符")
     private String nickName;
+
+    /**
+     * 用户类型（00系统用户）
+     */
+    @TableField(value = "`user_type`")
+    @Size(max = 2, message = "用户类型（00系统用户）最大长度要小于 2")
+    private String userType;
 
     /**
      * 用户邮箱
      */
-    @Excel(name = "用户邮箱")
     @TableField(value = "`email`")
+    @Size(max = 50, message = "用户邮箱最大长度要小于 50")
+    @Email(message = "邮箱格式不正确")
     private String email;
 
     /**
      * 手机号码
      */
-    @Excel(name = "手机号码", cellType = ExcelColumnType.TEXT)
     @TableField(value = "`phonenumber`")
+    @Size(max = 11, message = "手机号码最大长度要小于 11")
     private String phonenumber;
 
     /**
-     * 用户性别
+     * 用户性别（0男 1女 2未知）
      */
-    @Excel(name = "用户性别", readConverterExp = "0=男,1=女,2=未知")
     @TableField(value = "`sex`")
+    @Size(max = 1, message = "用户性别（0男 1女 2未知）最大长度要小于 1")
     private String sex;
 
     /**
-     * 用户头像
+     * 头像地址
      */
     @TableField(value = "`avatar`")
+    @Size(max = 512, message = "头像地址最大长度要小于 512")
     private String avatar;
 
     /**
      * 密码
      */
     @TableField(value = "`password`")
+    @Size(max = 100, message = "密码最大长度要小于 100")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @lombok.ToString.Exclude
     private String password;
 
     /**
      * 账号状态（0正常 1停用）
      */
-    @Excel(name = "账号状态", readConverterExp = "0=正常,1=停用")
     @TableField(value = "`status`")
+    @Size(max = 1, message = "账号状态（0正常 1停用）最大长度要小于 1")
     private String status;
 
     /**
      * 最后登录IP
      */
-    @Excel(name = "最后登录IP", type = ExcelType.EXPORT)
     @TableField(value = "`login_ip`")
+    @Size(max = 128, message = "最后登录IP最大长度要小于 128")
     private String loginIp;
 
     /**
      * 最后登录时间
      */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Excel(name = "最后登录时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss", type = ExcelType.EXPORT)
     @TableField(value = "`login_date`")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date loginDate;
 
     /**
      * 密码最后更新时间
      */
     @TableField(value = "`pwd_update_date`")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date pwdUpdateDate;
 
-    /**
-     * 部门对象
-     */
-    @Excels({
-            @Excel(name = "部门名称", targetAttr = "deptName", type = ExcelType.EXPORT),
-            @Excel(name = "部门负责人", targetAttr = "leader", type = ExcelType.EXPORT)
-    })
     @TableField(exist = false)
     private SysDept dept;
 
-    /**
-     * 角色对象
-     */
     @TableField(exist = false)
     private List<SysRole> roles;
 
-    /**
-     * 角色组
-     */
     @TableField(exist = false)
     private String[] roleIds;
 
-    /**
-     * 岗位组
-     */
     @TableField(exist = false)
     private String[] postIds;
 
-    /**
-     * 角色ID
-     */
-    @TableField(exist = false)
-    private String roleId;
-
-    public SysUser(String userId) {
-        this.userId = userId;
-    }
-
-    public String getUserId() {
-        return userId;
-    }
-
-    public void setUserId(String userId) {
-        this.userId = userId;
+    public SysUser(String id) {
+        this.id = id;
     }
 
     public boolean isAdmin() {
-        return SecurityUtils.isAdmin(this.userId);
+        return SecurityUtils.isAdmin(id);
     }
 
-    public String getDeptId() {
-        return deptId;
-    }
-
-    public void setDeptId(String deptId) {
-        this.deptId = deptId;
-    }
-
-    @Xss(message = "用户昵称不能包含脚本字符")
-    @Size(min = 0, max = 30, message = "用户昵称长度不能超过30个字符")
-    public String getNickName() {
-        return nickName;
-    }
-
-    public void setNickName(String nickName) {
-        this.nickName = nickName;
-    }
-
-    @Xss(message = "用户账号不能包含脚本字符")
-    @NotBlank(message = "用户账号不能为空")
-    @Size(min = 0, max = 30, message = "用户账号长度不能超过30个字符")
-    public String getUserName() {
-        return userName;
-    }
-
-    public void setUserName(String userName) {
-        this.userName = userName;
-    }
-
-    @Email(message = "邮箱格式不正确")
-    @Size(min = 0, max = 50, message = "邮箱长度不能超过50个字符")
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    @Size(min = 0, max = 11, message = "手机号码长度不能超过11个字符")
-    public String getPhonenumber() {
-        return phonenumber;
-    }
-
-    public void setPhonenumber(String phonenumber) {
-        this.phonenumber = phonenumber;
-    }
-
-    public String getSex() {
-        return sex;
-    }
-
-    public void setSex(String sex) {
-        this.sex = sex;
-    }
-
-    public String getAvatar() {
-        return avatar;
-    }
-
-    public void setAvatar(String avatar) {
-        this.avatar = avatar;
-    }
-
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public String getLoginIp() {
-        return loginIp;
-    }
-
-    public void setLoginIp(String loginIp) {
-        this.loginIp = loginIp;
-    }
-
-    public Date getLoginDate() {
-        return loginDate;
-    }
-
-    public void setLoginDate(Date loginDate) {
-        this.loginDate = loginDate;
-    }
-
-    public Date getPwdUpdateDate() {
-        return pwdUpdateDate;
-    }
-
-    public void setPwdUpdateDate(Date pwdUpdateDate) {
-        this.pwdUpdateDate = pwdUpdateDate;
-    }
-
-    public SysDept getDept() {
-        return dept;
-    }
-
-    public void setDept(SysDept dept) {
-        this.dept = dept;
-    }
-
-    public List<SysRole> getRoles() {
-        return roles;
-    }
-
-    public void setRoles(List<SysRole> roles) {
-        this.roles = roles;
-    }
-
-    public String[] getRoleIds() {
-        return roleIds;
-    }
-
-    public void setRoleIds(String[] roleIds) {
-        this.roleIds = roleIds;
-    }
-
-    public String[] getPostIds() {
-        return postIds;
-    }
-
-    public void setPostIds(String[] postIds) {
-        this.postIds = postIds;
-    }
-
-    public String getRoleId() {
-        return roleId;
-    }
-
-    public void setRoleId(String roleId) {
-        this.roleId = roleId;
-    }
-
-    @Override
-    public String toString() {
-        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
-                .append("userId", getUserId())
-                .append("deptId", getDeptId())
-                .append("userName", getUserName())
-                .append("nickName", getNickName())
-                .append("email", getEmail())
-                .append("phonenumber", getPhonenumber())
-                .append("sex", getSex())
-                .append("avatar", getAvatar())
-                .append("password", getPassword())
-                .append("status", getStatus())
-                .append("delFlag", getDelFlag())
-                .append("loginIp", getLoginIp())
-                .append("loginDate", getLoginDate())
-                .append("pwdUpdateDate", getPwdUpdateDate())
-                .append("createBy", getCreateBy())
-                .append("createTime", getCreateTime())
-                .append("updateBy", getUpdateBy())
-                .append("updateTime", getUpdateTime())
-                .append("remark", getRemark())
-                .append("dept", getDept())
-                .toString();
-    }
-
-    public static final String COL_USER_ID = "user_id";
-    public static final String COL_DEPT_ID = "dept_id";
+    public static final String COL_ID = "id";
+    public static final String COL_SYS_DEPT_ID = "sys_dept_id";
     public static final String COL_USER_NAME = "user_name";
     public static final String COL_NICK_NAME = "nick_name";
     public static final String COL_USER_TYPE = "user_type";
@@ -382,4 +178,5 @@ public class SysUser extends BaseEntity {
     public static final String COL_UPDATE_BY = "update_by";
     public static final String COL_UPDATE_TIME = "update_time";
     public static final String COL_REMARK = "remark";
+    public static final String COL_VERSION = "version";
 }

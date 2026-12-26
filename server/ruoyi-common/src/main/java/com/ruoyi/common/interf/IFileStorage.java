@@ -1,6 +1,7 @@
 package com.ruoyi.common.interf;
 
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
+import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.exception.ServiceException;
 
@@ -27,7 +28,7 @@ public interface IFileStorage {
 
     FilePagePojo.Entry metadata(String key);
 
-    String signRead(String key, String disposition, String contentType, Date expires);
+    FileLinkVo signRead(String key, String disposition, String contentType, Date expires);
 
     void delete(String key);
 

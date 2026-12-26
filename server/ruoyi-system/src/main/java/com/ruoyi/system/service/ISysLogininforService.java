@@ -1,7 +1,9 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysLogininfor;
+import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
 
 import java.util.List;
 
@@ -24,7 +26,9 @@ public interface ISysLogininforService extends IService<SysLogininfor> {
      * @param logininfor 访问日志对象
      * @return 登录记录集合
      */
-    public List<SysLogininfor> selectLogininforList(SysLogininfor logininfor);
+    public List<SysLogininfor> selectLogininforList(SysLogininforQueryPojo logininfor);
+
+    public IPage<SysLogininfor> selectLogininforList(SysLogininforQueryPojo logininfor, IPage<SysLogininfor> page);
 
     /**
      * 批量删除系统登录日志

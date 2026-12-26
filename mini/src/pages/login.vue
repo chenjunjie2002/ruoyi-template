@@ -13,14 +13,14 @@
           <view id="field-username" class="input-item" :class="{'is-focused': focusedField === 'username'}">
             <text class="required">*</text>
             <view class="iconfont icon-user icon"></view>
-            <input v-model="loginForm.username" @focus="focusedField = 'username'" @blur="focusedField = ''"
+            <input v-model="loginForm.username" @focus="focusedField = 'username'" @blur="finishInput('username', $event)"
                    class="input" type="text" placeholder="请输入账号" maxlength="30"/>
           </view>
           <view id="field-password" class="input-item" :class="{'is-focused': focusedField === 'password'}">
             <text class="required">*</text>
             <view class="iconfont icon-password icon"></view>
-            <input v-model="loginForm.password" @focus="focusedField = 'password'" @blur="focusedField = ''"
-                   :password="true" @confirm="handleLogin" class="input"
+            <input v-model="loginForm.password" @focus="focusedField = 'password'" @blur="finishInput('password', $event)"
+                   :password="true" @confirm="confirmLogin($event)" class="input"
                    placeholder="请输入密码" maxlength="20"/>
           </view>
           <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
@@ -54,18 +54,19 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment, locateField} from '@/utils/common'
-import {getCurrentInstance, ref} from "vue"
+import {ref} from "vue"
 import {onLoad} from "@dcloudio/uni-app"
 import {getToken} from '@/utils/auth'
 import {getCodeImg} from '@/api/login'
 import {useConfigStore, useUserStore} from '@/store'
 
-const {proxy} = getCurrentInstance()
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 const globalConfig = useConfigStore().config
 const focusedField = ref("")
 const codeUrl = ref("")
@@ -82,24 +83,42 @@ const loginForm = ref({
 
 // 用户注册
 function handleUserRegister() {
-  proxy.$tab.redirectTo('/pages/register')
+  tab.redirectTo('/pages/register')
 }
 
 // 隐私协议
 function handlePrivacy() {
   const site = globalConfig.appInfo.agreements[0]
-  proxy.$tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
+  tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
 }
 
 // 用户协议
 function handleUserAgrement() {
   const site = globalConfig.appInfo.agreements[1]
-  proxy.$tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
+  tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
 }
 
 const submitting = ref(false)
 
-async function getCode() {
+// H5 的输入事件会节流。失焦和回车携带的是输入框内最新的值。
+function finishInput(key: 'username' | 'password', event: {detail: unknown}) {
+  focusedField.value = ''
+  const detail = event.detail as {value: string}
+  loginForm.value[key] = detail.value
+}
+
+function confirmLogin(event: {detail: {value: string}}) {
+  finishInput('password', event)
+  return handleLogin()
+}
+
+let pendingCode: Promise<void> | undefined
+
+function getCode() {
+  return pendingCode ??= loadCode().finally(() => { pendingCode = undefined })
+}
+
+async function loadCode() {
   try {
     const {data} = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
@@ -112,21 +131,22 @@ async function getCode() {
   }
 }
 
-function invalid(key, message) {
+function invalid(key: string, message: string) {
   locateField(key)
-  proxy.$modal.msgWarning(message)
+  modal.msgWarning(message)
 }
 
 async function handleLogin() {
   if (submitting.value) return
   if (!loginForm.value.username.trim()) return invalid('username', '请输入账号')
   if (!loginForm.value.password) return invalid('password', '请输入密码')
-  if (captchaEnabled.value && !loginForm.value.uuid) return getCode()
-  if (captchaEnabled.value && !loginForm.value.code) return invalid('code', '请输入验证码')
   submitting.value = true
   try {
+    if (captchaEnabled.value && !loginForm.value.uuid) await getCode()
+    if (captchaEnabled.value && !loginForm.value.uuid) return
+    if (captchaEnabled.value && !loginForm.value.code) return invalid('code', '请输入验证码')
     await useUserStore().login(loginForm.value)
-    proxy.$tab.reLaunch('/pages/index')
+    tab.reLaunch('/pages/index')
   } catch {
     if (captchaEnabled.value) await getCode()
   } finally {
@@ -135,7 +155,7 @@ async function handleLogin() {
 }
 
 onLoad(() => {
-  if (getToken()) return proxy.$tab.reLaunch('/pages/index')
+  if (getToken()) return tab.reLaunch('/pages/index')
   getCode()
 })
 </script>

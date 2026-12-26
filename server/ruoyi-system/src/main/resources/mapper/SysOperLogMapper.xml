@@ -6,142 +6,153 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <sql id="operLogFilter">
         <where>
-            <if test="traceId != null and traceId != ''">
-                AND trace_id = #{traceId}
+            <if test="query.traceId != null and query.traceId != ''">
+                AND trace_id = #{query.traceId}
             </if>
-            <if test="logSource != null and logSource != ''">
-                AND log_source = #{logSource}
+            <if test="query.logSource != null and query.logSource != ''">
+                AND log_source = #{query.logSource}
             </if>
-            <if test="clearable != null">
-                AND clearable = #{clearable}
+            <if test="query.clearable != null">
+                AND clearable = #{query.clearable}
             </if>
-            <if test="params.filterParentOperId != null and params.filterParentOperId.toString() != ''">
-                AND parent_oper_id = #{params.filterParentOperId}
+            <if test="query.filterParentOperId != null and query.filterParentOperId != ''">
+                AND parent_sys_oper_log_id = #{query.filterParentOperId}
             </if>
-            <if test="params.filterPreviousOperId != null and params.filterPreviousOperId.toString() != ''">
-                AND previous_oper_id = #{params.filterPreviousOperId}
+            <if test="query.filterPreviousOperId != null and query.filterPreviousOperId != ''">
+                AND previous_sys_oper_log_id = #{query.filterPreviousOperId}
             </if>
-            <if test="params.filterServiceName != null and params.filterServiceName.toString() != ''">
-                AND LOCATE(#{params.filterServiceName}, service_name) > 0
+            <if test="query.filterServiceName != null and query.filterServiceName != ''">
+                AND LOCATE(#{query.filterServiceName}, service_name) > 0
             </if>
-            <if test="params.filterRequestHeaders != null and params.filterRequestHeaders.toString() != ''">
-                AND LOCATE(#{params.filterRequestHeaders}, request_headers) > 0
+            <if test="query.filterRequestHeaders != null and query.filterRequestHeaders != ''">
+                AND LOCATE(#{query.filterRequestHeaders}, request_headers) > 0
             </if>
-            <if test="params.filterRequestBody != null and params.filterRequestBody.toString() != ''">
-                AND LOCATE(#{params.filterRequestBody}, request_body) > 0
+            <if test="query.filterRequestBody != null and query.filterRequestBody != ''">
+                AND LOCATE(#{query.filterRequestBody}, request_body) > 0
             </if>
-            <if test="params.filterResponseHeaders != null and params.filterResponseHeaders.toString() != ''">
-                AND LOCATE(#{params.filterResponseHeaders}, response_headers) > 0
+            <if test="query.filterResponseHeaders != null and query.filterResponseHeaders != ''">
+                AND LOCATE(#{query.filterResponseHeaders}, response_headers) > 0
             </if>
-            <if test="params.filterHttpStatus != null and params.filterHttpStatus.toString() != ''">
-                AND http_status = #{params.filterHttpStatus}
+            <if test="query.filterHttpStatus != null">
+                AND http_status = #{query.filterHttpStatus}
             </if>
-            <if test="params.filterBusinessCode != null and params.filterBusinessCode.toString() != ''">
-                AND business_code = #{params.filterBusinessCode}
+            <if test="query.filterBusinessCode != null">
+                AND business_code = #{query.filterBusinessCode}
             </if>
-            <if test="changeEventId != null and changeEventId != ''">
-                AND change_event_id = #{changeEventId}
+            <if test="query.changeEventId != null and query.changeEventId != ''">
+                AND change_event_id = #{query.changeEventId}
             </if>
-            <if test="operIp != null and operIp != ''">
-                AND LOCATE(#{operIp}, oper_ip) > 0
+            <if test="query.operIp != null and query.operIp != ''">
+                AND LOCATE(#{query.operIp}, oper_ip) > 0
             </if>
-            <if test="title != null and title != ''">
-                AND LOCATE(#{title}, title) > 0
+            <if test="query.title != null and query.title != ''">
+                AND LOCATE(#{query.title}, title) > 0
             </if>
-            <if test="businessType != null">
-                AND business_type = #{businessType}
+            <if test="query.businessType != null">
+                AND business_type = #{query.businessType}
             </if>
-            <if test="businessTypes != null and businessTypes.length > 0">
-                AND business_type in
-                <foreach collection="businessTypes" item="businessType" open="(" separator="," close=")">
-                     #{businessType}
+            <if test="query.businessTypes != null">
+                <foreach collection="query.businessTypes" item="businessType" open="AND business_type IN (" separator="," close=")">
+                    #{businessType}
                 </foreach>
             </if>
-            <if test="status != null">
-                AND status = #{status}
+            <if test="query.status != null">
+                AND status = #{query.status}
             </if>
-            <if test="operName != null and operName != ''">
-                AND LOCATE(#{operName}, oper_name) > 0
+            <if test="query.operName != null and query.operName != ''">
+                AND LOCATE(#{query.operName}, oper_name) > 0
             </if>
-            <if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
-                AND oper_time &gt;= #{params.beginTime}
+            <if test="query.beginTime != null and query.beginTime != ''">
+                AND oper_time &gt;= #{query.beginTime}
             </if>
-            <if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
-                <!-- 页面选择到秒。毫秒精度写入后需完整包含所选结束秒。 -->
+            <if test="query.endTime != null and query.endTime != ''">
                 <choose>
-                    <when test="params.endTime.toString().length() == 19">
-                        AND oper_time &lt; DATE_ADD(#{params.endTime}, INTERVAL 1 SECOND)
+                    <when test="query.endTime.length() == 19">
+                        AND oper_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 SECOND)
                     </when>
-                    <otherwise>AND oper_time &lt;= #{params.endTime}</otherwise>
+                    <otherwise>AND oper_time &lt;= #{query.endTime}</otherwise>
                 </choose>
             </if>
-            <if test="params.filterOperId != null and params.filterOperId.toString() != ''">
-                AND oper_id = #{params.filterOperId}
+            <if test="query.filterOperId != null and query.filterOperId != ''">
+                AND id = #{query.filterOperId}
             </if>
-            <if test="params.beginOperTime != null and params.beginOperTime != ''">
-                AND oper_time &gt;= #{params.beginOperTime}
+            <if test="query.beginOperTime != null and query.beginOperTime != ''">
+                AND oper_time &gt;= #{query.beginOperTime}
             </if>
-            <if test="params.endOperTime != null and params.endOperTime != ''">
-                <!-- 页面选择到秒。毫秒精度写入后需完整包含所选结束秒。 -->
+            <if test="query.endOperTime != null and query.endOperTime != ''">
                 <choose>
-                    <when test="params.endOperTime.toString().length() == 19">
-                        AND oper_time &lt; DATE_ADD(#{params.endOperTime}, INTERVAL 1 SECOND)
+                    <when test="query.endOperTime.length() == 19">
+                        AND oper_time &lt; DATE_ADD(#{query.endOperTime}, INTERVAL 1 SECOND)
                     </when>
-                    <otherwise>AND oper_time &lt;= #{params.endOperTime}</otherwise>
+                    <otherwise>AND oper_time &lt;= #{query.endOperTime}</otherwise>
                 </choose>
             </if>
-            <if test="params.filterCostTime != null and params.filterCostTime.toString() != ''">
-                AND cost_time = CAST(#{params.filterCostTime} AS DECIMAL(20,0))
+            <if test="query.filterCostTime != null">
+                AND cost_time = #{query.filterCostTime}
             </if>
-            <if test="params.filterMethod != null and params.filterMethod.toString() != ''">
-                AND LOCATE(#{params.filterMethod}, method) > 0
+            <if test="query.filterMethod != null and query.filterMethod != ''">
+                AND LOCATE(#{query.filterMethod}, method) > 0
             </if>
-            <if test="params.filterRequestMethod != null and params.filterRequestMethod.toString() != ''">
-                AND request_method = #{params.filterRequestMethod}
+            <if test="query.filterRequestMethod != null and query.filterRequestMethod != ''">
+                AND request_method = #{query.filterRequestMethod}
             </if>
-            <if test="params.filterOperatorType != null and params.filterOperatorType.toString() != ''">
-                AND operator_type = #{params.filterOperatorType}
+            <if test="query.filterOperatorType != null">
+                AND operator_type = #{query.filterOperatorType}
             </if>
-            <if test="params.filterDeptName != null and params.filterDeptName.toString() != ''">
-                AND LOCATE(#{params.filterDeptName}, dept_name) > 0
+            <if test="query.filterDeptName != null and query.filterDeptName != ''">
+                AND LOCATE(#{query.filterDeptName}, dept_name) > 0
             </if>
-            <if test="params.filterOperUrl != null and params.filterOperUrl.toString() != ''">
-                AND LOCATE(#{params.filterOperUrl}, oper_url) > 0
+            <if test="query.filterOperUrl != null and query.filterOperUrl != ''">
+                AND LOCATE(#{query.filterOperUrl}, oper_url) > 0
             </if>
-            <if test="params.filterOperLocation != null and params.filterOperLocation.toString() != ''">
-                AND LOCATE(#{params.filterOperLocation}, oper_location) > 0
+            <if test="query.filterOperLocation != null and query.filterOperLocation != ''">
+                AND LOCATE(#{query.filterOperLocation}, oper_location) > 0
             </if>
-            <if test="params.filterOperParam != null and params.filterOperParam.toString() != ''">
-                AND LOCATE(#{params.filterOperParam}, oper_param) > 0
+            <if test="query.filterOperParam != null and query.filterOperParam != ''">
+                AND LOCATE(#{query.filterOperParam}, oper_param) > 0
             </if>
-            <if test="params.filterJsonResult != null and params.filterJsonResult.toString() != ''">
-                AND LOCATE(#{params.filterJsonResult}, json_result) > 0
+            <if test="query.filterJsonResult != null and query.filterJsonResult != ''">
+                AND LOCATE(#{query.filterJsonResult}, json_result) > 0
             </if>
-            <if test="params.filterErrorMsg != null and params.filterErrorMsg.toString() != ''">
-                AND LOCATE(#{params.filterErrorMsg}, error_msg) > 0
+            <if test="query.filterErrorMsg != null and query.filterErrorMsg != ''">
+                AND LOCATE(#{query.filterErrorMsg}, error_msg) > 0
             </if>
         </where>
-        order by oper_time desc, oper_id desc
+        ORDER BY
+        <choose>
+            <when test='query.orderByColumn == "operName" and query.isAsc == "ascending"'>oper_name ASC,</when>
+            <when test='query.orderByColumn == "operName" and query.isAsc == "descending"'>oper_name DESC,</when>
+            <when test='query.orderByColumn == "costTime" and query.isAsc == "ascending"'>cost_time ASC,</when>
+            <when test='query.orderByColumn == "costTime" and query.isAsc == "descending"'>cost_time DESC,</when>
+            <when test='query.orderByColumn == "operTime" and query.isAsc == "ascending"'>oper_time ASC,</when>
+            <when test='query.orderByColumn == "operTime" and query.isAsc == "descending"'>oper_time DESC,</when>
+            <otherwise>oper_time DESC,</otherwise>
+        </choose>
+        id DESC
     </sql>
 
-    <select id="selectOperLogList" parameterType="SysOperLog" resultMap="BaseResultMap">
-        select <include refid="Base_Column_List"/>, oper_url
-        from sys_oper_log
+    <resultMap id="LogListResult" type="com.ruoyi.common.core.domain.entity.SysOperLog" extends="BaseResultMap">
+        <result property="operUrl" column="oper_url"/>
+    </resultMap>
+
+    <select id="selectOperLogList" resultMap="LogListResult">
+        SELECT <include refid="Base_Column_List"/>, oper_url
+        FROM sys_oper_log
         <include refid="operLogFilter"/>
     </select>
 
-    <!-- 由 MySQL 游标逐行交给 Excel，避免整批报文驻留堆内存。 -->
-    <select id="exportOperLogs" parameterType="SysOperLog" resultMap="ResultMapWithBLOBs"
+    <!-- 游标逐条交给 EasyExcel，避免整批报文驻留堆内存。 -->
+    <select id="exportOperLogs" resultMap="ResultMapWithBLOBs"
             fetchSize="-2147483648" resultSetType="FORWARD_ONLY" useCache="false">
-        select <include refid="Base_Column_List"/>, <include refid="Blob_Column_List"/>
-        from sys_oper_log
+        SELECT <include refid="Base_Column_List"/>, <include refid="Blob_Column_List"/>
+        FROM sys_oper_log
         <include refid="operLogFilter"/>
     </select>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysOperLog">
     <!--@mbg.generated-->
     <!--@Table `sys_oper_log`-->
-    <id column="oper_id" jdbcType="VARCHAR" property="operId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="title" jdbcType="VARCHAR" property="title" />
     <result column="business_type" jdbcType="INTEGER" property="businessType" />
     <result column="method" jdbcType="VARCHAR" property="method" />
@@ -156,13 +167,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="cost_time" jdbcType="BIGINT" property="costTime" />
     <result column="change_event_id" jdbcType="VARCHAR" property="changeEventId" />
     <result column="trace_id" jdbcType="VARCHAR" property="traceId" />
-    <result column="parent_oper_id" jdbcType="VARCHAR" property="parentOperId" />
-    <result column="previous_oper_id" jdbcType="VARCHAR" property="previousOperId" />
+    <result column="parent_sys_oper_log_id" jdbcType="VARCHAR" property="parentSysOperLogId" />
+    <result column="previous_sys_oper_log_id" jdbcType="VARCHAR" property="previousSysOperLogId" />
     <result column="log_source" jdbcType="VARCHAR" property="logSource" />
     <result column="service_name" jdbcType="VARCHAR" property="serviceName" />
     <result column="http_status" jdbcType="INTEGER" property="httpStatus" />
     <result column="business_code" jdbcType="INTEGER" property="businessCode" />
     <result column="clearable" jdbcType="BOOLEAN" property="clearable" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="create_by" jdbcType="VARCHAR" property="createBy" />
+    <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
   </resultMap>
   <resultMap extends="BaseResultMap" id="ResultMapWithBLOBs" type="com.ruoyi.common.core.domain.entity.SysOperLog">
     <!--@mbg.generated-->
@@ -177,10 +194,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, 
-    `oper_name`, `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`,
-    `change_event_id`, `trace_id`, `parent_oper_id`, `previous_oper_id`, `log_source`,
-    `service_name`, `http_status`, `business_code`, `clearable`
+    `id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`,
+    `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`, `change_event_id`,
+    `trace_id`, `parent_sys_oper_log_id`, `previous_sys_oper_log_id`, `log_source`, `service_name`,
+    `http_status`, `business_code`, `clearable`, `create_time`, `update_time`, `create_by`,
+    `update_by`, `version`, `remark`
   </sql>
   <sql id="Blob_Column_List">
     <!--@mbg.generated-->
@@ -194,177 +212,209 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`title` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.title,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.title,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`business_type` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.businessType,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.businessType,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`method` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.method,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.method,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`request_method` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.requestMethod,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.requestMethod,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`operator_type` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operatorType,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operatorType,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`oper_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`dept_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.deptName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.deptName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`oper_ip` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operIp,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operIp,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`oper_location` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operLocation,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operLocation,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.status,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`oper_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`cost_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.costTime,jdbcType=BIGINT}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.costTime,jdbcType=BIGINT}
         </foreach>
       </trim>
       <trim prefix="`change_event_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.changeEventId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.changeEventId,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`trace_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.traceId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.traceId,jdbcType=VARCHAR}
         </foreach>
       </trim>
-      <trim prefix="`parent_oper_id` = case" suffix="end,">
+      <trim prefix="`parent_sys_oper_log_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.parentOperId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.parentSysOperLogId,jdbcType=VARCHAR}
         </foreach>
       </trim>
-      <trim prefix="`previous_oper_id` = case" suffix="end,">
+      <trim prefix="`previous_sys_oper_log_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.previousOperId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.previousSysOperLogId,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`log_source` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.logSource,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.logSource,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`service_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.serviceName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.serviceName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`http_status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.httpStatus,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.httpStatus,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`business_code` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.businessCode,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.businessCode,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`clearable` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.clearable,jdbcType=BOOLEAN}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.clearable,jdbcType=BOOLEAN}
+        </foreach>
+      </trim>
+      <trim prefix="`create_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`update_time` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="`create_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`update_by` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`remark` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`oper_url` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operUrl,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operUrl,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
       <trim prefix="`oper_param` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.operParam,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.operParam,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
       <trim prefix="`json_result` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.jsonResult,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.jsonResult,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
       <trim prefix="`error_msg` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.errorMsg,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.errorMsg,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
       <trim prefix="`request_headers` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.requestHeaders,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.requestHeaders,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
       <trim prefix="`request_body` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.requestBody,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.requestBody,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
       <trim prefix="`response_headers` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `oper_id` = #{item.operId,jdbcType=VARCHAR} then #{item.responseHeaders,jdbcType=LONGVARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.responseHeaders,jdbcType=LONGVARCHAR}
         </foreach>
       </trim>
     </trim>
-    where `oper_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.operId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_oper_log`
-    (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`,
-      `oper_name`, `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`,
-      `change_event_id`, `trace_id`, `parent_oper_id`, `previous_oper_id`, `log_source`,
-      `service_name`, `http_status`, `business_code`, `clearable`, `oper_url`, `oper_param`,
-      `json_result`, `error_msg`, `request_headers`, `request_body`, `response_headers`
-      )
+    (`id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`,
+      `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`, `change_event_id`,
+      `trace_id`, `parent_sys_oper_log_id`, `previous_sys_oper_log_id`, `log_source`,
+      `service_name`, `http_status`, `business_code`, `clearable`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `remark`, `oper_url`, `oper_param`, `json_result`,
+      `error_msg`, `request_headers`, `request_body`, `response_headers`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.operId,jdbcType=VARCHAR}, #{item.title,jdbcType=VARCHAR}, #{item.businessType,jdbcType=INTEGER},
+      (#{item.id,jdbcType=VARCHAR}, #{item.title,jdbcType=VARCHAR}, #{item.businessType,jdbcType=INTEGER},
         #{item.method,jdbcType=VARCHAR}, #{item.requestMethod,jdbcType=VARCHAR}, #{item.operatorType,jdbcType=INTEGER},
         #{item.operName,jdbcType=VARCHAR}, #{item.deptName,jdbcType=VARCHAR}, #{item.operIp,jdbcType=VARCHAR},
         #{item.operLocation,jdbcType=VARCHAR}, #{item.status,jdbcType=INTEGER}, #{item.operTime,jdbcType=TIMESTAMP},
         #{item.costTime,jdbcType=BIGINT}, #{item.changeEventId,jdbcType=VARCHAR}, #{item.traceId,jdbcType=VARCHAR},
-        #{item.parentOperId,jdbcType=VARCHAR}, #{item.previousOperId,jdbcType=VARCHAR},
+        #{item.parentSysOperLogId,jdbcType=VARCHAR}, #{item.previousSysOperLogId,jdbcType=VARCHAR},
         #{item.logSource,jdbcType=VARCHAR}, #{item.serviceName,jdbcType=VARCHAR}, #{item.httpStatus,jdbcType=INTEGER},
-        #{item.businessCode,jdbcType=INTEGER}, #{item.clearable,jdbcType=BOOLEAN}, #{item.operUrl,jdbcType=LONGVARCHAR},
+        #{item.businessCode,jdbcType=INTEGER}, #{item.clearable,jdbcType=BOOLEAN}, #{item.createTime,jdbcType=TIMESTAMP},
+        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.createBy,jdbcType=VARCHAR}, #{item.updateBy,jdbcType=VARCHAR},
+        #{item.version,jdbcType=INTEGER}, #{item.remark,jdbcType=VARCHAR}, #{item.operUrl,jdbcType=LONGVARCHAR},
         #{item.operParam,jdbcType=LONGVARCHAR}, #{item.jsonResult,jdbcType=LONGVARCHAR},
         #{item.errorMsg,jdbcType=LONGVARCHAR}, #{item.requestHeaders,jdbcType=LONGVARCHAR},
         #{item.requestBody,jdbcType=LONGVARCHAR}, #{item.responseHeaders,jdbcType=LONGVARCHAR}
         )
     </foreach>
-    on duplicate key update 
-    `oper_id`=values(`oper_id`),
+    on duplicate key update
+    `id`=values(`id`),
     `title`=values(`title`),
     `business_type`=values(`business_type`),
     `method`=values(`method`),
@@ -379,13 +429,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `cost_time`=values(`cost_time`),
     `change_event_id`=values(`change_event_id`),
     `trace_id`=values(`trace_id`),
-    `parent_oper_id`=values(`parent_oper_id`),
-    `previous_oper_id`=values(`previous_oper_id`),
+    `parent_sys_oper_log_id`=values(`parent_sys_oper_log_id`),
+    `previous_sys_oper_log_id`=values(`previous_sys_oper_log_id`),
     `log_source`=values(`log_source`),
     `service_name`=values(`service_name`),
     `http_status`=values(`http_status`),
     `business_code`=values(`business_code`),
     `clearable`=values(`clearable`),
+    `create_time`=values(`create_time`),
+    `update_time`=values(`update_time`),
+    `create_by`=values(`create_by`),
+    `update_by`=values(`update_by`),
+    `version`=values(`version`),
+    `remark`=values(`remark`),
     `oper_url`=values(`oper_url`),
     `oper_param`=values(`oper_param`),
     `json_result`=values(`json_result`),
@@ -397,27 +453,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_oper_log` where `oper_id` in 
-    <foreach close=")" collection="list" item="operId" open="(" separator=", ">
-      #{operId,jdbcType=VARCHAR}
+    delete from `sys_oper_log` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_oper_log`
-    (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`,
-      `oper_name`, `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`,
-      `change_event_id`, `trace_id`, `parent_oper_id`, `previous_oper_id`, `log_source`,
-      `service_name`, `http_status`, `business_code`, `clearable`, `oper_url`, `oper_param`,
-      `json_result`, `error_msg`, `request_headers`, `request_body`, `response_headers`
-      )
+    (`id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`,
+      `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`, `change_event_id`,
+      `trace_id`, `parent_sys_oper_log_id`, `previous_sys_oper_log_id`, `log_source`,
+      `service_name`, `http_status`, `business_code`, `clearable`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `remark`, `oper_url`, `oper_param`, `json_result`,
+      `error_msg`, `request_headers`, `request_body`, `response_headers`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.operId != null">
-          #{item.operId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -551,8 +607,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </otherwise>
       </choose>
       <choose>
-        <when test="item.parentOperId != null">
-          #{item.parentOperId,jdbcType=VARCHAR},
+        <when test="item.parentSysOperLogId != null">
+          #{item.parentSysOperLogId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -560,8 +616,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </otherwise>
       </choose>
       <choose>
-        <when test="item.previousOperId != null">
-          #{item.previousOperId,jdbcType=VARCHAR},
+        <when test="item.previousSysOperLogId != null">
+          #{item.previousSysOperLogId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -607,6 +663,60 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <choose>
         <when test="item.clearable != null">
           #{item.clearable,jdbcType=BOOLEAN},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createTime != null">
+          #{item.createTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateTime != null">
+          #{item.updateTime,jdbcType=TIMESTAMP},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.createBy != null">
+          #{item.createBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.updateBy != null">
+          #{item.updateBy,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.remark != null">
+          #{item.remark,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -682,65 +792,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysOperLog">
     <!--@mbg.generated-->
     insert into `sys_oper_log`
-    (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`,
-      `oper_name`, `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`,
-      `change_event_id`, `trace_id`, `parent_oper_id`, `previous_oper_id`, `log_source`,
-      `service_name`, `http_status`, `business_code`, `clearable`)
+    (`id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`,
+      `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`, `change_event_id`,
+      `trace_id`, `parent_sys_oper_log_id`, `previous_sys_oper_log_id`, `log_source`,
+      `service_name`, `http_status`, `business_code`, `clearable`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `remark`)
     values
-    (#{operId,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, #{businessType,jdbcType=INTEGER},
+    (#{id,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, #{businessType,jdbcType=INTEGER},
       #{method,jdbcType=VARCHAR}, #{requestMethod,jdbcType=VARCHAR}, #{operatorType,jdbcType=INTEGER},
       #{operName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, #{operIp,jdbcType=VARCHAR},
       #{operLocation,jdbcType=VARCHAR}, #{status,jdbcType=INTEGER}, #{operTime,jdbcType=TIMESTAMP},
       #{costTime,jdbcType=BIGINT}, #{changeEventId,jdbcType=VARCHAR}, #{traceId,jdbcType=VARCHAR},
-      #{parentOperId,jdbcType=VARCHAR}, #{previousOperId,jdbcType=VARCHAR}, #{logSource,jdbcType=VARCHAR},
-      #{serviceName,jdbcType=VARCHAR}, #{httpStatus,jdbcType=INTEGER}, #{businessCode,jdbcType=INTEGER},
-      #{clearable,jdbcType=BOOLEAN})
-    on duplicate key update 
-    `oper_id` = #{operId,jdbcType=VARCHAR},
-    `title` = #{title,jdbcType=VARCHAR},
-    `business_type` = #{businessType,jdbcType=INTEGER},
-    `method` = #{method,jdbcType=VARCHAR},
-    `request_method` = #{requestMethod,jdbcType=VARCHAR},
-    `operator_type` = #{operatorType,jdbcType=INTEGER},
-    `oper_name` = #{operName,jdbcType=VARCHAR},
-    `dept_name` = #{deptName,jdbcType=VARCHAR},
-    `oper_ip` = #{operIp,jdbcType=VARCHAR},
-    `oper_location` = #{operLocation,jdbcType=VARCHAR},
-    `status` = #{status,jdbcType=INTEGER},
-    `oper_time` = #{operTime,jdbcType=TIMESTAMP},
-    `cost_time` = #{costTime,jdbcType=BIGINT},
-    `change_event_id` = #{changeEventId,jdbcType=VARCHAR},
-    `trace_id` = #{traceId,jdbcType=VARCHAR},
-    `parent_oper_id` = #{parentOperId,jdbcType=VARCHAR},
-    `previous_oper_id` = #{previousOperId,jdbcType=VARCHAR},
-    `log_source` = #{logSource,jdbcType=VARCHAR},
-    `service_name` = #{serviceName,jdbcType=VARCHAR},
-    `http_status` = #{httpStatus,jdbcType=INTEGER},
-    `business_code` = #{businessCode,jdbcType=INTEGER},
-    `clearable` = #{clearable,jdbcType=BOOLEAN}
-  </insert>
-  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.common.core.domain.entity.SysOperLog">
-    <!--@mbg.generated-->
-    insert into `sys_oper_log`
-    (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`,
-      `oper_name`, `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`,
-      `change_event_id`, `trace_id`, `parent_oper_id`, `previous_oper_id`, `log_source`,
-      `service_name`, `http_status`, `business_code`, `clearable`, `oper_url`, `oper_param`,
-      `json_result`, `error_msg`, `request_headers`, `request_body`, `response_headers`
-      )
-    values
-    (#{operId,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, #{businessType,jdbcType=INTEGER},
-      #{method,jdbcType=VARCHAR}, #{requestMethod,jdbcType=VARCHAR}, #{operatorType,jdbcType=INTEGER},
-      #{operName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, #{operIp,jdbcType=VARCHAR},
-      #{operLocation,jdbcType=VARCHAR}, #{status,jdbcType=INTEGER}, #{operTime,jdbcType=TIMESTAMP},
-      #{costTime,jdbcType=BIGINT}, #{changeEventId,jdbcType=VARCHAR}, #{traceId,jdbcType=VARCHAR},
-      #{parentOperId,jdbcType=VARCHAR}, #{previousOperId,jdbcType=VARCHAR}, #{logSource,jdbcType=VARCHAR},
-      #{serviceName,jdbcType=VARCHAR}, #{httpStatus,jdbcType=INTEGER}, #{businessCode,jdbcType=INTEGER},
-      #{clearable,jdbcType=BOOLEAN}, #{operUrl,jdbcType=LONGVARCHAR}, #{operParam,jdbcType=LONGVARCHAR},
-      #{jsonResult,jdbcType=LONGVARCHAR}, #{errorMsg,jdbcType=LONGVARCHAR}, #{requestHeaders,jdbcType=LONGVARCHAR},
-      #{requestBody,jdbcType=LONGVARCHAR}, #{responseHeaders,jdbcType=LONGVARCHAR})
+      #{parentSysOperLogId,jdbcType=VARCHAR}, #{previousSysOperLogId,jdbcType=VARCHAR},
+      #{logSource,jdbcType=VARCHAR}, #{serviceName,jdbcType=VARCHAR}, #{httpStatus,jdbcType=INTEGER},
+      #{businessCode,jdbcType=INTEGER}, #{clearable,jdbcType=BOOLEAN}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateTime,jdbcType=TIMESTAMP}, #{createBy,jdbcType=VARCHAR}, #{updateBy,jdbcType=VARCHAR},
+      #{version,jdbcType=INTEGER}, #{remark,jdbcType=VARCHAR})
     on duplicate key update
-    `oper_id` = #{operId,jdbcType=VARCHAR},
+    `id` = #{id,jdbcType=VARCHAR},
     `title` = #{title,jdbcType=VARCHAR},
     `business_type` = #{businessType,jdbcType=INTEGER},
     `method` = #{method,jdbcType=VARCHAR},
@@ -755,13 +824,72 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `cost_time` = #{costTime,jdbcType=BIGINT},
     `change_event_id` = #{changeEventId,jdbcType=VARCHAR},
     `trace_id` = #{traceId,jdbcType=VARCHAR},
-    `parent_oper_id` = #{parentOperId,jdbcType=VARCHAR},
-    `previous_oper_id` = #{previousOperId,jdbcType=VARCHAR},
+    `parent_sys_oper_log_id` = #{parentSysOperLogId,jdbcType=VARCHAR},
+    `previous_sys_oper_log_id` = #{previousSysOperLogId,jdbcType=VARCHAR},
     `log_source` = #{logSource,jdbcType=VARCHAR},
     `service_name` = #{serviceName,jdbcType=VARCHAR},
     `http_status` = #{httpStatus,jdbcType=INTEGER},
     `business_code` = #{businessCode,jdbcType=INTEGER},
     `clearable` = #{clearable,jdbcType=BOOLEAN},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `remark` = #{remark,jdbcType=VARCHAR}
+  </insert>
+  <insert id="insertOrUpdateWithBLOBs" parameterType="com.ruoyi.common.core.domain.entity.SysOperLog">
+    <!--@mbg.generated-->
+    insert into `sys_oper_log`
+    (`id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`,
+      `dept_name`, `oper_ip`, `oper_location`, `status`, `oper_time`, `cost_time`, `change_event_id`,
+      `trace_id`, `parent_sys_oper_log_id`, `previous_sys_oper_log_id`, `log_source`,
+      `service_name`, `http_status`, `business_code`, `clearable`, `create_time`, `update_time`,
+      `create_by`, `update_by`, `version`, `remark`, `oper_url`, `oper_param`, `json_result`,
+      `error_msg`, `request_headers`, `request_body`, `response_headers`)
+    values
+    (#{id,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, #{businessType,jdbcType=INTEGER},
+      #{method,jdbcType=VARCHAR}, #{requestMethod,jdbcType=VARCHAR}, #{operatorType,jdbcType=INTEGER},
+      #{operName,jdbcType=VARCHAR}, #{deptName,jdbcType=VARCHAR}, #{operIp,jdbcType=VARCHAR},
+      #{operLocation,jdbcType=VARCHAR}, #{status,jdbcType=INTEGER}, #{operTime,jdbcType=TIMESTAMP},
+      #{costTime,jdbcType=BIGINT}, #{changeEventId,jdbcType=VARCHAR}, #{traceId,jdbcType=VARCHAR},
+      #{parentSysOperLogId,jdbcType=VARCHAR}, #{previousSysOperLogId,jdbcType=VARCHAR},
+      #{logSource,jdbcType=VARCHAR}, #{serviceName,jdbcType=VARCHAR}, #{httpStatus,jdbcType=INTEGER},
+      #{businessCode,jdbcType=INTEGER}, #{clearable,jdbcType=BOOLEAN}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateTime,jdbcType=TIMESTAMP}, #{createBy,jdbcType=VARCHAR}, #{updateBy,jdbcType=VARCHAR},
+      #{version,jdbcType=INTEGER}, #{remark,jdbcType=VARCHAR}, #{operUrl,jdbcType=LONGVARCHAR},
+      #{operParam,jdbcType=LONGVARCHAR}, #{jsonResult,jdbcType=LONGVARCHAR}, #{errorMsg,jdbcType=LONGVARCHAR},
+      #{requestHeaders,jdbcType=LONGVARCHAR}, #{requestBody,jdbcType=LONGVARCHAR}, #{responseHeaders,jdbcType=LONGVARCHAR}
+      )
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `title` = #{title,jdbcType=VARCHAR},
+    `business_type` = #{businessType,jdbcType=INTEGER},
+    `method` = #{method,jdbcType=VARCHAR},
+    `request_method` = #{requestMethod,jdbcType=VARCHAR},
+    `operator_type` = #{operatorType,jdbcType=INTEGER},
+    `oper_name` = #{operName,jdbcType=VARCHAR},
+    `dept_name` = #{deptName,jdbcType=VARCHAR},
+    `oper_ip` = #{operIp,jdbcType=VARCHAR},
+    `oper_location` = #{operLocation,jdbcType=VARCHAR},
+    `status` = #{status,jdbcType=INTEGER},
+    `oper_time` = #{operTime,jdbcType=TIMESTAMP},
+    `cost_time` = #{costTime,jdbcType=BIGINT},
+    `change_event_id` = #{changeEventId,jdbcType=VARCHAR},
+    `trace_id` = #{traceId,jdbcType=VARCHAR},
+    `parent_sys_oper_log_id` = #{parentSysOperLogId,jdbcType=VARCHAR},
+    `previous_sys_oper_log_id` = #{previousSysOperLogId,jdbcType=VARCHAR},
+    `log_source` = #{logSource,jdbcType=VARCHAR},
+    `service_name` = #{serviceName,jdbcType=VARCHAR},
+    `http_status` = #{httpStatus,jdbcType=INTEGER},
+    `business_code` = #{businessCode,jdbcType=INTEGER},
+    `clearable` = #{clearable,jdbcType=BOOLEAN},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `remark` = #{remark,jdbcType=VARCHAR},
     `oper_url` = #{operUrl,jdbcType=LONGVARCHAR},
     `oper_param` = #{operParam,jdbcType=LONGVARCHAR},
     `json_result` = #{jsonResult,jdbcType=LONGVARCHAR},
@@ -774,8 +902,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <!--@mbg.generated-->
     insert into `sys_oper_log`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="operId != null and operId != ''">
-        `oper_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="title != null and title != ''">
         `title`,
@@ -819,11 +947,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="traceId != null and traceId != ''">
         `trace_id`,
       </if>
-      <if test="parentOperId != null and parentOperId != ''">
-        `parent_oper_id`,
+      <if test="parentSysOperLogId != null and parentSysOperLogId != ''">
+        `parent_sys_oper_log_id`,
       </if>
-      <if test="previousOperId != null and previousOperId != ''">
-        `previous_oper_id`,
+      <if test="previousSysOperLogId != null and previousSysOperLogId != ''">
+        `previous_sys_oper_log_id`,
       </if>
       <if test="logSource != null and logSource != ''">
         `log_source`,
@@ -839,6 +967,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="clearable != null">
         `clearable`,
+      </if>
+      <if test="createTime != null">
+        `create_time`,
+      </if>
+      <if test="updateTime != null">
+        `update_time`,
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by`,
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by`,
+      </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark`,
       </if>
       <if test="operUrl != null and operUrl != ''">
         `oper_url`,
@@ -864,8 +1010,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="operId != null and operId != ''">
-        #{operId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="title != null and title != ''">
         #{title,jdbcType=VARCHAR},
@@ -909,11 +1055,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="traceId != null and traceId != ''">
         #{traceId,jdbcType=VARCHAR},
       </if>
-      <if test="parentOperId != null and parentOperId != ''">
-        #{parentOperId,jdbcType=VARCHAR},
+      <if test="parentSysOperLogId != null and parentSysOperLogId != ''">
+        #{parentSysOperLogId,jdbcType=VARCHAR},
       </if>
-      <if test="previousOperId != null and previousOperId != ''">
-        #{previousOperId,jdbcType=VARCHAR},
+      <if test="previousSysOperLogId != null and previousSysOperLogId != ''">
+        #{previousSysOperLogId,jdbcType=VARCHAR},
       </if>
       <if test="logSource != null and logSource != ''">
         #{logSource,jdbcType=VARCHAR},
@@ -929,6 +1075,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="clearable != null">
         #{clearable,jdbcType=BOOLEAN},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="remark != null and remark != ''">
+        #{remark,jdbcType=VARCHAR},
       </if>
       <if test="operUrl != null and operUrl != ''">
         #{operUrl,jdbcType=LONGVARCHAR},
@@ -952,10 +1116,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         #{responseHeaders,jdbcType=LONGVARCHAR},
       </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="operId != null and operId != ''">
-        `oper_id` = #{operId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="title != null and title != ''">
         `title` = #{title,jdbcType=VARCHAR},
@@ -999,11 +1163,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="traceId != null and traceId != ''">
         `trace_id` = #{traceId,jdbcType=VARCHAR},
       </if>
-      <if test="parentOperId != null and parentOperId != ''">
-        `parent_oper_id` = #{parentOperId,jdbcType=VARCHAR},
+      <if test="parentSysOperLogId != null and parentSysOperLogId != ''">
+        `parent_sys_oper_log_id` = #{parentSysOperLogId,jdbcType=VARCHAR},
       </if>
-      <if test="previousOperId != null and previousOperId != ''">
-        `previous_oper_id` = #{previousOperId,jdbcType=VARCHAR},
+      <if test="previousSysOperLogId != null and previousSysOperLogId != ''">
+        `previous_sys_oper_log_id` = #{previousSysOperLogId,jdbcType=VARCHAR},
       </if>
       <if test="logSource != null and logSource != ''">
         `log_source` = #{logSource,jdbcType=VARCHAR},
@@ -1019,6 +1183,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="clearable != null">
         `clearable` = #{clearable,jdbcType=BOOLEAN},
+      </if>
+      <if test="createTime != null">
+        `create_time` = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createBy != null and createBy != ''">
+        `create_by` = #{createBy,jdbcType=VARCHAR},
+      </if>
+      <if test="updateBy != null and updateBy != ''">
+        `update_by` = #{updateBy,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="remark != null and remark != ''">
+        `remark` = #{remark,jdbcType=VARCHAR},
       </if>
       <if test="operUrl != null and operUrl != ''">
         `oper_url` = #{operUrl,jdbcType=LONGVARCHAR},

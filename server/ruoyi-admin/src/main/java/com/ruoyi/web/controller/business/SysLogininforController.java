@@ -1,24 +1,30 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.converter.SysLogininforConverter;
+import com.ruoyi.common.core.domain.dto.SysLogininforCleanDto;
 import com.ruoyi.common.core.domain.dto.SysLogininforExportDto;
 import com.ruoyi.common.core.domain.dto.SysLogininforListDto;
-import com.ruoyi.common.core.domain.entity.SysLogininfor;
+import com.ruoyi.common.core.domain.dto.SysLogininforRemoveDto;
+import com.ruoyi.common.core.domain.dto.SysLogininforUnlockDto;
+import com.ruoyi.common.core.domain.pojo.SysLogininforExportPojo;
 import com.ruoyi.common.core.domain.vo.SysLogininforListVo;
-import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
-import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.framework.web.service.SysPasswordService;
 import com.ruoyi.system.service.ISysLogininforService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import java.io.IOException;
 
 /**
  * 系统访问记录
@@ -27,7 +33,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/monitor/logininfor")
-public class SysLogininforController extends BaseController {
+public class SysLogininforController {
     @Autowired
     private ISysLogininforService logininforService;
 
@@ -35,43 +41,42 @@ public class SysLogininforController extends BaseController {
     private SysPasswordService passwordService;
 
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:list')")
-    @GetMapping("/list")
-    public TableDataInfo<SysLogininforListVo> list(SysLogininforListDto sysLogininforListDto) {
-        SysLogininfor logininfor = SysLogininforConverter.sysLogininforListDtoToSysLogininfor(sysLogininforListDto);
-        startPage();
-        return getDataTable(logininforService.selectLogininforList(logininfor), SysLogininforConverter::sysLogininforToSysLogininforListVo);
+    @PostMapping("/list")
+    public PageRes<SysLogininforListVo> list(@Valid @RequestBody SysLogininforListDto sysLogininforListDto) {
+        var logininfor = SysLogininforConverter.sysLogininforListDtoToSysLogininforQueryPojo(sysLogininforListDto);
+        return PageRes.from(logininforService.selectLogininforList(logininfor, sysLogininforListDto.toPage()), SysLogininforConverter::sysLogininforToSysLogininforListVo);
     }
 
     @Log(title = "登录日志", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:export')")
     @PostMapping("/export")
-    public void export(HttpServletResponse response, SysLogininforExportDto sysLogininforExportDto) {
-        SysLogininfor logininfor = SysLogininforConverter.sysLogininforExportDtoToSysLogininfor(sysLogininforExportDto);
-        List<SysLogininfor> list = logininforService.selectLogininforList(logininfor);
-        ExcelUtil<SysLogininfor> util = new ExcelUtil<SysLogininfor>(SysLogininfor.class);
-        util.exportExcel(response, list, "登录日志");
+    public void export(HttpServletResponse response, @Valid @RequestBody SysLogininforExportDto sysLogininforExportDto) throws IOException {
+        var logininfor = SysLogininforConverter.sysLogininforExportDtoToSysLogininforQueryPojo(sysLogininforExportDto);
+        var rows = logininforService.selectLogininforList(logininfor).stream()
+                .map(SysLogininforConverter::sysLogininforToSysLogininforExportPojo).toList();
+        FileUtils.writeExcel(response, "登录日志", SysLogininforExportPojo.class, rows);
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:remove')")
     @Log(title = "登录日志", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{infoIds}")
-    public R<Void> remove(@PathVariable String[] infoIds) {
-        return toResult(logininforService.deleteLogininforByIds(infoIds));
+    @PostMapping("/remove")
+    public R<Void> remove(@Valid @RequestBody SysLogininforRemoveDto request) {
+        return R.changed(logininforService.deleteLogininforByIds(request.getInfoIds()));
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:remove')")
     @Log(title = "登录日志", businessType = BusinessType.CLEAN)
-    @DeleteMapping("/clean")
-    public R<Void> clean() {
+    @PostMapping("/clean")
+    public R<Void> clean(@RequestBody SysLogininforCleanDto request) {
         logininforService.cleanLogininfor();
         return R.ok();
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:unlock')")
     @Log(title = "账户解锁", businessType = BusinessType.OTHER)
-    @GetMapping("/unlock/{userName}")
-    public R<Void> unlock(@PathVariable("userName") String userName) {
-        passwordService.clearLoginRecordCache(userName);
+    @PostMapping("/unlock")
+    public R<Void> unlock(@Valid @RequestBody SysLogininforUnlockDto request) {
+        passwordService.clearLoginRecordCache(request.getUserName());
         return R.ok();
     }
 }

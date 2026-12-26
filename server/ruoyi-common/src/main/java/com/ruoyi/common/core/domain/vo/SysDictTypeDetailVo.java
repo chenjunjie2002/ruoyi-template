@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysDictTypeDetailVo {
+    private Integer version;
     private String dictId;
     private String dictName;
     private String dictType;

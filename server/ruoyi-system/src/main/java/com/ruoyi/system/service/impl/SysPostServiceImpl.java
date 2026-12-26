@@ -1,11 +1,17 @@
 package com.ruoyi.system.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysUserPost;
+import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysPostMapper;
 import com.ruoyi.system.mapper.SysUserPostMapper;
 import com.ruoyi.system.service.ISysPostService;
@@ -27,9 +33,6 @@ import static com.ruoyi.common.constant.ChangeLogConstants.*;
 @Service
 public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> implements ISysPostService {
     @Autowired
-    private SysPostMapper postMapper;
-
-    @Autowired
     private SysUserPostMapper userPostMapper;
 
     /**
@@ -39,8 +42,13 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      * @return 岗位信息集合
      */
     @Override
-    public List<SysPost> selectPostList(SysPost post) {
-        return postMapper.selectPostList(post);
+    public List<SysPost> selectPostList(SysPostQueryPojo post) {
+        return baseMapper.selectPostList(post, null);
+    }
+
+    @Override
+    public IPage<SysPost> selectPostList(SysPostQueryPojo post, IPage<SysPost> page) {
+        return page.setRecords(baseMapper.selectPostList(post, page));
     }
 
     /**
@@ -50,7 +58,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public List<SysPost> selectPostAll() {
-        return postMapper.selectPostAll();
+        return lambdaQuery().orderByAsc(SysPost::getPostSort, SysPost::getId).list();
     }
 
     /**
@@ -61,7 +69,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public SysPost selectPostById(String postId) {
-        return postMapper.selectPostById(postId);
+        return getById(postId);
     }
 
     /**
@@ -72,7 +80,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public List<String> selectPostListByUserId(String userId) {
-        return postMapper.selectPostListByUserId(userId);
+        return baseMapper.selectPostListByUserId(userId);
     }
 
     /**
@@ -83,7 +91,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public int countUserPostById(String postId) {
-        return userPostMapper.countUserPostById(postId);
+        return new LambdaQueryChainWrapper<>(userPostMapper).eq(SysUserPost::getSysPostId, postId).count().intValue();
     }
 
     /**
@@ -96,8 +104,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = DELETE)
     public int deletePostById(String postId) {
-        SysPostServiceImplFacility.checkRemovable(findAssignedPost(postId));
-        return postMapper.deletePostById(postId);
+        return deletePostByIds(new String[]{postId});
     }
 
     /**
@@ -110,8 +117,25 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = POST, action = DELETE)
     public int deletePostByIds(String[] postIds) {
-        SysPostServiceImplFacility.checkRemovable(findAssignedPost(postIds));
-        return postMapper.deletePostByIds(postIds);
+        if (postIds == null || postIds.length == 0 || Arrays.stream(postIds).anyMatch(StrUtil::isBlank)) {
+            throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
+        }
+        List<String> ids = Arrays.stream(postIds).distinct().sorted().toList();
+        var posts = baseMapper.lockForRemoval(ids);
+        if (posts.size() != ids.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        var assigned = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getSysPostId)
+                .in(SysUserPost::getSysPostId, ids).groupBy(SysUserPost::getSysPostId).list();
+        SysPostServiceImplFacility.checkRemovable(posts, assigned);
+        int rows = baseMapper.update(new SysPost(), Wrappers.<SysPost>lambdaUpdate()
+                .in(SysPost::getId, ids)
+                .set(SysPost::getDelFlag, Constants.DELETED)
+                .setIncrBy(SysPost::getVersion, 1));
+        if (rows != ids.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return rows;
     }
 
     /**
@@ -122,12 +146,14 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = POST, action = CREATE, idField = SysPost.Fields.postId)
+    @ChangeAudit(source = POST, action = CREATE, idField = SysPost.Fields.id)
     public int insertPost(SysPost post) {
-        SysPostServiceImplFacility.checkNameUnique(post, postMapper.checkPostNameUnique(post.getPostName()), true);
-        SysPostServiceImplFacility.checkCodeUnique(post, postMapper.checkPostCodeUnique(post.getPostCode()), true);
-        post.setPostId(IdWorker.getIdStr());
-        return postMapper.insertPost(post);
+        checkUnique(post, true);
+        int rows = baseMapper.insert(post);
+        if (rows != 1) {
+            throw new ServiceException(ErrorCodeEnums.FAIL);
+        }
+        return rows;
     }
 
     /**
@@ -138,22 +164,20 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = POST, action = UPDATE, idField = SysPost.Fields.postId)
+    @ChangeAudit(source = POST, action = UPDATE, idField = SysPost.Fields.id)
     public int updatePost(SysPost post) {
-        SysPostServiceImplFacility.checkNameUnique(post, postMapper.checkPostNameUnique(post.getPostName()), false);
-        SysPostServiceImplFacility.checkCodeUnique(post, postMapper.checkPostCodeUnique(post.getPostCode()), false);
-        return postMapper.updatePost(post);
+        checkUnique(post, false);
+        if (post.getVersion() == null || baseMapper.updateById(post) != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return 1;
     }
 
-    private String findAssignedPost(String... postIds) {
-        List<SysUserPost> used = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getPostId)
-                .in(SysUserPost::getPostId, Arrays.asList(postIds)).groupBy(SysUserPost::getPostId).list();
-        if (used.isEmpty()) {
-            return null;
-        }
-        String id = used.get(0).getPostId();
-        SysPost post = getById(id);
-        return post == null ? id : post.getPostName();
+    private void checkUnique(SysPost post, boolean create) {
+        SysPostServiceImplFacility.checkNameUnique(post,
+                lambdaQuery().eq(SysPost::getPostName, post.getPostName()).one(), create);
+        SysPostServiceImplFacility.checkCodeUnique(post,
+                lambdaQuery().eq(SysPost::getPostCode, post.getPostCode()).one(), create);
     }
 
     @Override

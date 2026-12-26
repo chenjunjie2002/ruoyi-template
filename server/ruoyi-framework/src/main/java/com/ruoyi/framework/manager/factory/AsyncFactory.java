@@ -122,7 +122,7 @@ public class AsyncFactory {
             for (MessageExt message : messages) {
                 try {
                     SysOperLog entry = json.readValue(message.getBody(), SysOperLog.class);
-                    if (StrUtil.isBlank(entry.getOperId()) || !entry.getOperId().equals(message.getKeys())) {
+                    if (StrUtil.isBlank(entry.getId()) || !entry.getId().equals(message.getKeys())) {
                         log.warn("操作日志消息编号不一致，消息 ID {}", message.getMsgId());
                         continue;
                     }
@@ -164,18 +164,18 @@ public class AsyncFactory {
                     if (producer != null) {
                         byte[] payload = json.writeValueAsBytes(entry);
                         if (payload.length <= producer.getMaxMessageSize()) {
-                            producer.sendOneway(new Message(properties.getTopic(), null, entry.getOperId(), payload));
+                            producer.sendOneway(new Message(properties.getTopic(), null, entry.getId(), payload));
                             return;
                         }
-                        log.warn("操作日志 {} 超过消息大小限制，改用本地异步写入", entry.getOperId());
+                        log.warn("操作日志 {} 超过消息大小限制，改用本地异步写入", entry.getId());
                     }
                     logs.insertOperlog(entry);
                 } catch (Exception e) {
-                    log.error("操作日志投递失败，编号 {}", entry.getOperId(), e);
+                    log.error("操作日志投递失败，编号 {}", entry.getId(), e);
                 }
             });
         } catch (RuntimeException e) {
-            log.error("操作日志提交失败，编号 {}", entry.getOperId(), e);
+            log.error("操作日志提交失败，编号 {}", entry.getId(), e);
         }
     }
 }

@@ -10,6 +10,9 @@ import java.util.Locale;
  * @author ruoyi
  */
 public class Constants {
+    public static final String NOT_DELETED = "0";
+    public static final String DELETED = "1";
+
     public static final String FILE_AVATAR_PREFIX = "avatar/";
     public static final String FILE_UPLOAD_PREFIX = "upload/";
     public static final String FILE_AVATAR_KEY_PATTERN = FILE_AVATAR_PREFIX + "[0-9]+/[a-f0-9]{32}[.]png";

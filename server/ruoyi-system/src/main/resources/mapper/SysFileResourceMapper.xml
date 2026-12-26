@@ -4,13 +4,13 @@
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysFileResource">
     <!--@mbg.generated-->
     <!--@Table `sys_file_resource`-->
-    <id column="file_id" jdbcType="VARCHAR" property="fileId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="bucket_name" jdbcType="VARCHAR" property="bucketName" />
     <result column="object_key" jdbcType="VARCHAR" property="objectKey" />
     <result column="file_name" jdbcType="VARCHAR" property="fileName" />
     <result column="extension" jdbcType="VARCHAR" property="extension" />
     <result column="file_size" jdbcType="BIGINT" property="fileSize" />
-    <result column="owner_id" jdbcType="VARCHAR" property="ownerId" />
+    <result column="sys_user_id" jdbcType="VARCHAR" property="sysUserId" />
     <result column="source_key" jdbcType="VARCHAR" property="sourceKey" />
     <result column="upload_time" jdbcType="TIMESTAMP" property="uploadTime" />
     <result column="trash_time" jdbcType="TIMESTAMP" property="trashTime" />
@@ -24,34 +24,34 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `file_id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `owner_id`, 
-    `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`, 
+    `id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `sys_user_id`,
+    `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`,
     `update_by`, `update_time`, `del_flag`, `remark`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_file_resource`
-    (`file_id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `owner_id`, 
-      `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`, 
+    (`id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `sys_user_id`,
+      `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`,
       `update_by`, `update_time`, `del_flag`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.fileId,jdbcType=VARCHAR}, #{item.bucketName,jdbcType=VARCHAR}, #{item.objectKey,jdbcType=VARCHAR}, 
-        #{item.fileName,jdbcType=VARCHAR}, #{item.extension,jdbcType=VARCHAR}, #{item.fileSize,jdbcType=BIGINT}, 
-        #{item.ownerId,jdbcType=VARCHAR}, #{item.sourceKey,jdbcType=VARCHAR}, #{item.uploadTime,jdbcType=TIMESTAMP},
-        #{item.trashTime,jdbcType=TIMESTAMP}, #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR}, 
-        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, 
+      (#{item.id,jdbcType=VARCHAR}, #{item.bucketName,jdbcType=VARCHAR}, #{item.objectKey,jdbcType=VARCHAR},
+        #{item.fileName,jdbcType=VARCHAR}, #{item.extension,jdbcType=VARCHAR}, #{item.fileSize,jdbcType=BIGINT},
+        #{item.sysUserId,jdbcType=VARCHAR}, #{item.sourceKey,jdbcType=VARCHAR}, #{item.uploadTime,jdbcType=TIMESTAMP},
+        #{item.trashTime,jdbcType=TIMESTAMP}, #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR},
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP},
         #{item.delFlag,jdbcType=CHAR}, #{item.remark,jdbcType=VARCHAR})
     </foreach>
-    on duplicate key update 
-    `file_id`=values(`file_id`),
+    on duplicate key update
+    `id`=values(`id`),
     `bucket_name`=values(`bucket_name`),
     `object_key`=values(`object_key`),
     `file_name`=values(`file_name`),
     `extension`=values(`extension`),
     `file_size`=values(`file_size`),
-    `owner_id`=values(`owner_id`),
+    `sys_user_id`=values(`sys_user_id`),
     `source_key`=values(`source_key`),
     `upload_time`=values(`upload_time`),
     `trash_time`=values(`trash_time`),
@@ -66,9 +66,9 @@
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_file_resource` where `file_id` in 
-    <foreach close=")" collection="list" item="fileId" open="(" separator=", ">
-      #{fileId,jdbcType=VARCHAR}
+    delete from `sys_file_resource` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -78,103 +78,103 @@
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`bucket_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.bucketName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.bucketName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`object_key` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.objectKey,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.objectKey,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`file_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.fileName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.fileName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`extension` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.extension,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.extension,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`file_size` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.fileSize,jdbcType=BIGINT}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.fileSize,jdbcType=BIGINT}
         </foreach>
       </trim>
-      <trim prefix="`owner_id` = case" suffix="end,">
+      <trim prefix="`sys_user_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.ownerId,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sysUserId,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`source_key` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.sourceKey,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sourceKey,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`upload_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.uploadTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.uploadTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`trash_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.trashTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.trashTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`version` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`del_flag` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `file_id` = #{item.fileId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
         </foreach>
       </trim>
     </trim>
-    where `file_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.fileId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_file_resource`
-    (`file_id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `owner_id`, 
-      `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`, 
+    (`id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `sys_user_id`,
+      `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`,
       `update_by`, `update_time`, `del_flag`, `remark`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.fileId != null">
-          #{item.fileId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -227,8 +227,8 @@
         </otherwise>
       </choose>
       <choose>
-        <when test="item.ownerId != null">
-          #{item.ownerId,jdbcType=VARCHAR},
+        <when test="item.sysUserId != null">
+          #{item.sysUserId,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -331,41 +331,41 @@
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysFileResource">
     <!--@mbg.generated-->
     insert into `sys_file_resource`
-    (`file_id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `owner_id`, 
-      `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`, 
+    (`id`, `bucket_name`, `object_key`, `file_name`, `extension`, `file_size`, `sys_user_id`,
+      `source_key`, `upload_time`, `trash_time`, `version`, `create_by`, `create_time`,
       `update_by`, `update_time`, `del_flag`, `remark`)
     values
-    (#{fileId,jdbcType=VARCHAR}, #{bucketName,jdbcType=VARCHAR}, #{objectKey,jdbcType=VARCHAR}, 
-      #{fileName,jdbcType=VARCHAR}, #{extension,jdbcType=VARCHAR}, #{fileSize,jdbcType=BIGINT}, 
-      #{ownerId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, #{uploadTime,jdbcType=TIMESTAMP},
-      #{trashTime,jdbcType=TIMESTAMP}, #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR}, 
-      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, 
+    (#{id,jdbcType=VARCHAR}, #{bucketName,jdbcType=VARCHAR}, #{objectKey,jdbcType=VARCHAR},
+      #{fileName,jdbcType=VARCHAR}, #{extension,jdbcType=VARCHAR}, #{fileSize,jdbcType=BIGINT},
+      #{sysUserId,jdbcType=VARCHAR}, #{sourceKey,jdbcType=VARCHAR}, #{uploadTime,jdbcType=TIMESTAMP},
+      #{trashTime,jdbcType=TIMESTAMP}, #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP},
       #{delFlag,jdbcType=CHAR}, #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `file_id` = #{fileId,jdbcType=VARCHAR}, 
-    `bucket_name` = #{bucketName,jdbcType=VARCHAR}, 
-    `object_key` = #{objectKey,jdbcType=VARCHAR}, 
-    `file_name` = #{fileName,jdbcType=VARCHAR}, 
-    `extension` = #{extension,jdbcType=VARCHAR}, 
-    `file_size` = #{fileSize,jdbcType=BIGINT}, 
-    `owner_id` = #{ownerId,jdbcType=VARCHAR},
-    `source_key` = #{sourceKey,jdbcType=VARCHAR}, 
-    `upload_time` = #{uploadTime,jdbcType=TIMESTAMP}, 
-    `trash_time` = #{trashTime,jdbcType=TIMESTAMP}, 
-    `version` = #{version,jdbcType=INTEGER}, 
-    `create_by` = #{createBy,jdbcType=VARCHAR}, 
-    `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
-    `update_by` = #{updateBy,jdbcType=VARCHAR}, 
-    `update_time` = #{updateTime,jdbcType=TIMESTAMP}, 
-    `del_flag` = #{delFlag,jdbcType=CHAR}, 
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
+    `bucket_name` = #{bucketName,jdbcType=VARCHAR},
+    `object_key` = #{objectKey,jdbcType=VARCHAR},
+    `file_name` = #{fileName,jdbcType=VARCHAR},
+    `extension` = #{extension,jdbcType=VARCHAR},
+    `file_size` = #{fileSize,jdbcType=BIGINT},
+    `sys_user_id` = #{sysUserId,jdbcType=VARCHAR},
+    `source_key` = #{sourceKey,jdbcType=VARCHAR},
+    `upload_time` = #{uploadTime,jdbcType=TIMESTAMP},
+    `trash_time` = #{trashTime,jdbcType=TIMESTAMP},
+    `version` = #{version,jdbcType=INTEGER},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
     `remark` = #{remark,jdbcType=VARCHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysFileResource">
     <!--@mbg.generated-->
     insert into `sys_file_resource`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="fileId != null and fileId != ''">
-        `file_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="bucketName != null and bucketName != ''">
         `bucket_name`,
@@ -382,8 +382,8 @@
       <if test="fileSize != null">
         `file_size`,
       </if>
-      <if test="ownerId != null and ownerId != ''">
-        `owner_id`,
+      <if test="sysUserId != null and sysUserId != ''">
+        `sys_user_id`,
       </if>
       <if test="sourceKey != null and sourceKey != ''">
         `source_key`,
@@ -418,8 +418,8 @@
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="fileId != null and fileId != ''">
-        #{fileId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="bucketName != null and bucketName != ''">
         #{bucketName,jdbcType=VARCHAR},
@@ -436,8 +436,8 @@
       <if test="fileSize != null">
         #{fileSize,jdbcType=BIGINT},
       </if>
-      <if test="ownerId != null and ownerId != ''">
-        #{ownerId,jdbcType=VARCHAR},
+      <if test="sysUserId != null and sysUserId != ''">
+        #{sysUserId,jdbcType=VARCHAR},
       </if>
       <if test="sourceKey != null and sourceKey != ''">
         #{sourceKey,jdbcType=VARCHAR},
@@ -470,10 +470,10 @@
         #{remark,jdbcType=VARCHAR},
       </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="fileId != null and fileId != ''">
-        `file_id` = #{fileId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="bucketName != null and bucketName != ''">
         `bucket_name` = #{bucketName,jdbcType=VARCHAR},
@@ -490,8 +490,8 @@
       <if test="fileSize != null">
         `file_size` = #{fileSize,jdbcType=BIGINT},
       </if>
-      <if test="ownerId != null and ownerId != ''">
-        `owner_id` = #{ownerId,jdbcType=VARCHAR},
+      <if test="sysUserId != null and sysUserId != ''">
+        `sys_user_id` = #{sysUserId,jdbcType=VARCHAR},
       </if>
       <if test="sourceKey != null and sourceKey != ''">
         `source_key` = #{sourceKey,jdbcType=VARCHAR},
@@ -528,53 +528,62 @@
 
   <!-- 已有对象保留展示名、所有者、回收状态和删除标志。重复扫描不能复活已清理的对象。 -->
   <insert id="registerObjects">
+    <bind name="_list" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Collection must not be empty')" />
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
     insert into sys_file_resource
-      (file_id, bucket_name, object_key, file_name, extension, file_size, owner_id, source_key, upload_time,
-       create_by, create_time, update_by, update_time)
+      (id, bucket_name, object_key, file_name, extension, file_size, sys_user_id, source_key, upload_time,
+       create_by, create_time, update_by, update_time, del_flag, version)
     values
     <foreach collection="list" item="f" separator=",">
-      (#{f.fileId}, #{f.bucketName}, #{f.objectKey}, #{f.fileName}, #{f.extension}, #{f.fileSize}, #{f.ownerId},
-       #{f.sourceKey}, #{f.uploadTime}, #{f.createBy}, #{f.createTime}, #{f.updateBy}, #{f.updateTime})
+      (#{f.id,jdbcType=VARCHAR}, #{f.bucketName}, #{f.objectKey}, #{f.fileName}, #{f.extension}, #{f.fileSize,jdbcType=BIGINT}, #{f.sysUserId,jdbcType=VARCHAR},
+       #{f.sourceKey}, #{f.uploadTime,jdbcType=TIMESTAMP}, #{f.createBy}, #{f.createTime}, #{f.updateBy}, #{f.updateTime},
+       #{normal,jdbcType=CHAR}, #{f.version,jdbcType=INTEGER})
     </foreach>
-    on duplicate key update file_id = file_id
+    on duplicate key update id = id
   </insert>
 
   <select id="lockObjects" resultMap="BaseResultMap">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    select * from sys_file_resource
+    <bind name="_keys" value="@java.util.Objects@requireNonNull((keys != null and !keys.isEmpty) ? keys : null, 'Collection must not be empty')" />
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    select <include refid="Base_Column_List"/> from sys_file_resource
     where del_flag = #{normal} and bucket_name = #{bucket} and object_key in
     <foreach collection="keys" item="key" open="(" close=")" separator=",">#{key}</foreach>
-    order by file_id for update
+    order by id for update
   </select>
 
   <select id="lockOwnedFiles" resultMap="BaseResultMap">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    select * from sys_file_resource where bucket_name = #{access.bucketName} and del_flag = #{normal} and file_id in
+    <bind name="_ids" value="@java.util.Objects@requireNonNull((ids != null and !ids.isEmpty) ? ids : null, 'Collection must not be empty')" />
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    select <include refid="Base_Column_List"/> from sys_file_resource where bucket_name = #{access.bucketName} and del_flag = #{normal} and id in
     <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
-    <if test="!access.manage">and owner_id = #{access.userId}</if>
-    order by file_id for update
+    <if test="!access.manage">and sys_user_id = #{access.userId}</if>
+    order by id for update
   </select>
 
   <!-- 业务权限只能读，不能用于重命名或清理。dataScope 来自 DataScopeAspect，使用服务端新建的查询对象。 -->
   <sql id="readable">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
     <bind name="avatar" value="@com.ruoyi.common.constant.FileConstants@AVATAR"/>
     <bind name="notice" value="@com.ruoyi.common.constant.FileConstants@NOTICE"/>
     f.bucket_name = #{access.bucketName} and f.del_flag = #{normal}
     <if test="!access.manage">
-      and (f.owner_id = #{access.userId}
+      and (f.sys_user_id = #{access.userId}
       <if test="access.readUser or access.readNotice">
         or (f.trash_time is null and exists (
           select 1 from sys_file_reference r
-          where r.file_id = f.file_id and r.del_flag = #{normal} and (
+          where r.sys_file_resource_id = f.id and r.del_flag = #{normal} and (
             (r.business_type = #{avatar} and exists (
-              select 1 from sys_user u where u.user_id = r.business_id and u.del_flag = #{normal}
-              <if test="!access.readUser">and u.user_id = #{access.userId}</if>
-              <if test="access.readUser">${access.dataScope}</if>
+              select 1 from sys_user u where u.id = r.business_id and u.del_flag = #{normal}
+              <if test="!access.readUser">and u.id = #{access.userId}</if>
+              <if test="access.readUser"><include refid="com.ruoyi.system.mapper.SysDeptMapper.visibility">
+            <property name="range" value="access.scope"/>
+            <property name="department" value="u.sys_dept_id"/>
+            <property name="person" value="u.id"/>
+        </include></if>
             ))
             <if test="access.readNotice">
               or (r.business_type = #{notice} and exists (
-                select 1 from sys_notice n where n.notice_id = r.business_id
+                select 1 from sys_notice n where n.id = r.business_id and n.del_flag = #{normal}
               ))
             </if>
           )
@@ -585,38 +594,39 @@
   </sql>
 
   <select id="selectReadableFiles" resultMap="BaseResultMap">
-    select f.* from sys_file_resource f where <include refid="readable"/>
-      and f.trash_time is null and f.file_id in
+    <bind name="_ids" value="@java.util.Objects@requireNonNull((ids != null and !ids.isEmpty) ? ids : null, 'Collection must not be empty')" />
+    select <include refid="Base_Column_List"/> from sys_file_resource f where <include refid="readable"/>
+      and f.trash_time is null and f.id in
       <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
   </select>
 
   <sql id="referenceCount">
-    (select count(*) from sys_file_reference c where c.file_id = f.file_id and c.del_flag = #{normal})
+    (select count(*) from sys_file_reference c where c.sys_file_resource_id = f.id and c.del_flag = #{normal})
   </sql>
 
   <select id="selectFiles" resultType="com.ruoyi.common.core.domain.vo.FileItemVo">
-    <bind name="normal" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    select f.file_id as fileId, f.file_name as fileName, f.extension, f.file_size as fileSize,
-           f.owner_id as ownerId, o.user_name as ownerName, f.source_key as sourceKey,
+    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    select f.id as fileId, f.file_name as fileName, f.extension, f.file_size as fileSize,
+           f.sys_user_id as ownerId, o.user_name as ownerName, f.source_key as sourceKey,
            f.upload_time as uploadTime, f.trash_time as trashTime, f.version,
            <include refid="referenceCount"/> as referenceCount,
-           (f.owner_id = #{access.userId} or #{access.manage}) as manageable
+           (f.sys_user_id = #{access.userId} or #{access.manage}) as manageable
     from sys_file_resource f
-    left join sys_user o on f.owner_id = o.user_id
+    left join sys_user o on f.sys_user_id = o.id and o.del_flag = #{normal}
     where <include refid="readable"/>
     <choose>
       <when test="query.scope == @com.ruoyi.common.constant.FileConstants@TRASH">and f.trash_time is not null</when>
       <otherwise>and f.trash_time is null</otherwise>
     </choose>
-    <if test="query.scope == @com.ruoyi.common.constant.FileConstants@MINE">and f.owner_id = #{access.userId}</if>
+    <if test="query.scope == @com.ruoyi.common.constant.FileConstants@MINE">and f.sys_user_id = #{access.userId}</if>
     <if test="query.scope == @com.ruoyi.common.constant.FileConstants@REFERENCED">and <include refid="referenceCount"/> &gt; 0</if>
     <if test="query.scope == @com.ruoyi.common.constant.FileConstants@UNUSED">and <include refid="referenceCount"/> = 0</if>
     <if test="query.referenceCount != null">and <include refid="referenceCount"/> = #{query.referenceCount}</if>
-    <if test="query.fileId != null and query.fileId != ''">and locate(#{query.fileId}, f.file_id) &gt; 0</if>
+    <if test="query.fileId != null and query.fileId != ''">and locate(#{query.fileId}, f.id) &gt; 0</if>
     <if test="query.fileName != null and query.fileName != ''">and locate(#{query.fileName}, f.file_name) &gt; 0</if>
     <if test="query.extension != null and query.extension != ''">and locate(#{query.extension}, f.extension) &gt; 0</if>
     <if test="query.fileSize != null">and f.file_size = #{query.fileSize}</if>
-    <if test="query.ownerId != null">and f.owner_id = #{query.ownerId}</if>
+    <if test="query.ownerId != null">and f.sys_user_id = #{query.ownerId}</if>
     <if test="query.ownerName != null and query.ownerName != ''">and locate(#{query.ownerName}, o.user_name) &gt; 0</if>
     <if test="query.sourceKey != null">and f.source_key = #{query.sourceKey}</if>
     <if test="query.beginUploadTime != null">and f.upload_time &gt;= #{query.beginUploadTime}</if>
@@ -633,6 +643,6 @@
       <when test="query.sort == 'referenceCount'">referenceCount</when>
       <otherwise>f.upload_time</otherwise>
     </choose>
-    <choose><when test="query.order == 'asc'">asc</when><otherwise>desc</otherwise></choose>, f.file_id desc
+    <choose><when test="query.order == 'asc'">asc</when><otherwise>desc</otherwise></choose>, f.id desc
   </select>
 </mapper>

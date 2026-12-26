@@ -8,36 +8,23 @@ export interface R<T = void> {
     data: T
 }
 
-/** API 表格响应类型 */
-export interface TableDataInfo<T> {
-    /** 状态码 */
-    code: number
-    /** 返回内容 */
-    msg: string
-    /** 总记录数 */
-    total: number
-    /** 列表数据 */
-    rows: T[]
+export interface BasePageDto {
+    pageNum: number
+    pageSize: number
 }
 
-/** 分页参数类型 */
-export interface PageDomain {
-    /** 当前记录起始索引 */
-    pageNum?: number
-    /** 每页显示记录数 */
-    pageSize?: number
-    /** 排序列 */
-    orderByColumn?: string
-    /** 排序的方向desc或者asc */
-    isAsc?: string
-    /** 分页参数合理化 */
-    reasonable?: boolean
+export interface PageRes<T> extends BasePageDto {
+    total: number
+    pages: number
+    data: T[]
+    code: number
+    message: string
 }
 
 /** Entity基类 */
 export interface BaseEntity {
-    /** 搜索值 */
-    searchValue?: string
+    /** 编辑时提交读取记录时的版本 */
+    version?: number
     /** 创建者 */
     createBy?: string
     /** 创建时间 */
@@ -118,6 +105,7 @@ export interface FileReference {
 }
 
 export interface FileLink {
+    ticket?: string
     fileId: string
     url: string
     expiresAt: number

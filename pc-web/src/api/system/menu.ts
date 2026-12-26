@@ -1,37 +1,24 @@
-import request from '@/utils/request'
+import {post, query} from '@/utils/request'
 import type {R, MenuQueryParams, MenuSortParams, RoleMenuTreeselectResult, SysMenu, TreeSelect} from '@/types'
 
 // 查询菜单列表
-export function listMenu(query?: MenuQueryParams): Promise<R<SysMenu[]>> {
-    return request({
-        url: '/system/menu/list',
-        method: 'get',
-        params: query
-    })
+export function listMenu(filters?: MenuQueryParams): Promise<R<SysMenu[]>> {
+    return query('/system/menu/list', filters)
 }
 
 // 查询菜单详细
 export function getMenu(menuId: string): Promise<R<SysMenu>> {
-    return request({
-        url: '/system/menu/' + menuId,
-        method: 'get'
-    })
+    return query('/system/menu/detail', {menuId})
 }
 
 // 查询菜单下拉树结构
 export function treeselect(): Promise<R<TreeSelect[]>> {
-    return request({
-        url: '/system/menu/treeselect',
-        method: 'get'
-    })
+    return query('/system/menu/treeselect')
 }
 
 // 根据角色ID查询菜单下拉树结构
 export function roleMenuTreeselect(roleId: string): Promise<R<RoleMenuTreeselectResult>> {
-    return request({
-        url: '/system/menu/roleMenuTreeselect/' + roleId,
-        method: 'get'
-    })
+    return query('/system/menu/roleMenuTreeselect', {roleId})
 }
 
 // 新增菜单
@@ -40,45 +27,30 @@ export function addMenu(data: SysMenu): Promise<R> {
         menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache, menuType,
         visible, status, perms, icon, remark
     } = data
-    return request({
-        url: '/system/menu',
-        method: 'post',
-        data: {
-            menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache, menuType,
-            visible, status, perms, icon, remark
-        }
+    return post('/system/menu/add', {
+        menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache, menuType,
+        visible, status, perms, icon, remark
     })
 }
 
 // 修改菜单
 export function updateMenu(data: SysMenu): Promise<R> {
     const {
-        menuId, menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache,
+        version, menuId, menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache,
         menuType, visible, status, perms, icon, remark
     } = data
-    return request({
-        url: '/system/menu',
-        method: 'put',
-        data: {
-            menuId, menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache,
-            menuType, visible, status, perms, icon, remark
-        }
+    return post('/system/menu/edit', {
+        version, menuId, menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache,
+        menuType, visible, status, perms, icon, remark
     })
 }
 
 // 保存菜单排序
 export function updateMenuSort(data: MenuSortParams): Promise<R> {
-    return request({
-        url: '/system/menu/updateSort',
-        method: 'put',
-        data: data
-    })
+    return post('/system/menu/updateSort', data)
 }
 
 // 删除菜单
 export function delMenu(menuId: string): Promise<R> {
-    return request({
-        url: '/system/menu/' + menuId,
-        method: 'delete'
-    })
+    return post('/system/menu/remove', {menuId})
 }

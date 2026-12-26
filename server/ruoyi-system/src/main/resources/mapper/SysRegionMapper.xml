@@ -4,8 +4,8 @@
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysRegion">
     <!--@mbg.generated-->
     <!--@Table `sys_region`-->
-    <id column="region_code" jdbcType="CHAR" property="regionCode" />
-    <result column="parent_code" jdbcType="VARCHAR" property="parentCode" />
+    <id column="id" jdbcType="CHAR" property="id" />
+    <result column="sys_region_id" jdbcType="CHAR" property="sysRegionId" />
     <result column="region_name" jdbcType="VARCHAR" property="regionName" />
     <result column="region_level" jdbcType="TINYINT" property="regionLevel" />
     <result column="order_num" jdbcType="INTEGER" property="orderNum" />
@@ -24,121 +24,121 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `region_code`, `parent_code`, `region_name`, `region_level`, `order_num`, `status`, 
-    `version`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `remark`,
-    `region_abbr`, `postal_code`, `center_longitude`, `center_latitude`
+    `id`, `sys_region_id`, `region_name`, `region_level`, `order_num`, `status`, `version`,
+    `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `remark`, `region_abbr`,
+    `postal_code`, `center_longitude`, `center_latitude`
   </sql>
   <update id="updateBatch" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     update `sys_region`
     <trim prefix="set" suffixOverrides=",">
-      <trim prefix="`parent_code` = case" suffix="end,">
+      <trim prefix="`sys_region_id` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.parentCode,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.sysRegionId,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`region_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.regionName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.regionName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`region_level` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.regionLevel,jdbcType=TINYINT}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.regionLevel,jdbcType=TINYINT}
         </foreach>
       </trim>
       <trim prefix="`order_num` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.orderNum,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.orderNum,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.status,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.status,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`version` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.version,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.version,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`del_flag` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.delFlag,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.remark,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`region_abbr` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.regionAbbr,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.regionAbbr,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`postal_code` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.postalCode,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.postalCode,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`center_longitude` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.centerLongitude,jdbcType=DECIMAL}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.centerLongitude,jdbcType=DECIMAL}
         </foreach>
       </trim>
       <trim prefix="`center_latitude` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `region_code` = #{item.regionCode,jdbcType=CHAR} then #{item.centerLatitude,jdbcType=DECIMAL}
+          when `id` = #{item.id,jdbcType=CHAR} then #{item.centerLatitude,jdbcType=DECIMAL}
         </foreach>
       </trim>
     </trim>
-    where `region_code` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.regionCode,jdbcType=CHAR}
+      #{item.id,jdbcType=CHAR}
     </foreach>
   </update>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_region`
-    (`region_code`, `parent_code`, `region_name`, `region_level`, `order_num`, `status`, 
-      `version`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, 
-      `remark`, `region_abbr`, `postal_code`, `center_longitude`, `center_latitude`)
+    (`id`, `sys_region_id`, `region_name`, `region_level`, `order_num`, `status`, `version`,
+      `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `remark`, `region_abbr`,
+      `postal_code`, `center_longitude`, `center_latitude`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.regionCode,jdbcType=CHAR}, #{item.parentCode,jdbcType=VARCHAR}, #{item.regionName,jdbcType=VARCHAR}, 
-        #{item.regionLevel,jdbcType=TINYINT}, #{item.orderNum,jdbcType=INTEGER}, #{item.status,jdbcType=CHAR}, 
-        #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, 
-        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.delFlag,jdbcType=CHAR}, 
+      (#{item.id,jdbcType=CHAR}, #{item.sysRegionId,jdbcType=CHAR}, #{item.regionName,jdbcType=VARCHAR},
+        #{item.regionLevel,jdbcType=TINYINT}, #{item.orderNum,jdbcType=INTEGER}, #{item.status,jdbcType=CHAR},
+        #{item.version,jdbcType=INTEGER}, #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP},
+        #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP}, #{item.delFlag,jdbcType=CHAR},
         #{item.remark,jdbcType=VARCHAR}, #{item.regionAbbr,jdbcType=VARCHAR}, #{item.postalCode,jdbcType=CHAR},
         #{item.centerLongitude,jdbcType=DECIMAL}, #{item.centerLatitude,jdbcType=DECIMAL}
         )
     </foreach>
-    on duplicate key update 
-    `region_code`=values(`region_code`),
-    `parent_code`=values(`parent_code`),
+    on duplicate key update
+    `id`=values(`id`),
+    `sys_region_id`=values(`sys_region_id`),
     `region_name`=values(`region_name`),
     `region_level`=values(`region_level`),
     `order_num`=values(`order_num`),
@@ -158,20 +158,20 @@
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_region` where `region_code` in 
-    <foreach close=")" collection="list" item="regionCode" open="(" separator=", ">
-      #{regionCode,jdbcType=CHAR}
+    delete from `sys_region` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=CHAR}
     </foreach>
   </delete>
   <update id="updateBatchUseMultiQuery" parameterType="java.util.List">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     <foreach collection="list" item="item" separator=";">
-      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.parentCode != null and item.parentCode != '') or (item.regionName != null and item.regionName != '') or (item.regionLevel != null) or (item.orderNum != null) or (item.status != null and item.status != '') or (item.version != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.remark != null and item.remark != '') or (item.regionAbbr != null and item.regionAbbr != '') or (item.postalCode != null and item.postalCode != '') or (item.centerLongitude != null) or (item.centerLatitude != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
+      <bind name="_batchUpdateItem" value="@java.util.Objects@requireNonNull(((item.sysRegionId != null and item.sysRegionId != '') or (item.regionName != null and item.regionName != '') or (item.regionLevel != null) or (item.orderNum != null) or (item.status != null and item.status != '') or (item.version != null) or (item.createBy != null and item.createBy != '') or (item.createTime != null) or (item.updateBy != null and item.updateBy != '') or (item.updateTime != null) or (item.delFlag != null and item.delFlag != '') or (item.remark != null and item.remark != '') or (item.regionAbbr != null and item.regionAbbr != '') or (item.postalCode != null and item.postalCode != '') or (item.centerLongitude != null) or (item.centerLatitude != null)) ? item : null, 'Each batch update item must contain a non-null update value')" />
       update `sys_region`
       <set>
-        <if test="item.parentCode != null and item.parentCode != ''">
-          `parent_code` = #{item.parentCode,jdbcType=VARCHAR},
+        <if test="item.sysRegionId != null and item.sysRegionId != ''">
+          `sys_region_id` = #{item.sysRegionId,jdbcType=CHAR},
         </if>
         <if test="item.regionName != null and item.regionName != ''">
           `region_name` = #{item.regionName,jdbcType=VARCHAR},
@@ -219,22 +219,22 @@
           `center_latitude` = #{item.centerLatitude,jdbcType=DECIMAL},
         </if>
       </set>
-      where `region_code` = #{item.regionCode,jdbcType=CHAR}
+      where `id` = #{item.id,jdbcType=CHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_region`
-    (`region_code`, `parent_code`, `region_name`, `region_level`, `order_num`, `status`, 
-      `version`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, 
-      `remark`, `region_abbr`, `postal_code`, `center_longitude`, `center_latitude`)
+    (`id`, `sys_region_id`, `region_name`, `region_level`, `order_num`, `status`, `version`,
+      `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `remark`, `region_abbr`,
+      `postal_code`, `center_longitude`, `center_latitude`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.regionCode != null">
-          #{item.regionCode,jdbcType=CHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=CHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -242,8 +242,8 @@
         </otherwise>
       </choose>
       <choose>
-        <when test="item.parentCode != null">
-          #{item.parentCode,jdbcType=VARCHAR},
+        <when test="item.sysRegionId != null">
+          #{item.sysRegionId,jdbcType=CHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -391,29 +391,29 @@
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysRegion">
     <!--@mbg.generated-->
     insert into `sys_region`
-    (`region_code`, `parent_code`, `region_name`, `region_level`, `order_num`, `status`, 
-      `version`, `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, 
-      `remark`, `region_abbr`, `postal_code`, `center_longitude`, `center_latitude`)
+    (`id`, `sys_region_id`, `region_name`, `region_level`, `order_num`, `status`, `version`,
+      `create_by`, `create_time`, `update_by`, `update_time`, `del_flag`, `remark`, `region_abbr`,
+      `postal_code`, `center_longitude`, `center_latitude`)
     values
-    (#{regionCode,jdbcType=CHAR}, #{parentCode,jdbcType=VARCHAR}, #{regionName,jdbcType=VARCHAR}, 
-      #{regionLevel,jdbcType=TINYINT}, #{orderNum,jdbcType=INTEGER}, #{status,jdbcType=CHAR}, 
-      #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, 
-      #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=CHAR}, 
+    (#{id,jdbcType=CHAR}, #{sysRegionId,jdbcType=CHAR}, #{regionName,jdbcType=VARCHAR},
+      #{regionLevel,jdbcType=TINYINT}, #{orderNum,jdbcType=INTEGER}, #{status,jdbcType=CHAR},
+      #{version,jdbcType=INTEGER}, #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP}, #{delFlag,jdbcType=CHAR},
       #{remark,jdbcType=VARCHAR}, #{regionAbbr,jdbcType=VARCHAR}, #{postalCode,jdbcType=CHAR},
       #{centerLongitude,jdbcType=DECIMAL}, #{centerLatitude,jdbcType=DECIMAL})
-    on duplicate key update 
-    `region_code` = #{regionCode,jdbcType=CHAR}, 
-    `parent_code` = #{parentCode,jdbcType=VARCHAR}, 
-    `region_name` = #{regionName,jdbcType=VARCHAR}, 
-    `region_level` = #{regionLevel,jdbcType=TINYINT}, 
-    `order_num` = #{orderNum,jdbcType=INTEGER}, 
-    `status` = #{status,jdbcType=CHAR}, 
-    `version` = #{version,jdbcType=INTEGER}, 
-    `create_by` = #{createBy,jdbcType=VARCHAR}, 
-    `create_time` = #{createTime,jdbcType=TIMESTAMP}, 
-    `update_by` = #{updateBy,jdbcType=VARCHAR}, 
-    `update_time` = #{updateTime,jdbcType=TIMESTAMP}, 
-    `del_flag` = #{delFlag,jdbcType=CHAR}, 
+    on duplicate key update
+    `id` = #{id,jdbcType=CHAR},
+    `sys_region_id` = #{sysRegionId,jdbcType=CHAR},
+    `region_name` = #{regionName,jdbcType=VARCHAR},
+    `region_level` = #{regionLevel,jdbcType=TINYINT},
+    `order_num` = #{orderNum,jdbcType=INTEGER},
+    `status` = #{status,jdbcType=CHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `create_by` = #{createBy,jdbcType=VARCHAR},
+    `create_time` = #{createTime,jdbcType=TIMESTAMP},
+    `update_by` = #{updateBy,jdbcType=VARCHAR},
+    `update_time` = #{updateTime,jdbcType=TIMESTAMP},
+    `del_flag` = #{delFlag,jdbcType=CHAR},
     `remark` = #{remark,jdbcType=VARCHAR},
     `region_abbr` = #{regionAbbr,jdbcType=VARCHAR},
     `postal_code` = #{postalCode,jdbcType=CHAR},
@@ -424,11 +424,11 @@
     <!--@mbg.generated-->
     insert into `sys_region`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="regionCode != null and regionCode != ''">
-        `region_code`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
-      <if test="parentCode != null and parentCode != ''">
-        `parent_code`,
+      <if test="sysRegionId != null and sysRegionId != ''">
+        `sys_region_id`,
       </if>
       <if test="regionName != null and regionName != ''">
         `region_name`,
@@ -478,11 +478,11 @@
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="regionCode != null and regionCode != ''">
-        #{regionCode,jdbcType=CHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=CHAR},
       </if>
-      <if test="parentCode != null and parentCode != ''">
-        #{parentCode,jdbcType=VARCHAR},
+      <if test="sysRegionId != null and sysRegionId != ''">
+        #{sysRegionId,jdbcType=CHAR},
       </if>
       <if test="regionName != null and regionName != ''">
         #{regionName,jdbcType=VARCHAR},
@@ -530,13 +530,13 @@
         #{centerLatitude,jdbcType=DECIMAL},
       </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="regionCode != null and regionCode != ''">
-        `region_code` = #{regionCode,jdbcType=CHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=CHAR},
       </if>
-      <if test="parentCode != null and parentCode != ''">
-        `parent_code` = #{parentCode,jdbcType=VARCHAR},
+      <if test="sysRegionId != null and sysRegionId != ''">
+        `sys_region_id` = #{sysRegionId,jdbcType=CHAR},
       </if>
       <if test="regionName != null and regionName != ''">
         `region_name` = #{regionName,jdbcType=VARCHAR},
@@ -589,7 +589,7 @@
   <select id="lockRegionAndParent" resultMap="BaseResultMap">
     SELECT <include refid="Base_Column_List"/>
     FROM sys_region
-    WHERE region_code IN (#{code}, #{parent}) AND del_flag = #{active}
-    ORDER BY region_code FOR UPDATE
+    WHERE id IN (#{code,jdbcType=CHAR}, #{parent,jdbcType=CHAR}) AND del_flag = #{active,jdbcType=CHAR}
+    ORDER BY id FOR UPDATE
   </select>
 </mapper>

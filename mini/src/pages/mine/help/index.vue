@@ -18,7 +18,7 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
@@ -58,7 +58,7 @@ const list = [{
   }]
 const categories = list.map(group => group.title)
 
-function handleText(item) {
+function handleText(item: {title: string; content: string}) {
   tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
       + '&content=' + encodeURIComponent(item.content))
 }

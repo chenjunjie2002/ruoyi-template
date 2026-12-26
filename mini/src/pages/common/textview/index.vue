@@ -12,7 +12,7 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {ref} from 'vue'
 import {onLoad, onPageScroll} from '@dcloudio/uni-app'
@@ -23,7 +23,7 @@ const navigationTitle = ref('浏览文本')
 const content = ref('')
 const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)
-onLoad(options => {
+onLoad((options = {}) => {
   content.value = options.content
   navigationTitle.value = options.title || navigationTitle.value
   uni.setNavigationBarTitle({title: navigationTitle.value})

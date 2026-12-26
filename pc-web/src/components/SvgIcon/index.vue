@@ -4,34 +4,14 @@
   </svg>
 </template>
 
-<script lang="ts">
-export default defineComponent({
-  props: {
-    iconClass: {
-      type: String,
-      required: true
-    },
-    className: {
-      type: String,
-      default: ''
-    },
-    color: {
-      type: String,
-      default: ''
-    },
-  },
-  setup(props: any) {
-    return {
-      iconName: computed(() => `#icon-${props.iconClass}`),
-      svgClass: computed(() => {
-        if (props.className) {
-          return `svg-icon ${props.className}`
-        }
-        return 'svg-icon'
-      })
-    }
-  }
-})
+<script setup lang="ts">
+const {iconClass, className = '', color = ''} = defineProps<{
+  iconClass: string
+  className?: string
+  color?: string
+}>()
+const iconName = computed(() => '#icon-' + iconClass)
+const svgClass = computed(() => className ? 'svg-icon ' + className : 'svg-icon')
 </script>
 
 <style lang="scss">

@@ -1,10 +1,12 @@
 package com.ruoyi.system.service;
 
-import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
-import com.ruoyi.common.core.domain.vo.SysNoticeTopVo;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysNoticeRead;
+import com.ruoyi.common.core.domain.pojo.SysNoticeReadQueryPojo;
+import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
+import com.ruoyi.common.core.domain.vo.SysNoticeTopVo;
 
 import java.util.List;
 
@@ -53,7 +55,7 @@ public interface ISysNoticeReadService extends IService<SysNoticeRead> {
      * @param noticeReadDto 公告及已读用户筛选条件
      * @return 已读用户列表
      */
-    public List<SysNoticeReadUserVo> selectReadUsersByNoticeId(SysNoticeRead noticeReadDto);
+    public IPage<SysNoticeReadUserVo> selectReadUsersByNoticeId(SysNoticeReadQueryPojo noticeReadDto, IPage<SysNoticeReadUserVo> page);
 
     /**
      * 删除公告时清理对应已读记录

@@ -5,7 +5,6 @@ public final class RegionConstants {
     private RegionConstants() {
     }
 
-    public static final String NOT_DELETED = "0";
     public static final String ROOT = "0";
     public static final int PROVINCE = 1;
     public static final int CITY = 2;

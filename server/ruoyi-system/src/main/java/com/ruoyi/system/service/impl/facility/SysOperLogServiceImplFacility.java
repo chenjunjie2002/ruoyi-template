@@ -1,13 +1,17 @@
 package com.ruoyi.system.service.impl.facility;
 
-import org.apache.poi.xssf.streaming.SXSSFWorkbook;
-import org.apache.poi.ss.SpreadsheetVersion;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.write.metadata.WriteSheet;
+import com.ruoyi.common.constant.OperLogConstants;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysOperLogPartPojo;
 import com.ruoyi.common.exception.ServiceException;
 import lombok.experimental.UtilityClass;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 @UtilityClass
 public class SysOperLogServiceImplFacility {
@@ -19,34 +23,29 @@ public class SysOperLogServiceImplFacility {
         return record;
     }
 
-    public void writeParts(SXSSFWorkbook workbook, String id, String field, String content) {
+    public WriteSheet summarySheet(long rowIndex) {
+        long page = rowIndex / OperLogConstants.SHEET_DATA_ROWS;
+        String name = page == 0 ? "操作日志" : "操作日志" + (page + 1);
+        return EasyExcel.writerSheet(name).head(SysOperLogExportPojo.class).build();
+    }
+
+    /** 逐段写入明细，分段不能切断代理对，每个字段的分段序号从 1 开始。 */
+    public void writeParts(ExcelWriter writer, AtomicLong detailRows, String id, String field, String content) {
         if (content == null) {
             return;
         }
-        int offset = 0;
+        int start = 0;
         int part = 1;
         do {
-            Sheet sheet = workbook.getSheetAt(workbook.getNumberOfSheets() - 1);
-            if (workbook.getNumberOfSheets() == 1
-                    || sheet.getLastRowNum() >= SpreadsheetVersion.EXCEL2007.getLastRowIndex()) {
-                sheet = workbook.createSheet("报文明细" + workbook.getNumberOfSheets());
-                Row header = sheet.createRow(0);
-                String[] titles = {"日志编号", "字段", "分段序号", "内容"};
-                for (int i = 0; i < titles.length; i++) {
-                    header.createCell(i).setCellValue(titles[i]);
-                    sheet.setColumnWidth(i, (i == 3 ? 100 : 24) * 256);
-                }
-            }
-            int end = Math.min(content.length(), offset + SpreadsheetVersion.EXCEL2007.getMaxTextLength());
+            int end = Math.min(content.length(), start + OperLogConstants.CELL_TEXT_LIMIT);
             if (end < content.length() && Character.isHighSurrogate(content.charAt(end - 1))) {
                 end--;
             }
-            Row row = sheet.createRow(sheet.getLastRowNum() + 1);
-            row.createCell(0, CellType.STRING).setCellValue(id);
-            row.createCell(1, CellType.STRING).setCellValue(field);
-            row.createCell(2).setCellValue(part++);
-            row.createCell(3, CellType.STRING).setCellValue(content.substring(offset, end));
-            offset = end;
-        } while (offset < content.length());
+            long page = detailRows.getAndIncrement() / OperLogConstants.SHEET_DATA_ROWS + 1;
+            var sheet = EasyExcel.writerSheet("报文明细" + page).head(SysOperLogPartPojo.class).build();
+            var row = new SysOperLogPartPojo(id, field, part++, content.substring(start, end));
+            writer.write(List.of(row), sheet);
+            start = end;
+        } while (start < content.length());
     }
 }

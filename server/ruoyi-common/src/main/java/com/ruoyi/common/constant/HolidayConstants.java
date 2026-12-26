@@ -16,6 +16,4 @@ public class HolidayConstants {
     public final int FIRST_YEAR = 2007;
     public final int MAX_NAME_LENGTH = 100;
     public final int SOLAR_TERMS_PER_YEAR = 24;
-    public final String ACTIVE = "0";
-    public final String RETIRED = "1";
 }

@@ -41,7 +41,7 @@ const isCollapse = computed(() => !appStore.sidebar.opened)
 const activeMenu = computed(() => {
   const {meta, path} = route
   if (meta.activeMenu) {
-    return meta.activeMenu
+    return String(meta.activeMenu)
   }
   return path
 })

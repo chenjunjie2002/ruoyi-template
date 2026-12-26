@@ -31,7 +31,7 @@
   </mobile-navigation>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {appearanceModes} from '@/store/modules/config'
 import PageFeedback from '@/components/PageFeedback.vue'
@@ -55,7 +55,7 @@ async function handleLogout() {
   try {
     await useUserStore().logOut()
   } catch (error) {
-    modal.msg(error.message || '后端接口连接异常')
+    modal.msg(error instanceof Error ? error.message : '后端接口连接异常')
   } finally {
     loggingOut.value = false
     tab.reLaunch('/pages/login')

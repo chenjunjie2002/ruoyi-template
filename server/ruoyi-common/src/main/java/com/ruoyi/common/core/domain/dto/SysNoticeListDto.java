@@ -2,6 +2,7 @@ package com.ruoyi.common.core.domain.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
@@ -12,7 +13,8 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
-public class SysNoticeListDto {
+@EqualsAndHashCode(callSuper = true)
+public class SysNoticeListDto extends BasePageDto {
     private String noticeTitle;
     private String noticeType;
     private String createBy;

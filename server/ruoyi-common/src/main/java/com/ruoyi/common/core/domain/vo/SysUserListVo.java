@@ -16,6 +16,7 @@ import java.util.Date;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserListVo {
+    private Integer version;
     private String userId;
     private String deptId;
     private String userName;

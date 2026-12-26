@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import {pageSelection} from '@shared/ui-fields.js'
+import {pageSelection} from '@shared/ui-fields'
 
 type Key = number | string
 type Option = {value: Key, label: string, disabled?: boolean}

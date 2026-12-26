@@ -1,9 +1,14 @@
 package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysMenu;
+import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -12,13 +17,15 @@ import java.util.List;
  * @author ruoyi
  */
 public interface SysMenuMapper extends BaseMapper<SysMenu> {
+    List<String> lockReferences(@Param("ids") List<String> ids);
+
     /**
      * 查询系统菜单列表
      *
      * @param menu 菜单信息
      * @return 菜单列表
      */
-    public List<SysMenu> selectMenuList(SysMenu menu);
+    public List<SysMenu> selectMenuList(SysMenuQueryPojo menu);
 
     /**
      * 根据用户所有权限
@@ -33,15 +40,10 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
      * @param menu 菜单信息
      * @return 菜单列表
      */
-    public List<SysMenu> selectMenuListByUserId(SysMenu menu);
+    public List<SysMenu> selectMenuListByUserId(SysMenuQueryPojo menu);
 
-    /**
-     * 根据角色ID查询权限
-     *
-     * @param roleId 角色ID
-     * @return 权限列表
-     */
-    public List<String> selectMenuPermsByRoleId(String roleId);
+    /** 一次读取所有已生效角色的菜单权限，保留权限与角色的对应关系。 */
+    List<SysViewerPermissionPojo> selectRolePermissions(@Param("ids") Collection<String> ids);
 
     /**
      * 根据用户ID查询权限
@@ -110,9 +112,9 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     /**
      * 保存菜单排序
      *
-     * @param menu 菜单信息
+     * @param items 菜单排序及版本
      */
-    public void updateMenuSort(SysMenu menu);
+    int updateMenuSort(@Param("items") List<SysMenu> items);
 
     /**
      * 删除菜单管理信息
@@ -120,7 +122,12 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
      * @param menuId 菜单ID
      * @return 结果
      */
-    public int deleteMenuById(String menuId);
+    default int deleteMenuById(String menuId) {
+        return update(new SysMenu(), Wrappers.<SysMenu>lambdaUpdate()
+                .eq(SysMenu::getId, menuId)
+                .set(SysMenu::getDelFlag, Constants.DELETED)
+                .setIncrBy(SysMenu::getVersion, 1));
+    }
 
     /**
      * 校验菜单名称是否唯一

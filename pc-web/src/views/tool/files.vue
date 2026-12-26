@@ -206,7 +206,7 @@ import {saveAs} from 'file-saver'
 import {checkPermi} from '@/utils/permission'
 import useAppStore, {allowedExtensions, fileSizeLabel, uploadSources} from '@/store/modules/app'
 import {uploadFile} from '@/api/common'
-import {changeFileTrash, fileLinks, fileReferences, listFiles, purgeFile, renameFile, syncFiles} from '@/api/system/file'
+import {changeFileTrash, fileLinks, fileReferences, listFiles, previewLink, readObject, purgeFile, renameFile, syncFiles} from '@/api/system/file'
 import type {FileReference, FileResource, TableColumnMenu, UploadSource} from '@/types/api/common'
 import UserDetail from '@/views/system/user/view.vue'
 import NoticeDetail from '@/layout/components/HeaderNotice/DetailView.vue'
@@ -304,13 +304,13 @@ async function getFiles(keepSelection = false): Promise<void> {
     const result = await listFiles({...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
       sort: sortBy.value.key, order: sortBy.value.order})
     if (revision !== requestId) return
-    if (!result.rows.length && result.total && page.value > 1) {
+    if (!result.data.length && result.total && page.value > 1) {
       page.value = Math.ceil(result.total / limit.value)
       return getFiles()
     }
     // 目录读取可能晚于用户勾选。只保留本页可见的文件，并使用刚返回的权限和引用状态。
-    selection.value = keepSelection ? result.rows.filter((file: FileResource) => checked.value.has(file.fileId)) : []
-    rows.value = result.rows
+    selection.value = keepSelection ? result.data.filter((file: FileResource) => checked.value.has(file.fileId)) : []
+    rows.value = result.data
     total.value = result.total
   } catch (error) {
     if (revision === requestId) {
@@ -438,7 +438,7 @@ function leave() {
   window.clearTimeout(refreshTimer)
   window.removeEventListener('paste', paste)
   closePreview()
-  thumbs.value = {}
+  clearThumbs()
 }
 onMounted(enter)
 onActivated(enter)
@@ -522,8 +522,8 @@ const detailTab = ref('info')
 const detailsOpen = ref(false)
 const loadingReferences = ref(false)
 const links = ref<FileReference[]>([])
-const userDetail = ref<{open: (id: number) => void}>()
-const noticeDetail = ref<{open: (id: number) => void}>()
+const userDetail = ref<{open: (id: string) => void}>()
+const noticeDetail = ref<{open: (id: string) => void}>()
 async function details(file: FileResource, showReferences = false) {
   selectedFile.value = file
   links.value = []
@@ -541,8 +541,8 @@ async function details(file: FileResource, showReferences = false) {
   }
 }
 function openBusiness(link: FileReference) {
-  if (link.businessType === 'avatar') userDetail.value?.open(Number(link.businessId))
-  else noticeDetail.value?.open(Number(link.businessId))
+  if (link.businessType === 'avatar') userDetail.value?.open(link.businessId)
+  else noticeDetail.value?.open(link.businessId)
 }
 
 const previewOpen = ref(false)
@@ -565,18 +565,30 @@ function previewKind(file: FileResource) {
   return file.extension === 'pdf' ? 'pdf' : ''
 }
 
-watch([view, rows], async (_values: unknown, _previous: unknown, cleanup: (fn: () => void) => void) => {
+let thumbnailRequest: AbortController | undefined
+function clearThumbs() {
+  thumbnailRequest?.abort()
+  thumbnailRequest = undefined
+  for (const url of Object.values<string>(thumbs.value)) {
+    if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+  }
   thumbs.value = {}
+}
+
+watch([view, rows], async (_values: unknown, _previous: unknown, cleanup: (fn: () => void) => void) => {
+  clearThumbs()
   if (view.value !== 'grid' || trash.value || !can('download')) return
   const ids = rows.value.filter((file: FileResource) => previewKind(file) === 'image').map((f: FileResource) => f.fileId)
   if (!ids.length) return
-  const controller = new AbortController()
-  cleanup(() => controller.abort())
+  const controller = thumbnailRequest = new AbortController()
+  cleanup(clearThumbs)
   try {
     const result = await fileLinks(ids, true, controller.signal)
-    if (!controller.signal.aborted && active) {
-      thumbs.value = Object.fromEntries(Array.from(result, ([id, entry]) => [id, entry.url]))
-    }
+    await Promise.allSettled(Array.from(result, async ([id, entry]) => {
+      const url = await previewLink(entry, controller.signal)
+      if (!controller.signal.aborted && active) thumbs.value[id] = url
+      else if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+    }))
   } catch {
     // 无法取得缩略图时仍显示文件格式。
     if (!controller.signal.aborted) thumbs.value = {}
@@ -589,6 +601,7 @@ function closePreview() {
   worker?.terminate()
   worker = undefined
   window.clearTimeout(previewTimer)
+  if (previewUrl.value.startsWith('blob:')) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''
   sheetRows.value = []
   previewLoading.value = false
@@ -615,13 +628,18 @@ async function openFile(file: FileResource) {
     }
     const signed = await fileLinks([file.fileId], true, current.signal)
     if (current.signal.aborted) return
-    const url = signed.get(file.fileId)!.url
+    const entry = signed.get(file.fileId)!
     if (kind.value !== 'excel') {
+      const url = await previewLink(entry, current.signal)
+      if (current.signal.aborted) {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+        return
+      }
       previewUrl.value = url
       previewLoading.value = false
       return
     }
-    const body = await readObject(url, current.signal, excelLimit)
+    const body = await readObject(entry, current.signal, excelLimit)
     if (current.signal.aborted) return
     worker = new Worker(new URL('./sheetPreview.worker.ts', import.meta.url), {type: 'module'})
     worker.onerror = previewFailed
@@ -648,14 +666,6 @@ const downloading = ref(false)
 const downloadProgress = ref('')
 const maxFiles = 100
 const packLimit = 200 * 1024 * 1024
-
-async function readObject(url: string, signal: AbortSignal, maxSize: number) {
-  const response = await fetch(url, {signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'})
-  if (!response.ok || Number(response.headers.get('content-length')) > maxSize) throw new Error('文件下载失败')
-  const data = await response.arrayBuffer()
-  if (data.byteLength > maxSize || !data.byteLength) throw new Error('文件大小不正确')
-  return data
-}
 
 async function download(files: FileResource[], archive = false) {
   if (!files.length || downloading.value) return
@@ -685,7 +695,7 @@ async function download(files: FileResource[], archive = false) {
         if (!entry || entry.expiresAt <= Date.now()) {
           signed = await fileLinks(files.slice(i).map(f => f.fileId), false, controller.signal)
         }
-        const data = await readObject(signed.get(file.fileId)!.url, controller.signal, archive ? packLimit - used : Infinity)
+        const data = await readObject(signed.get(file.fileId)!, controller.signal, archive ? packLimit - used : Infinity)
         if (file.fileSize != null && data.byteLength !== file.fileSize) throw new Error('文件大小不一致')
         let name = file.fileName
         const dot = name.lastIndexOf('.')

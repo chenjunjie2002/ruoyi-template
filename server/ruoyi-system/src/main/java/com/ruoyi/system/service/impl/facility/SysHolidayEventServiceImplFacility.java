@@ -1,6 +1,7 @@
 package com.ruoyi.system.service.impl.facility;
 
 import cn.hutool.core.date.ChineseDate;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.enums.HolidayEventType;
@@ -12,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.HolidayEventType.*;
 import static java.time.DayOfWeek.*;
 import static java.time.Month.*;
@@ -81,9 +81,9 @@ public class SysHolidayEventServiceImplFacility {
     }
 
     public SysHolidayEvent event(String holidayId, int type, String name) {
-        var row = new SysHolidayEvent().setHolidayId(holidayId).setEventType(type)
-                .setEventName(name.strip()).setVersion(0);
-        row.setDelFlag(ACTIVE);
+        var row = new SysHolidayEvent().setSysHolidayId(holidayId).setEventType(type)
+                .setEventName(name.strip());
+        row.setDelFlag(Constants.NOT_DELETED);
         return row;
     }
 }

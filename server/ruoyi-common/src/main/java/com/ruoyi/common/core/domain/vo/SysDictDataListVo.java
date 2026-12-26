@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysDictDataListVo {
+    private Integer version;
     private String dictCode;
     private Long dictSort;
     private String dictLabel;

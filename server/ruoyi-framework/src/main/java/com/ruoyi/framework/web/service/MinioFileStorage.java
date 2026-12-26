@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
+import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.framework.config.properties.StorageProperties;
@@ -110,13 +111,13 @@ public class MinioFileStorage implements IFileStorage {
     }
 
     @Override
-    public String signRead(String key, String disposition, String contentType, Date expires) {
+    public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         int ttl = Math.toIntExact(Math.max(1, ChronoUnit.SECONDS.between(Instant.now(), expires.toInstant())));
         var headers = Map.of("response-content-disposition", disposition, "response-content-type", contentType,
                 "response-cache-control", "private, no-store");
         try {
-            return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder().bucket(config.getBucket())
-                    .object(key).method(Method.GET).extraQueryParams(headers).expiry(ttl).build());
+            return new FileLinkVo().setUrl(client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder().bucket(config.getBucket())
+                    .object(key).method(Method.GET).extraQueryParams(headers).expiry(ttl).build()));
         } catch (Exception ex) {
             throw IFileStorage.failure("生成 MinIO 文件访问地址失败", ex);
         }

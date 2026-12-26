@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import {fieldIcon} from '@shared/field-icons.js'
+import {fieldIcon} from '@shared/field-icons'
 
 const props = defineProps<{label: string}>()
 const icon = computed(() => fieldIcon(props.label))

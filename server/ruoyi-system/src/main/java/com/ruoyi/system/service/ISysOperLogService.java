@@ -1,11 +1,13 @@
 package com.ruoyi.system.service;
 
-import jakarta.servlet.http.HttpServletResponse;
-import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
-import java.io.IOException;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.pojo.SysOperLogQueryPojo;
+import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -27,7 +29,9 @@ public interface ISysOperLogService extends IService<SysOperLog> {
      * @param operLog 操作日志对象
      * @return 操作日志集合
      */
-    public List<SysOperLog> selectOperLogList(SysOperLog operLog);
+    public List<SysOperLog> selectOperLogList(SysOperLogQueryPojo operLog);
+
+    public IPage<SysOperLog> selectOperLogList(SysOperLogQueryPojo operLog, IPage<SysOperLog> page);
 
     /**
      * 批量删除系统操作日志

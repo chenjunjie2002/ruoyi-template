@@ -51,7 +51,7 @@
           <template v-if="!single">
             <el-checkbox :aria-label="labels.selectAllLabel" :model-value="allChecked"
                          :indeterminate="someChecked && !allChecked" :disabled="!selectableRows.length"
-                         @change="togglePage">{{ cards && width >= 340 ? labels.selectAllLabel : '' }}</el-checkbox>
+                         @change="togglePage(Boolean($event))">{{ cards && width >= 340 ? labels.selectAllLabel : '' }}</el-checkbox>
             <el-dropdown trigger="click" :disabled="!selectableRows.length" @command="selectPage">
               <button type="button" class="select-options" aria-label="选择操作" :disabled="!selectableRows.length">
                 <el-icon><ArrowDown/></el-icon>
@@ -106,8 +106,8 @@
             </template>
             <slot v-else :name="column.key" :row="rowData" :index="rowIndex">
               <span v-if="column.key === 'index'">{{ rowIndex + 1 }}</span>
-              <match-text v-else-if="keyword(column.key)" :text="rowData[column.key]" :keyword="keyword(column.key)"/>
-              <span v-else>{{ rowData[column.key] }}</span>
+              <match-text v-else-if="keyword(String(column.key))" :text="rowData[String(column.key)]" :keyword="keyword(String(column.key))"/>
+              <span v-else>{{ rowData[String(column.key)] }}</span>
             </slot>
           </div>
         </template>
@@ -151,11 +151,11 @@
 </template>
 
 <script setup lang="ts">
-import {treeRows} from '@shared/tree-branches.js'
-import {pageSelection} from '@shared/ui-fields.js'
-import {buttonActions, rowActionOrder} from '@shared/button-actions.js'
+import {treeRows} from '@shared/tree-branches'
+import {pageSelection} from '@shared/ui-fields'
+import {buttonActions, rowActionOrder} from '@shared/button-actions'
 import {useClipboard, useElementSize, useMutationObserver, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
-import {ElMessage} from 'element-plus'
+import {ElMessage, type SortBy} from 'element-plus'
 import useUserStore from '@/store/modules/user'
 import type {TableColumnMenu} from '@/types/api/common'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
@@ -191,7 +191,7 @@ const props = defineProps<{
   selectable?: (row: Row) => boolean
   selectOnClick?: boolean
   highlight?: boolean
-  sortBy?: { key: string, order: string }
+  sortBy?: SortBy
   rowProps?: (params: { rowData: Row, rowIndex: number }) => Record<string, any>
   wide?: boolean
 }>()
@@ -322,7 +322,7 @@ const layout = computed(() => {
       ...field,
       dataKey: field.key,
       width: next - edge,
-      align: field.align || 'center',
+      align: (field.align || 'center') as 'left' | 'center' | 'right',
       headerClass: field.key === 'selection' ? 'selection' : '',
       class: (field.class || field.key) + (field.key === props.treeColumn ? ' tree-cell' : '')
     }
@@ -345,7 +345,7 @@ const rowHeight = computed(() => {
 
 const expanded = ref<Key[]>([])
 const current = ref<Key>()
-const checked = computed(() => new Set(selection.value.map((row: Row) => row[props.rowKey])))
+const checked = computed(() => new Set<Key>(selection.value.map((row: Row) => row[props.rowKey])))
 const canSelect = (row: Row) => !props.selectable || props.selectable(row)
 const selectableRows = computed(() => props.data.filter(canSelect))
 const someChecked = computed(() => selectableRows.value.some((row: Row) => checked.value.has(row[props.rowKey])))
@@ -366,7 +366,7 @@ function toggleRow(row: Row) {
 function selectPage(action: 'all' | 'invert' | 'clear') {
   const rows = new Map<Key, Row>()
   for (const row of [...selection.value, ...selectableRows.value]) rows.set(row[props.rowKey], row)
-  const keys = pageSelection([...checked.value], selectableRows.value.map((row: Row) => row[props.rowKey]), action)
+  const keys = pageSelection<Key>([...checked.value], selectableRows.value.map((row: Row) => row[props.rowKey]), action)
   selection.value = keys.map((key: Key) => rows.get(key)!)
 }
 
@@ -394,7 +394,8 @@ function cellAttributes({column, rowIndex}: { column: Field, rowIndex: number })
   return {...label, style: {'--tree-depth': branches.value[rowIndex]?.lines.length ?? 0}}
 }
 
-function changeSort({key}: { key: string }) {
+function changeSort({key}: { key: PropertyKey }) {
+  if (typeof key !== 'string') return
   const ascending = props.sortBy?.key === key && props.sortBy.order === 'desc'
   emit('sort-change', {prop: key, order: ascending ? 'ascending' : 'descending'})
 }
@@ -475,7 +476,10 @@ function measure() {
 useMutationObserver(filterForm, measure, {attributes: true, attributeFilter: ['class']})
 // 调整筛选区和表格会反过来改变父容器高度，避免在同一轮尺寸通知中反复布局。
 let measureFrame = 0
-useResizeObserver(() => [host.value?.parentElement, host.value?.closest('.workspace-view')], () => {
+useResizeObserver([
+  computed(() => host.value?.parentElement),
+  computed(() => host.value?.closest<HTMLElement>('.workspace-view'))
+], () => {
   cancelAnimationFrame(measureFrame)
   measureFrame = requestAnimationFrame(measure)
 })
@@ -507,7 +511,8 @@ const contextMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
 const {copy, isSupported} = useClipboard({legacy: true})
 const canHide = computed(() => columnMenu.value.items.some((item: TableColumnMenu['items'][number]) => item.key === context.value?.key && !item.locked))
 
-async function openContext(event: MouseEvent, column: Field) {
+async function openContext(event: MouseEvent, column: {key?: PropertyKey}) {
+  if (typeof column.key !== 'string') return
   const cell = event.currentTarget as HTMLElement
   if (event.shiftKey || column.key === 'actions' || window.getSelection()?.toString()) return
   if (cell.querySelector('a, button:not(.is-link), input, textarea, select, [contenteditable], [draggable="true"]')) return

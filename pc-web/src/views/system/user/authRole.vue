@@ -38,8 +38,11 @@
 </template>
 
 <script setup lang="ts" name="AuthRole">
-import {protectEditor} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import tab from '@/plugins/tab'
+import {useEventBus} from '@vueuse/core'
+import {isVersionConflict} from '@shared/error-code'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import modal, {protectEditor} from '@/plugins/modal'
 import {getAuthRole, updateAuthRole} from "@/api/system/user"
 import type {SysRole} from '@/types/api/system/role'
 import type {SysUser} from '@/types/api/system/user'
@@ -54,7 +57,7 @@ const tableColumns = [
 ]
 
 const route = useRoute()
-const {proxy} = getCurrentInstance()
+const roleChanges = useEventBus('user-roles-changed')
 
 interface SysRoleWithFlag extends SysRole {
   /** 用户是否存在此角色标识 */
@@ -84,7 +87,7 @@ function checkSelectable(row: SysRole): boolean {
 /** 关闭按钮 */
 function close() {
   const obj = {path: "/system/user"}
-  proxy.$tab.closeOpenPage(obj)
+  tab.closeOpenPage(obj)
 }
 
 const currentIds = () => [...roleIds.value].sort().join(',')
@@ -95,9 +98,16 @@ protectEditor(() => currentIds() !== original, () => saving.value && currentIds(
 
 async function submitForm() {
   if (!form.value.userId || loading.value || failure.value) return
-  await updateAuthRole({userId: form.value.userId, roleIds: roleIds.value.join(',')})
+  try {
+    await updateAuthRole({userId: form.value.userId, roleIds: roleIds.value, version: form.value.version!})
+  } catch (error) {
+    if (!isVersionConflict(error)) throw error
+    roleChanges.emit()
+    return getList()
+  }
+  roleChanges.emit()
   original = currentIds()
-  proxy.$modal.msgSuccess("授权成功")
+  modal.msgSuccess("授权成功")
   close()
 }
 

@@ -6,6 +6,7 @@ import com.ruoyi.common.core.domain.dto.SysDeptEditDto;
 import com.ruoyi.common.core.domain.dto.SysDeptListDto;
 import com.ruoyi.common.core.domain.dto.SysUserDeptTreeDto;
 import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDeptListVo;
 import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
@@ -23,53 +24,53 @@ import java.util.List;
 @UtilityClass
 public class SysDeptConverter {
 
-    public SysDept sysDeptListDtoToSysDept(SysDeptListDto source) {
-        SysDept result = new SysDept();
+    public SysDeptQueryPojo sysDeptListDtoToSysDeptQueryPojo(SysDeptListDto source) {
+        SysDeptQueryPojo result = new SysDeptQueryPojo();
         result.setDeptId(source.getDeptId());
         result.setParentId(source.getParentId());
         result.setDeptName(source.getDeptName());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysDeptListDto.Fields.filterDeptId, source.getFilterDeptId());
-        result.getParams().put(SysDeptListDto.Fields.filterOrderNum, source.getFilterOrderNum());
-        result.getParams().put(SysDeptListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysDeptListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysDeptListDto.Fields.filterParentId, source.getFilterParentId());
-        result.getParams().put(SysDeptListDto.Fields.filterAncestors, source.getFilterAncestors());
-        result.getParams().put(SysDeptListDto.Fields.filterLeader, source.getFilterLeader());
-        result.getParams().put(SysDeptListDto.Fields.filterPhone, source.getFilterPhone());
-        result.getParams().put(SysDeptListDto.Fields.filterEmail, source.getFilterEmail());
-        result.getParams().put(SysDeptListDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysDeptListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysDeptListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysDeptListDto.Fields.endUpdateTime, source.getEndUpdateTime());
+        result.setFilterDeptId(source.getFilterDeptId());
+        result.setFilterOrderNum(source.getFilterOrderNum());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterParentId(source.getFilterParentId());
+        result.setFilterAncestors(source.getFilterAncestors());
+        result.setFilterLeader(source.getFilterLeader());
+        result.setFilterPhone(source.getFilterPhone());
+        result.setFilterEmail(source.getFilterEmail());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
         return result;
     }
 
-    public SysDept sysUserDeptTreeDtoToSysDept(SysUserDeptTreeDto source) {
-        SysDept result = new SysDept();
+    public SysDeptQueryPojo sysUserDeptTreeDtoToSysDeptQueryPojo(SysUserDeptTreeDto source) {
+        SysDeptQueryPojo result = new SysDeptQueryPojo();
         result.setDeptId(source.getDeptId());
         result.setParentId(source.getParentId());
         result.setDeptName(source.getDeptName());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterDeptId, source.getFilterDeptId());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterOrderNum, source.getFilterOrderNum());
-        result.getParams().put(SysUserDeptTreeDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysUserDeptTreeDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterParentId, source.getFilterParentId());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterAncestors, source.getFilterAncestors());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterLeader, source.getFilterLeader());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterPhone, source.getFilterPhone());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterEmail, source.getFilterEmail());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysUserDeptTreeDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysUserDeptTreeDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysUserDeptTreeDto.Fields.endUpdateTime, source.getEndUpdateTime());
+        result.setFilterDeptId(source.getFilterDeptId());
+        result.setFilterOrderNum(source.getFilterOrderNum());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterParentId(source.getFilterParentId());
+        result.setFilterAncestors(source.getFilterAncestors());
+        result.setFilterLeader(source.getFilterLeader());
+        result.setFilterPhone(source.getFilterPhone());
+        result.setFilterEmail(source.getFilterEmail());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
         return result;
     }
 
     public SysDept sysDeptCreateDtoToSysDept(SysDeptCreateDto source) {
         SysDept result = new SysDept();
-        result.setParentId(source.getParentId());
+        result.setSysDeptId(source.getParentId());
         result.setDeptName(source.getDeptName());
         result.setOrderNum(source.getOrderNum());
         result.setLeader(source.getLeader());
@@ -81,14 +82,15 @@ public class SysDeptConverter {
 
     public SysDept sysDeptEditDtoToSysDept(SysDeptEditDto source) {
         SysDept result = new SysDept();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setId(source.getDeptId());
+        result.setSysDeptId(source.getParentId());
         result.setDeptName(source.getDeptName());
         result.setOrderNum(source.getOrderNum());
         result.setLeader(source.getLeader());
         result.setPhone(source.getPhone());
         result.setEmail(source.getEmail());
         result.setStatus(source.getStatus());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -97,8 +99,8 @@ public class SysDeptConverter {
             return null;
         }
         SysDeptListVo result = new SysDeptListVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setOrderNum(source.getOrderNum());
@@ -111,6 +113,7 @@ public class SysDeptConverter {
         result.setCreateTime(source.getCreateTime());
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -119,8 +122,8 @@ public class SysDeptConverter {
             return null;
         }
         SysDeptDetailVo result = new SysDeptDetailVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setOrderNum(source.getOrderNum());
@@ -133,6 +136,7 @@ public class SysDeptConverter {
         result.setCreateTime(source.getCreateTime());
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -141,8 +145,8 @@ public class SysDeptConverter {
             return null;
         }
         SysDeptParentVo result = new SysDeptParentVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setOrderNum(source.getOrderNum());
@@ -183,8 +187,8 @@ public class SysDeptConverter {
             return null;
         }
         SysUserListVo.DeptVo result = new SysUserListVo.DeptVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setLeader(source.getLeader());
@@ -198,8 +202,8 @@ public class SysDeptConverter {
             return null;
         }
         SysUserDetailVo.DeptVo result = new SysUserDetailVo.DeptVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setLeader(source.getLeader());
@@ -213,8 +217,8 @@ public class SysDeptConverter {
             return null;
         }
         SysUserAuthRoleVo.DeptVo result = new SysUserAuthRoleVo.DeptVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setLeader(source.getLeader());
@@ -228,8 +232,8 @@ public class SysDeptConverter {
             return null;
         }
         SysProfileVo.DeptVo result = new SysProfileVo.DeptVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setLeader(source.getLeader());
@@ -243,8 +247,8 @@ public class SysDeptConverter {
             return null;
         }
         SysLoginInfoVo.DeptVo result = new SysLoginInfoVo.DeptVo();
-        result.setDeptId(source.getDeptId());
-        result.setParentId(source.getParentId());
+        result.setDeptId(source.getId());
+        result.setParentId(source.getSysDeptId());
         result.setAncestors(source.getAncestors());
         result.setDeptName(source.getDeptName());
         result.setLeader(source.getLeader());

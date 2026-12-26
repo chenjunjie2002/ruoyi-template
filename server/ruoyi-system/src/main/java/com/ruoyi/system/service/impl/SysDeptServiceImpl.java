@@ -11,14 +11,18 @@ import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.converter.SysDeptConverter;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
 import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
 import com.ruoyi.common.core.text.Convert;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysDeptMapper;
+import com.ruoyi.system.mapper.SysRoleDeptMapper;
 import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.service.ISysDeptService;
 import com.ruoyi.system.service.impl.facility.SysDeptServiceImplFacility;
@@ -46,6 +50,9 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Autowired
     private SysRoleMapper roleMapper;
 
+    @Autowired
+    private SysRoleDeptMapper roleDeptMapper;
+
     /**
      * 查询部门管理数据
      *
@@ -53,8 +60,8 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      * @return 部门信息集合
      */
     @Override
-    @DataScope(deptAlias = "d")
-    public List<SysDept> selectDeptList(SysDept dept) {
+    @DataScope
+    public List<SysDept> selectDeptList(SysDeptQueryPojo dept) {
         return deptMapper.selectDeptList(dept);
     }
 
@@ -65,7 +72,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      * @return 部门树信息集合
      */
     @Override
-    public List<TreeSelect> selectDeptTreeList(SysDept dept) {
+    public List<TreeSelect> selectDeptTreeList(SysDeptQueryPojo dept) {
         List<SysDept> depts = SpringUtils.getAopProxy(this).selectDeptList(dept);
         return buildDeptTreeSelect(depts);
     }
@@ -78,8 +85,8 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     public List<SysDept> buildDeptTree(List<SysDept> depts) {
-        Set<String> ids = depts.stream().map(SysDept::getDeptId).collect(Collectors.toSet());
-        List<SysDept> roots = depts.stream().filter(item -> !ids.contains(item.getParentId())).toList();
+        Set<String> ids = depts.stream().map(SysDept::getId).collect(Collectors.toSet());
+        List<SysDept> roots = depts.stream().filter(item -> !ids.contains(item.getSysDeptId())).toList();
         return roots.isEmpty() ? depts : SysDeptServiceImplFacility.attachChildren(depts, roots);
     }
 
@@ -104,7 +111,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Override
     public List<String> selectDeptListByRoleId(String roleId) {
         SysRole role = roleMapper.selectRoleById(roleId);
-        return deptMapper.selectDeptListByRoleId(roleId, role.isDeptCheckStrictly());
+        return deptMapper.selectDeptListByRoleId(roleId, role.getDeptCheckStrictly());
     }
 
     /**
@@ -137,7 +144,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         if (ids.isEmpty()) {
             return;
         }
-        SysDept query = new SysDept().setScopeIds(ids);
+        SysDeptQueryPojo query = new SysDeptQueryPojo().setScopeIds(ids);
         List<SysDept> visible = SpringUtils.getAopProxy(this).selectDeptList(query);
         SysDeptServiceImplFacility.checkDataScope(ids, visible);
     }
@@ -150,16 +157,27 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DEPT, action = CREATE, idField = SysDept.Fields.deptId)
+    @ChangeAudit(source = DEPT, action = CREATE, idField = SysDept.Fields.id)
     public int insertDept(SysDept dept) {
-        SysDept existing = deptMapper.checkDeptNameUnique(dept.getDeptName(), dept.getParentId());
+        SysDept existing = deptMapper.checkDeptNameUnique(dept.getDeptName(), dept.getSysDeptId());
         SysDeptServiceImplFacility.checkNameUnique(dept, existing, true);
-        checkDeptDataScope(dept.getParentId());
-        SysDept parent = deptMapper.selectDeptById(dept.getParentId());
+        checkDeptDataScope(dept.getSysDeptId());
+        SysDept parent = lockParent(dept.getSysDeptId());
         SysDeptServiceImplFacility.checkParentActive(parent);
-        dept.setAncestors(parent.getAncestors() + "," + dept.getParentId());
-        dept.setDeptId(IdWorker.getIdStr());
+        dept.setAncestors(parent.getAncestors() + "," + dept.getSysDeptId());
+        dept.setId(IdWorker.getIdStr());
         return deptMapper.insertDept(dept);
+    }
+
+    private SysDept lockParent(String parentId) {
+        if (parentId == null || UserConstants.KEEP_DEPT_ID.equals(parentId)) {
+            return null;
+        }
+        List<SysDept> parents = deptMapper.lockReferences(List.of(parentId));
+        if (parents.isEmpty()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return parents.getFirst();
     }
 
     /**
@@ -170,24 +188,29 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DEPT, action = UPDATE, idField = SysDept.Fields.deptId)
+    @ChangeAudit(source = DEPT, action = UPDATE, idField = SysDept.Fields.id)
     public int updateDept(SysDept dept) {
-        checkDepartments(dept.getDeptId(), dept.getParentId());
-        SysDept existing = deptMapper.checkDeptNameUnique(dept.getDeptName(), dept.getParentId());
+        checkDepartments(dept.getId(), dept.getSysDeptId());
+        SysDept existing = deptMapper.checkDeptNameUnique(dept.getDeptName(), dept.getSysDeptId());
         SysDeptServiceImplFacility.checkNameUnique(dept, existing, false);
-        SysDeptServiceImplFacility.checkParent(dept);
+        SysDept newParentDept = lockParent(dept.getSysDeptId());
+        SysDeptServiceImplFacility.checkParent(dept, newParentDept);
         if (UserConstants.DEPT_DISABLE.equals(dept.getStatus())) {
-            SysDeptServiceImplFacility.checkInactiveChildren(deptMapper.selectNormalChildrenDeptById(dept.getDeptId()));
+            SysDeptServiceImplFacility.checkInactiveChildren(deptMapper.selectNormalChildrenDeptById(dept.getId()));
         }
-        SysDept newParentDept = deptMapper.selectDeptById(dept.getParentId());
-        SysDept oldDept = deptMapper.selectDeptById(dept.getDeptId());
+        SysDept oldDept = deptMapper.selectDeptById(dept.getId());
         if (StringUtils.isNotNull(newParentDept) && StringUtils.isNotNull(oldDept)) {
-            String newAncestors = newParentDept.getAncestors() + "," + newParentDept.getDeptId();
+            String newAncestors = newParentDept.getAncestors() + "," + newParentDept.getId();
             String oldAncestors = oldDept.getAncestors();
             dept.setAncestors(newAncestors);
-            updateDeptChildren(dept.getDeptId(), newAncestors, oldAncestors);
+            if (!newAncestors.equals(oldAncestors)) {
+                updateDeptChildren(dept.getId(), newAncestors, oldAncestors);
+            }
         }
         int result = deptMapper.updateDept(dept);
+        if (result != 1) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         if (UserConstants.DEPT_NORMAL.equals(dept.getStatus()) && StringUtils.isNotEmpty(dept.getAncestors())
                 && !UserConstants.KEEP_DEPT_ID.equals(dept.getAncestors())) {
             // 如果该部门是启用状态，则启用该部门的所有上级部门
@@ -204,7 +227,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     private void updateParentDeptStatusNormal(SysDept dept) {
         String ancestors = dept.getAncestors();
         String[] deptIds = Convert.toStrArray(ancestors);
-        deptMapper.updateDeptStatusNormal(deptIds, dept);
+        deptMapper.updateDeptStatusNormal(deptIds, SecurityUtils.getUsername());
     }
 
     /**
@@ -219,8 +242,8 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         for (SysDept child : children) {
             child.setAncestors(child.getAncestors().replaceFirst(oldAncestors, newAncestors));
         }
-        if (children.size() > 0) {
-            deptMapper.updateDeptChildren(children);
+        if (!children.isEmpty() && deptMapper.updateDeptChildren(children) != children.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
     }
 
@@ -228,15 +251,18 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      * 保存部门排序
      *
      * @param deptIds   部门ID数组
-     * @param orderNums 排序数组
+     * @param orderNums 排序值
+     * @param versions  列表中各部门的版本，顺序与 ID 一致
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = DEPT, action = SORT)
-    public void updateDeptSort(String[] deptIds, String[] orderNums) {
-        List<SysDept> changes = SysDeptServiceImplFacility.sortChanges(deptIds, orderNums);
+    public void updateDeptSort(String[] deptIds, String[] orderNums, Integer[] versions) {
+        List<SysDept> changes = SysDeptServiceImplFacility.sortChanges(deptIds, orderNums, versions);
         checkDepartments(deptIds);
-        updateBatchById(changes);
+        if (deptMapper.updateDeptSort(changes) != changes.size()) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
     }
 
     /**
@@ -251,6 +277,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     public int deleteDeptById(String deptId) {
         SysDeptServiceImplFacility.checkNoChild(deptMapper.hasChildByDeptId(deptId));
         SysDeptServiceImplFacility.checkNoUser(deptMapper.checkDeptExistUser(deptId));
+        SysDeptServiceImplFacility.checkNoRole(roleDeptMapper.selectCountRoleDeptByDeptId(deptId));
         checkDeptDataScope(deptId);
         return deptMapper.deleteDeptById(deptId);
     }
@@ -293,8 +320,8 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
 
     @Override
     public List<SysDeptParentVo> parentOptions(String deptId) {
-        return SpringUtils.getAopProxy(this).selectDeptList(new SysDept()).stream()
-                .filter(dept -> !deptId.equals(dept.getDeptId()) && !StrUtil.split(dept.getAncestors(), ',').contains(deptId))
+        return SpringUtils.getAopProxy(this).selectDeptList(new SysDeptQueryPojo()).stream()
+                .filter(dept -> !deptId.equals(dept.getId()) && !StrUtil.split(dept.getAncestors(), ',').contains(deptId))
                 .map(SysDeptConverter::sysDeptToSysDeptParentVo).toList();
     }
 
@@ -302,7 +329,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     public SysRoleDeptTreeVo roleTree(String roleId) {
         return new SysRoleDeptTreeVo()
                 .setCheckedKeys(selectDeptListByRoleId(roleId))
-                .setDepts(selectDeptTreeList(new SysDept()).stream()
+                .setDepts(selectDeptTreeList(new SysDeptQueryPojo()).stream()
                         .map(SysDeptConverter::treeSelectToSysRoleDeptTreeVoDeptVo).toList());
     }
 }

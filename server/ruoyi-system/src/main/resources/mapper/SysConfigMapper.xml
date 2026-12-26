@@ -3,150 +3,93 @@
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysConfigMapper">
-    
-    <resultMap type="com.ruoyi.common.core.domain.entity.SysConfig" id="SysConfigResult">
-    	<id     property="configId"      column="config_id"      />
-        <result property="configName"    column="config_name"    />
-        <result property="configKey"     column="config_key"     />
-        <result property="configValue"   column="config_value"   />
-        <result property="configType"    column="config_type"    />
-        <result property="createBy"      column="create_by"      />
-        <result property="createTime"    column="create_time"    />
-        <result property="updateBy"      column="update_by"      />
-        <result property="updateTime"    column="update_time"    />
-    </resultMap>
-    
-    <sql id="selectConfigVo">
-        select config_id, config_name, config_key, config_value, config_type, create_by, create_time, update_by, update_time, remark 
-		from sys_config
-    </sql>
-    
-    <!-- 查询条件 -->
-	<sql id="sqlwhereSearch">
-		<where>
-			<if test="configId !=null">
-				and config_id = #{configId}
-			</if>
-			<if test="configKey !=null and configKey != ''">
-				and config_key = #{configKey}
-			</if>
-		</where>
-	</sql>
-    
-    <select id="selectConfig" parameterType="SysConfig" resultMap="SysConfigResult">
-        <include refid="selectConfigVo"/>
-        <include refid="sqlwhereSearch"/>
+
+    <select id="selectConfigList" resultMap="BaseResultMap">
+        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_config
+        WHERE del_flag = #{active}
+        <if test="query.configName != null and query.configName != ''">
+            AND LOCATE(#{query.configName}, config_name) > 0
+        </if>
+        <if test="query.configType != null and query.configType != ''">
+            AND config_type = #{query.configType}
+        </if>
+        <if test="query.configKey != null and query.configKey != ''">
+            AND LOCATE(#{query.configKey}, config_key) > 0
+        </if>
+        <if test="query.beginTime != null and query.beginTime != ''">
+            AND create_time &gt;= #{query.beginTime}
+        </if>
+        <if test="query.endTime != null and query.endTime != ''">
+            <choose>
+                <when test="query.endTime.length() == 19">
+                    AND create_time &lt; DATE_ADD(#{query.endTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND create_time &lt;= #{query.endTime}</otherwise>
+            </choose>
+        </if>
+        <if test="query.filterConfigId != null and query.filterConfigId != ''">
+            AND id = #{query.filterConfigId}
+        </if>
+        <if test="query.filterConfigValue != null and query.filterConfigValue != ''">
+            AND LOCATE(#{query.filterConfigValue}, config_value) > 0
+        </if>
+        <if test="query.filterRemark != null and query.filterRemark != ''">
+            AND LOCATE(#{query.filterRemark}, remark) > 0
+        </if>
+        <if test="query.beginCreateTime != null and query.beginCreateTime != ''">
+            AND create_time &gt;= #{query.beginCreateTime}
+        </if>
+        <if test="query.endCreateTime != null and query.endCreateTime != ''">
+            <choose>
+                <when test="query.endCreateTime.length() == 19">
+                    AND create_time &lt; DATE_ADD(#{query.endCreateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND create_time &lt;= #{query.endCreateTime}</otherwise>
+            </choose>
+        </if>
+        <if test="query.filterCreateBy != null and query.filterCreateBy != ''">
+            AND LOCATE(#{query.filterCreateBy}, create_by) > 0
+        </if>
+        <if test="query.filterUpdateBy != null and query.filterUpdateBy != ''">
+            AND LOCATE(#{query.filterUpdateBy}, update_by) > 0
+        </if>
+        <if test="query.beginUpdateTime != null and query.beginUpdateTime != ''">
+            AND update_time &gt;= #{query.beginUpdateTime}
+        </if>
+        <if test="query.endUpdateTime != null and query.endUpdateTime != ''">
+            <choose>
+                <when test="query.endUpdateTime.length() == 19">
+                    AND update_time &lt; DATE_ADD(#{query.endUpdateTime}, INTERVAL 1 SECOND)
+                </when>
+                <otherwise>AND update_time &lt;= #{query.endUpdateTime}</otherwise>
+            </choose>
+        </if>
+        ORDER BY id
     </select>
-    
-    <select id="selectConfigList" parameterType="SysConfig" resultMap="SysConfigResult">
-        <include refid="selectConfigVo"/>
-        <where>
-			<if test="configName != null and configName != ''">
-				AND LOCATE(#{configName}, config_name) > 0
-			</if>
-			<if test="configType != null and configType != ''">
-				AND config_type = #{configType}
-			</if>
-			<if test="configKey != null and configKey != ''">
-				AND LOCATE(#{configKey}, config_key) > 0
-			</if>
-			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
-				and date_format(create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
-			</if>
-			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
-				and date_format(create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
-			</if>
-            <if test="params.filterConfigId != null and params.filterConfigId.toString() != ''">
-                AND config_id = #{params.filterConfigId}
-            </if>
-            <if test="params.filterConfigValue != null and params.filterConfigValue.toString() != ''">
-                AND LOCATE(#{params.filterConfigValue}, config_value) > 0
-            </if>
-            <if test="params.filterRemark != null and params.filterRemark.toString() != ''">
-                AND LOCATE(#{params.filterRemark}, remark) > 0
-            </if>
-            <if test="params.beginCreateTime != null and params.beginCreateTime != ''">
-                AND create_time &gt;= #{params.beginCreateTime}
-            </if>
-            <if test="params.endCreateTime != null and params.endCreateTime != ''">
-                AND create_time &lt;= #{params.endCreateTime}
-            </if>
-            <if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
-                AND LOCATE(#{params.filterCreateBy}, create_by) > 0
-            </if>
-            <if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
-                AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
-            </if>
-            <if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
-                AND update_time &gt;= #{params.beginUpdateTime}
-            </if>
-            <if test="params.endUpdateTime != null and params.endUpdateTime != ''">
-                AND update_time &lt;= #{params.endUpdateTime}
-            </if>
-		</where>
+
+    <select id="lockForRemoval" resultMap="BaseResultMap">
+        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_config
+        WHERE del_flag = #{active}
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">
+                AND id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+        ORDER BY id FOR UPDATE
     </select>
-    
-    <select id="selectConfigById" parameterType="String" resultMap="SysConfigResult">
-        <include refid="selectConfigVo"/>
-        where config_id = #{configId}
-    </select>
-	
-    <select id="checkConfigKeyUnique" parameterType="String" resultMap="SysConfigResult">
-        <include refid="selectConfigVo"/>
-        where config_key = #{configKey} limit 1
-    </select>
-    
-    <insert id="insertConfig" parameterType="SysConfig">
-        insert into sys_config (
-            config_id,
-			<if test="configName != null and configName != '' ">config_name,</if>
-			<if test="configKey != null and configKey != '' ">config_key,</if>
-			<if test="configValue != null and configValue != '' ">config_value,</if>
-			<if test="configType != null and configType != '' ">config_type,</if>
-			create_by,
-			<if test="remark != null and remark != ''">remark,</if>
-            create_time, update_by, update_time
-        )values(
-            #{configId},
-			<if test="configName != null and configName != ''">#{configName},</if>
-			<if test="configKey != null and configKey != ''">#{configKey},</if>
-			<if test="configValue != null and configValue != ''">#{configValue},</if>
-			<if test="configType != null and configType != ''">#{configType},</if>
-			#{createBy},
-			<if test="remark != null and remark != ''">#{remark},</if>
-            #{createTime}, #{updateBy}, #{updateTime}
-		)
-    </insert>
-	 
-    <update id="updateConfig" parameterType="SysConfig">
-        update sys_config 
-        <set>
-            <if test="configName != null and configName != ''">config_name = #{configName},</if>
-            <if test="configKey != null and configKey != ''">config_key = #{configKey},</if>
-            <if test="configValue != null and configValue != ''">config_value = #{configValue},</if>
-            <if test="configType != null and configType != ''">config_type = #{configType},</if>
-            update_by = #{updateBy},
-            <if test="remark != null">remark = #{remark},</if>
-            update_time = #{updateTime}
-        </set>
-        where config_id = #{configId}
-    </update>
-	
-    <delete id="deleteConfigById" parameterType="String">
-        delete from sys_config where config_id = #{configId}
-    </delete>
-    
-    <delete id="deleteConfigByIds" parameterType="String">
-        delete from sys_config where config_id in 
-        <foreach item="configId" collection="array" open="(" separator="," close=")">
-        	#{configId}
-        </foreach>
-    </delete>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysConfig">
     <!--@mbg.generated-->
     <!--@Table `sys_config`-->
-    <id column="config_id" jdbcType="VARCHAR" property="configId" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="config_name" jdbcType="VARCHAR" property="configName" />
     <result column="config_key" jdbcType="VARCHAR" property="configKey" />
     <result column="config_value" jdbcType="VARCHAR" property="configValue" />
@@ -156,27 +99,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
     <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `config_id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, 
-    `create_time`, `update_by`, `update_time`, `remark`
+    `id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`,
+    `update_by`, `update_time`, `remark`, `version`, `del_flag`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_config`
-    (`config_id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`,
-      `create_time`, `update_by`, `update_time`, `remark`)
+    (`id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `remark`, `version`, `del_flag`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.configId,jdbcType=VARCHAR}, #{item.configName,jdbcType=VARCHAR}, #{item.configKey,jdbcType=VARCHAR},
+      (#{item.id,jdbcType=VARCHAR}, #{item.configName,jdbcType=VARCHAR}, #{item.configKey,jdbcType=VARCHAR},
         #{item.configValue,jdbcType=VARCHAR}, #{item.configType,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR},
         #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP},
-        #{item.remark,jdbcType=VARCHAR})
+        #{item.remark,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER}, #{item.delFlag,jdbcType=CHAR}
+        )
     </foreach>
-    on duplicate key update 
-    `config_id`=values(`config_id`),
+    on duplicate key update
+    `id`=values(`id`),
     `config_name`=values(`config_name`),
     `config_key`=values(`config_key`),
     `config_value`=values(`config_value`),
@@ -185,14 +131,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time`=values(`create_time`),
     `update_by`=values(`update_by`),
     `update_time`=values(`update_time`),
-    `remark`=values(`remark`)
+    `remark`=values(`remark`),
+    `version`=values(`version`),
+    `del_flag`=values(`del_flag`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_config` where `config_id` in 
-    <foreach close=")" collection="list" item="configId" open="(" separator=", ">
-      #{configId,jdbcType=VARCHAR}
+    delete from `sys_config` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -202,67 +150,77 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`config_name` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.configName,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.configName,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`config_key` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.configKey,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.configKey,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`config_value` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.configValue,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.configValue,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`config_type` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.configType,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.configType,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `config_id` = #{item.configId,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
     </trim>
-    where `config_id` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.configId,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_config`
-    (`config_id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`,
-      `create_time`, `update_by`, `update_time`, `remark`)
+    (`id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `remark`, `version`, `del_flag`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.configId != null">
-          #{item.configId,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -343,7 +301,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.remark != null">
-          #{item.remark,jdbcType=VARCHAR}
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -356,15 +332,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysConfig">
     <!--@mbg.generated-->
     insert into `sys_config`
-    (`config_id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`,
-      `create_time`, `update_by`, `update_time`, `remark`)
+    (`id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`,
+      `update_by`, `update_time`, `remark`, `version`, `del_flag`)
     values
-    (#{configId,jdbcType=VARCHAR}, #{configName,jdbcType=VARCHAR}, #{configKey,jdbcType=VARCHAR},
+    (#{id,jdbcType=VARCHAR}, #{configName,jdbcType=VARCHAR}, #{configKey,jdbcType=VARCHAR},
       #{configValue,jdbcType=VARCHAR}, #{configType,jdbcType=CHAR}, #{createBy,jdbcType=VARCHAR},
       #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP},
-      #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `config_id` = #{configId,jdbcType=VARCHAR},
+      #{remark,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER}, #{delFlag,jdbcType=CHAR}
+      )
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
     `config_name` = #{configName,jdbcType=VARCHAR},
     `config_key` = #{configKey,jdbcType=VARCHAR},
     `config_value` = #{configValue,jdbcType=VARCHAR},
@@ -373,14 +350,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time` = #{createTime,jdbcType=TIMESTAMP},
     `update_by` = #{updateBy,jdbcType=VARCHAR},
     `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-    `remark` = #{remark,jdbcType=VARCHAR}
+    `remark` = #{remark,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `del_flag` = #{delFlag,jdbcType=CHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysConfig">
     <!--@mbg.generated-->
     insert into `sys_config`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="configId != null and configId != ''">
-        `config_id`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="configName != null and configName != ''">
         `config_name`,
@@ -409,11 +388,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         `remark`,
       </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="configId != null and configId != ''">
-        #{configId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="configName != null and configName != ''">
         #{configName,jdbcType=VARCHAR},
@@ -442,11 +427,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         #{remark,jdbcType=VARCHAR},
       </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="configId != null and configId != ''">
-        `config_id` = #{configId,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="configName != null and configName != ''">
         `config_name` = #{configName,jdbcType=VARCHAR},
@@ -474,6 +465,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="remark != null and remark != ''">
         `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
       </if>
     </trim>
   </insert>

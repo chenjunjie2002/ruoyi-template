@@ -1,7 +1,7 @@
-import type {BaseEntity, PageDomain} from "../common";
+import type {BaseEntity, BasePageDto} from "../common";
 
 /** 参数配置分页查询参数 */
-export interface ConfigQueryParams extends PageDomain {
+export interface ConfigQueryParams extends BasePageDto {
     /** 参数名称 */
     configName?: string;
     /** 参数键名 */

@@ -6,8 +6,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -15,50 +13,42 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 菜单权限表 sys_menu
- *
- * @author ruoyi
+ * 菜单权限表
  */
-@EqualsAndHashCode(callSuper = true)
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @FieldNameConstants
 @AllArgsConstructor
 @NoArgsConstructor
-@TableName(value = "`sys_menu`", excludeProperty = "delFlag")
+@TableName(value = "`sys_menu`")
 public class SysMenu extends BaseEntity {
-    private static final long serialVersionUID = 1L;
-
     /**
      * 菜单ID
      */
-    @TableId(value = "menu_id", type = IdType.ASSIGN_ID)
-    private String menuId;
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @Size(max = 32, message = "菜单ID最大长度要小于 32")
+    private String id;
 
     /**
      * 菜单名称
      */
     @TableField(value = "`menu_name`")
+    @Size(max = 50, message = "菜单名称最大长度要小于 50")
+    @NotBlank(message = "菜单名称不能为空")
     private String menuName;
 
     /**
-     * 父菜单名称
+     * 父菜单ID，关联 sys_menu.id
      */
-    @TableField(exist = false)
-    private String parentName;
-
-    /**
-     * 父菜单ID
-     */
-    @TableField(value = "`parent_id`")
-    private String parentId;
+    @TableField(value = "`sys_menu_id`")
+    @Size(max = 32, message = "父菜单ID，关联 sys_menu.id最大长度要小于 32")
+    private String sysMenuId;
 
     /**
      * 显示顺序
@@ -70,24 +60,28 @@ public class SysMenu extends BaseEntity {
      * 路由地址
      */
     @TableField(value = "`path`")
+    @Size(max = 200, message = "路由地址最大长度要小于 200")
     private String path;
 
     /**
      * 组件路径
      */
     @TableField(value = "`component`")
+    @Size(max = 255, message = "组件路径最大长度要小于 255")
     private String component;
 
     /**
      * 路由参数
      */
     @TableField(value = "`query`")
+    @Size(max = 255, message = "路由参数最大长度要小于 255")
     private String query;
 
     /**
-     * 路由名称，默认和路由地址相同的驼峰格式（注意：因为vue3版本的router会删除名称相同路由，为避免名字的冲突，特殊情况可以自定义）
+     * 路由名称
      */
     @TableField(value = "`route_name`")
+    @Size(max = 50, message = "路由名称最大长度要小于 50")
     private String routeName;
 
     /**
@@ -103,215 +97,49 @@ public class SysMenu extends BaseEntity {
     private String isCache;
 
     /**
-     * 类型（M目录 C菜单 F按钮）
+     * 菜单类型（M目录 C菜单 F按钮）
      */
     @TableField(value = "`menu_type`")
+    @Size(max = 1, message = "菜单类型（M目录 C菜单 F按钮）最大长度要小于 1")
     private String menuType;
 
     /**
-     * 显示状态（0显示 1隐藏）
+     * 菜单状态（0显示 1隐藏）
      */
     @TableField(value = "`visible`")
+    @Size(max = 1, message = "菜单状态（0显示 1隐藏）最大长度要小于 1")
     private String visible;
 
     /**
      * 菜单状态（0正常 1停用）
      */
     @TableField(value = "`status`")
+    @Size(max = 1, message = "菜单状态（0正常 1停用）最大长度要小于 1")
     private String status;
 
     /**
-     * 权限字符串
+     * 权限标识
      */
     @TableField(value = "`perms`")
+    @Size(max = 100, message = "权限标识最大长度要小于 100")
     private String perms;
 
     /**
      * 菜单图标
      */
     @TableField(value = "`icon`")
+    @Size(max = 100, message = "菜单图标最大长度要小于 100")
     private String icon;
 
-    /**
-     * 子菜单
-     */
     @TableField(exist = false)
-    private List<SysMenu> children = new ArrayList<SysMenu>();
+    private String parentName;
 
-    public String getMenuId() {
-        return menuId;
-    }
+    @TableField(exist = false)
+    private List<SysMenu> children = new ArrayList<>();
 
-    public void setMenuId(String menuId) {
-        this.menuId = menuId;
-    }
-
-    @NotBlank(message = "菜单名称不能为空")
-    @Size(min = 0, max = 50, message = "菜单名称长度不能超过50个字符")
-    public String getMenuName() {
-        return menuName;
-    }
-
-    public void setMenuName(String menuName) {
-        this.menuName = menuName;
-    }
-
-    public String getParentName() {
-        return parentName;
-    }
-
-    public void setParentName(String parentName) {
-        this.parentName = parentName;
-    }
-
-    public String getParentId() {
-        return parentId;
-    }
-
-    public void setParentId(String parentId) {
-        this.parentId = parentId;
-    }
-
-    @NotNull(message = "显示顺序不能为空")
-    public Integer getOrderNum() {
-        return orderNum;
-    }
-
-    public void setOrderNum(Integer orderNum) {
-        this.orderNum = orderNum;
-    }
-
-    @Size(min = 0, max = 200, message = "路由地址不能超过200个字符")
-    public String getPath() {
-        return path;
-    }
-
-    public void setPath(String path) {
-        this.path = path;
-    }
-
-    @Size(min = 0, max = 200, message = "组件路径不能超过255个字符")
-    public String getComponent() {
-        return component;
-    }
-
-    public void setComponent(String component) {
-        this.component = component;
-    }
-
-    public String getQuery() {
-        return query;
-    }
-
-    public void setQuery(String query) {
-        this.query = query;
-    }
-
-    @Size(min = 0, max = 50, message = "路由名称长度不能超过50个字符")
-    public String getRouteName() {
-        return routeName;
-    }
-
-    public void setRouteName(String routeName) {
-        this.routeName = routeName;
-    }
-
-    public String getIsFrame() {
-        return isFrame;
-    }
-
-    public void setIsFrame(String isFrame) {
-        this.isFrame = isFrame;
-    }
-
-    public String getIsCache() {
-        return isCache;
-    }
-
-    public void setIsCache(String isCache) {
-        this.isCache = isCache;
-    }
-
-    @NotBlank(message = "菜单类型不能为空")
-    public String getMenuType() {
-        return menuType;
-    }
-
-    public void setMenuType(String menuType) {
-        this.menuType = menuType;
-    }
-
-    public String getVisible() {
-        return visible;
-    }
-
-    public void setVisible(String visible) {
-        this.visible = visible;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    @Size(min = 0, max = 100, message = "权限标识长度不能超过100个字符")
-    @Pattern(regexp = "^[a-zA-Z0-9:_|-]*$", message = "权限标识只能包含字母、数字、冒号、下划线和横竖线")
-    public String getPerms() {
-        return perms;
-    }
-
-    public void setPerms(String perms) {
-        this.perms = perms;
-    }
-
-    public String getIcon() {
-        return icon;
-    }
-
-    public void setIcon(String icon) {
-        this.icon = icon;
-    }
-
-    public List<SysMenu> getChildren() {
-        return children;
-    }
-
-    public void setChildren(List<SysMenu> children) {
-        this.children = children;
-    }
-
-    @Override
-    public String toString() {
-        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
-                .append("menuId", getMenuId())
-                .append("menuName", getMenuName())
-                .append("parentId", getParentId())
-                .append("orderNum", getOrderNum())
-                .append("path", getPath())
-                .append("component", getComponent())
-                .append("query", getQuery())
-                .append("routeName", getRouteName())
-                .append("isFrame", getIsFrame())
-                .append("IsCache", getIsCache())
-                .append("menuType", getMenuType())
-                .append("visible", getVisible())
-                .append("status ", getStatus())
-                .append("perms", getPerms())
-                .append("icon", getIcon())
-                .append("createBy", getCreateBy())
-                .append("createTime", getCreateTime())
-                .append("updateBy", getUpdateBy())
-                .append("updateTime", getUpdateTime())
-                .append("remark", getRemark())
-                .toString();
-    }
-
-    public static final String COL_MENU_ID = "menu_id";
+    public static final String COL_ID = "id";
     public static final String COL_MENU_NAME = "menu_name";
-    public static final String COL_PARENT_ID = "parent_id";
+    public static final String COL_SYS_MENU_ID = "sys_menu_id";
     public static final String COL_ORDER_NUM = "order_num";
     public static final String COL_PATH = "path";
     public static final String COL_COMPONENT = "component";
@@ -329,4 +157,6 @@ public class SysMenu extends BaseEntity {
     public static final String COL_UPDATE_BY = "update_by";
     public static final String COL_UPDATE_TIME = "update_time";
     public static final String COL_REMARK = "remark";
+    public static final String COL_VERSION = "version";
+    public static final String COL_DEL_FLAG = "del_flag";
 }

@@ -74,6 +74,7 @@ const startClock = () => {
 }
 
 const handleUnlock = async () => {
+  if (loading.value) return
   if (!password.value) {
     showError('请输入密码')
     return
@@ -103,11 +104,16 @@ const showError = (msg: string) => {
   }, 600)
 }
 
-const goLogin = () => {
-  lockStore.unlockScreen()
-  userStore.logOut().then(() => {
-    router.push('/login')
-  })
+const goLogin = async () => {
+  if (loading.value) return
+  loading.value = true
+  try {
+    await userStore.logOut()
+  } catch (error: any) {
+    if (!error?.notified) throw error
+  } finally {
+    location.replace(import.meta.env.BASE_URL + 'login')
+  }
 }
 
 onMounted(() => {
@@ -128,7 +134,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: safe center;
-  z-index: 9999;
+  z-index: var(--el-index-top);
   font-family: var(--admin-font);
   overflow: auto;
 }

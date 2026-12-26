@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import modal from '@/plugins/modal'
 import axios from 'axios'
 import type {UploadFile, UploadRawFile} from 'element-plus/es/components/upload'
 import {uploadFile} from '@/api/common'
@@ -47,7 +48,7 @@ import Sortable from 'sortablejs'
 import type {UploadFileResult} from '@/types/api/common'
 
 interface UploadFileItem {
-  uid?: number | string;
+  uid?: number;
   name: string;
   url: string;
 }
@@ -86,7 +87,7 @@ const props = defineProps({
   }
 })
 
-const {proxy} = getCurrentInstance()
+const uploadFileList = useTemplateRef<{$el: HTMLElement}>('uploadFileList')
 const emit = defineEmits()
 // 只接受当前表单发起的上传回调，切换记录后旧文件仍可在任务列表完成。
 const pending = reactive(new Set<number>())
@@ -106,7 +107,7 @@ watch(() => props.modelValue, (val: any) => {
   if (val) {
     let temp = 1
     // 首先将值转为数组
-    const list = Array.isArray(val) ? val : props.modelValue.split(',')
+    const list = Array.isArray(val) ? val : typeof val === 'string' ? val.split(',') : [val]
     // 然后将数组转为对象数组
     fileList.value = list.map((item: any) => {
       if (typeof item === "string") {
@@ -127,20 +128,20 @@ function handleBeforeUpload(file: UploadRawFile): boolean {
   if (props.fileType.length > 0) {
     const extension = file.name.split('.').pop()?.toLowerCase()
     if (!file.name.includes('.') || !props.fileType.some((type: string) => type.toLowerCase() === extension)) {
-      proxy.$modal.msgError(`文件格式不正确，请上传${props.fileType.join("/")}格式文件!`)
+      modal.msgError(`文件格式不正确，请上传${props.fileType.join("/")}格式文件!`)
       return false
     }
   }
   // 校检文件名是否包含特殊字符
   if (file.name.includes(',')) {
-    proxy.$modal.msgError('文件名不正确，不能包含英文逗号!')
+    modal.msgError('文件名不正确，不能包含英文逗号!')
     return false
   }
   // 校检文件大小
   if (props.fileSize) {
     const isLt = file.size <= props.fileSize * 1024 * 1024
     if (!isLt) {
-      proxy.$modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
+      modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
       return false
     }
   }
@@ -150,13 +151,13 @@ function handleBeforeUpload(file: UploadRawFile): boolean {
 
 // 文件个数超出
 function handleExceed(): void {
-  proxy.$modal.msgError(`上传文件数量不能超过 ${props.limit} 个!`)
+  modal.msgError(`上传文件数量不能超过 ${props.limit} 个!`)
 }
 
 // 上传失败
 function handleUploadError(error: Error, file: UploadFile): void {
   if (!pending.delete(file.uid)) return
-  if (!axios.isCancel(error)) proxy.$modal.msgError(error.message || '上传文件失败')
+  if (!axios.isCancel(error)) modal.msgError(error.message || '上传文件失败')
   uploadedSuccessfully()
 }
 
@@ -213,7 +214,7 @@ function listToString(list: UploadFileItem[], separator?: string): string {
 onMounted(() => {
   if (props.drag && !props.disabled) {
     nextTick(() => {
-      const element = proxy.$refs.uploadFileList?.$el || proxy.$refs.uploadFileList as HTMLElement
+      const element = uploadFileList.value?.$el
       if (element) {
         Sortable.create(element, {
           ghostClass: 'file-upload-darg',

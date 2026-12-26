@@ -1,10 +1,13 @@
 package com.ruoyi.common.core.domain.converter;
 
+import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.core.domain.dto.SysDictTypeCreateDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeEditDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeExportDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeListDto;
 import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.pojo.SysDictTypeExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysDictTypeQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeListVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeOptionVo;
@@ -13,39 +16,39 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class SysDictTypeConverter {
 
-    public SysDictType sysDictTypeListDtoToSysDictType(SysDictTypeListDto source) {
-        SysDictType result = new SysDictType();
+    public SysDictTypeQueryPojo sysDictTypeListDtoToSysDictTypeQueryPojo(SysDictTypeListDto source) {
+        SysDictTypeQueryPojo result = new SysDictTypeQueryPojo();
         result.setDictName(source.getDictName());
         result.setDictType(source.getDictType());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysDictTypeListDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysDictTypeListDto.Fields.endTime, source.getEndTime());
-        result.getParams().put(SysDictTypeListDto.Fields.filterDictId, source.getFilterDictId());
-        result.getParams().put(SysDictTypeListDto.Fields.filterRemark, source.getFilterRemark());
-        result.getParams().put(SysDictTypeListDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysDictTypeListDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysDictTypeListDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysDictTypeListDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysDictTypeListDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysDictTypeListDto.Fields.endUpdateTime, source.getEndUpdateTime());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
+        result.setFilterDictId(source.getFilterDictId());
+        result.setFilterRemark(source.getFilterRemark());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
         return result;
     }
 
-    public SysDictType sysDictTypeExportDtoToSysDictType(SysDictTypeExportDto source) {
-        SysDictType result = new SysDictType();
+    public SysDictTypeQueryPojo sysDictTypeExportDtoToSysDictTypeQueryPojo(SysDictTypeExportDto source) {
+        SysDictTypeQueryPojo result = new SysDictTypeQueryPojo();
         result.setDictName(source.getDictName());
         result.setDictType(source.getDictType());
         result.setStatus(source.getStatus());
-        result.getParams().put(SysDictTypeExportDto.Fields.beginTime, source.getBeginTime());
-        result.getParams().put(SysDictTypeExportDto.Fields.endTime, source.getEndTime());
-        result.getParams().put(SysDictTypeExportDto.Fields.filterDictId, source.getFilterDictId());
-        result.getParams().put(SysDictTypeExportDto.Fields.filterRemark, source.getFilterRemark());
-        result.getParams().put(SysDictTypeExportDto.Fields.beginCreateTime, source.getBeginCreateTime());
-        result.getParams().put(SysDictTypeExportDto.Fields.endCreateTime, source.getEndCreateTime());
-        result.getParams().put(SysDictTypeExportDto.Fields.filterCreateBy, source.getFilterCreateBy());
-        result.getParams().put(SysDictTypeExportDto.Fields.filterUpdateBy, source.getFilterUpdateBy());
-        result.getParams().put(SysDictTypeExportDto.Fields.beginUpdateTime, source.getBeginUpdateTime());
-        result.getParams().put(SysDictTypeExportDto.Fields.endUpdateTime, source.getEndUpdateTime());
+        result.setBeginTime(source.getBeginTime());
+        result.setEndTime(source.getEndTime());
+        result.setFilterDictId(source.getFilterDictId());
+        result.setFilterRemark(source.getFilterRemark());
+        result.setBeginCreateTime(source.getBeginCreateTime());
+        result.setEndCreateTime(source.getEndCreateTime());
+        result.setFilterCreateBy(source.getFilterCreateBy());
+        result.setFilterUpdateBy(source.getFilterUpdateBy());
+        result.setBeginUpdateTime(source.getBeginUpdateTime());
+        result.setEndUpdateTime(source.getEndUpdateTime());
         return result;
     }
 
@@ -60,11 +63,12 @@ public class SysDictTypeConverter {
 
     public SysDictType sysDictTypeEditDtoToSysDictType(SysDictTypeEditDto source) {
         SysDictType result = new SysDictType();
-        result.setDictId(source.getDictId());
+        result.setId(source.getDictId());
         result.setDictName(source.getDictName());
         result.setDictType(source.getDictType());
         result.setStatus(source.getStatus());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -73,7 +77,7 @@ public class SysDictTypeConverter {
             return null;
         }
         SysDictTypeListVo result = new SysDictTypeListVo();
-        result.setDictId(source.getDictId());
+        result.setDictId(source.getId());
         result.setDictName(source.getDictName());
         result.setDictType(source.getDictType());
         result.setStatus(source.getStatus());
@@ -82,6 +86,7 @@ public class SysDictTypeConverter {
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -90,7 +95,7 @@ public class SysDictTypeConverter {
             return null;
         }
         SysDictTypeDetailVo result = new SysDictTypeDetailVo();
-        result.setDictId(source.getDictId());
+        result.setDictId(source.getId());
         result.setDictName(source.getDictName());
         result.setDictType(source.getDictType());
         result.setStatus(source.getStatus());
@@ -99,6 +104,7 @@ public class SysDictTypeConverter {
         result.setUpdateBy(source.getUpdateBy());
         result.setUpdateTime(source.getUpdateTime());
         result.setRemark(source.getRemark());
+        result.setVersion(source.getVersion());
         return result;
     }
 
@@ -107,10 +113,19 @@ public class SysDictTypeConverter {
             return null;
         }
         SysDictTypeOptionVo result = new SysDictTypeOptionVo();
-        result.setDictId(source.getDictId());
+        result.setDictId(source.getId());
         result.setDictType(source.getDictType());
         result.setDictName(source.getDictName());
         result.setStatus(source.getStatus());
         return result;
+    }
+
+    public SysDictTypeExportPojo sysDictTypeToSysDictTypeExportPojo(SysDictType source) {
+        SysDictTypeExportPojo row = new SysDictTypeExportPojo();
+        row.setDictId(source.getId());
+        row.setDictName(source.getDictName());
+        row.setDictType(source.getDictType());
+        row.setStatus(ChangeLogConstants.label(SysDictType.Fields.status, source.getStatus()));
+        return row;
     }
 }

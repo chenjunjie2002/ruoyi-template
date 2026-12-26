@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.dto.SysUserImportDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.enums.BusinessStatus;
@@ -32,6 +33,7 @@ import org.apache.skywalking.apm.toolkit.trace.TraceContext;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
 import org.springframework.aop.support.AopUtils;
@@ -52,6 +54,8 @@ import org.springframework.util.ReflectionUtils;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -158,11 +162,11 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
 
     private SysOperLog start(CallContext context, Method method, String source, String service) {
         SysOperLog entry = new SysOperLog();
-        entry.setOperId(IdWorker.getIdStr());
+        entry.setId(IdWorker.getIdStr());
         entry.setOperTime(new Date());
         entry.setTraceId(context.traceId());
-        entry.setParentOperId(context.parentId());
-        entry.setPreviousOperId(context.previousId());
+        entry.setParentSysOperLogId(context.parentId());
+        entry.setPreviousSysOperLogId(context.previousId());
         entry.setLogSource(source);
         entry.setServiceName(service);
         entry.setOperIp(context.ip());
@@ -201,7 +205,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         entry.setOperParam(json(Map.of("handler", job.value(), "jobId", String.valueOf(execution.getJobId()),
                 "logId", String.valueOf(execution.getLogId()), "param", StrUtil.nullToEmpty(execution.getJobParam()),
                 "shardIndex", execution.getShardIndex(), "shardTotal", execution.getShardTotal())));
-        setCall(context.enter(entry.getOperId()));
+        setCall(context.enter(entry.getId()));
         MDC.put(TRACE_ID, context.traceId());
         Throwable failure = null;
         try {
@@ -245,7 +249,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             }
             SysOperLog entry = start(context, method.getMethod(), annotation, CONTROLLER, serviceName);
             request.setAttribute(REQUEST_LOG, entry);
-            setCall(context.enter(entry.getOperId()));
+            setCall(context.enter(entry.getId()));
             entry.setOperUrl(request.getRequestURI());
             entry.setRequestMethod(request.getMethod());
             Map<String, List<String>> headers = new LinkedHashMap<>();
@@ -274,6 +278,16 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return true;
     }
 
+    /** 文件导入只保留元数据，避免将整份表格的 Base64 内容写入操作日志。 */
+    @Before("@annotation(com.ruoyi.common.annotation.Log) && args(importDto)")
+    public void captureImport(SysUserImportDto importDto) {
+        var request = RequestContextHolder.getRequestAttributes();
+        if (request != null && request.getAttribute(REQUEST_LOG, RequestAttributes.SCOPE_REQUEST) instanceof SysOperLog entry) {
+            entry.setRequestBody(json(Map.of("size", importDto.getFile().length,
+                    SysUserImportDto.Fields.updateSupport, importDto.isUpdateSupport())));
+        }
+    }
+
     public void finish(SysOperLog entry, Throwable error) {
         try {
             entry.setCostTime(Math.max(0L, System.currentTimeMillis() - entry.getOperTime().getTime()));
@@ -300,7 +314,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             entry.setStatus((failed ? BusinessStatus.FAIL : BusinessStatus.SUCCESS).getValue());
             delivery.recordOper(entry);
         } catch (RuntimeException e) {
-            log.error("操作日志处理失败，编号 {}", entry.getOperId(), e);
+            log.error("操作日志处理失败，编号 {}", entry.getId(), e);
         }
     }
 
@@ -370,7 +384,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 String oldTrace = MDC.get(TRACE_ID);
                 SysOperLog entry = start(context, method, annotation, FEIGN, target.name());
                 OUTBOUND.set(entry);
-                setCall(context.enter(entry.getOperId()));
+                setCall(context.enter(entry.getId()));
                 MDC.put(TRACE_ID, context.traceId());
                 Throwable failure = null;
                 try {
@@ -385,7 +399,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                     } else {
                         OUTBOUND.set(previous);
                     }
-                    restoreCall(outer == null ? null : outer.advance(entry.getOperId()), oldTrace);
+                    restoreCall(outer == null ? null : outer.advance(entry.getId()), oldTrace);
                     finish(entry, failure);
                 }
             };
@@ -421,7 +435,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 entry.setRequestBody(json(parts));
             }
         } catch (RuntimeException e) {
-            log.warn("Feign 参数采集失败，编号 {}", entry.getOperId(), e);
+            log.warn("Feign 参数采集失败，编号 {}", entry.getId(), e);
         }
     }
 
@@ -479,7 +493,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                             : fileInfo(header(headers, "Content-Disposition"), type, request.length()));
                 }
             } catch (Exception e) {
-                log.warn("Feign 请求采集失败，编号 {}", entry.getOperId(), e);
+                log.warn("Feign 请求采集失败，编号 {}", entry.getId(), e);
             }
             Response response = execute(client, outgoing, options);
             entry.setHttpStatus(response.status());

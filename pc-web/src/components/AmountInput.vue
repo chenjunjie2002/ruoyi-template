@@ -3,7 +3,7 @@
             @focus="focus" @input="input" @blur="finish"/>
 </template>
 <script setup lang="ts">
-import {amountInput, amountPrecision, formatAmount} from '@shared/ui-fields.js'
+import {amountInput, amountPrecision, formatAmount} from '@shared/ui-fields'
 defineOptions({inheritAttrs: false})
 const props = withDefaults(defineProps<{precision?: number}>(), {precision: amountPrecision})
 const value = defineModel<string>({default: ''})

@@ -8,7 +8,7 @@
         <async-button kind="add" :action="handleAdd"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dept:edit']">
-        <async-button kind="saveOrder" :action="handleSaveSort"/>
+        <async-button kind="saveOrder" v-model:busy="savingSort" :disabled="loading" :action="handleSaveSort"/>
       </el-col>
       <el-col :span="1.5">
         <async-button kind="expand" @click="toggleExpandAll"/>
@@ -23,7 +23,7 @@
                    table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" :disabled="!checkPermi(['system:dept:edit'])" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:dept:edit'])" controls-position="right" :min="0"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -45,7 +45,7 @@
               <el-tree-select
                   v-model="form.parentId"
                   :data="deptOptions"
-                  :props="{ value: 'deptId', label: 'deptName', children: 'children' }"
+                  :props="{ label: 'deptName', children: 'children' }"
                   value-key="deptId"
                   placeholder="选择上级部门"
                   check-strictly
@@ -96,14 +96,15 @@
 </template>
 
 <script setup lang="ts" name="Dept">
+import {handleTree, parseTime, useTableQuery} from '@/utils/ruoyi'
+import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
-import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields.js'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import {isVersionConflict} from '@shared/error-code'
+import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
 import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
-import type {TreeSelect} from '@/types/api/common'
 
 const router = useRouter()
 const detailId = ref<string>()
@@ -127,7 +128,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.2}
 ]
 
-const {proxy} = getCurrentInstance()
+const deptRef = useTemplateRef<FormInstance>('deptRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const deptList = ref<any[]>([])
@@ -135,9 +137,10 @@ const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const title = ref<string>("")
-const deptOptions = ref<TreeSelect[]>([])
+const deptOptions = ref<SysDept[]>([])
 const isExpandAll = ref<boolean>(true)
-const originalOrders = ref<Record<number, number>>({})
+const originalOrders = ref<Record<string, number>>({})
+const savingSort = ref(false)
 
 const data = reactive({
   form: {} as SysDept,
@@ -159,7 +162,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询部门列表 */
 function getList() {
   return loadTable(queryParams.value, () => listDept(queryParams.value), response => {
-    deptList.value = proxy.handleTree(response.data, "deptId")
+    deptList.value = handleTree(response.data, "deptId")
     recordOriginalOrders(deptList.value)
   }, () => {
     deptList.value = []
@@ -184,7 +187,7 @@ function reset() {
     email: undefined,
     status: "0"
   }
-  proxy.resetForm("deptRef")
+  deptRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -194,7 +197,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -202,7 +205,7 @@ function resetQuery() {
 async function handleAdd(row?: SysDept) {
   reset()
   const options = await listDept()
-  deptOptions.value = proxy.handleTree(options.data, "deptId")
+  deptOptions.value = handleTree(options.data, "deptId")
   if (row) form.value.parentId = row.deptId
   title.value = "添加部门"
   open.value = true
@@ -216,7 +219,7 @@ function toggleExpandAll() {
 async function handleUpdate(row: SysDept) {
   reset()
   const [options, response] = await Promise.all([listDeptExcludeChild(row.deptId!), getDept(row.deptId!)])
-  deptOptions.value = proxy.handleTree(options.data, "deptId")
+  deptOptions.value = handleTree(options.data, "deptId")
   form.value = response.data!
   title.value = "修改部门"
   open.value = true
@@ -224,10 +227,10 @@ async function handleUpdate(row: SysDept) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.deptRef)) return
+  if (!await validForm(deptRef.value)) return
   const editing = form.value.deptId != null
   await (editing ? updateDept : addDept)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
@@ -235,7 +238,7 @@ async function submitForm() {
 /** 递归记录原始排序 */
 function recordOriginalOrders(list: SysDept[]) {
   list.forEach(item => {
-    originalOrders.value[item.deptId] = item.orderNum
+    if (item.deptId && item.orderNum != null) originalOrders.value[item.deptId] = item.orderNum
     if (item.children && item.children.length) {
       recordOriginalOrders(item.children)
     }
@@ -243,14 +246,12 @@ function recordOriginalOrders(list: SysDept[]) {
 }
 
 /** 保存排序 */
-function handleSaveSort() {
-  const changedDeptIds: string[] = []
-  const changedOrderNums: number[] = []
+async function handleSaveSort() {
+  const changes: SysDept[] = []
   const collectChanged = (list: SysDept[]) => {
     list.forEach(item => {
       if (String(originalOrders.value[item.deptId!]) !== String(item.orderNum)) {
-        changedDeptIds.push(item.deptId!)
-        changedOrderNums.push(item.orderNum!)
+        changes.push(item)
       }
       if (item.children && item.children.length) {
         collectChanged(item.children)
@@ -258,23 +259,30 @@ function handleSaveSort() {
     })
   }
   collectChanged(deptList.value)
-  if (changedDeptIds.length === 0) {
-    proxy.$modal.msgWarning("未检测到排序修改")
+  if (changes.length === 0) {
+    modal.msgWarning("未检测到排序修改")
     return
   }
-  return updateDeptSort({deptIds: changedDeptIds.join(","), orderNums: changedOrderNums.join(",")}).then(() => {
-    proxy.$modal.msgSuccess("排序保存成功")
-    recordOriginalOrders(deptList.value)
-  })
+  try {
+    await updateDeptSort({
+      deptIds: changes.map(item => item.deptId!),
+      orderNums: changes.map(item => String(item.orderNum)),
+      versions: changes.map(item => item.version!)
+    })
+    modal.msgSuccess("排序保存成功")
+  } catch (error) {
+    if (!isVersionConflict(error)) throw error
+  }
+  await getList()
 }
 
 /** 删除按钮操作 */
 function handleDelete(row: SysDept) {
-  return proxy.$modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function () {
     return delDept(row.deptId!)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }

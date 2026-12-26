@@ -1,6 +1,6 @@
 package com.ruoyi.common.core.domain.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,8 +14,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysMenuSortDto {
-    @NotBlank
-    private String menuIds;
-    @NotBlank
-    private String orderNums;
+    @NotEmpty
+    private String[] menuIds;
+    @NotEmpty
+    private String[] orderNums;
+    @NotEmpty
+    private Integer[] versions;
 }

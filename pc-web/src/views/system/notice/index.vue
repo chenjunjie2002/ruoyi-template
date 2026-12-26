@@ -57,7 +57,7 @@
                 <el-radio
                     v-for="dict in sys_notice_type"
                     :key="dict.value"
-                    :value="dict.value">{{ dict.label }}
+                    :value="dict.value!">{{ dict.label }}
                 </el-radio>
               </el-radio-group>
               <el-select v-else v-model="form.noticeType" placeholder="请选择">
@@ -65,7 +65,7 @@
                     v-for="dict in sys_notice_type"
                     :key="dict.value"
                     :label="dict.label"
-                    :value="dict.value"
+                    :value="dict.value!"
                 ></el-option>
               </el-select>
             </field-item>
@@ -76,7 +76,7 @@
                 <el-radio
                     v-for="dict in sys_notice_status"
                     :key="dict.value"
-                    :value="dict.value"
+                    :value="dict.value!"
                 >{{ dict.label }}
                 </el-radio>
               </el-radio-group>
@@ -96,9 +96,11 @@
 </template>
 
 <script setup lang="ts" name="Notice">
+import {useEventBus} from '@vueuse/core'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {validForm} from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import NoticeDetailView from "@/layout/components/HeaderNotice/DetailView.vue"
 import ReadUsersDialog from "./ReadUsers.vue"
@@ -107,6 +109,8 @@ import type {NoticeQueryParams, SysNotice} from '@/types/api/system/notice'
 
 const router = useRouter()
 const canQuery = computed(() => checkPermi(['system:notice:query']))
+const noticeChanges = useEventBus('notice-list-changed')
+
 function rowActions(row: SysNotice) {
   return {
     detail: canQuery.value && (() => handleViewData(row)),
@@ -129,7 +133,10 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.1}
 ]
 
-const {proxy} = getCurrentInstance()
+const noticeRef = useTemplateRef<FormInstance>('noticeRef')
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const noticeViewRef = useTemplateRef('noticeViewRef')
+const readUsersRef = useTemplateRef('readUsersRef')
 const {sys_notice_status, sys_notice_type} = useDict("sys_notice_status", "sys_notice_type")
 
 const noticeList = ref<SysNotice[]>([])
@@ -163,7 +170,7 @@ const {queryParams, form, rules} = toRefs(data)
 /** 查询公告列表 */
 function getList() {
   return loadTable(queryParams.value, () => listNotice(queryParams.value), response => {
-    noticeList.value = response.rows
+    noticeList.value = response.data
     total.value = response.total
   }, () => {
     noticeList.value = []
@@ -186,7 +193,7 @@ function reset() {
     noticeContent: undefined,
     status: "0"
   }
-  proxy.resetForm("noticeRef")
+  noticeRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -197,7 +204,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -227,31 +234,33 @@ function handleUpdate(row: SysNotice) {
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(proxy.$refs.noticeRef)) return
+  if (!await validForm(noticeRef.value)) return
   const editing = form.value.noticeId != null
   await (editing ? updateNotice : addNotice)(form.value)
-  proxy.$modal.msgSuccess(editing ? "修改成功" : "新增成功")
+  noticeChanges.emit()
+  modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
 
 /** 查看公告详情 */
 function handleViewData(row: SysNotice) {
-  proxy.$refs["noticeViewRef"].open(row)
+  if (row.noticeId) void noticeViewRef.value?.open(row.noticeId)
 }
 
 /** 查看已读用户 */
 function handleReadUsers(row: SysNotice) {
-  proxy.$refs["readUsersRef"].open(row)
+  readUsersRef.value?.open(row)
 }
 
 /** 删除按钮操作 */
 function handleDelete(noticeIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function () {
     return delNotice(noticeIds)
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess("删除成功")
+    noticeChanges.emit()
+    modal.msgSuccess("删除成功")
   }).catch(() => {
   })
 }

@@ -75,24 +75,12 @@ spring:
           holiday-cn:
             connectTimeout: 5000
             readTimeout: 10000
-          excel-image:
-            # 下载图片无需为打印响应体再读取一次二进制流。
-            loggerLevel: BASIC
-            connectTimeout: 30000
-            readTimeout: 60000
   # 资源信息
   messages:
     # 国际化资源文件路径
     basename: i18n/messages
   profiles:
     default: dev
-  # 文件上传
-  servlet:
-    multipart:
-      # 单个文件大小
-      max-file-size: 10MB
-      # 设置总上传的文件大小
-      max-request-size: 20MB
   # 服务模块
   devtools:
     restart:
@@ -121,12 +109,6 @@ mybatis-plus:
   # 加载全局的配置文件
   configLocation: classpath:mybatis/mybatis-config.xml
 
-# PageHelper分页插件
-pagehelper:
-  helperDialect: mysql
-  supportMethodsArguments: true
-  params: count=countSql
-
 ## Springdoc配置
 #springdoc:
 #  api-docs:
@@ -152,8 +134,8 @@ referer:
 xss:
   # 过滤开关
   enabled: true
-  # 排除链接（多个用逗号分隔）
-  excludes: /system/notice
+  # 公告富文本与导入的 Base64 数据不能作为普通字符串改写。
+  excludes: /system/notice/add,/system/notice/edit,/system/user/importData
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*
 

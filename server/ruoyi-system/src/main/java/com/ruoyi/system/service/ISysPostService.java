@@ -1,7 +1,9 @@
 package com.ruoyi.system.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
 
 import java.util.List;
 
@@ -17,7 +19,9 @@ public interface ISysPostService extends IService<SysPost> {
      * @param post 岗位信息
      * @return 岗位列表
      */
-    public List<SysPost> selectPostList(SysPost post);
+    public List<SysPost> selectPostList(SysPostQueryPojo post);
+
+    public IPage<SysPost> selectPostList(SysPostQueryPojo post, IPage<SysPost> page);
 
     /**
      * 查询所有岗位

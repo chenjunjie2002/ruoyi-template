@@ -46,4 +46,6 @@ public class SysOperLogExportDto {
     private String filterOperParam;
     private String filterJsonResult;
     private String filterErrorMsg;
+    private String orderByColumn;
+    private String isAsc;
 }

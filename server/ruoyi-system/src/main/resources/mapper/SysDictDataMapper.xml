@@ -3,178 +3,140 @@
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.system.mapper.SysDictDataMapper">
-	
-	<resultMap type="com.ruoyi.common.core.domain.entity.SysDictData" id="SysDictDataResult">
-		<id     property="dictCode"   column="dict_code"   />
-		<result property="dictSort"   column="dict_sort"   />
-		<result property="dictLabel"  column="dict_label"  />
-		<result property="dictValue"  column="dict_value"  />
-		<result property="dictType"   column="dict_type"   />
-		<result property="cssClass"   column="css_class"   />
-		<result property="listClass"  column="list_class"  />
-		<result property="isDefault"  column="is_default"  />
-		<result property="status"     column="status"      />
-		<result property="createBy"   column="create_by"   />
-		<result property="createTime" column="create_time" />
-		<result property="updateBy"   column="update_by"   />
-		<result property="updateTime" column="update_time" />
-	</resultMap>
-	
-	<sql id="selectDictDataVo">
-        select dict_code, dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark 
-		from sys_dict_data
-    </sql>
+  <resultMap id="DictDataWithType" type="com.ruoyi.common.core.domain.entity.SysDictData" extends="BaseResultMap">
+    <result column="dict_type" property="dictType"/>
+  </resultMap>
 
-	<select id="selectDictDataList" parameterType="SysDictData" resultMap="SysDictDataResult">
-	    <include refid="selectDictDataVo"/>
-		<where>
-		    <if test="dictType != null and dictType != ''">
-				AND dict_type = #{dictType}
-			</if>
-			<if test="dictLabel != null and dictLabel != ''">
-				AND LOCATE(#{dictLabel}, dict_label) > 0
-			</if>
-			<if test="status != null and status != ''">
-				AND status = #{status}
-			</if>
-			<if test="params.filterDictCode != null and params.filterDictCode.toString() != ''">
-			    AND dict_code = #{params.filterDictCode}
-			</if>
-			<if test="params.filterDictValue != null and params.filterDictValue.toString() != ''">
-			    AND LOCATE(#{params.filterDictValue}, dict_value) > 0
-			</if>
-			<if test="params.filterDictSort != null and params.filterDictSort.toString() != ''">
-			    AND dict_sort = CAST(#{params.filterDictSort} AS DECIMAL(20,0))
-			</if>
-			<if test="params.filterRemark != null and params.filterRemark.toString() != ''">
-			    AND LOCATE(#{params.filterRemark}, remark) > 0
-			</if>
-			<if test="params.beginCreateTime != null and params.beginCreateTime != ''">
-			    AND create_time &gt;= #{params.beginCreateTime}
-			</if>
-			<if test="params.endCreateTime != null and params.endCreateTime != ''">
-			    AND create_time &lt;= #{params.endCreateTime}
-			</if>
-			<if test="params.filterCssClass != null and params.filterCssClass.toString() != ''">
-			    AND LOCATE(#{params.filterCssClass}, css_class) > 0
-			</if>
-			<if test="params.filterListClass != null and params.filterListClass.toString() != ''">
-			    AND list_class = #{params.filterListClass}
-			</if>
-			<if test="params.filterIsDefault != null and params.filterIsDefault.toString() != ''">
-			    AND is_default = #{params.filterIsDefault}
-			</if>
-			<if test="params.filterCreateBy != null and params.filterCreateBy.toString() != ''">
-			    AND LOCATE(#{params.filterCreateBy}, create_by) > 0
-			</if>
-			<if test="params.filterUpdateBy != null and params.filterUpdateBy.toString() != ''">
-			    AND LOCATE(#{params.filterUpdateBy}, update_by) > 0
-			</if>
-			<if test="params.beginUpdateTime != null and params.beginUpdateTime != ''">
-			    AND update_time &gt;= #{params.beginUpdateTime}
-			</if>
-			<if test="params.endUpdateTime != null and params.endUpdateTime != ''">
-			    AND update_time &lt;= #{params.endUpdateTime}
-			</if>
-		</where>
-		order by dict_sort asc
-	</select>
-	
-	<select id="selectDictDataByType" parameterType="String" resultMap="SysDictDataResult">
-		<include refid="selectDictDataVo"/>
-		where status = '0' and dict_type = #{dictType} order by dict_sort asc
-	</select>
-	
-	<select id="selectDictLabel" resultType="String">
-		select dict_label from sys_dict_data
-		where dict_type = #{dictType} and dict_value = #{dictValue}
-	</select>
-	
-	<select id="selectDictDataById" parameterType="String" resultMap="SysDictDataResult">
-		<include refid="selectDictDataVo"/>
-		where dict_code = #{dictCode}
-	</select>
-	
-	<select id="checkDictDataUnique" parameterType="SysDictData" resultMap="SysDictDataResult">
-		<include refid="selectDictDataVo"/>
-		where dict_type = #{dictType} and dict_value = #{dictValue} limit 1
-	</select>
-	
-	<select id="countDictDataByType" resultType="Integer">
-	    select count(1) from sys_dict_data where dict_type = #{dictType}  
-	</select>
-	
-	<delete id="deleteDictDataById" parameterType="String">
- 		delete from sys_dict_data where dict_code = #{dictCode}
- 	</delete>
- 	
-    <delete id="deleteDictDataByIds" parameterType="String">
- 		delete from sys_dict_data where dict_code in
- 		<foreach collection="array" item="dictCode" open="(" separator="," close=")">
- 			#{dictCode}
-        </foreach> 
- 	</delete>
-	
-	<update id="updateDictData" parameterType="SysDictData">
- 		update sys_dict_data
- 		<set>
- 			<if test="dictSort != null">dict_sort = #{dictSort},</if>
- 			<if test="dictLabel != null and dictLabel != ''">dict_label = #{dictLabel},</if>
- 			<if test="dictValue != null and dictValue != ''">dict_value = #{dictValue},</if>
- 			<if test="dictType != null and dictType != ''">dict_type = #{dictType},</if>
- 			<if test="cssClass != null">css_class = #{cssClass},</if>
- 			<if test="listClass != null">list_class = #{listClass},</if>
- 			<if test="isDefault != null and isDefault != ''">is_default = #{isDefault},</if>
- 			<if test="status != null">status = #{status},</if>
- 			<if test="remark != null">remark = #{remark},</if>
-            update_by = #{updateBy},
-            update_time = #{updateTime}
- 		</set>
- 		where dict_code = #{dictCode}
-	</update>
-	
-	<update id="updateDictDataType">
-        update sys_dict_data set dict_type = #{et.dictType}, update_by = #{et.updateBy}, update_time = #{et.updateTime} where dict_type = #{oldDictType}
-	</update>
- 	
-	<insert id="insertDictData" parameterType="SysDictData">
- 		insert into sys_dict_data(
-            dict_code,
- 			<if test="dictSort != null">dict_sort,</if>
- 			<if test="dictLabel != null and dictLabel != ''">dict_label,</if>
- 			<if test="dictValue != null and dictValue != ''">dict_value,</if>
- 			<if test="dictType != null and dictType != ''">dict_type,</if>
- 			<if test="cssClass != null and cssClass != ''">css_class,</if>
- 			<if test="listClass != null and listClass != ''">list_class,</if>
- 			<if test="isDefault != null and isDefault != ''">is_default,</if>
- 			<if test="status != null">status,</if>
- 			<if test="remark != null and remark != ''">remark,</if>
-            create_by,
-            create_time, update_by, update_time
- 		)values(
-            #{dictCode},
- 		    <if test="dictSort != null">#{dictSort},</if>
- 		    <if test="dictLabel != null and dictLabel != ''">#{dictLabel},</if>
- 			<if test="dictValue != null and dictValue != ''">#{dictValue},</if>
- 			<if test="dictType != null and dictType != ''">#{dictType},</if>
- 			<if test="cssClass != null and cssClass != ''">#{cssClass},</if>
- 			<if test="listClass != null and listClass != ''">#{listClass},</if>
- 			<if test="isDefault != null and isDefault != ''">#{isDefault},</if>
- 			<if test="status != null">#{status},</if>
- 			<if test="remark != null and remark != ''">#{remark},</if>
-            #{createBy},
-            #{createTime}, #{updateBy}, #{updateTime}
- 		)
-	</insert>
+  <sql id="selectDictDataVo">
+    SELECT d.id, d.dict_sort, d.dict_label, d.dict_value, d.sys_dict_type_id, t.dict_type,
+           d.css_class, d.list_class, d.is_default, d.status, d.remark,
+           d.create_by, d.create_time, d.update_by, d.update_time, d.version, d.del_flag
+    FROM sys_dict_data d
+    JOIN sys_dict_type t ON t.id = d.sys_dict_type_id AND t.del_flag = '0'
+    WHERE d.del_flag = '0'
+  </sql>
+
+  <select id="selectDictDataList" resultMap="DictDataWithType">
+    <include refid="selectDictDataVo"/>
+    <if test="query.dictType != null and query.dictType != ''">
+      AND t.dict_type = #{query.dictType}
+    </if>
+    <if test="query.dictLabel != null and query.dictLabel != ''">
+      AND LOCATE(#{query.dictLabel}, d.dict_label) &gt; 0
+    </if>
+    <if test="query.status != null and query.status != ''">
+      AND d.status = #{query.status}
+    </if>
+    <if test="query.filterDictCode != null and query.filterDictCode != ''">
+      AND d.id = #{query.filterDictCode}
+    </if>
+    <if test="query.filterDictValue != null and query.filterDictValue != ''">
+      AND LOCATE(#{query.filterDictValue}, d.dict_value) &gt; 0
+    </if>
+    <if test="query.filterDictSort != null">
+      AND d.dict_sort = #{query.filterDictSort}
+    </if>
+    <if test="query.filterRemark != null and query.filterRemark != ''">
+      AND LOCATE(#{query.filterRemark}, d.remark) &gt; 0
+    </if>
+    <if test="query.filterCssClass != null and query.filterCssClass != ''">
+      AND LOCATE(#{query.filterCssClass}, d.css_class) &gt; 0
+    </if>
+    <if test="query.filterListClass != null and query.filterListClass != ''">
+      AND d.list_class = #{query.filterListClass}
+    </if>
+    <if test="query.filterIsDefault != null and query.filterIsDefault != ''">
+      AND d.is_default = #{query.filterIsDefault}
+    </if>
+    <if test="query.beginCreateTime != null and query.beginCreateTime != ''">
+      AND d.create_time &gt;= #{query.beginCreateTime}
+    </if>
+    <if test="query.endCreateTime != null and query.endCreateTime != ''">
+      <choose>
+        <when test="query.endCreateTime.length() == 19">
+          AND d.create_time &lt; DATE_ADD(#{query.endCreateTime}, INTERVAL 1 SECOND)
+        </when>
+        <otherwise>AND d.create_time &lt;= #{query.endCreateTime}</otherwise>
+      </choose>
+    </if>
+    <if test="query.filterCreateBy != null and query.filterCreateBy != ''">
+      AND LOCATE(#{query.filterCreateBy}, d.create_by) &gt; 0
+    </if>
+    <if test="query.filterUpdateBy != null and query.filterUpdateBy != ''">
+      AND LOCATE(#{query.filterUpdateBy}, d.update_by) &gt; 0
+    </if>
+    <if test="query.beginUpdateTime != null and query.beginUpdateTime != ''">
+      AND d.update_time &gt;= #{query.beginUpdateTime}
+    </if>
+    <if test="query.endUpdateTime != null and query.endUpdateTime != ''">
+      <choose>
+        <when test="query.endUpdateTime.length() == 19">
+          AND d.update_time &lt; DATE_ADD(#{query.endUpdateTime}, INTERVAL 1 SECOND)
+        </when>
+        <otherwise>AND d.update_time &lt;= #{query.endUpdateTime}</otherwise>
+      </choose>
+    </if>
+    ORDER BY d.dict_sort, d.id
+  </select>
+
+  <select id="selectDictDataById" resultMap="DictDataWithType">
+    <include refid="selectDictDataVo"/>
+    AND d.id = #{dictCode}
+  </select>
+
+  <select id="selectDictLabel" resultType="java.lang.String">
+    SELECT d.dict_label
+    FROM sys_dict_data d
+    JOIN sys_dict_type t ON t.id = d.sys_dict_type_id AND t.del_flag = '0'
+    WHERE d.del_flag = '0' AND t.dict_type = #{dictType} AND d.dict_value = #{dictValue}
+  </select>
+
+  <select id="selectByIdsWithType" resultMap="DictDataWithType">
+    <include refid="selectDictDataVo"/>
+    <choose>
+      <when test="ids != null and !ids.isEmpty()">
+        AND d.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+      </when>
+      <otherwise>AND 1 = 0</otherwise>
+    </choose>
+  </select>
+
+  <select id="selectEnabledByTypes" resultMap="DictDataWithType">
+    <include refid="selectDictDataVo"/>
+    AND d.status = #{status}
+    <choose>
+      <when test="types != null and !types.isEmpty()">
+        AND t.dict_type IN
+        <foreach collection="types" item="name" open="(" separator="," close=")">#{name}</foreach>
+      </when>
+      <otherwise>AND 1 = 0</otherwise>
+    </choose>
+    ORDER BY d.dict_sort, d.id
+  </select>
+
+  <update id="deleteDictDataByIds">
+    UPDATE sys_dict_data
+    SET del_flag = '1', version = version + 1, update_by = #{operator}, update_time = CURRENT_TIMESTAMP(3)
+    WHERE del_flag = '0'
+    <choose>
+      <when test="records != null and !records.isEmpty()">
+        AND (id, version) IN
+        <foreach collection="records" item="row" open="(" separator="," close=")">
+          (#{row.id}, #{row.version})
+        </foreach>
+      </when>
+      <otherwise>AND 1 = 0</otherwise>
+    </choose>
+  </update>
 
   <resultMap id="BaseResultMap" type="com.ruoyi.common.core.domain.entity.SysDictData">
     <!--@mbg.generated-->
     <!--@Table `sys_dict_data`-->
-    <id column="dict_code" jdbcType="VARCHAR" property="dictCode" />
+    <id column="id" jdbcType="VARCHAR" property="id" />
     <result column="dict_sort" jdbcType="INTEGER" property="dictSort" />
     <result column="dict_label" jdbcType="VARCHAR" property="dictLabel" />
     <result column="dict_value" jdbcType="VARCHAR" property="dictValue" />
-    <result column="dict_type" jdbcType="VARCHAR" property="dictType" />
     <result column="css_class" jdbcType="VARCHAR" property="cssClass" />
     <result column="list_class" jdbcType="VARCHAR" property="listClass" />
     <result column="is_default" jdbcType="CHAR" property="isDefault" />
@@ -184,33 +146,37 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <result column="update_by" jdbcType="VARCHAR" property="updateBy" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
     <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="sys_dict_type_id" jdbcType="VARCHAR" property="sysDictTypeId" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="del_flag" jdbcType="CHAR" property="delFlag" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, 
-    `is_default`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`
+    `id`, `dict_sort`, `dict_label`, `dict_value`, `css_class`, `list_class`, `is_default`,
+    `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `sys_dict_type_id`,
+    `version`, `del_flag`
   </sql>
   <insert id="batchInsertOrUpdate" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_dict_data`
-    (`dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`,
-      `list_class`, `is_default`, `status`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `remark`)
+    (`id`, `dict_sort`, `dict_label`, `dict_value`, `css_class`, `list_class`, `is_default`,
+      `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `sys_dict_type_id`,
+      `version`, `del_flag`)
     values
     <foreach collection="list" item="item" separator=",">
-      (#{item.dictCode,jdbcType=VARCHAR}, #{item.dictSort,jdbcType=INTEGER}, #{item.dictLabel,jdbcType=VARCHAR},
-        #{item.dictValue,jdbcType=VARCHAR}, #{item.dictType,jdbcType=VARCHAR}, #{item.cssClass,jdbcType=VARCHAR},
-        #{item.listClass,jdbcType=VARCHAR}, #{item.isDefault,jdbcType=CHAR}, #{item.status,jdbcType=CHAR},
-        #{item.createBy,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR},
-        #{item.updateTime,jdbcType=TIMESTAMP}, #{item.remark,jdbcType=VARCHAR})
+      (#{item.id,jdbcType=VARCHAR}, #{item.dictSort,jdbcType=INTEGER}, #{item.dictLabel,jdbcType=VARCHAR},
+        #{item.dictValue,jdbcType=VARCHAR}, #{item.cssClass,jdbcType=VARCHAR}, #{item.listClass,jdbcType=VARCHAR},
+        #{item.isDefault,jdbcType=CHAR}, #{item.status,jdbcType=CHAR}, #{item.createBy,jdbcType=VARCHAR},
+        #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateBy,jdbcType=VARCHAR}, #{item.updateTime,jdbcType=TIMESTAMP},
+        #{item.remark,jdbcType=VARCHAR}, #{item.sysDictTypeId,jdbcType=VARCHAR}, #{item.version,jdbcType=INTEGER},
+        #{item.delFlag,jdbcType=CHAR})
     </foreach>
-    on duplicate key update 
-    `dict_code`=values(`dict_code`),
+    on duplicate key update
+    `id`=values(`id`),
     `dict_sort`=values(`dict_sort`),
     `dict_label`=values(`dict_label`),
     `dict_value`=values(`dict_value`),
-    `dict_type`=values(`dict_type`),
     `css_class`=values(`css_class`),
     `list_class`=values(`list_class`),
     `is_default`=values(`is_default`),
@@ -219,14 +185,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time`=values(`create_time`),
     `update_by`=values(`update_by`),
     `update_time`=values(`update_time`),
-    `remark`=values(`remark`)
+    `remark`=values(`remark`),
+    `sys_dict_type_id`=values(`sys_dict_type_id`),
+    `version`=values(`version`),
+    `del_flag`=values(`del_flag`)
   </insert>
   <delete id="deleteByPrimaryKeyIn">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
-    delete from `sys_dict_data` where `dict_code` in 
-    <foreach close=")" collection="list" item="dictCode" open="(" separator=", ">
-      #{dictCode,jdbcType=VARCHAR}
+    delete from `sys_dict_data` where `id` in
+    <foreach close=")" collection="list" item="id" open="(" separator=", ">
+      #{id,jdbcType=VARCHAR}
     </foreach>
   </delete>
   <update id="updateBatch" parameterType="java.util.List">
@@ -236,88 +205,98 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <trim prefix="set" suffixOverrides=",">
       <trim prefix="`dict_sort` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.dictSort,jdbcType=INTEGER}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.dictSort,jdbcType=INTEGER}
         </foreach>
       </trim>
       <trim prefix="`dict_label` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.dictLabel,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.dictLabel,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`dict_value` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.dictValue,jdbcType=VARCHAR}
-        </foreach>
-      </trim>
-      <trim prefix="`dict_type` = case" suffix="end,">
-        <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.dictType,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.dictValue,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`css_class` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.cssClass,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.cssClass,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`list_class` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.listClass,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.listClass,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`is_default` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.isDefault,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.isDefault,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`status` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.status,jdbcType=CHAR}
         </foreach>
       </trim>
       <trim prefix="`create_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`create_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.createTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`update_by` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateBy,jdbcType=VARCHAR}
         </foreach>
       </trim>
       <trim prefix="`update_time` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.updateTime,jdbcType=TIMESTAMP}
         </foreach>
       </trim>
       <trim prefix="`remark` = case" suffix="end,">
         <foreach collection="list" index="index" item="item">
-          when `dict_code` = #{item.dictCode,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.remark,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`sys_dict_type_id` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.sysDictTypeId,jdbcType=VARCHAR}
+        </foreach>
+      </trim>
+      <trim prefix="`version` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="`del_flag` = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when `id` = #{item.id,jdbcType=VARCHAR} then #{item.delFlag,jdbcType=CHAR}
         </foreach>
       </trim>
     </trim>
-    where `dict_code` in
+    where `id` in
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
-      #{item.dictCode,jdbcType=VARCHAR}
+      #{item.id,jdbcType=VARCHAR}
     </foreach>
   </update>
   <insert id="batchInsertSelectiveUseDefaultForNull" parameterType="map">
     <!--@mbg.generated-->
     <bind name="_batchList" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Batch list must not be null or empty')" />
     insert into `sys_dict_data`
-    (`dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`,
-      `list_class`, `is_default`, `status`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `remark`)
+    (`id`, `dict_sort`, `dict_label`, `dict_value`, `css_class`, `list_class`, `is_default`,
+      `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `sys_dict_type_id`,
+      `version`, `del_flag`)
     values
     <foreach collection="list" item="item" separator=",">
       (
       <choose>
-        <when test="item.dictCode != null">
-          #{item.dictCode,jdbcType=VARCHAR},
+        <when test="item.id != null">
+          #{item.id,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -345,15 +324,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <choose>
         <when test="item.dictValue != null">
           #{item.dictValue,jdbcType=VARCHAR},
-        </when>
-        <!--@ignoreSql-->
-        <otherwise>
-          DEFAULT,
-        </otherwise>
-      </choose>
-      <choose>
-        <when test="item.dictType != null">
-          #{item.dictType,jdbcType=VARCHAR},
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -434,7 +404,34 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </choose>
       <choose>
         <when test="item.remark != null">
-          #{item.remark,jdbcType=VARCHAR}
+          #{item.remark,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.sysDictTypeId != null">
+          #{item.sysDictTypeId,jdbcType=VARCHAR},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.version != null">
+          #{item.version,jdbcType=INTEGER},
+        </when>
+        <!--@ignoreSql-->
+        <otherwise>
+          DEFAULT,
+        </otherwise>
+      </choose>
+      <choose>
+        <when test="item.delFlag != null">
+          #{item.delFlag,jdbcType=CHAR}
         </when>
         <!--@ignoreSql-->
         <otherwise>
@@ -447,21 +444,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   <insert id="insertOnDuplicateUpdate" parameterType="com.ruoyi.common.core.domain.entity.SysDictData">
     <!--@mbg.generated-->
     insert into `sys_dict_data`
-    (`dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`,
-      `list_class`, `is_default`, `status`, `create_by`, `create_time`, `update_by`,
-      `update_time`, `remark`)
+    (`id`, `dict_sort`, `dict_label`, `dict_value`, `css_class`, `list_class`, `is_default`,
+      `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`, `sys_dict_type_id`,
+      `version`, `del_flag`)
     values
-    (#{dictCode,jdbcType=VARCHAR}, #{dictSort,jdbcType=INTEGER}, #{dictLabel,jdbcType=VARCHAR},
-      #{dictValue,jdbcType=VARCHAR}, #{dictType,jdbcType=VARCHAR}, #{cssClass,jdbcType=VARCHAR},
-      #{listClass,jdbcType=VARCHAR}, #{isDefault,jdbcType=CHAR}, #{status,jdbcType=CHAR},
-      #{createBy,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR},
-      #{updateTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR})
-    on duplicate key update 
-    `dict_code` = #{dictCode,jdbcType=VARCHAR},
+    (#{id,jdbcType=VARCHAR}, #{dictSort,jdbcType=INTEGER}, #{dictLabel,jdbcType=VARCHAR},
+      #{dictValue,jdbcType=VARCHAR}, #{cssClass,jdbcType=VARCHAR}, #{listClass,jdbcType=VARCHAR},
+      #{isDefault,jdbcType=CHAR}, #{status,jdbcType=CHAR}, #{createBy,jdbcType=VARCHAR},
+      #{createTime,jdbcType=TIMESTAMP}, #{updateBy,jdbcType=VARCHAR}, #{updateTime,jdbcType=TIMESTAMP},
+      #{remark,jdbcType=VARCHAR}, #{sysDictTypeId,jdbcType=VARCHAR}, #{version,jdbcType=INTEGER},
+      #{delFlag,jdbcType=CHAR})
+    on duplicate key update
+    `id` = #{id,jdbcType=VARCHAR},
     `dict_sort` = #{dictSort,jdbcType=INTEGER},
     `dict_label` = #{dictLabel,jdbcType=VARCHAR},
     `dict_value` = #{dictValue,jdbcType=VARCHAR},
-    `dict_type` = #{dictType,jdbcType=VARCHAR},
     `css_class` = #{cssClass,jdbcType=VARCHAR},
     `list_class` = #{listClass,jdbcType=VARCHAR},
     `is_default` = #{isDefault,jdbcType=CHAR},
@@ -470,14 +467,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     `create_time` = #{createTime,jdbcType=TIMESTAMP},
     `update_by` = #{updateBy,jdbcType=VARCHAR},
     `update_time` = #{updateTime,jdbcType=TIMESTAMP},
-    `remark` = #{remark,jdbcType=VARCHAR}
+    `remark` = #{remark,jdbcType=VARCHAR},
+    `sys_dict_type_id` = #{sysDictTypeId,jdbcType=VARCHAR},
+    `version` = #{version,jdbcType=INTEGER},
+    `del_flag` = #{delFlag,jdbcType=CHAR}
   </insert>
   <insert id="insertOnDuplicateUpdateSelective" parameterType="com.ruoyi.common.core.domain.entity.SysDictData">
     <!--@mbg.generated-->
     insert into `sys_dict_data`
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="dictCode != null and dictCode != ''">
-        `dict_code`,
+      <if test="id != null and id != ''">
+        `id`,
       </if>
       <if test="dictSort != null">
         `dict_sort`,
@@ -487,9 +487,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="dictValue != null and dictValue != ''">
         `dict_value`,
-      </if>
-      <if test="dictType != null and dictType != ''">
-        `dict_type`,
       </if>
       <if test="cssClass != null and cssClass != ''">
         `css_class`,
@@ -518,11 +515,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         `remark`,
       </if>
+      <if test="sysDictTypeId != null and sysDictTypeId != ''">
+        `sys_dict_type_id`,
+      </if>
+      <if test="version != null">
+        `version`,
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag`,
+      </if>
     </trim>
     values
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="dictCode != null and dictCode != ''">
-        #{dictCode,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        #{id,jdbcType=VARCHAR},
       </if>
       <if test="dictSort != null">
         #{dictSort,jdbcType=INTEGER},
@@ -532,9 +538,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="dictValue != null and dictValue != ''">
         #{dictValue,jdbcType=VARCHAR},
-      </if>
-      <if test="dictType != null and dictType != ''">
-        #{dictType,jdbcType=VARCHAR},
       </if>
       <if test="cssClass != null and cssClass != ''">
         #{cssClass,jdbcType=VARCHAR},
@@ -563,11 +566,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       <if test="remark != null and remark != ''">
         #{remark,jdbcType=VARCHAR},
       </if>
+      <if test="sysDictTypeId != null and sysDictTypeId != ''">
+        #{sysDictTypeId,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        #{delFlag,jdbcType=CHAR},
+      </if>
     </trim>
-    on duplicate key update 
+    on duplicate key update
     <trim suffixOverrides=",">
-      <if test="dictCode != null and dictCode != ''">
-        `dict_code` = #{dictCode,jdbcType=VARCHAR},
+      <if test="id != null and id != ''">
+        `id` = #{id,jdbcType=VARCHAR},
       </if>
       <if test="dictSort != null">
         `dict_sort` = #{dictSort,jdbcType=INTEGER},
@@ -577,9 +589,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="dictValue != null and dictValue != ''">
         `dict_value` = #{dictValue,jdbcType=VARCHAR},
-      </if>
-      <if test="dictType != null and dictType != ''">
-        `dict_type` = #{dictType,jdbcType=VARCHAR},
       </if>
       <if test="cssClass != null and cssClass != ''">
         `css_class` = #{cssClass,jdbcType=VARCHAR},
@@ -607,6 +616,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
       </if>
       <if test="remark != null and remark != ''">
         `remark` = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="sysDictTypeId != null and sysDictTypeId != ''">
+        `sys_dict_type_id` = #{sysDictTypeId,jdbcType=VARCHAR},
+      </if>
+      <if test="version != null">
+        `version` = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="delFlag != null and delFlag != ''">
+        `del_flag` = #{delFlag,jdbcType=CHAR},
       </if>
     </trim>
   </insert>

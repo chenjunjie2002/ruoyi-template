@@ -56,9 +56,11 @@
 </template>
 
 <script setup lang="ts" name="Operlog">
+import modal from '@/plugins/modal'
+import {download} from '@/utils/request'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {operLogSources} from '@shared/table-filters.js'
-import {useTableQuery} from '@/utils/ruoyi'
+import {operLogSources} from '@shared/table-filters'
 import type {R, TableColumnMenu} from '@/types/api/common'
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
@@ -87,7 +89,7 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: .95}
 ]
 
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 const {sys_oper_type, sys_common_status} = useDict("sys_oper_type", "sys_common_status")
 
 const operlogList = ref<SysOperLog[]>([])
@@ -118,7 +120,7 @@ const {queryParams} = toRefs(data)
 /** 查询操作日志 */
 function getList() {
   return loadTable(queryParams.value, () => list(queryParams.value), response => {
-    operlogList.value = response.rows
+    operlogList.value = response.data
     total.value = response.total
   }, () => {
     operlogList.value = []
@@ -134,7 +136,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   queryParams.value.pageNum = 1
   handleSortChange(defaultSort.value)
 }
@@ -163,29 +165,29 @@ function handleDetail(row: SysOperLog, tab: 'overview' | 'topology' = 'overview'
 
 /** 删除按钮操作 */
 function handleDelete(operIds: string[]) {
-  return proxy.$modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?', '删除').then(function () {
     return delOperlog(operIds)
   }).then(({data}: R<number>) => {
     getList()
-    proxy.$modal.msgSuccess(`已删除 ${data} 条操作日志`)
+    modal.msgSuccess(`已删除 ${data} 条操作日志`)
   }).catch(() => {
   })
 }
 
 /** 清空按钮操作 */
 function handleClean() {
-  return proxy.$modal.confirm("是否确认清空所有可清除的操作日志？", "清空").then(function () {
+  return modal.confirm("是否确认清空所有可清除的操作日志？", "清空").then(function () {
     return cleanOperlog()
   }).then(({data}: R<number>) => {
     getList()
-    proxy.$modal.msgSuccess(`已清除 ${data} 条操作日志`)
+    modal.msgSuccess(`已清除 ${data} 条操作日志`)
   }).catch(() => {
   })
 }
 
 /** 导出按钮操作 */
 function handleExport() {
-  return proxy.download("monitor/operlog/export", {
+  return download("monitor/operlog/export", {
     ...queryParams.value,
   }, `operlog_${new Date().getTime()}.xlsx`)
 }

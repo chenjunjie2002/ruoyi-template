@@ -1,10 +1,10 @@
 import type {SysRole} from './role'
 import type {SysDept} from './dept'
 import type {SysPost} from './post'
-import type {BaseEntity, PageDomain} from "../common";
+import type {BaseEntity, BasePageDto} from "../common";
 
 /** 用户分页查询参数 */
-export interface UserQueryParams extends PageDomain {
+export interface UserQueryParams extends BasePageDto {
     /** 用户名称 */
     userName?: string;
     /** 手机号码 */

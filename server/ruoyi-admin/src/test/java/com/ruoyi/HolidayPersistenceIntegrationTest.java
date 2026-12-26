@@ -1,11 +1,13 @@
 package com.ruoyi;
 
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.vo.HolidayCalendarVo;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysHolidayEventMapper;
 import com.ruoyi.system.mapper.SysHolidayMapper;
+import com.ruoyi.system.service.ISysHolidayEventService;
 import com.ruoyi.system.service.ISysHolidayService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -42,22 +44,23 @@ import static org.assertj.core.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 class HolidayPersistenceIntegrationTest {
-    private static final int YEAR = 2024;
+    private static final int YEAR = 2012;
     private static final String KEY = CACHE + "::" + YEAR;
     private static final String ORIGINAL = """
-            {"year":2024,"days":[{"date":"2023-12-31","name":"元旦","isOffDay":true},
-             {"date":"2024-02-04","name":"春节","isOffDay":false},{"date":"2024-02-10","name":"春节","isOffDay":true},
-             {"date":"2024-10-01","name":"国庆节、中秋节","isOffDay":true},
-             {"date":"2024-10-01","name":"国庆节","isOffDay":true}]}
+            {"year":2012,"days":[{"date":"2011-12-31","name":"元旦","isOffDay":true},
+             {"date":"2012-02-04","name":"春节","isOffDay":false},{"date":"2012-02-10","name":"春节","isOffDay":true},
+             {"date":"2012-10-01","name":"国庆节、中秋节","isOffDay":true},
+             {"date":"2012-10-01","name":"国庆节","isOffDay":true}]}
             """;
     private static final String REVISED = """
-            {"year":2024,"days":[{"date":"2024-02-10","name":"春节","isOffDay":true}]}
+            {"year":2012,"days":[{"date":"2012-02-10","name":"春节","isOffDay":true}]}
             """;
     private static final AtomicInteger CALLS = new AtomicInteger();
     private static HttpServer upstream;
     private static volatile String response;
 
     @Autowired private ISysHolidayService holidays;
+    @Autowired private ISysHolidayEventService events;
     @Autowired private SysHolidayMapper mapper;
     @Autowired private SysHolidayEventMapper eventMapper;
     @Autowired private JdbcTemplate db;
@@ -67,7 +70,7 @@ class HolidayPersistenceIntegrationTest {
     @DynamicPropertySource
     static void source(DynamicPropertyRegistry properties) throws IOException {
         upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        upstream.createContext("/2024.json", exchange -> {
+        upstream.createContext("/2012.json", exchange -> {
             try (exchange) {
                 CALLS.incrementAndGet();
                 var body = response;
@@ -96,8 +99,8 @@ class HolidayPersistenceIntegrationTest {
     @Transactional(rollbackFor = Exception.class)
     void generatedStatementsAndOptimisticLockUseTheSameRow() {
         var row = new SysHoliday().setScheduleYear(YEAR).setHolidayDate(LocalDate.of(YEAR, 1, 1))
-                .setDayType(HOLIDAY.getValue()).setIsWeekend(false).setSyncedAt(LocalDateTime.now()).setVersion(0);
-        row.setDelFlag(ACTIVE);
+                .setDayType(HOLIDAY.getValue()).setIsWeekend(false).setSyncedAt(LocalDateTime.now());
+        row.setDelFlag(Constants.NOT_DELETED);
         assertThat(mapper.insertOnDuplicateUpdate(row)).isOne();
         row.setDayType(MAKEUP_WORKDAY.getValue());
         assertThat(mapper.batchInsertOrUpdate(List.of(row))).isPositive();
@@ -105,6 +108,26 @@ class HolidayPersistenceIntegrationTest {
         assertThat(stale.getDayType()).isEqualTo(MAKEUP_WORKDAY.getValue());
         assertThat(mapper.updateById(row.setDayType(HOLIDAY.getValue()))).isOne();
         assertThat(mapper.updateById(stale)).isZero();
+        var event = new SysHolidayEvent().setSysHolidayId(row.getId())
+                .setEventType(PUBLIC_HOLIDAY.getValue()).setEventName("元旦、特别休假");
+        assertThat(eventMapper.insert(event)).isOne();
+        var locked = eventMapper.lockEvents(List.of(row.getId()), CUSTOM.getValue());
+        assertThat(locked).hasSize(1);
+        var retired = new SysHolidayEvent();
+        retired.setDelFlag(Constants.DELETED);
+        assertThat(eventMapper.changeVisibility(locked, retired, Constants.NOT_DELETED)).isOne();
+        assertThat(eventMapper.selectById(event.getId())).isNull();
+        var active = new SysHolidayEvent();
+        active.setDelFlag(Constants.NOT_DELETED);
+        assertThat(eventMapper.changeVisibility(locked, active, Constants.DELETED)).isZero();
+        var current = eventMapper.lockEvents(List.of(row.getId()), CUSTOM.getValue());
+        assertThat(current.getFirst().getVersion()).isOne();
+        assertThat(eventMapper.changeVisibility(current, active, Constants.DELETED)).isOne();
+        events.syncEvents(List.of(mapper.selectById(row.getId())), null);
+        var announcement = eventMapper.selectById(event.getId());
+        assertThat(announcement.getVersion()).isEqualTo(2);
+        assertThat(announcement.getEventName()).isEqualTo(event.getEventName());
+
         assertThat(mapper.deleteById(row.getId())).isOne();
         assertThat(mapper.selectById(row.getId())).isNull();
     }
@@ -124,9 +147,9 @@ class HolidayPersistenceIntegrationTest {
             assertThat(holidays.getYear(prior).getDays().getLast().getDayType()).isEqualTo(WEEKEND.getValue());
             assertThat(local.getDays().stream().flatMap(d -> d.getEvents().stream())
                     .filter(e -> SOLAR_TERM.getValue().equals(e.getType()))).hasSize(SOLAR_TERMS_PER_YEAR);
-            var extra = new SysHolidayEvent().setHolidayId(db.queryForObject(
-                    "SELECT id FROM sys_holiday WHERE schedule_year=? AND holiday_date='2024-02-04'", String.class, YEAR))
-                    .setEventType(CUSTOM.getValue()).setEventName("公司纪念日").setVersion(0);
+            var extra = new SysHolidayEvent().setSysHolidayId(db.queryForObject(
+                    "SELECT id FROM sys_holiday WHERE schedule_year=? AND holiday_date='2012-02-04'", String.class, YEAR))
+                    .setEventType(CUSTOM.getValue()).setEventName("公司纪念日");
             eventMapper.insert(extra);
             assertThat(CALLS).hasValue(0);
             response = ORIGINAL;
@@ -136,16 +159,16 @@ class HolidayPersistenceIntegrationTest {
             assertThat(holidays.getYear(prior).getDays().getLast().getDayType()).isEqualTo(HOLIDAY.getValue());
             assertThat(holidays.getYear(prior).getDays().getLast().getEvents()).extracting(HolidayCalendarVo.Event::getName)
                     .containsExactlyInAnyOrder("元旦", "跨年夜");
-            var overlapping = day(initial, "2024-10-01");
+            var overlapping = day(initial, "2012-10-01");
             assertThat(overlapping.getEvents()).filteredOn(e -> PUBLIC_HOLIDAY.getValue().equals(e.getType()))
                     .extracting(HolidayCalendarVo.Event::getName).containsExactlyInAnyOrder("国庆节", "中秋节");
-            assertThat(day(initial, "2024-02-04").getEvents()).extracting(HolidayCalendarVo.Event::getName)
+            assertThat(day(initial, "2012-02-04").getEvents()).extracting(HolidayCalendarVo.Event::getName)
                     .containsExactlyInAnyOrder("立春", "春节", "公司纪念日");
             var eventId = makeupId();
             assertThat(redis.getExpire(KEY)).isPositive();
             assertThat(holidays.getYear(YEAR)).isEqualTo(initial);
-            assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND del_flag='0'",
-                    Integer.class, YEAR)).isEqualTo(367);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND del_flag=?",
+                    Integer.class, YEAR, Constants.NOT_DELETED)).isEqualTo(367);
             String id = idOfCrossYearDate();
             assertThat(id).matches("[0-9]+");
 
@@ -162,17 +185,17 @@ class HolidayPersistenceIntegrationTest {
                     ex -> assertThat(ex.getCode()).isEqualTo(HOLIDAY_UNPUBLISHED.getValue()));
             assertThatThrownBy(() -> holidays.refreshYear(YEAR)).isInstanceOfSatisfying(ServiceException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(HOLIDAY_UNAVAILABLE.getValue()));
-            response = ORIGINAL.replace("2024-02-10", "2024-02-30");
+            response = ORIGINAL.replace("2012-02-10", "2012-02-30");
             assertThatThrownBy(() -> holidays.refreshYear(YEAR)).isInstanceOfSatisfying(ServiceException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(HOLIDAY_INVALID.getValue()));
-            response = ORIGINAL.replace("2024-10-01", "2024-02-04");
+            response = ORIGINAL.replace("2012-10-01", "2012-02-04");
             assertThatThrownBy(() -> holidays.refreshYear(YEAR)).isInstanceOfSatisfying(ServiceException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(HOLIDAY_INVALID.getValue()));
             assertThat(holidays.getYear(YEAR)).isEqualTo(initial);
 
             response = REVISED;
             transactions.executeWithoutResult(status -> {
-                assertThat(day(holidays.refreshYear(YEAR), "2024-02-04").getDayType()).isEqualTo(WEEKEND.getValue());
+                assertThat(day(holidays.refreshYear(YEAR), "2012-02-04").getDayType()).isEqualTo(WEEKEND.getValue());
                 assertThat(eventMapper.selectById(eventId)).isNull();
                 assertThat(holidays.getYear(YEAR)).isEqualTo(initial);
                 status.setRollbackOnly();
@@ -182,14 +205,14 @@ class HolidayPersistenceIntegrationTest {
             assertThat(holidays.getYear(YEAR)).isEqualTo(initial);
 
             var revised = holidays.refreshYear(YEAR);
-            assertThat(day(revised, "2024-02-04").getEvents()).extracting(HolidayCalendarVo.Event::getName)
+            assertThat(day(revised, "2012-02-04").getEvents()).extracting(HolidayCalendarVo.Event::getName)
                     .containsExactlyInAnyOrder("立春", "公司纪念日");
             assertThat(holidays.getYear(prior).getDays().getLast().getDayType()).isEqualTo(WEEKEND.getValue());
             assertThat(eventMapper.selectById(eventId)).isNull();
             assertThat(holidays.getYear(YEAR)).isEqualTo(revised);
-            assertThat(db.queryForObject("SELECT del_flag FROM sys_holiday WHERE id = ?", String.class, id)).isEqualTo("1");
-            assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND holiday_date='2024-02-04' "
-                    + "AND day_type=1 AND version=2", Integer.class, YEAR)).isOne();
+            assertThat(db.queryForObject("SELECT del_flag FROM sys_holiday WHERE id = ?", String.class, id)).isEqualTo(Constants.DELETED);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND holiday_date='2012-02-04' "
+                    + "AND day_type=? AND version=2", Integer.class, YEAR, WEEKEND.getValue())).isOne();
             redis.delete(KEY);
             assertThat(holidays.getYear(YEAR)).isEqualTo(revised);
 
@@ -197,10 +220,15 @@ class HolidayPersistenceIntegrationTest {
             assertThat(holidays.refreshYear(YEAR).getDays()).isEqualTo(initial.getDays());
             assertThat(idOfCrossYearDate()).isEqualTo(id);
             assertThat(makeupId()).isEqualTo(eventId);
-            assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND version=3 AND del_flag='0'",
-                    Integer.class, YEAR)).isEqualTo(366);
+            var restored = eventMapper.selectById(eventId);
+            assertThat(restored.getVersion()).isEqualTo(2);
+            assertThat(restored.getCreateBy()).isNotBlank();
+            assertThat(restored.getUpdateBy()).isNotBlank();
+            assertThat(restored.getUpdateTime()).isAfterOrEqualTo(restored.getCreateTime());
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND version=3 AND del_flag=?",
+                    Integer.class, YEAR, Constants.NOT_DELETED)).isEqualTo(366);
         } finally {
-            db.update("DELETE e FROM sys_holiday_event e JOIN sys_holiday h ON h.id=e.holiday_id WHERE h.schedule_year IN (?,?)", prior, YEAR);
+            db.update("DELETE e FROM sys_holiday_event e JOIN sys_holiday h ON h.id=e.sys_holiday_id WHERE h.schedule_year IN (?,?)", prior, YEAR);
             db.update("DELETE FROM sys_holiday WHERE schedule_year IN (?,?)", prior, YEAR);
             redis.delete(List.of(KEY, previousKey));
         }
@@ -211,12 +239,12 @@ class HolidayPersistenceIntegrationTest {
     }
 
     private String makeupId() {
-        return db.queryForObject("SELECT e.id FROM sys_holiday_event e JOIN sys_holiday h ON e.holiday_id=h.id "
-                + "WHERE h.schedule_year=? AND e.event_type=? AND e.del_flag='0'", String.class, YEAR, MAKEUP.getValue());
+        return db.queryForObject("SELECT e.id FROM sys_holiday_event e JOIN sys_holiday h ON e.sys_holiday_id=h.id "
+                + "WHERE h.schedule_year=? AND e.event_type=? AND e.del_flag=?", String.class, YEAR, MAKEUP.getValue(), Constants.NOT_DELETED);
     }
 
     private String idOfCrossYearDate() {
-        return db.queryForObject("SELECT id FROM sys_holiday WHERE schedule_year = ? AND holiday_date = '2023-12-31'",
+        return db.queryForObject("SELECT id FROM sys_holiday WHERE schedule_year = ? AND holiday_date = '2011-12-31'",
                 String.class, YEAR);
     }
 }

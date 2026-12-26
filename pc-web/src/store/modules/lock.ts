@@ -6,26 +6,30 @@ interface LockState {
     lockPath: string
 }
 
-export const useLockStore = defineStore('lock', {
-    state: (): LockState => ({
+export const useLockStore = defineStore('lock', () => {
+    const state = reactive<LockState>({
         isLock: JSON.parse(localStorage.getItem(LOCK_KEY) || 'false'),
         lockPath: localStorage.getItem(LOCK_PATH_KEY) || '/index'
-    }),
-    actions: {
-        // 锁定屏幕，同时记录当前路径
-        lockScreen(currentPath: string) {
-            this.lockPath = currentPath || '/index'
-            localStorage.setItem(LOCK_PATH_KEY, this.lockPath)
-            this.isLock = true
-            localStorage.setItem(LOCK_KEY, 'true')
-        },
-        // 解锁屏幕，清除路径
-        unlockScreen() {
-            this.isLock = false
-            localStorage.setItem(LOCK_KEY, 'false')
-            this.lockPath = '/index'
-            localStorage.setItem(LOCK_PATH_KEY, '/index')
-        }
+    })
+
+    // 锁定屏幕，同时记录当前路径
+    function lockScreen(currentPath: string) {
+        state.lockPath = currentPath || '/index'
+        localStorage.setItem(LOCK_PATH_KEY, state.lockPath)
+        state.isLock = true
+        localStorage.setItem(LOCK_KEY, 'true')
+    }
+
+    // 解锁屏幕，清除路径
+    function unlockScreen() {
+        state.isLock = false
+        localStorage.setItem(LOCK_KEY, 'false')
+        state.lockPath = '/index'
+        localStorage.setItem(LOCK_PATH_KEY, '/index')
+    }
+
+    return {
+        ...toRefs(state), lockScreen, unlockScreen
     }
 })
 

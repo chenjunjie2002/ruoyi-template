@@ -25,4 +25,6 @@ public class SysLogininforExportDto {
     private String filterMsg;
     private String beginLoginTime;
     private String endLoginTime;
+    private String orderByColumn;
+    private String isAsc;
 }

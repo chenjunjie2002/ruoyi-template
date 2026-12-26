@@ -4,12 +4,12 @@
 
 <script setup lang="ts">
 import {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes} from '@paper-design/shaders'
-import {attachLiquidMetal} from '@shared/liquid-metal.js'
+import {attachLiquidMetal} from '@shared/liquid-metal'
 
 const surface = ref<HTMLElement>()
 let release: (() => void) | undefined
 onMounted(() => {
-  release = attachLiquidMetal(surface.value, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 960000)
+  if (surface.value) release = attachLiquidMetal(surface.value, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 960000)
 })
 onBeforeUnmount(() => release?.())
 </script>

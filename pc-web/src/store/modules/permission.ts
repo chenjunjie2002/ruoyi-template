@@ -8,54 +8,35 @@ import InnerLink from '@/layout/components/InnerLink/index.vue'
 // 将排除条件写在同一条 glob 内，避免 Vite 6 在新增、删除页面时漏掉路由更新。
 const modules = import.meta.glob('/src/views/!(tool/build/**).vue')
 
-const usePermissionStore = defineStore(
-    'permission',
-    {
-        state: () => ({
-            routes: [] as any[],
-            addRoutes: [] as any[],
-            defaultRoutes: [] as any[],
-            topbarRouters: [] as any[],
-            sidebarRouters: [] as any[]
-        }),
-        actions: {
-            setRoutes(routes: any[]) {
-                this.addRoutes = routes
-                this.routes = constantRoutes.concat(routes)
-            },
-            setDefaultRoutes(routes: any[]) {
-                this.defaultRoutes = constantRoutes.concat(routes)
-            },
-            setTopbarRoutes(routes: any[]) {
-                this.topbarRouters = routes
-            },
-            setSidebarRouters(routes: any[]) {
-                this.sidebarRouters = routes
-            },
-            generateRoutes(roles?: any[]): Promise<any[]> {
-                return new Promise(resolve => {
-                    // 向后端请求路由数据
-                    getRouters().then(res => {
-                        const sdata = JSON.parse(JSON.stringify(res.data))
-                        const rdata = JSON.parse(JSON.stringify(res.data))
-                        const defaultData = JSON.parse(JSON.stringify(res.data))
-                        const sidebarRoutes = filterAsyncRouter(sdata)
-                        const rewriteRoutes = filterAsyncRouter(rdata, false, true)
-                        const defaultRoutes = filterAsyncRouter(defaultData)
-                        const asyncRoutes = filterDynamicRoutes(dynamicRoutes)
-                        asyncRoutes.forEach(route => {
-                            router.addRoute(route)
-                        })
-                        this.setRoutes(rewriteRoutes)
-                        this.setSidebarRouters(constantRoutes.concat(sidebarRoutes))
-                        this.setDefaultRoutes(sidebarRoutes)
-                        this.setTopbarRoutes(defaultRoutes)
-                        resolve(rewriteRoutes)
-                    })
-                })
-            }
-        }
+const usePermissionStore = defineStore('permission', () => {
+    const state = reactive({
+        routes: [] as any[],
+        addRoutes: [] as any[],
+        defaultRoutes: [] as any[],
+        topbarRouters: [] as any[],
+        sidebarRouters: [] as any[]
     })
+
+    function setSidebarRouters(routes: any[]) {
+        state.sidebarRouters = routes
+    }
+
+    async function generateRoutes() {
+        const {data} = await getRouters()
+        const sidebarRoutes = filterAsyncRouter(structuredClone(data))
+        const rewriteRoutes = filterAsyncRouter(structuredClone(data), false, true)
+        const topbarRoutes = filterAsyncRouter(data)
+        for (const route of filterDynamicRoutes(dynamicRoutes)) router.addRoute(route)
+        state.addRoutes = rewriteRoutes
+        state.routes = constantRoutes.concat(rewriteRoutes)
+        setSidebarRouters(constantRoutes.concat(sidebarRoutes))
+        state.defaultRoutes = constantRoutes.concat(sidebarRoutes)
+        state.topbarRouters = topbarRoutes
+        return rewriteRoutes
+    }
+
+    return {...toRefs(state), setSidebarRouters, generateRoutes}
+})
 
 // 遍历后台传来的路由字符串，转换为组件对象
 function filterAsyncRouter(asyncRouterMap: any[], lastRouter = false, type = false) {

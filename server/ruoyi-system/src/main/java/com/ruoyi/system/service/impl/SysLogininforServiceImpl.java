@@ -1,13 +1,20 @@
 package com.ruoyi.system.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysLogininfor;
+import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysLogininforMapper;
 import com.ruoyi.system.service.ISysLogininforService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -18,9 +25,6 @@ import java.util.List;
 @Service
 public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, SysLogininfor> implements ISysLogininforService {
 
-    @Autowired
-    private SysLogininforMapper logininforMapper;
-
     /**
      * 新增系统登录日志
      *
@@ -28,8 +32,11 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
      */
     @Override
     public void insertLogininfor(SysLogininfor logininfor) {
-        logininfor.setInfoId(IdWorker.getIdStr());
-        logininforMapper.insertLogininfor(logininfor);
+        logininfor.setLoginTime(new Date());
+        int rows = baseMapper.insert(logininfor);
+        if (rows != 1) {
+            throw new ServiceException(ErrorCodeEnums.FAIL);
+        }
     }
 
     /**
@@ -39,8 +46,13 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
      * @return 登录记录集合
      */
     @Override
-    public List<SysLogininfor> selectLogininforList(SysLogininfor logininfor) {
-        return logininforMapper.selectLogininforList(logininfor);
+    public List<SysLogininfor> selectLogininforList(SysLogininforQueryPojo logininfor) {
+        return baseMapper.selectLogininforList(logininfor, null);
+    }
+
+    @Override
+    public IPage<SysLogininfor> selectLogininforList(SysLogininforQueryPojo logininfor, IPage<SysLogininfor> page) {
+        return page.setRecords(baseMapper.selectLogininforList(logininfor, page));
     }
 
     /**
@@ -51,7 +63,11 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
      */
     @Override
     public int deleteLogininforByIds(String[] infoIds) {
-        return logininforMapper.deleteLogininforByIds(infoIds);
+        if (infoIds == null || infoIds.length == 0 || Arrays.stream(infoIds).anyMatch(StrUtil::isBlank)) {
+            throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
+        }
+        List<String> ids = Arrays.stream(infoIds).distinct().sorted().toList();
+        return baseMapper.deleteByIds(ids);
     }
 
     /**
@@ -59,7 +75,7 @@ public class SysLogininforServiceImpl extends ServiceImpl<SysLogininforMapper, S
      */
     @Override
     public void cleanLogininfor() {
-        logininforMapper.cleanLogininfor();
+        baseMapper.delete(Wrappers.<SysLogininfor>lambdaQuery().le(SysLogininfor::getCreateTime, LocalDateTime.now()));
     }
 
     @Override

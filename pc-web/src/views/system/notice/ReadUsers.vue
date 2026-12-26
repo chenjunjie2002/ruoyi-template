@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts" name="ReadUsers">
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 
@@ -36,7 +36,7 @@ const tableColumns = [
   {key: 'readTime', title: '阅读时间', weight: 1.65}
 ]
 
-const {proxy} = getCurrentInstance()
+const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
 
 const visible = ref(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
@@ -48,13 +48,13 @@ const queryParams = reactive<NoticeReadUserQueryParams>({
   pageNum: 1,
   pageSize: 10,
   noticeId: undefined,
-  searchValue: undefined
+  keyword: undefined
 })
 
 function open(row: SysNotice) {
   queryParams.noticeId = row.noticeId
   noticeTitle.value = row.noticeTitle ?? ""
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   queryParams.pageNum = 1
   visible.value = true
   getList()
@@ -62,7 +62,7 @@ function open(row: SysNotice) {
 
 function getList() {
   return loadTable(queryParams, () => listNoticeReadUsers(queryParams), res => {
-    userList.value = res.rows
+    userList.value = res.data
     total.value = res.total
   }, () => {
     userList.value = []
@@ -76,14 +76,14 @@ function handleQuery() {
 }
 
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 function handleClose() {
   userList.value = []
   total.value = 0
-  proxy.resetForm("queryRef")
+  queryRef.value?.resetFields()
 }
 
 defineExpose({

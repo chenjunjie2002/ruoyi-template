@@ -27,6 +27,7 @@ public class SysUserAuthRoleVo {
     @FieldNameConstants
     public static class UserVo {
         private String userId;
+        private Integer version;
         private String deptId;
         private String userName;
         private String nickName;
