@@ -5,8 +5,7 @@
       <el-scrollbar ref="workspace" class="workspace-scroll" wrap-class="workspace-viewport"
                     view-class="workspace-view" :tabindex="0" :aria-label="route.meta.title">
         <div class="window-toolbar" :class="{ 'fixed-header': fixedHeader }">
-          <navbar :mobile-menu-open="mobileMenuOpen" @toggle-mobile-menu="mobileMenuOpen = !mobileMenuOpen"
-                  @setLayout="setLayout"/>
+          <navbar :mobile-menu-open="mobileMenuOpen" @toggle-mobile-menu="mobileMenuOpen = !mobileMenuOpen" @setLayout="setLayout"/>
           <tags-view v-if="needTagsView"/>
           <sidebar v-if="mobileMenuOpen" ref="mobileNavigation" id="mobile-navigation"
                    class="sidebar-container mobile-navigation" role="navigation" aria-label="主菜单"
@@ -49,9 +48,7 @@ const classObj = computed(() => ({
 // 窄屏菜单仅在本次展开时显示，不覆盖桌面的菜单模式与收起偏好。
 const {width} = useWindowSize()
 watchEffect(() => useAppStore().toggleDevice(width.value <= 992 ? 'mobile' : 'desktop'))
-watch([device, () => route.fullPath, () => settingsStore.navType], () => {
-  mobileMenuOpen.value = false
-})
+watch([device, () => route.fullPath, () => settingsStore.navType], () => { mobileMenuOpen.value = false })
 
 const mobileNavigation = useTemplateRef('mobileNavigation')
 watch(mobileMenuOpen, async open => {
@@ -59,13 +56,11 @@ watch(mobileMenuOpen, async open => {
   await nextTick()
   const menu = mobileNavigation.value?.$el as HTMLElement | undefined
   const link = menu?.querySelector<HTMLElement>('.el-menu-item.is-active')?.closest('a')
-      ?? menu?.querySelector<HTMLAnchorElement>('.el-menu a')
+    ?? menu?.querySelector<HTMLAnchorElement>('.el-menu a')
   link?.focus({preventScroll: true})
   link?.scrollIntoView({block: 'nearest', inline: 'nearest'})
 })
-onClickOutside(() => mobileNavigation.value?.$el as HTMLElement | undefined, () => {
-  mobileMenuOpen.value = false
-}, {ignore: ['#hamburger-container']})
+onClickOutside(() => mobileNavigation.value?.$el as HTMLElement | undefined, () => { mobileMenuOpen.value = false }, {ignore: ['#hamburger-container']})
 onKeyStroke('Escape', event => {
   if (!mobileMenuOpen.value || event.defaultPrevented || event.isComposing) return
   if ((event.target as Element)?.closest?.('[aria-modal="true"]')) return
@@ -120,11 +115,7 @@ function setLayout() {
 .window-toolbar {
   position: relative;
   flex: none;
-
-  &:has(.mobile-navigation) {
-    z-index: 10;
-  }
-
+  &:has(.mobile-navigation) { z-index: 10; }
   background: var(--glass-sheen), var(--admin-toolbar);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-window-radius);

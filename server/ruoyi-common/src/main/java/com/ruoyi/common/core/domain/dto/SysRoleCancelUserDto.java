@@ -7,9 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 取消单个用户的角色授权。
- */
+/** 取消单个用户的角色授权。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

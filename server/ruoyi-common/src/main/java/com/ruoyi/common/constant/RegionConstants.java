@@ -1,8 +1,6 @@
 package com.ruoyi.common.constant;
 
-/**
- * 行政区划的层级、编码和菜单权限。
- */
+/** 行政区划的层级、编码和菜单权限。 */
 public final class RegionConstants {
     private RegionConstants() {
     }

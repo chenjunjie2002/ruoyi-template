@@ -76,22 +76,20 @@ ALTER TABLE sys_oper_log
     MODIFY COLUMN oper_param LONGTEXT COMMENT '请求参数',
     MODIFY COLUMN json_result LONGTEXT COMMENT '响应体',
     MODIFY COLUMN error_msg LONGTEXT COMMENT '异常信息',
-    ADD COLUMN trace_id         VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '调用链编号',
-    ADD COLUMN parent_oper_id   VARCHAR(32)                                            DEFAULT NULL COMMENT '实际父节点',
-    ADD COLUMN previous_oper_id VARCHAR(32)                                            DEFAULT NULL COMMENT '分支内前序节点',
-    ADD COLUMN log_source       VARCHAR(16) NOT NULL DEFAULT 'CONTROLLER' COMMENT '日志来源',
-    ADD COLUMN service_name     VARCHAR(255)                                           DEFAULT NULL COMMENT '服务名称',
-    ADD COLUMN request_headers  LONGTEXT COMMENT '请求头',
-    ADD COLUMN request_body     LONGTEXT COMMENT '请求体',
+    ADD COLUMN trace_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '调用链编号',
+    ADD COLUMN parent_oper_id VARCHAR(32) DEFAULT NULL COMMENT '实际父节点',
+    ADD COLUMN previous_oper_id VARCHAR(32) DEFAULT NULL COMMENT '分支内前序节点',
+    ADD COLUMN log_source VARCHAR(16) NOT NULL DEFAULT 'CONTROLLER' COMMENT '日志来源',
+    ADD COLUMN service_name VARCHAR(255) DEFAULT NULL COMMENT '服务名称',
+    ADD COLUMN request_headers LONGTEXT COMMENT '请求头',
+    ADD COLUMN request_body LONGTEXT COMMENT '请求体',
     ADD COLUMN response_headers LONGTEXT COMMENT '响应头',
-    ADD COLUMN http_status      INT                                                    DEFAULT NULL COMMENT 'HTTP 状态码',
-    ADD COLUMN business_code    INT                                                    DEFAULT NULL COMMENT '业务返回码',
-    ADD COLUMN clearable        TINYINT(1)  NOT NULL DEFAULT 1 COMMENT '是否允许清除（1是 0否）',
+    ADD COLUMN http_status INT DEFAULT NULL COMMENT 'HTTP 状态码',
+    ADD COLUMN business_code INT DEFAULT NULL COMMENT '业务返回码',
+    ADD COLUMN clearable TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否允许清除（1是 0否）',
     ADD INDEX idx_oper_trace_time (trace_id, oper_time, oper_id);
 
 -- 历史记录各自形成独立调用链，不推测历史关联。
-UPDATE sys_oper_log
-SET trace_id = oper_id
-WHERE trace_id IS NULL;
+UPDATE sys_oper_log SET trace_id = oper_id WHERE trace_id IS NULL;
 ALTER TABLE sys_oper_log
     MODIFY COLUMN trace_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '调用链编号';

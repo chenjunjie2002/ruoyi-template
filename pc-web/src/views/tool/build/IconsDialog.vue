@@ -98,16 +98,10 @@ watch(key, (val: string) => {
       overflow: hidden;
     }
 
-    &:hover {
-      background: var(--glass-hover);
-    }
-
+    &:hover { background: var(--glass-hover); }
     &[aria-pressed="true"] {
       @include platinum.liquid-selection;
-
-      .el-icon {
-        color: inherit;
-      }
+      .el-icon { color: inherit; }
     }
   }
 }

@@ -106,8 +106,7 @@ service.interceptors.response.use(res => {
             return res
         }
         if (res.config.url === '/logout' && res.data?.code === UNAUTHORIZED_CODE) return res
-        checkResponse(res.data, options.silentError ? () => {
-        } : options.onBusinessError ?? reportError)
+        checkResponse(res.data, options.silentError ? () => {} : options.onBusinessError ?? reportError)
         return res
     },
     (error: any) => {
@@ -130,7 +129,7 @@ export async function download(url: string, params: Partial<BasePageDto> & Recor
     const {pageNum, pageSize, ...data} = params
     const loading = ElLoading.service({text: '正在下载数据，请稍候', customClass: 'admin-loading-mask'})
     try {
-        const response = await guardRequest<{ data: Blob, headers: Record<string, string> }>(
+        const response = await guardRequest<{data: Blob, headers: Record<string, string>}>(
             () => service.post(url, data, {responseType: 'blob'}), false)
         if (blobValidate(response.data)) {
             saveAs(response.data, filename || decodeURIComponent(response.headers['download-filename']))

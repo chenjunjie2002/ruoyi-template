@@ -17,7 +17,11 @@ import com.ruoyi.common.utils.ip.IpUtils;
 import com.ruoyi.framework.manager.factory.AsyncFactory;
 import com.xxl.job.core.context.XxlJobContext;
 import com.xxl.job.core.handler.annotation.XxlJob;
-import feign.*;
+import feign.Capability;
+import feign.Client;
+import feign.InvocationHandlerFactory;
+import feign.Request;
+import feign.Response;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -67,9 +71,7 @@ import java.util.concurrent.TimeUnit;
 
 import static com.ruoyi.common.constant.OperLogConstants.*;
 
-/**
- * MVC 和 OpenFeign 仅记录 @Log 方法。XXL-JOB 执行器以 @XxlJob 方法为调用入口。
- */
+/** MVC 和 OpenFeign 仅记录 @Log 方法。XXL-JOB 执行器以 @XxlJob 方法为调用入口。 */
 @Component
 @Aspect
 @Log4j2
@@ -85,9 +87,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
     @Value("${spring.application.name:${ruoyi.name}}")
     private String serviceName;
 
-    /**
-     * 只保存不可变值。子任务继承提交瞬间的前序节点，完成后仅推进本分支。
-     */
+    /** 只保存不可变值。子任务继承提交瞬间的前序节点，完成后仅推进本分支。 */
     public record CallContext(String traceId, String parentId, String previousId,
                               String ip, String userName, String deptName, boolean job) {
         CallContext enter(String nodeId) {
@@ -185,9 +185,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return entry;
     }
 
-    /**
-     * 调度器会复用执行线程。每次执行建立独立入口，显式失败和抛出异常都要记下。
-     */
+    /** 调度器会复用执行线程。每次执行建立独立入口，显式失败和抛出异常都要记下。 */
     @Around(value = "@annotation(job)", argNames = "point,job")
     public Object recordJob(ProceedingJoinPoint point, XxlJob job) throws Throwable {
         XxlJobContext execution = XxlJobContext.getXxlJobContext();
@@ -280,9 +278,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return true;
     }
 
-    /**
-     * 文件导入只保留元数据，避免将整份表格的 Base64 内容写入操作日志。
-     */
+    /** 文件导入只保留元数据，避免将整份表格的 Base64 内容写入操作日志。 */
     @Before("@annotation(com.ruoyi.common.annotation.Log) && args(importDto)")
     public void captureImport(SysUserImportDto importDto) {
         var request = RequestContextHolder.getRequestAttributes();
@@ -362,9 +358,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 || MediaType.APPLICATION_FORM_URLENCODED_VALUE.equals(mime);
     }
 
-    /**
-     * 包住整个 Feign 方法，编码、连接及解码异常均记入同一个节点。
-     */
+    /** 包住整个 Feign 方法，编码、连接及解码异常均记入同一个节点。 */
     @Override
     public InvocationHandlerFactory enrich(InvocationHandlerFactory factory) {
         return (target, dispatch) -> {
@@ -464,9 +458,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return value;
     }
 
-    /**
-     * 装饰实际 HTTP 传输，保留已有编码器、解码器、超时和重试策略。
-     */
+    /** 装饰实际 HTTP 传输，保留已有编码器、解码器、超时和重试策略。 */
     @Override
     public Client enrich(Client client) {
         return (request, options) -> {
@@ -528,9 +520,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         };
     }
 
-    /**
-     * 彩色摘要关联 Trace ID。请求和响应详情由 OpenFeign 按 loggerLevel 输出。
-     */
+    /** 彩色摘要关联 Trace ID。请求和响应详情由 OpenFeign 按 loggerLevel 输出。 */
     private Response execute(Client client, Request request, Request.Options options) throws IOException {
         var template = request.requestTemplate();
         String method = template == null || template.methodMetadata() == null

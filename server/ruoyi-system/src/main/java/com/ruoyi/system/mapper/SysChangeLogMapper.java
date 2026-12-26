@@ -36,7 +36,7 @@ public interface SysChangeLogMapper extends BaseMapper<SysChangeLog> {
                                                  @Param("ids") Collection<String> ids);
 
     List<Map<String, Object>> selectAuditLinks(@Param("relation") String relation,
-                                               @Param("ids") Collection<String> ids);
+                                              @Param("ids") Collection<String> ids);
 
     List<SysChangeLogVo> selectChanges(@Param("query") SysChangeLogQueryDto query,
                                        @Param("objectTypes") Collection<String> objectTypes,

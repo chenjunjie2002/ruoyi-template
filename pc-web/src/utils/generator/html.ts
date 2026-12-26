@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import {type FormConfig, type FormField, type OutputType, trigger} from './config'
+import {trigger, type FormConfig, type FormField, type OutputType} from './config'
 
 let confGlobal: FormConfig
 let someSpanIsNot24: boolean

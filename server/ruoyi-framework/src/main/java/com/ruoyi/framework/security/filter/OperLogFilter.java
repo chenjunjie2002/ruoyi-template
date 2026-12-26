@@ -26,13 +26,15 @@ import org.springframework.web.util.ContentCachingRequestWrapper;
 import java.io.*;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static com.ruoyi.common.constant.OperLogConstants.TRACE_ID;
 
-/**
- * 包装在 XSS 和可重复读过滤器之前，控制器选定 @Log 后才记录响应。
- */
+/** 包装在 XSS 和可重复读过滤器之前，控制器选定 @Log 后才记录响应。 */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @RequiredArgsConstructor
@@ -199,9 +201,7 @@ public class OperLogFilter extends OncePerRequestFilter {
         }
     }
 
-    /**
-     * 数据直接写回原响应。只旁路复制文本，二进制与长连接只计量，避免缓存整个文件。
-     */
+    /** 数据直接写回原响应。只旁路复制文本，二进制与长连接只计量，避免缓存整个文件。 */
     private static final class Capture extends HttpServletResponseWrapper {
         private final HttpServletRequest request;
         private ByteArrayOutputStream text;
@@ -272,24 +272,16 @@ public class OperLogFilter extends OncePerRequestFilter {
                 }
 
                 @Override
-                public boolean isReady() {
-                    return target.isReady();
-                }
+                public boolean isReady() { return target.isReady(); }
 
                 @Override
-                public void setWriteListener(WriteListener listener) {
-                    target.setWriteListener(listener);
-                }
+                public void setWriteListener(WriteListener listener) { target.setWriteListener(listener); }
 
                 @Override
-                public void flush() throws IOException {
-                    target.flush();
-                }
+                public void flush() throws IOException { target.flush(); }
 
                 @Override
-                public void close() throws IOException {
-                    target.close();
-                }
+                public void close() throws IOException { target.close(); }
             };
             return stream;
         }

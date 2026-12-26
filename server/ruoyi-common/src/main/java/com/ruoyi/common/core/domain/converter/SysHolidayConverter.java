@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.HolidayDayType.*;
 
 @UtilityClass
@@ -45,11 +46,9 @@ public class SysHolidayConverter {
         return row;
     }
 
-    /**
-     * 同一日期只覆盖一次出勤状态。公告中的各个名称分别写入明细。
-     */
+    /** 同一日期只覆盖一次出勤状态。公告中的各个名称分别写入明细。 */
     public List<SysHoliday> holidaySchedulePojoToSysHoliday(HolidaySchedulePojo calendar,
-                                                            List<SysHoliday> previous, LocalDateTime syncedAt) {
+                                                          List<SysHoliday> previous, LocalDateTime syncedAt) {
         int year = calendar.getYear();
         var schedule = new TreeMap<LocalDate, SysHoliday>();
         localDays(year).forEach(row -> schedule.put(row.getHolidayDate(), row));
@@ -71,9 +70,7 @@ public class SysHolidayConverter {
         return List.copyOf(schedule.values());
     }
 
-    /**
-     * rows 先按日期再按公告年度排列，次年的元旦安排只覆盖出勤状态和公告名称。
-     */
+    /** rows 先按日期再按公告年度排列，次年的元旦安排只覆盖出勤状态和公告名称。 */
     public HolidayCalendarVo sysHolidayToHolidayCalendarVo(int year, List<SysHoliday> rows, List<SysHolidayEvent> events) {
         var byDay = events.stream().collect(Collectors.groupingBy(SysHolidayEvent::getSysHolidayId));
         var days = new TreeMap<LocalDate, HolidayCalendarVo.Day>();

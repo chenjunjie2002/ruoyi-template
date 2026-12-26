@@ -4,9 +4,7 @@ import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/**
- * 公告的假期名称和当日节日本身可以不同。
- */
+/** 公告的假期名称和当日节日本身可以不同。 */
 @Getter
 @AllArgsConstructor
 public enum HolidayEventType implements IEnums<String, Integer> {

@@ -43,9 +43,7 @@ public interface ISysMenuService extends IService<SysMenu> {
      */
     public Set<String> selectMenuPermsByUserId(String userId);
 
-    /**
-     * 回填各角色的权限集合并返回合并后的权限。
-     */
+    /** 回填各角色的权限集合并返回合并后的权限。 */
     Set<String> selectRolePermissions(List<SysRole> roles);
 
     /**

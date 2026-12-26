@@ -11,34 +11,22 @@ import lombok.experimental.FieldNameConstants;
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * 分页结果，转换行数据时保留数据库返回的完整分页信息。
- */
+/** 分页结果，转换行数据时保留数据库返回的完整分页信息。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class PageRes<T> {
-    /**
-     * 当前页码
-     */
+    /** 当前页码 */
     private long pageNum;
-    /**
-     * 每页条数
-     */
+    /** 每页条数 */
     private long pageSize;
-    /**
-     * 总记录数
-     */
+    /** 总记录数 */
     private long total;
-    /**
-     * 总页数
-     */
+    /** 总页数 */
     private long pages;
-    /**
-     * 当前页数据
-     */
+    /** 当前页数据 */
     private List<T> data;
     private Integer code;
     private String message;

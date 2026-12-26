@@ -1,12 +1,12 @@
 import {post, query} from '@/utils/request'
 import type {
+    R,
     NoticeQueryParams,
     NoticeReadUser,
     NoticeReadUserQueryParams,
-    PageRes,
-    R,
     SysNotice,
-    SysNoticeTopResult
+    SysNoticeTopResult,
+    PageRes
 } from '@/types'
 
 // 查询公告列表

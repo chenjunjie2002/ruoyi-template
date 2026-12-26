@@ -42,9 +42,7 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
      */
     public List<SysMenu> selectMenuListByUserId(SysMenuQueryPojo menu);
 
-    /**
-     * 一次读取所有已生效角色的菜单权限，保留权限与角色的对应关系。
-     */
+    /** 一次读取所有已生效角色的菜单权限，保留权限与角色的对应关系。 */
     List<SysViewerPermissionPojo> selectRolePermissions(@Param("ids") Collection<String> ids);
 
     /**

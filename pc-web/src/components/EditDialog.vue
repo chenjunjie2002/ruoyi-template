@@ -8,9 +8,7 @@
     </div>
     <dl v-else-if="detail" class="readonly-fields">
       <div v-for="field in fields" :key="field.key">
-        <dt>
-          <field-label :label="field.label"/>
-        </dt>
+        <dt><field-label :label="field.label"/></dt>
         <dd>{{ field.value }}</dd>
       </div>
     </dl>
@@ -62,27 +60,22 @@ function readDetail() {
   if (!detailId || !loadDetail) return
   return loadTable<R<unknown>>({}, () => loadDetail(detailId), result => {
     inspection.value = result.data
-  }, () => {
-    inspection.value = undefined
-  })
+  }, () => { inspection.value = undefined })
 }
-
 watch(() => props.detailId, readDetail, {immediate: true})
-const emit = defineEmits<{ cancel: [] }>()
+const emit = defineEmits<{cancel: []}>()
 const open = defineModel<boolean>({required: true})
 const body = ref<HTMLElement>()
-const confirm = ref<{ run: () => Promise<void> }>()
+const confirm = ref<{run: () => Promise<void>}>()
 const saving = ref(false)
-
 // 输入后再清空，空串与后端返回的空值视作同一个空字段。
 function snapshot() {
   return JSON.stringify(props.record, (_key, value) => value == null || value === '' ? undefined : value)
 }
-
 const original = ref('')
 const tree = ref('')
 const modified = computed(() => !props.detail && open.value &&
-    (snapshot() !== original.value || !!tree.value && tree.value !== JSON.stringify(props.selection?.())))
+  (snapshot() !== original.value || !!tree.value && tree.value !== JSON.stringify(props.selection?.())))
 watch(open, (visible: boolean) => {
   tree.value = ''
   original.value = visible && !props.detail ? snapshot() : ''
@@ -101,9 +94,7 @@ async function requestClose() {
   if (!saving.value && (!changed() || await allowDiscard())) close()
 }
 
-protectEditor(changed, () => saving.value, () => {
-  if (open.value) close()
-})
+protectEditor(changed, () => saving.value, () => { if (open.value) close() })
 
 function focusFirst() {
   if (props.selection) tree.value = JSON.stringify(props.selection())
@@ -111,7 +102,6 @@ function focusFirst() {
   const target = fields && Array.from(fields as NodeListOf<HTMLElement>).find(el => el.offsetWidth && !el.closest('.el-select,.el-date-editor'))
   target?.focus({preventScroll: true})
 }
-
 // Element Plus 的选择器收起后仍会消费 Esc，此时才交给编辑弹窗处理。
 function escapeSelect(event: KeyboardEvent) {
   if (event.repeat || event.isComposing || !(event.target instanceof Element)) return
@@ -121,7 +111,6 @@ function escapeSelect(event: KeyboardEvent) {
   event.stopPropagation()
   void requestClose()
 }
-
 function enter(event: KeyboardEvent) {
   if (submitOnEnter(event)) confirm.value?.run()
 }

@@ -6,9 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 用户管理的部门树筛选条件。
- */
+/** 用户管理的部门树筛选条件。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

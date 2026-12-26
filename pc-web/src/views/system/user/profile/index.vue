@@ -1,16 +1,11 @@
 <template>
   <div class="app-container profile-page">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra>
-        <async-button kind="refresh" @click="getUser">重新加载</async-button>
-      </template>
+      <template #extra><async-button kind="refresh" @click="getUser">重新加载</async-button></template>
     </el-result>
     <el-tabs v-else v-loading="loading" v-model="selectedTab" class="profile-tabs">
       <el-tab-pane name="profile">
-        <template #label>
-          <svg-icon icon-class="user"/>
-          个人信息
-        </template>
+        <template #label><svg-icon icon-class="user"/>个人信息</template>
         <div>
           <div class="text-center">
             <userAvatar ref="avatar"/>
@@ -53,17 +48,11 @@
         </div>
       </el-tab-pane>
       <el-tab-pane name="userinfo">
-        <template #label>
-          <svg-icon icon-class="edit"/>
-          基本资料
-        </template>
+        <template #label><svg-icon icon-class="edit"/>基本资料</template>
         <userInfo ref="info" :user="state.user"/>
       </el-tab-pane>
       <el-tab-pane name="resetPwd">
-        <template #label>
-          <svg-icon icon-class="password"/>
-          修改密码
-        </template>
+        <template #label><svg-icon icon-class="password"/>修改密码</template>
         <resetPwd ref="password"/>
       </el-tab-pane>
     </el-tabs>
@@ -71,6 +60,7 @@
 </template>
 
 <script setup lang="ts" name="Profile">
+import {formatPhone} from '@shared/ui-fields'
 import {protectEditor} from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import userAvatar from "./userAvatar.vue"
@@ -99,11 +89,10 @@ const password = ref()
 const avatar = ref()
 const editors = () => [info.value, password.value, avatar.value]
 protectEditor(() => editors().some(editor => editor?.changed()), () => editors().some(editor => editor?.saving),
-    () => editors().forEach(editor => editor?.reset()))
+  () => editors().forEach(editor => editor?.reset()))
 
 const loading = ref(false)
 const failure = ref<'forbidden' | 'failed'>()
-
 async function getUser() {
   if (loading.value) return
   loading.value = true
@@ -137,23 +126,14 @@ onMounted(() => {
   .profile-tabs {
     padding: clamp(.75rem, 2.4vw, 2rem);
     box-shadow: var(--glass-shadow);
-
     :deep(.el-tabs__nav-wrap:not(.is-scrollable) .el-tabs__nav-scroll) {
       display: flex;
       justify-content: safe center;
-
-      .el-tabs__nav {
-        flex: none;
-      }
+      .el-tabs__nav { flex: none; }
     }
-
     :deep(.el-tabs__item) {
       gap: .5rem;
-
-      .svg-icon {
-        color: var(--icon-color);
-        font-size: 1rem;
-      }
+      .svg-icon { color: var(--icon-color); font-size: 1rem; }
     }
   }
 
@@ -165,29 +145,14 @@ onMounted(() => {
 
   :deep(.el-form) {
     --el-input-height: 40px;
-
-    .el-form-item {
-      margin-bottom: 1.5rem;
-    }
-
-    .el-form-item__label {
-      align-items: center;
-      height: auto;
-    }
-
-    .el-input__wrapper {
-      min-height: 40px;
-    }
-
-    .el-input__prefix {
-      color: var(--mac-blue);
-    }
-
+    .el-form-item { margin-bottom: 1.5rem; }
+    .el-form-item__label { align-items: center; height: auto; }
+    .el-input__wrapper { min-height: 40px; }
+    .el-input__prefix { color: var(--mac-blue); }
     .el-form-item:last-child {
       margin: 0;
       padding-top: 1rem;
       border-top: 1px solid var(--glass-line);
-
       .el-form-item__content {
         margin-inline-start: 0 !important;
         justify-content: flex-end;
@@ -213,10 +178,7 @@ onMounted(() => {
     color: var(--admin-muted);
     border-bottom: 1px solid var(--glass-line);
 
-    &:last-child {
-      border: 0;
-    }
-
+    &:last-child { border: 0; }
     > span:last-child:not(.field-caption) {
       text-align: end;
       overflow-wrap: anywhere;
@@ -229,10 +191,7 @@ onMounted(() => {
 @media (max-width: 600px) {
   .profile-page .profile-tabs :deep(.el-tabs__item) {
     padding-inline: .625rem;
-
-    .svg-icon {
-      display: none;
-    }
+    .svg-icon { display: none; }
   }
 
   .profile-page :deep(.el-form) {
@@ -240,20 +199,11 @@ onMounted(() => {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: .25rem;
-
-      .el-form-item__label {
-        width: auto !important;
-        justify-content: start;
-      }
+      .el-form-item__label { width: auto !important; justify-content: start; }
     }
-
-    .el-input__wrapper {
-      min-height: 44px;
-    }
+    .el-input__wrapper { min-height: 44px; }
   }
 
-  .profile-details {
-    padding-inline: .75rem;
-  }
+  .profile-details { padding-inline: .75rem; }
 }
 </style>

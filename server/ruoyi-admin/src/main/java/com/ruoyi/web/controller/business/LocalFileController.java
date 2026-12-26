@@ -16,9 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 
-/**
- * 本地模式的二进制传输入口，读、写、重试探测各用独立短期票据。
- */
+/** 本地模式的二进制传输入口，读、写、重试探测各用独立短期票据。 */
 @RestController
 @Anonymous
 @RequiredArgsConstructor

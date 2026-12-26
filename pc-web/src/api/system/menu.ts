@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {MenuQueryParams, MenuSortParams, R, RoleMenuTreeselectResult, SysMenu, TreeSelect} from '@/types'
+import type {R, MenuQueryParams, MenuSortParams, RoleMenuTreeselectResult, SysMenu, TreeSelect} from '@/types'
 
 // 查询菜单列表
 export function listMenu(filters?: MenuQueryParams): Promise<R<SysMenu[]>> {

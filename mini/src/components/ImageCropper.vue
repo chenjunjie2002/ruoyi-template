@@ -43,11 +43,11 @@ const ACTIONS_SPACE = 110
 const edges = ['top', 'right', 'bottom', 'left', 'corner'] as const
 type Edge = typeof edges[number] | 'move'
 type DragEvent = TouchEvent | MouseEvent
-type WindowSize = { windowWidth: number; windowHeight: number }
-type Crop = { x: number; y: number; width: number; height: number }
+type WindowSize = {windowWidth: number; windowHeight: number}
+type Crop = {x: number; y: number; width: number; height: number}
 
-const props = defineProps<{ ratio?: number[]; disabled?: boolean }>()
-const emit = defineEmits<{ change: [selection: string] }>()
+const props = defineProps<{ratio?: number[]; disabled?: boolean}>()
+const emit = defineEmits<{change: [selection: string]}>()
 const component = getCurrentInstance()!
 const instance = component.proxy!
 const canvasId = 'crop' + component.uid
@@ -57,7 +57,7 @@ const imageSrc = ref('')
 const angle = ref(0)
 const frame = reactive({width: 0, height: 0})
 const crop = ref<Crop>({x: 0, y: 0, width: 0, height: 0})
-const drag = ref<(Crop & { pageX: number; pageY: number; edge: Edge }) | null>(null)
+const drag = ref<(Crop & {pageX: number; pageY: number; edge: Edge}) | null>(null)
 const imageStyle = computed(() => ({width: frame.width + 'px', height: frame.height + 'px'}))
 const aspect = computed(() => props.ratio?.[1] ? props.ratio[0] / props.ratio[1] : 0)
 const sourceWidth = computed(() => angle.value % 2 ? frame.height : frame.width)
@@ -79,7 +79,7 @@ async function availableSize(size: WindowSize) {
   await nextTick()
   const width = await new Promise<number>(resolve => {
     uni.createSelectorQuery().in(instance).select('.crop-area').boundingClientRect(
-        area => resolve((!Array.isArray(area) && area?.width) || size.windowWidth)
+      area => resolve((!Array.isArray(area) && area?.width) || size.windowWidth)
     ).exec()
   })
   return Math.min(Math.floor(width), cropFrameSize(size))
@@ -308,7 +308,6 @@ defineExpose({load, resize, cropImage})
   padding: 12px;
   box-sizing: border-box;
 }
-
 .crop-actions button {
   margin: 0;
   min-width: 44px;

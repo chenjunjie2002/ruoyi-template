@@ -8,9 +8,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.List;
 
-/**
- * 列表与导出使用相同的筛选条件。
- */
+/** 列表与导出使用相同的筛选条件。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -1,7 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="user" :model="queryParams"
-                   :dicts="{sys_normal_disable, sys_user_sex}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -17,10 +16,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
-                   :keywords="keywords" @retry="getList"
-                   table-id="system-role-authUser" ref="grid" external-tools v-loading="loading" :data="userList"
-                   row-key="userId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-role-authUser" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -46,7 +43,7 @@ import modal from '@/plugins/modal'
 import {useEventBus} from '@vueuse/core'
 import {isVersionConflict} from '@shared/error-code'
 import tab from '@/plugins/tab'
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import type {TableColumnMenu} from '@/types/api/common'
 import selectUser from "./selectUser.vue"
@@ -62,7 +59,7 @@ function rowActions(row: SysUser) {
   }
 }
 
-const grid = ref<{ columnMenu: TableColumnMenu }>()
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   ...(canAssign ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
@@ -86,7 +83,7 @@ const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const userIds = ref<string[]>([])
 
-const queryParams = reactive<AuthUserQueryParams & { roleId: string }>({
+const queryParams = reactive<AuthUserQueryParams & {roleId: string}>({
   pageNum: 1,
   pageSize: 10,
   roleId: String(route.params.roleId),

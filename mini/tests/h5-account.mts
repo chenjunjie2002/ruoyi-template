@@ -22,21 +22,7 @@ export async function verifyPublic(page: Page) {
 }
 
 export async function verifyAccount(page: Page, id: string, password: string) {
-    const {
-        login,
-        logout,
-        show,
-        click,
-        text,
-        checkWidth,
-        field,
-        fill,
-        tab,
-        response,
-        back,
-        confirm,
-        chooseImage
-    } = controls(page)
+    const {login, logout, show, click, text, checkWidth, field, fill, tab, response, back, confirm, chooseImage} = controls(page)
     const updated = randomBytes(8).toString('hex') + 'Bc2'
     console.log('岗位授权与未授权页面拦截')
     await login(id, password)
@@ -115,7 +101,6 @@ export async function verifyAccount(page: Page, id: string, password: string) {
     await click('.confirm-cancel')
 
     console.log('临时用户密码校验、修改、重登和恢复')
-
     async function change(old: string, next: string) {
         await text('修改密码').click()
         await field('oldPassword').waitFor()
@@ -132,7 +117,6 @@ export async function verifyAccount(page: Page, id: string, password: string) {
         await tab('我的')
         await text('应用设置').click()
     }
-
     await change(password, updated)
     await change(updated, password)
     await click('.logout')

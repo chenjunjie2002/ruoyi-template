@@ -1,9 +1,7 @@
 <template>
   <div class="app-container">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra>
-        <async-button kind="refresh" @click="getList">重新加载</async-button>
-      </template>
+      <template #extra><async-button kind="refresh" @click="getList">重新加载</async-button></template>
     </el-result>
     <el-tabs v-show="!failure" @tab-change="resizeCharts">
       <el-tab-pane label="基本信息">
@@ -107,7 +105,6 @@ onBeforeUnmount(() => {
 })
 
 const failure = ref<'forbidden' | 'failed'>()
-
 function getList(): void {
   failure.value = undefined
   modal.loading("正在加载缓存监控数据，请稍候！")

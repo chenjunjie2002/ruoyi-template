@@ -19,7 +19,7 @@ export function updateUserPwd(oldPassword: string, newPassword: string) {
 }
 
 export function getUserProfile() {
-    return request<{ user: ProfileUser; roleGroup: string; postGroup: string }>({url: '/system/user/profile/detail'})
+    return request<{user: ProfileUser; roleGroup: string; postGroup: string}>({url: '/system/user/profile/detail'})
 }
 
 export function updateUserProfile(data: ProfileEdit) {
@@ -28,5 +28,5 @@ export function updateUserProfile(data: ProfileEdit) {
 
 export async function uploadAvatar(filePath: string) {
     const {key} = await uploadFile(filePath, 'avatar.png', true)
-    return request<{ url: string }>({url: '/system/user/profile/avatar', data: {key}})
+    return request<{url: string}>({url: '/system/user/profile/avatar', data: {key}})
 }

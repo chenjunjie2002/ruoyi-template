@@ -2,8 +2,7 @@
   <div class="app-container">
     <table-filters :loading="loading" ref="queryRef" resource="online" :model="queryParams"
                    @search="handleQuery" @reset="resetQuery"/>
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
-                   :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-online" v-loading="loading" :data="onlineList"
                    row-key="tokenId" :columns="tableColumns">
       <template #index="{ index }">
@@ -17,26 +16,22 @@
     <edit-dialog v-if="inspection" :model-value="true" title="在线用户详情" detail="online"
                  :record="inspection" @cancel="inspection = undefined"/>
 
-    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum"
-                v-model:limit="queryParams.pageSize"
+    <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize"
                 @pagination="getList"/>
   </div>
 </template>
 
 <script setup lang="ts" name="Online">
 import modal from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
 
 const inspection = ref<SysUserOnline>()
-
 function rowActions(row: SysUserOnline) {
   return {
-    detail: checkPermi(['monitor:online:query']) && (() => {
-      inspection.value = row
-    }),
+    detail: checkPermi(['monitor:online:query']) && (() => { inspection.value = row }),
     logout: checkPermi(['monitor:online:forceLogout']) && (() => handleForceLogout(row))
   }
 }

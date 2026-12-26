@@ -1,7 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="notice" :model="queryParams"
-                   :dicts="{sys_notice_type, sys_notice_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="notice" :model="queryParams" :dicts="{sys_notice_type, sys_notice_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -17,15 +16,11 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
-                   :keywords="keywords" @retry="getList"
-                   table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList"
-                   row-key="noticeId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #noticeTitle="{ row }">
-        <el-button v-if="canQuery" link type="primary" @click="handleViewData(row)">
-          <match-text :text="row.noticeTitle" :keyword="keywords.noticeTitle"/>
-        </el-button>
+        <el-button v-if="canQuery" link type="primary" @click="handleViewData(row)"><match-text :text="row.noticeTitle" :keyword="keywords.noticeTitle"/></el-button>
         <match-text v-else :text="row.noticeTitle" :keyword="keywords.noticeTitle"/>
       </template>
       <template #noticeType="{ row }">
@@ -103,7 +98,7 @@
 <script setup lang="ts" name="Notice">
 import {useEventBus} from '@vueuse/core'
 import type {FormInstance} from 'element-plus'
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -126,7 +121,7 @@ function rowActions(row: SysNotice) {
   }
 }
 
-const grid = ref<{ columnMenu: TableColumnMenu }>()
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   ...(checkPermi(['system:notice:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'noticeId', title: '序号'},
@@ -147,9 +142,7 @@ const {sys_notice_status, sys_notice_type} = useDict("sys_notice_status", "sys_n
 const noticeList = ref<SysNotice[]>([])
 const open = ref<boolean>(false)
 const uploading = ref(false)
-watch(open, () => {
-  uploading.value = false
-})
+watch(open, () => { uploading.value = false })
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const ids = ref<string[]>([])

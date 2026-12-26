@@ -5,8 +5,7 @@
       <span class="read-stat">共 <strong>{{ total }}</strong> 人已读</span>
     </table-filters>
     <virtual-table :reset-filters="queryRef?.resetApplied" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-notice-ReadUsers" v-loading="loading" :data="userList" row-key="userId"
-                   :columns="tableColumns">
+                   table-id="system-notice-ReadUsers" v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
       <template #readTime="{ row }">
         <span>{{ parseTime(row.readTime) }}</span>
       </template>
@@ -19,14 +18,12 @@
         @pagination="getList"
         style="padding: 6px 0px;"
     />
-    <template #footer>
-      <async-button kind="close" @click="visible = false"/>
-    </template>
+    <template #footer><async-button kind="close" @click="visible = false"/></template>
   </el-dialog>
 </template>
 
 <script setup lang="ts" name="ReadUsers">
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 

@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {LogininforQueryParams, PageRes, R, SysLogininfor} from '@/types'
+import type {R, LogininforQueryParams, SysLogininfor, PageRes} from '@/types'
 
 // 查询登录日志列表
 export function list(filters: LogininforQueryParams): Promise<PageRes<SysLogininfor>> {

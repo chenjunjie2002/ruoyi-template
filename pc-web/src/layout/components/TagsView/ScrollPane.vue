@@ -14,7 +14,7 @@
 import {useResizeObserver} from '@vueuse/core'
 
 const emit = defineEmits(['scroll', 'resize'])
-const scrollContainer = useTemplateRef<{ wrapRef: HTMLElement }>('scrollContainer')
+const scrollContainer = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
 const scrollWrapper = computed(() => scrollContainer.value!.wrapRef)
 
 // 侧栏开合、字号或页签内容改变时，只有可视宽度和标签实际占宽可靠。

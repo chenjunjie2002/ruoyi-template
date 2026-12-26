@@ -30,17 +30,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.ruoyi.common.constant.HolidayConstants.CACHE;
-import static com.ruoyi.common.constant.HolidayConstants.SOLAR_TERMS_PER_YEAR;
+import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.ErrorCodeEnums.*;
-import static com.ruoyi.common.enums.HolidayDayType.*;
+import static com.ruoyi.common.enums.HolidayDayType.HOLIDAY;
+import static com.ruoyi.common.enums.HolidayDayType.MAKEUP_WORKDAY;
+import static com.ruoyi.common.enums.HolidayDayType.WEEKEND;
 import static com.ruoyi.common.enums.HolidayEventType.*;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
-/**
- * 仅在专用的空白年度和隔离的 MySQL、Redis 中验证真实的 Feign、事务和缓存。
- */
+/** 仅在专用的空白年度和隔离的 MySQL、Redis 中验证真实的 Feign、事务和缓存。 */
 @EnabledIfEnvironmentVariable(named = "RUOYI_HOLIDAY_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
@@ -61,20 +59,13 @@ class HolidayPersistenceIntegrationTest {
     private static HttpServer upstream;
     private static volatile String response;
 
-    @Autowired
-    private ISysHolidayService holidays;
-    @Autowired
-    private ISysHolidayEventService events;
-    @Autowired
-    private SysHolidayMapper mapper;
-    @Autowired
-    private SysHolidayEventMapper eventMapper;
-    @Autowired
-    private JdbcTemplate db;
-    @Autowired
-    private StringRedisTemplate redis;
-    @Autowired
-    private TransactionTemplate transactions;
+    @Autowired private ISysHolidayService holidays;
+    @Autowired private ISysHolidayEventService events;
+    @Autowired private SysHolidayMapper mapper;
+    @Autowired private SysHolidayEventMapper eventMapper;
+    @Autowired private JdbcTemplate db;
+    @Autowired private StringRedisTemplate redis;
+    @Autowired private TransactionTemplate transactions;
 
     @DynamicPropertySource
     static void source(DynamicPropertyRegistry properties) throws IOException {
@@ -157,7 +148,7 @@ class HolidayPersistenceIntegrationTest {
             assertThat(local.getDays().stream().flatMap(d -> d.getEvents().stream())
                     .filter(e -> SOLAR_TERM.getValue().equals(e.getType()))).hasSize(SOLAR_TERMS_PER_YEAR);
             var extra = new SysHolidayEvent().setSysHolidayId(db.queryForObject(
-                            "SELECT id FROM sys_holiday WHERE schedule_year=? AND holiday_date='2012-02-04'", String.class, YEAR))
+                    "SELECT id FROM sys_holiday WHERE schedule_year=? AND holiday_date='2012-02-04'", String.class, YEAR))
                     .setEventType(CUSTOM.getValue()).setEventName("公司纪念日");
             eventMapper.insert(extra);
             assertThat(CALLS).hasValue(0);

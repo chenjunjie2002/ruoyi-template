@@ -3,9 +3,24 @@ package com.ruoyi;
 import com.alibaba.excel.EasyExcel;
 import com.ruoyi.common.constant.OperLogConstants;
 import com.ruoyi.common.constant.UserConstants;
-import com.ruoyi.common.core.domain.converter.*;
+import com.ruoyi.common.core.domain.converter.SysConfigConverter;
+import com.ruoyi.common.core.domain.converter.SysDictDataConverter;
+import com.ruoyi.common.core.domain.converter.SysDictTypeConverter;
+import com.ruoyi.common.core.domain.converter.SysLogininforConverter;
+import com.ruoyi.common.core.domain.converter.SysOperLogConverter;
+import com.ruoyi.common.core.domain.converter.SysPostConverter;
+import com.ruoyi.common.core.domain.converter.SysRoleConverter;
+import com.ruoyi.common.core.domain.converter.SysUserConverter;
 import com.ruoyi.common.core.domain.dto.SysUserImportTemplateDto;
-import com.ruoyi.common.core.domain.entity.*;
+import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.entity.SysLogininfor;
+import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysOperLogPartPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
@@ -29,9 +44,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * 以实际的 XLSX 字节验证表头、转换、长编号和日志分段。
- */
+/** 以实际的 XLSX 字节验证表头、转换、长编号和日志分段。 */
 class ExcelContractTest {
     private static final String ID = "1234567890123456789";
 

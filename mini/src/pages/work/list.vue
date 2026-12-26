@@ -1,8 +1,7 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index">
@@ -22,19 +21,15 @@
           <view class="query-grid">
             <view v-for="field in visibleFilters" :key="field.key" :id="'field-' + field.key"
                   class="query-field" :class="{ 'query-date': field.end }">
-              <text class="query-label" :class="{ 'is-active': field.active, 'is-invalid': field.invalid }">
-                {{ field.label }}
-              </text>
+              <text class="query-label" :class="{ 'is-active': field.active, 'is-invalid': field.invalid }">{{ field.label }}</text>
               <uni-datetime-picker v-if="field.end" type="daterange" :model-value="field.range"
                                    start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
                                    :calendar-extras="calendarOpen === field.key ? calendarExtras : emptyCalendar"
                                    @show="showCalendar(field)" @mask-click="calendarOpen = ''"
-                                   @calendar-click="previewRange" @month-switch="calendarMonthChanged"
-                                   @retry="retryCalendar"
+                                   @calendar-click="previewRange" @month-switch="calendarMonthChanged" @retry="retryCalendar"
                                    @change="setRange(field, $event)"/>
               <uni-easyinput v-else-if="field.kind === 'text' || field.kind === 'integer' || field.kind === 'dictTypes'"
-                             :name="field.key" :model-value="field.value" :placeholder="field.label"
-                             confirm-type="search"
+                             :name="field.key" :model-value="field.value" :placeholder="field.label" confirm-type="search"
                              :type="field.kind === 'integer' ? 'number' : 'text'"
                              :disabled="field.kind === 'dictTypes'" :error-message="field.invalid"
                              @update:model-value="setField(field, $event)"
@@ -52,13 +47,11 @@
               {{ filterButton.label }}{{ !more && hiddenFilterCount ? ' ' + hiddenFilterCount : '' }}
             </button>
             <button class="mobile-action" :class="buttonActions.reset.tone" :disabled="loading" @click="resetSearch">
-              <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>
-              重置
+              <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>重置
             </button>
             <button class="mobile-action action-search" :class="buttonActions.search.tone" :loading="loading"
                     :disabled="loading" @click="search">
-              <uni-icons v-if="!loading" :type="buttonActions.search.mobileIcon" size="18" color="var(--action-tone)"/>
-              搜索
+              <uni-icons v-if="!loading" :type="buttonActions.search.mobileIcon" size="18" color="var(--action-tone)"/>搜索
             </button>
           </view>
           <view v-if="!more && filterChips.length" class="filter-chips" aria-label="已应用的筛选条件">
@@ -71,18 +64,13 @@
         </view>
         <view class="list-toolbar">
           <button v-if="canAdd" class="mobile-action action-add" :class="buttonActions.add.tone" @click="edit()">
-            <uni-icons :type="buttonActions.add.mobileIcon" size="18" color="var(--action-tone)"/>
-            新增
+            <uni-icons :type="buttonActions.add.mobileIcon" size="18" color="var(--action-tone)"/>新增
           </button>
-          <button v-if="canViewChanges" class="mobile-action" :class="buttonActions.changes.tone"
-                  @click="openChanges()">
-            <uni-icons :type="buttonActions.changes.mobileIcon" size="18" color="var(--action-tone)"/>
-            变更日志
+          <button v-if="canViewChanges" class="mobile-action" :class="buttonActions.changes.tone" @click="openChanges()">
+            <uni-icons :type="buttonActions.changes.mobileIcon" size="18" color="var(--action-tone)"/>变更日志
           </button>
-          <button class="mobile-action column-button" :class="buttonActions.columns.tone" :aria-expanded="showColumns"
-                  @click="toggleColumns">
-            <uni-icons :type="buttonActions.columns.mobileIcon" size="18" color="var(--action-tone)"/>
-            显隐列
+          <button class="mobile-action column-button" :class="buttonActions.columns.tone" :aria-expanded="showColumns" @click="toggleColumns">
+            <uni-icons :type="buttonActions.columns.mobileIcon" size="18" color="var(--action-tone)"/>显隐列
           </button>
         </view>
         <view v-if="showColumns" class="column-settings">
@@ -92,8 +80,7 @@
           </view>
           <checkbox-group class="column-grid" @change="setColumns">
             <label v-for="column in allColumns" :key="column.key" class="column-choice">
-              <checkbox color="var(--admin-primary)" :value="column.key" :checked="column.visible"
-                        :disabled="column.key === primary.key"/>
+              <checkbox color="var(--admin-primary)" :value="column.key" :checked="column.visible" :disabled="column.key === primary.key"/>
               {{ column.label }}
             </label>
           </checkbox-group>
@@ -107,36 +94,29 @@
           <template v-else-if="failed">
             <text>加载失败</text>
             <button class="mobile-action" :class="buttonActions.refresh.tone" @click="loadRows">
-              <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>
-              重新加载
+              <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
             </button>
           </template>
           <template v-else-if="hasApplied">
             <text>没有符合条件的记录</text>
             <button class="mobile-action" :class="buttonActions.reset.tone" @click="resetSearch">
-              <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>
-              重置筛选
+              <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>重置筛选
             </button>
           </template>
           <text v-else>暂无数据</text>
         </view>
         <view v-else class="result-list" :class="{refreshing: loading}" :aria-busy="loading">
-          <view v-for="(row, index) in rows" :key="row.rowKey" class="record"
-                :class="{expanded: expanded === row.rowKey, 'tree-record': row.branch}"
+          <view v-for="(row, index) in rows" :key="row.rowKey" class="record" :class="{expanded: expanded === row.rowKey, 'tree-record': row.branch}"
                 :style="row.branch ? {'--tree-depth': row.branch.lines.length} : null">
             <tree-guides v-if="row.branch && !loading" :branch="row.branch" :active="expanded === row.rowKey" dot/>
             <button class="summary" :aria-expanded="expanded === row.rowKey" @click="toggle(row)">
               <view class="record-info">
                 <view class="record-heading">
                   <text class="record-title">
-                    <text v-for="(part, i) in parts(row, primary)" :key="i" :class="{'search-hit': i % 2}">{{
-                        part
-                      }}
-                    </text>
+                    <text v-for="(part, i) in parts(row, primary)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
                   </text>
                   <text v-if="type === 'changes' && visibleKeys.actionName" class="record-status audit-action"
-                        :class="row.actionTone">{{ row.actionName }}
-                  </text>
+                        :class="row.actionTone">{{ row.actionName }}</text>
                   <text v-else-if="status" class="record-status"
                         :class="{ inactive: String(row[status.key]) !== normalStatus }">{{ valueOf(row, status) }}
                   </text>
@@ -147,43 +127,30 @@
                 </view>
                 <view v-else class="record-description">
                   <text v-for="column in summary" :key="column.key">
-                    <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{
-                        part
-                      }}
-                    </text>
+                    <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
                   </text>
                 </view>
               </view>
-              <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row.rowKey ? 'up' : 'down'"
-                         size="17" color="var(--admin-muted)"/>
+              <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row.rowKey ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
             </button>
             <view v-if="expanded === row.rowKey" class="detail">
               <view v-if="detailLoading" class="page-state">加载中</view>
               <view v-else-if="detailFailed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
               <button v-else-if="detailFailed" class="page-retry mobile-action" :class="buttonActions.refresh.tone"
                       @click="loadDetail(row, detailPage)">
-                <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>
-                重新加载
+                <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
               </button>
               <view v-for="column in detailColumns" :key="column.key" class="detail-row">
-                <view class="detail-label">
-                  <field-label :label="column.label"/>
-                </view>
+                <view class="detail-label"><field-label :label="column.label"/></view>
                 <view class="detail-value">
-                  <text selectable
-                        :class="{'log-message': type === 'operlog' && column.key === 'errorMsg', identifier: column.key === page.id || column.key === 'traceId'}">
-                    <text v-for="(part, i) in parts(detailRecord || row, column)" :key="i"
-                          :class="{'search-hit': i % 2}">{{ part }}
-                    </text>
+                  <text selectable :class="{'log-message': type === 'operlog' && column.key === 'errorMsg', identifier: column.key === page.id || column.key === 'traceId'}">
+                    <text v-for="(part, i) in parts(detailRecord || row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
                   </text>
-                  <button v-if="canCopy(detailRecord || row, column)" class="copy-value"
-                          :aria-label="'复制' + column.label"
-                          @click="copyValue(detailRecord || row, column)">复制
-                  </button>
+                  <button v-if="canCopy(detailRecord || row, column)" class="copy-value" :aria-label="'复制' + column.label"
+                          @click="copyValue(detailRecord || row, column)">复制</button>
                 </view>
               </view>
-              <rich-text v-if="type === 'notice' && detail?.noticeContent" class="article"
-                         :nodes="detail.noticeContent"/>
+              <rich-text v-if="type === 'notice' && detail?.noticeContent" class="article" :nodes="detail.noticeContent"/>
               <view v-if="type === 'changes' && row.eventId && !detailLoading && !detailFailed" class="audit-detail">
                 <template v-if="detail">
                   <view v-if="(row.recordCount || 0) > 1" class="audit-person">
@@ -195,14 +162,8 @@
                       <field-label :label="field.label"/>
                       <uni-icons v-if="field.masked" type="locked" size="15" color="var(--admin-muted)"/>
                     </view>
-                    <view class="audit-value">
-                      <text>原值</text>
-                      <text selectable>{{ field.before }}</text>
-                    </view>
-                    <view class="audit-value audit-after">
-                      <text>新值</text>
-                      <text selectable>{{ field.after }}</text>
-                    </view>
+                    <view class="audit-value"><text>原值</text><text selectable>{{ field.before }}</text></view>
+                    <view class="audit-value audit-after"><text>新值</text><text selectable>{{ field.after }}</text></view>
                   </view>
                   <uni-pagination v-if="detailTotal > 1" :current="detailPage" :total="detailTotal" :page-size="1"
                                   @change="loadDetail(row, $event.current)"/>
@@ -221,8 +182,7 @@
             <view v-if="menuId === row.rowKey && rowButtons[index].menu.length" class="record-menu">
               <button v-for="item in rowButtons[index].menu" :key="item.key" class="mobile-action"
                       :class="item.tone" @click="runRowAction(row, item.key)">
-                <uni-icons :type="item.mobileIcon" size="18" color="var(--action-tone)"/>
-                {{ item.label }}
+                <uni-icons :type="item.mobileIcon" size="18" color="var(--action-tone)"/>{{ item.label }}
               </button>
             </view>
           </view>
@@ -233,8 +193,7 @@
       </template>
       <button v-if="standalone" class="page-retry mobile-action" :class="buttonActions.back.tone"
               @click="tab.switchTab('/pages/work/index')">
-        <uni-icons :type="buttonActions.back.mobileIcon" size="18" color="var(--action-tone)"/>
-        工作台
+        <uni-icons :type="buttonActions.back.mobileIcon" size="18" color="var(--action-tone)"/>工作台
       </button>
     </view>
     <page-feedback :show-top="showTop"/>
@@ -246,41 +205,23 @@ import TreeGuides from '@/components/TreeGuides.vue'
 import {listedTreeRows} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {formatPhone, loadFailure, locateField, pageTop, parseTime, showConfirm} from '@/utils/common'
+import {loadFailure, locateField, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {onLoad, onPageScroll, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
-import {adminRoleId, adminUserId, formatLogJson, rootId, textParts} from '@shared/ui-fields'
+import {onPageScroll} from '@dcloudio/uni-app'
+import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields'
 import {type ButtonAction, buttonActions, rowActionOrder} from '@shared/button-actions'
 import {computed, nextTick, ref, shallowReactive} from 'vue'
 import {createHolidaySource, dateKey} from '@shared/holiday'
-import {
-  clearFilters,
-  type FilterField,
-  filterFields,
-  filterLabelOnly,
-  filterValue,
-  invalidInteger,
-  operLogClearable,
-  operLogSources,
-  updateFilter
-} from '@shared/table-filters'
+import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
+import {type FilterField, clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters'
 import {useUserStore} from '@/store'
 import type {DictOption} from '@/store/modules/dict'
 import type {ChangeField, ChangeOptions, Filters, PageQuery, WorkRow} from '@/api/system/work'
-import {getHolidayCalendar, workApi} from '@/api/system/work'
 import type {PageRes} from '@/utils/request'
-import {
-  changePages,
-  changePermissions,
-  type EditablePage,
-  logPages,
-  menuType,
-  normalStatus,
-  type WorkPage,
-  workPages,
-  yesNo
-} from '@/utils/constant'
+import {getHolidayCalendar, workApi} from '@/api/system/work'
+import {type EditablePage, type WorkPage, changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
 import {useDict} from '@/utils/dict'
+import {forbiddenMessage} from '@shared/error-code'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
@@ -288,22 +229,15 @@ import tab from '@/plugins/tab'
 const navigationTitle = ref('系统管理')
 const user = useUserStore()
 const pageSize = 10
-
 interface ListRow extends WorkRow {
   rowKey: string
   eventId?: string
   recordCount?: number
 }
-
 interface Detail extends WorkRow {
-  fields?: (ChangeField & { before: string; after: string })[]
+  fields?: (ChangeField & {before: string; after: string})[]
 }
-
-interface Column {
-  key: string;
-  label: string;
-  dict?: string
-}
+interface Column {key: string; label: string; dict?: string}
 
 const type = ref<WorkPage>('user')
 const authorized = ref(false)
@@ -328,7 +262,7 @@ const calendarExtras = computed(() => {
   const year = Number(month.slice(0, 4))
   const info = holiday.pickerInfo(year, start, end || start, inspectedDate.value)
   // 微信只向视图传当月标记，不把整年数据放入 setData。
-  const marks: Record<string, { kind: string; mark: string; caption: string; description: string }> = {}
+  const marks: Record<string, {kind: string; mark: string; caption: string; description: string}> = {}
   for (const day of holiday.calendars.get(year)?.days ?? []) {
     if (!day.date.startsWith(month)) continue
     const {kind, mark, caption, description} = holiday.calendarDay(day.date)
@@ -339,7 +273,7 @@ const calendarExtras = computed(() => {
   return {...info, marks, detail}
 })
 
-function showCalendar(field: { key: string; range: string[] }) {
+function showCalendar(field: {key: string; range: string[]}) {
   calendarOpen.value = field.key
   previewDates.value = field.range
   const [start = '', end = ''] = field.range
@@ -350,12 +284,12 @@ function showCalendar(field: { key: string; range: string[] }) {
   if (start && end) void holiday.loadRange(start, end)
 }
 
-function calendarMonthChanged({year, month}: { year: number; month: number }) {
+function calendarMonthChanged({year, month}: {year: number; month: number}) {
   calendarMonth.value = dateKey(new Date(year, month - 1, 1)).slice(0, 7)
   holiday.loadPanelDates(new Date(year, month - 1, 1))
 }
 
-function previewRange({range, fulldate}: { range: { before: string; after: string }; fulldate: string }) {
+function previewRange({range, fulldate}: {range: {before: string; after: string}; fulldate: string}) {
   const {before, after} = range
   inspectedDate.value = fulldate
   previewDates.value = after ? [before, after].sort() : [before]
@@ -367,11 +301,8 @@ function retryCalendar() {
   for (const failed of calendarExtras.value.failed) void holiday.loadHolidays(failed, true)
   holiday.loadPanelDates(new Date(year, month - 1, 1))
 }
-
 const parents = new Map<string, string>()
-onResize(({size}) => {
-  if (size) windowWidth.value = size.windowWidth
-})
+onResize(({size}) => { if (size) windowWidth.value = size.windowWidth })
 const current = ref(1)
 const total = ref(0)
 const loading = ref(false)
@@ -438,8 +369,8 @@ async function loadDetail(row: ListRow, number = 1) {
       const key = type.value
       if (key === 'logininfor' || key === 'operlog') return
       const record = key === 'user'
-          ? (await workApi.user.get(row.rowKey)).data.user
-          : (await workApi[key].get(row.rowKey)).data
+        ? (await workApi.user.get(row.rowKey)).data.user
+        : (await workApi[key].get(row.rowKey)).data
       if (request !== detailRequest) return
       if (!record) {
         detailFailed.value = true
@@ -448,10 +379,8 @@ async function loadDetail(row: ListRow, number = 1) {
       detail.value = record
       return
     }
-    const result = await loadAvailablePage(workApi.changes.list, {
-      ...applied.value, ...context.value, eventId: row.eventId,
-      pageNum: number, pageSize: 1
-    })
+    const result = await loadAvailablePage(workApi.changes.list, {...applied.value, ...context.value, eventId: row.eventId,
+      pageNum: number, pageSize: 1})
     if (request !== detailRequest) return
     detailPage.value = result.total ? result.pageNum : 1
     detailTotal.value = result.total
@@ -460,11 +389,7 @@ async function loadDetail(row: ListRow, number = 1) {
       detail.value = {
         ...item,
         objectLabel: changeOptions.value?.objects.find(option => option.value === item.objectType)?.label,
-        fields: item.fields.map(field => ({
-          ...field,
-          before: displayChange(field.beforeValue),
-          after: displayChange(field.afterValue)
-        }))
+        fields: item.fields.map(field => ({...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)}))
       }
     }
   } catch (error) {
@@ -473,7 +398,6 @@ async function loadDetail(row: ListRow, number = 1) {
     if (request === detailRequest) detailLoading.value = false
   }
 }
-
 const menuLabels = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
 
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
@@ -619,7 +543,6 @@ function canCopy(row: WorkRow, column: Column) {
   const value = valueOf(row, column)
   return value !== '-' && (String(value).length > 12 || ['phonenumber', 'email', 'userName'].includes(column.key))
 }
-
 function copyValue(row: WorkRow, column: Column) {
   const value = column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
   uni.setClipboardData({
@@ -711,8 +634,8 @@ async function loadRows() {
       // 接口返回完整树。先生成连线再分页，筛选后沿用首次加载的上级名称。
       const [matches, labels] = await Promise.all([
         key === 'menu'
-            ? workApi.menu.list(query).then(({data}) => listedTreeRows(data, 'menuId'))
-            : workApi.dept.list(query).then(({data}) => listedTreeRows(data, 'deptId')),
+          ? workApi.menu.list(query).then(({data}) => listedTreeRows(data, 'menuId'))
+          : workApi.dept.list(query).then(({data}) => listedTreeRows(data, 'deptId')),
         useDict(...names)
       ])
       dictionaries.value = labels
@@ -740,7 +663,7 @@ async function loadRows() {
   }
 }
 
-function changePage({current: number}: { current: number }) {
+function changePage({current: number}: {current: number}) {
   if (loading.value) return
   // #ifdef H5
   // 从操作日志进入后，清除编号时同时更新当前地址，刷新和返回不会恢复旧条件。
@@ -809,7 +732,7 @@ function toggleColumns() {
   more.value = false
 }
 
-function setColumns(event: { detail: { value: string[] } }) {
+function setColumns(event: {detail: {value: string[]}}) {
   const checked = event.detail.value
   saveColumns(allColumns.value.slice(1).filter(column => !checked.includes(column.key)).map(column => column.key))
 }
@@ -988,9 +911,7 @@ button::after {
   font-weight: 500;
 }
 
-.log-tabs .selected {
-  font-weight: 600;
-}
+.log-tabs .selected { font-weight: 600; }
 
 .search-line {
   position: relative;
@@ -1030,11 +951,7 @@ button::after {
   color: var(--admin-danger);
 }
 
-.query-error {
-  display: block;
-  margin-top: 4px;
-  font-size: 13px;
-}
+.query-error { display: block; margin-top: 4px; font-size: 13px; }
 
 .query-actions, .list-toolbar, .column-settings-header, .column-choice {
   display: flex;
@@ -1099,12 +1016,8 @@ button::after {
   .query-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .query-date {
-    grid-column: span 2;
-  }
-  .column-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  .query-date { grid-column: span 2; }
+  .column-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 800px) {
@@ -1134,26 +1047,18 @@ button::after {
 .refreshing {
   pointer-events: none;
   visibility: hidden;
-
-  .record {
-    visibility: visible;
-  }
-
-  .summary, .detail, .record-actions, .record-menu {
-    visibility: hidden;
-  }
+  .record { visibility: visible; }
+  .summary, .detail, .record-actions, .record-menu { visibility: hidden; }
 }
 
-.record.placeholder {
-  min-height: 134px;
-}
-
+.record.placeholder { min-height: 134px; }
 .record.placeholder, .refreshing .record {
   --line: linear-gradient(var(--glass-line), var(--glass-line));
-  background: var(--line) 16px 18px / 30% 14px no-repeat,
-  var(--line) 16px 47px / 63% 11px no-repeat,
-  var(--line) right 16px bottom 18px / 42% 12px no-repeat,
-  var(--glass-panel);
+  background:
+    var(--line) 16px 18px / 30% 14px no-repeat,
+    var(--line) 16px 47px / 63% 11px no-repeat,
+    var(--line) right 16px bottom 18px / 42% 12px no-repeat,
+    var(--glass-panel);
 }
 
 .record {
@@ -1175,18 +1080,9 @@ button::after {
   overflow: visible;
   margin-left: var(--tree-indent);
 
-  .summary {
-    border-radius: 16px;
-  }
-
-  &:first-child {
-    --tree-top: -1px;
-    --tree-join: 27px;
-  }
-
-  &:last-child {
-    --tree-bottom: -1px;
-  }
+  .summary { border-radius: 16px; }
+  &:first-child { --tree-top: -1px; --tree-join: 27px; }
+  &:last-child { --tree-bottom: -1px; }
 }
 
 .record + .record {
@@ -1223,30 +1119,12 @@ button::after {
   gap: 6px;
   line-height: 1.5;
   padding: 2px 8px;
-
-  &::before {
-    @include platinum.status-dot;
-  }
-
-  &.inactive {
-    --tag-tone: var(--btn-red);
-  }
-
-  &.audit-action {
-    --tag-tone: var(--btn-blue);
-  }
-
-  &.audit-danger {
-    --tag-tone: var(--btn-red);
-  }
-
-  &.audit-success {
-    --tag-tone: var(--btn-green);
-  }
-
-  &.audit-warning {
-    --tag-tone: var(--btn-yellow);
-  }
+  &::before { @include platinum.status-dot; }
+  &.inactive { --tag-tone: var(--btn-red); }
+  &.audit-action { --tag-tone: var(--btn-blue); }
+  &.audit-danger { --tag-tone: var(--btn-red); }
+  &.audit-success { --tag-tone: var(--btn-green); }
+  &.audit-warning { --tag-tone: var(--btn-yellow); }
 }
 
 .record-description {
@@ -1275,10 +1153,7 @@ button::after {
   gap: 10px;
   min-height: 44px;
   padding: 2px 0;
-
-  & + .detail-row {
-    border-top: 1px solid var(--glass-line);
-  }
+  & + .detail-row { border-top: 1px solid var(--glass-line); }
 }
 
 .detail-row text, .article {
@@ -1292,20 +1167,9 @@ button::after {
   justify-content: space-between;
   gap: 8px;
 }
-
-.detail-value text {
-  min-width: 0;
-}
-
-.detail-value .identifier {
-  font-family: var(--data-font);
-  font-size: 13px;
-}
-
-.detail-value .log-message {
-  white-space: pre-wrap;
-}
-
+.detail-value text { min-width: 0; }
+.detail-value .identifier { font-family: var(--data-font); font-size: 13px; }
+.detail-value .log-message { white-space: pre-wrap; }
 .detail-value .copy-value {
   flex: none;
   padding: 2px 8px;
@@ -1315,13 +1179,11 @@ button::after {
   margin: 0;
   line-height: 2;
 }
-
 .search-hit {
   color: var(--mac-orange);
   background: var(--glass-dense);
   font-weight: 650;
 }
-
 .detail-label {
   min-width: 0;
   color: var(--admin-muted);
@@ -1351,20 +1213,11 @@ button::after {
   margin-inline: 10px;
   padding: 4px 0;
   border-top: 1px solid var(--glass-line);
-
-  .mobile-action {
-    color: var(--action-tone);
-  }
+  .mobile-action { color: var(--action-tone); }
 }
 
-.record-actions .tone-red {
-  margin-left: 3px;
-}
-
-.record-actions .mobile-action:only-child {
-  flex: none;
-  padding-inline: 12px;
-}
+.record-actions .tone-red { margin-left: 3px; }
+.record-actions .mobile-action:only-child { flex: none; padding-inline: 12px; }
 
 .record-menu {
   margin: 0 10px 10px;
@@ -1374,9 +1227,7 @@ button::after {
   border-radius: 14px;
 }
 
-.record-menu .mobile-action {
-  flex: 1 1 auto;
-}
+.record-menu .mobile-action { flex: 1 1 auto; }
 
 @media (max-width: 440px) {
   .record-actions .mobile-action {
@@ -1385,35 +1236,18 @@ button::after {
     gap: 4px;
     padding: 0 4px;
   }
-  .record-actions .button-label {
-    white-space: nowrap;
-  }
-  .record-actions .mobile-action.tone-slate {
-    flex-grow: 1.45;
-  }
+  .record-actions .button-label { white-space: nowrap; }
+  .record-actions .mobile-action.tone-slate { flex-grow: 1.45; }
 }
 
 @media (max-width: 385px) {
-  .record-actions .mobile-action {
-    font-size: 13px;
-    gap: 3px;
-    padding-inline: 2px;
-  }
-  .list-toolbar .mobile-action, .query-actions .mobile-action {
-    font-size: 14px;
-    gap: 3px;
-    padding-inline: 6px;
-  }
+  .record-actions .mobile-action { font-size: 13px; gap: 3px; padding-inline: 2px; }
+  .list-toolbar .mobile-action, .query-actions .mobile-action { font-size: 14px; gap: 3px; padding-inline: 6px; }
 }
 
 @media (max-width: 345px) {
-  .record-actions {
-    gap: 5px;
-    padding-inline: 6px;
-  }
-  .record-actions .mobile-action.tone-slate {
-    flex-grow: 1.55;
-  }
+  .record-actions { gap: 5px; padding-inline: 6px; }
+  .record-actions .mobile-action.tone-slate { flex-grow: 1.55; }
 }
 
 // 树缩进会占用操作栏宽度，窄屏改为上图下文，保留动作名称和触控面积。
@@ -1423,29 +1257,15 @@ button::after {
     gap: 5px;
     padding-inline: 0;
 
-    .mobile-action {
-      flex: 1 1 0;
-      gap: 4px;
-      padding-inline: 0;
-    }
-
-    .mobile-action.tone-slate {
-      flex-grow: 1.55;
-    }
+    .mobile-action { flex: 1 1 0; gap: 4px; padding-inline: 0; }
+    .mobile-action.tone-slate { flex-grow: 1.55; }
   }
 }
 
 @media (max-width: 385px) {
   .tree-record .record-actions {
-    .mobile-action {
-      flex-direction: column;
-      min-height: 50px;
-      gap: 2px;
-    }
-
-    .mobile-action.tone-slate {
-      flex-grow: 1.32;
-    }
+    .mobile-action { flex-direction: column; min-height: 50px; gap: 2px; }
+    .mobile-action.tone-slate { flex-grow: 1.32; }
   }
 }
 

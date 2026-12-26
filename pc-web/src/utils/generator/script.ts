@@ -1,4 +1,4 @@
-import {type FormConfig, type FormField, type OutputType, trigger} from './config'
+import {trigger, type FormConfig, type FormField, type OutputType} from './config'
 
 const units = {KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3}
 
@@ -93,7 +93,6 @@ export function makeUpScript(config: FormConfig, type: OutputType) {
             controls.push(uploadScript(field))
         }
     }
-
     config.fields.forEach(visit)
     const dialog = type === 'dialog'
     return `import {reactive, ref} from 'vue'

@@ -8,9 +8,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.List;
 
-/**
- * 按公历年返回，每日一条。未同步官方公告时 syncedAt 为空。
- */
+/** 按公历年返回，每日一条。未同步官方公告时 syncedAt 为空。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -4,9 +4,7 @@ import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/**
- * 操作状态。
- */
+/** 操作状态。 */
 @Getter
 @AllArgsConstructor
 public enum BusinessStatus implements IEnums<String, Integer> {

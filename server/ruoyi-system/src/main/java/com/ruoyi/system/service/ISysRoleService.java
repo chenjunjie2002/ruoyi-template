@@ -72,9 +72,7 @@ public interface ISysRoleService extends IService<SysRole> {
      */
     public void checkRoleDataScope(String... roleIds);
 
-    /**
-     * 写入用户授权前校验数据范围并锁定仍存在的角色。
-     */
+    /** 写入用户授权前校验数据范围并锁定仍存在的角色。 */
     void checkRoleAssignment(String... roleIds);
 
     /**

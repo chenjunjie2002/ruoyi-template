@@ -1,6 +1,5 @@
 <template>
-  <view class="uni-calendar-item__weeks-box"
-        :aria-label="mark && mark.description ? weeks.fullDate + ' ' + mark.description : weeks.fullDate" :class="{
+  <view class="uni-calendar-item__weeks-box" :aria-label="mark && mark.description ? weeks.fullDate + ' ' + mark.description : weeks.fullDate" :class="{
 		'uni-calendar-item--disable':weeks.disable,
 		'uni-calendar-item--before-checked-x':weeks.beforeMultiple,
 		'uni-calendar-item--multiple': weeks.multiple,
@@ -20,9 +19,7 @@
           :class="{weekend: mark && mark.kind === 'weekend'}">
         {{ weeks.date }}
       </text>
-      <text v-if="mark && (mark.kind === 'rest' || mark.kind === 'work')" class="date-mark" :class="mark.kind">
-        {{ mark.mark }}
-      </text>
+      <text v-if="mark && (mark.kind === 'rest' || mark.kind === 'work')" class="date-mark" :class="mark.kind">{{ mark.mark }}</text>
       <text v-if="mark && mark.caption" class="date-event">{{ mark.caption }}</text>
     </view>
     <view :class="{'uni-calendar-item--today': weeks.isToday}"></view>

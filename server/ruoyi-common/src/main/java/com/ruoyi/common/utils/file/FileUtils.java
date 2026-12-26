@@ -22,9 +22,7 @@ import java.util.List;
 public class FileUtils {
     public static String FILENAME_PATTERN = "[a-zA-Z0-9_\\-\\|\\.\\u4e00-\\u9fa5]+";
 
-    /**
-     * 由专用表格行定义导出列，空列表用于写入导入模板。
-     */
+    /** 由专用表格行定义导出列，空列表用于写入导入模板。 */
     public static <T> void writeExcel(HttpServletResponse response, String title, Class<T> rowType, List<T> rows)
             throws IOException {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");

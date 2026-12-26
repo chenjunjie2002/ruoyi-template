@@ -1,13 +1,11 @@
 <template>
   <!-- 授权用户 -->
   <edit-dialog title="选择用户" v-model="visible" :record="userIds" :submit="handleSelectUser" destroy-on-close>
-    <table-filters :loading="loading" ref="queryRef" resource="user" :model="queryParams"
-                   :dicts="{sys_normal_disable, sys_user_sex}"
+    <table-filters :loading="loading" ref="queryRef" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                    @search="handleQuery" @reset="resetQuery"/>
     <el-row>
       <virtual-table :reset-filters="queryRef?.resetApplied" :failure="failure" :keywords="keywords" @retry="getList"
-                     v-loading="loading" table-id="system-role-selectUser" :data="userList" row-key="userId"
-                     :columns="tableColumns"
+                   v-loading="loading" table-id="system-role-selectUser" :data="userList" row-key="userId" :columns="tableColumns"
                      v-model:selection="selected" reserve-selection select-on-click>
         <template #status="{ row }">
           <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -29,11 +27,11 @@
 
 <script setup lang="ts" name="SelectUser">
 import modal from '@/plugins/modal'
-import {useTableQuery} from '@/utils/ruoyi'
-import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
-import type {AuthUserQueryParams, SysUser} from '@/types/api/system/user'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 
 const {loading, failure, keywords, loadTable} = useTableQuery()
+import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
+import type {SysUser, AuthUserQueryParams} from '@/types/api/system/user'
 
 const tableColumns = [
   {key: 'selection', weight: 0.46},

@@ -24,14 +24,12 @@
         </template>
         <template #date-cell="{data}">
           <button v-for="day in [calendarDay(data.day)]" :key="data.day" type="button" class="day" :class="day.kind"
-                  :title="description(data.day, data.date, day.description)"
-                  :aria-label="description(data.day, data.date, day.description)"
+                  :title="description(data.day, data.date, day.description)" :aria-label="description(data.day, data.date, day.description)"
                   :aria-pressed="data.isSelected" :disabled="outside(data.date)"
                   :tabindex="data.isSelected ? 0 : -1" @keydown="moveDay($event, data.date)">
             <span class="number">{{ data.date.getDate() }}</span>
             <strong v-if="day.mark">{{ day.mark }}</strong>
-            <span v-if="day.label" class="label"
-                  :class="{'festival-name': day.festival, 'multi-name': day.compact.length}">
+            <span v-if="day.label" class="label" :class="{'festival-name': day.festival, 'multi-name': day.compact.length}">
               <span class="full-name">{{ day.label }}</span>
               <span v-for="name in day.compact" :key="name" class="short-name">{{ name }}</span>
             </span>
@@ -63,8 +61,7 @@
       <el-scrollbar v-if="agenda === 'schedule'" class="agenda" v-loading="loading">
         <button v-for="item in periods" :key="item.date" class="period" type="button"
                 :class="{active: item.date <= currentDay && currentDay <= item.end}"
-                :title="item.name" :data-day="item.date"
-                :aria-pressed="item.date <= currentDay && currentDay <= item.end" @click="choose(item.date)">
+                :title="item.name" :data-day="item.date" :aria-pressed="item.date <= currentDay && currentDay <= item.end" @click="choose(item.date)">
           <span :class="item.isOffDay ? 'rest' : 'work'">{{ item.isOffDay ? '休' : '班' }}</span>
           <span class="period-name">{{ item.name }}
             <small>{{ shortDate(item.date) }}{{ item.end === item.date ? '' : ' 至 ' + shortDate(item.end) }}</small>
@@ -75,8 +72,7 @@
       </el-scrollbar>
       <el-scrollbar v-else :key="year + agenda" v-loading="loading" class="agenda">
         <button v-for="{day, name} in festivals" :key="day" class="period" type="button"
-                :class="{active: day === currentDay}" :title="name" :data-day="day" :aria-pressed="day === currentDay"
-                @click="choose(day)">
+                :class="{active: day === currentDay}" :title="name" :data-day="day" :aria-pressed="day === currentDay" @click="choose(day)">
           <span v-if="agenda === 'terms'" class="term">节气</span>
           <span v-else class="festival">节</span>
           <span class="period-name">{{ name }}<small>{{ shortDate(day) }}</small></span>
@@ -92,16 +88,8 @@
 <script setup lang="ts" name="Calendar">
 import modal from '@/plugins/modal'
 import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
-import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear} from '@shared/holiday'
-import {
-  calendarDay,
-  calendarErrors,
-  calendarLoading,
-  calendars,
-  loadHolidays,
-  loadPanelDates,
-  syncHolidays
-} from '@/utils/holiday'
+import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday'
+import {calendarDay, calendarErrors, calendarLoading, calendars, loadHolidays, loadPanelDates, syncHolidays} from '@/utils/holiday'
 
 const monthCard = ref<HTMLElement>()
 const yearCard = ref<HTMLElement>()
@@ -129,8 +117,8 @@ const currentDay = computed(() => currentMonth.value + '-' + pad(date.value.getD
 const selection = computed(() => description(currentDay.value, date.value, calendarDay(currentDay.value).description))
 const days = computed(() => calendar.value?.days ?? [])
 const festivals = computed(() => days.value
-    .map(item => ({day: item.date, name: festivalNames(item, agenda.value === 'terms').join(' · ')}))
-    .filter(item => item.name))
+  .map(item => ({day: item.date, name: festivalNames(item, agenda.value === 'terms').join(' · ')}))
+  .filter(item => item.name))
 const counts = computed(() => {
   const total = {weekend: 0, rest: 0, work: 0}
   for (const day of days.value) {
@@ -183,7 +171,7 @@ function revealPeriod() {
   const list = yearCard.value?.querySelector<HTMLElement>('.agenda .el-scrollbar__wrap')
   if (!list) return
   const item = list.querySelector<HTMLElement>('.period.active')
-      ?? list.querySelector<HTMLElement>('.period[data-day^="' + currentMonth.value + '"]')
+    ?? list.querySelector<HTMLElement>('.period[data-day^="' + currentMonth.value + '"]')
   if (!item) return
   const frame = list.getBoundingClientRect()
   const row = item.getBoundingClientRect()
@@ -191,7 +179,6 @@ function revealPeriod() {
     list.scrollTop += row.top - frame.top - (frame.height - row.height) / 2
   }
 }
-
 onMounted(revealPeriod)
 watch([currentDay, agenda, calendar], revealPeriod, {flush: 'post'})
 
@@ -238,46 +225,18 @@ async function synchronize() {
     --el-calendar-cell-width: clamp(4.65rem, 9.25dvh, 7rem);
     background: transparent;
   }
-
-  :deep(.el-calendar__header) {
-    padding: 1rem 1.25rem;
-    border: 0;
-  }
-
-  :deep(.el-calendar__body) {
-    padding: 0 1rem;
-  }
-
-  :deep(.el-calendar-table thead th) {
-    padding: .65rem 0;
-    color: var(--admin-muted);
-  }
-
-  :deep(.el-calendar-table td) {
-    background: transparent;
-  }
-
-  :deep(.el-calendar-table .el-calendar-day) {
-    padding: .2rem;
-    background: transparent;
-  }
-
-  :deep(.el-calendar-table .is-selected .day) {
-    @include platinum.liquid-row;
-  }
-
+  :deep(.el-calendar__header) { padding: 1rem 1.25rem; border: 0; }
+  :deep(.el-calendar__body) { padding: 0 1rem; }
+  :deep(.el-calendar-table thead th) { padding: .65rem 0; color: var(--admin-muted); }
+  :deep(.el-calendar-table td) { background: transparent; }
+  :deep(.el-calendar-table .el-calendar-day) { padding: .2rem; background: transparent; }
+  :deep(.el-calendar-table .is-selected .day) { @include platinum.liquid-row; }
   :deep(.el-calendar-table .is-today .number) {
     color: var(--btn-blue);
     box-shadow: inset 0 0 0 1px currentColor;
   }
-
-  :deep(.el-calendar-table .is-selected .number) {
-    @include platinum.liquid-selection;
-  }
-
-  :deep(.prev .day), :deep(.next .day) {
-    opacity: .52;
-  }
+  :deep(.el-calendar-table .is-selected .number) { @include platinum.liquid-selection; }
+  :deep(.prev .day), :deep(.next .day) { opacity: .52; }
 }
 
 .month-bar, .navigation, .legend, footer, header {
@@ -286,46 +245,17 @@ async function synchronize() {
   flex-wrap: wrap;
   gap: .5rem;
 }
-
-.month-bar, footer, header {
-  justify-content: space-between;
-  width: 100%;
-}
-
+.month-bar, footer, header { justify-content: space-between; width: 100%; }
 .navigation {
-  .year {
-    width: 7rem;
-  }
-
-  .month {
-    width: 5.5rem;
-  }
-
-  .el-button {
-    margin: 0;
-  }
+  .year { width: 7rem; }
+  .month { width: 5.5rem; }
+  .el-button { margin: 0; }
 }
-
-.rest {
-  --tone: var(--btn-green);
-}
-
-.work {
-  --tone: var(--btn-yellow);
-}
-
-.weekend {
-  --tone: var(--admin-muted);
-}
-
-.festival {
-  --tone: var(--btn-violet);
-}
-
-.term {
-  --tone: var(--mac-teal);
-}
-
+.rest { --tone: var(--btn-green); }
+.work { --tone: var(--btn-yellow); }
+.weekend { --tone: var(--admin-muted); }
+.festival { --tone: var(--btn-violet); }
+.term { --tone: var(--mac-teal); }
 .legend span, .period > :first-child, .day strong {
   --tag-tone: var(--tone);
   @include platinum.tag;
@@ -341,17 +271,9 @@ async function synchronize() {
   width: 100%;
   border-radius: .7rem;
   cursor: pointer;
-
-  &:hover {
-    background: var(--glass-inset);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mac-blue);
-    outline-offset: -2px;
-  }
+  &:hover { background: var(--glass-inset); }
+  &:focus-visible { outline: 2px solid var(--mac-blue); outline-offset: -2px; }
 }
-
 .day {
   display: grid;
   container-type: inline-size;
@@ -363,29 +285,15 @@ async function synchronize() {
   padding: .35rem .5rem;
   text-align: left;
   font-weight: 600;
-
   &.weekend, &.rest, &.work, &.festival {
     color: var(--tone);
     background: color-mix(in srgb, var(--tone) 6%, transparent);
-
-    &:hover {
-      background: color-mix(in srgb, var(--tone) 11%, transparent);
-    }
+    &:hover { background: color-mix(in srgb, var(--tone) 11%, transparent); }
   }
-
-  &.weekend {
-    background: color-mix(in srgb, var(--tone) 4%, transparent);
-  }
-
-  .festival-name {
-    color: var(--btn-violet);
-  }
-
-  strong {
-    padding: .125rem .3rem;
-  }
+  &.weekend { background: color-mix(in srgb, var(--tone) 4%, transparent); }
+  .festival-name { color: var(--btn-violet); }
+  strong { padding: .125rem .3rem; }
 }
-
 .number {
   display: grid;
   place-content: center;
@@ -395,7 +303,6 @@ async function synchronize() {
   font-variant-numeric: tabular-nums;
   border-radius: .625rem;
 }
-
 .label {
   grid-column: 1 / -1;
   min-width: 0;
@@ -403,84 +310,41 @@ async function synchronize() {
   line-height: 1.15;
   font-size: .8125rem;
   padding-inline: .25rem;
-
   .full-name, .short-name {
     display: block;
     text-overflow: ellipsis;
     white-space: nowrap;
     overflow: hidden;
   }
-
-  .short-name {
-    display: none;
-  }
+  .short-name { display: none; }
 }
-
 @container (max-width: 6.5rem) {
   .label.multi-name {
-    .full-name {
-      display: none;
-    }
-
-    .short-name {
-      display: block;
-    }
+    .full-name { display: none; }
+    .short-name { display: block; }
   }
 }
-
 footer {
   padding: 1rem 1.25rem;
   color: var(--admin-muted);
   font-size: .8125rem;
-
-  .selection {
-    color: var(--mac-blue);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .error {
-    color: var(--mac-orange);
-  }
+  .selection { color: var(--mac-blue); font-weight: 600; overflow-wrap: anywhere; }
+  .error { color: var(--mac-orange); }
 }
-
 .year-card {
   contain: size;
   display: flex;
   flex-direction: column;
-
-  header {
-    padding: 1rem 1rem .75rem;
-  }
-
-  h2 {
-    font-size: 1rem;
-    margin: 0;
-  }
-
+  header { padding: 1rem 1rem .75rem; }
+  h2 { font-size: 1rem; margin: 0; }
   .agenda-mode {
     display: flex;
     margin: 0 .75rem .75rem;
-
-    :deep(.el-radio) {
-      flex: 1 1 auto;
-      justify-content: center;
-      margin: 0;
-    }
-
-    :deep(.el-radio__label) {
-      padding-inline: .4rem;
-      font-size: .8125rem;
-    }
+    :deep(.el-radio) { flex: 1 1 auto; justify-content: center; margin: 0; }
+    :deep(.el-radio__label) { padding-inline: .4rem; font-size: .8125rem; }
   }
-
-  .agenda {
-    height: 0;
-    flex: 1;
-    min-height: 0;
-  }
+  .agenda { height: 0; flex: 1; min-height: 0; }
 }
-
 .period {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -490,71 +354,34 @@ footer {
   gap: .75rem;
   width: calc(100% - 1rem);
   margin: .25rem .5rem;
-
-  &.active {
-    @include platinum.liquid-row;
-  }
-
-  small {
-    display: block;
-    font-size: .8125rem;
-    color: var(--admin-muted);
-  }
+  &.active { @include platinum.liquid-row; }
+  small { display: block; font-size: .8125rem; color: var(--admin-muted); }
 }
-
 .period-name {
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: .875rem;
   font-weight: 600;
-
-  small {
-    margin-top: .3rem;
-    font-weight: 400;
-  }
+  small { margin-top: .3rem; font-weight: 400; }
 }
-
 @media (max-width: 1160px) {
-  .holiday-page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .year-card {
-    contain: none;
-  }
-  .year-card .agenda {
-    min-height: 19rem;
-  }
+  .holiday-page { grid-template-columns: minmax(0, 1fr); }
+  .year-card { contain: none; }
+  .year-card .agenda { min-height: 19rem; }
 }
-
 @media (max-width: 700px) {
-  .month-card :deep(.el-calendar__body) {
-    padding: 0 .25rem;
-  }
-  .month-card :deep(.el-calendar__header) {
-    padding: .75rem;
-  }
-  .month-card :deep(.el-calendar-table .el-calendar-day) {
-    padding: .1rem;
-    height: 4.4rem;
-  }
+  .month-card :deep(.el-calendar__body) { padding: 0 .25rem; }
+  .month-card :deep(.el-calendar__header) { padding: .75rem; }
+  .month-card :deep(.el-calendar-table .el-calendar-day) { padding: .1rem; height: 4.4rem; }
   .navigation {
     display: grid;
     grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto auto;
     width: min(100%, 21rem);
     gap: .25rem;
-
-    .year, .month {
-      width: 100%;
-    }
-
-    :deep(.el-select__wrapper) {
-      padding-inline: .4rem;
-      gap: .25rem;
-    }
+    .year, .month { width: 100%; }
+    :deep(.el-select__wrapper) { padding-inline: .4rem; gap: .25rem; }
   }
-  .navigation .el-button {
-    padding: .45rem;
-  }
+  .navigation .el-button { padding: .45rem; }
   .day {
     padding: .125rem 0;
     gap: 0;
@@ -562,31 +389,12 @@ footer {
     grid-template-rows: 1.35rem 1rem minmax(0, 1fr);
     justify-items: center;
   }
-  .day strong {
-    padding: 0 .16rem;
-    line-height: 1rem;
-    font-size: .6875rem;
-  }
-  .number {
-    font-size: .875rem;
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: .5rem;
-  }
-  .label {
-    max-width: 100%;
-    padding: 0;
-    font-size: .6875rem;
-  }
+  .day strong { padding: 0 .16rem; line-height: 1rem; font-size: .6875rem; }
+  .number { font-size: .875rem; width: 1.4rem; height: 1.4rem; border-radius: .5rem; }
+  .label { max-width: 100%; padding: 0; font-size: .6875rem; }
 }
-
 @media (max-width: 382px) {
-  .label {
-    font-size: 10px;
-    letter-spacing: -.075em;
-  }
-  .month-card :deep(.el-calendar-table .el-calendar-day) {
-    padding-inline: 0;
-  }
+  .label { font-size: 10px; letter-spacing: -.075em; }
+  .month-card :deep(.el-calendar-table .el-calendar-day) { padding-inline: 0; }
 }
 </style>

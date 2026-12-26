@@ -5,17 +5,9 @@
     <template v-if="term">
       <span role="status">{{ matches.length ? (index + 1) + ' / ' + matches.length : '未找到' }}</span>
       <button type="button" aria-label="上一个匹配项" title="上一个（Shift + Enter）"
-              :disabled="matches.length < 2" @click="advance(-1)">
-        <el-icon>
-          <ArrowUp/>
-        </el-icon>
-      </button>
+              :disabled="matches.length < 2" @click="advance(-1)"><el-icon><ArrowUp/></el-icon></button>
       <button type="button" aria-label="下一个匹配项" title="下一个（Enter）"
-              :disabled="matches.length < 2" @click="advance(1)">
-        <el-icon>
-          <ArrowDown/>
-        </el-icon>
-      </button>
+              :disabled="matches.length < 2" @click="advance(1)"><el-icon><ArrowDown/></el-icon></button>
     </template>
   </div>
 </template>
@@ -24,31 +16,26 @@
 import type {TreeInstance} from 'element-plus'
 import type {TreeSelect} from '@/types/api/common'
 
-const props = defineProps<{ tree?: TreeInstance | null, nodes: TreeSelect[], placeholder: string }>()
+const props = defineProps<{tree?: TreeInstance | null, nodes: TreeSelect[], placeholder: string}>()
 const query = ref('')
 const term = computed(() => query.value.trim().toLowerCase())
 const index = ref(0)
 const matches = computed(() => {
   const ids: string[] = []
-
   function visit(nodes: TreeSelect[]) {
     for (const node of nodes) {
       if (node.id && node.label?.toLowerCase().includes(term.value)) ids.push(node.id)
       if (node.children?.length) visit(node.children)
     }
   }
-
   if (term.value) visit(props.nodes)
   return ids
 })
-watch(matches, () => {
-  index.value = 0
-})
+watch(matches, () => { index.value = 0 })
 
 function advance(step: number) {
   if (matches.value.length) index.value = (index.value + step + matches.value.length) % matches.value.length
 }
-
 function onKey(event: KeyboardEvent) {
   if (!(event.target instanceof HTMLInputElement) || event.isComposing || event.keyCode === 229) return
   if (event.key === 'Escape' && query.value) query.value = ''
@@ -90,18 +77,8 @@ watch([matches, index], async () => {
   width: 100%;
   margin-top: .375rem;
   color: var(--admin-muted);
-
-  .el-input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  span {
-    font-size: .75rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
+  .el-input { flex: 1; min-width: 0; }
+  span { font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
   button {
     display: grid;
     place-items: center;
@@ -112,15 +89,8 @@ watch([matches, index], async () => {
     border: 1px solid var(--glass-line);
     color: var(--btn-blue);
     cursor: pointer;
-
-    &:enabled:hover {
-      background: var(--accent-wash);
-    }
-
-    &:disabled {
-      opacity: .5;
-      cursor: default;
-    }
+    &:enabled:hover { background: var(--accent-wash); }
+    &:disabled { opacity: .5; cursor: default; }
   }
 }
 </style>

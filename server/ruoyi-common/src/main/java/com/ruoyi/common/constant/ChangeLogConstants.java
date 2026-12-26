@@ -2,14 +2,20 @@ package com.ruoyi.common.constant;
 
 import com.ruoyi.common.core.domain.BaseEntity;
 import com.ruoyi.common.core.domain.dto.SysMenuEditDto;
-import com.ruoyi.common.core.domain.entity.*;
+import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.entity.SysMenu;
+import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.entity.SysUser;
 
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 变更审计的稳定标识和显示名称。历史记录保存字段标识，三端统一取这里的中文名。
- */
+/** 变更审计的稳定标识和显示名称。历史记录保存字段标识，三端统一取这里的中文名。 */
 public final class ChangeLogConstants {
     public static final int MAX_PAGE_SIZE = 100;
 
@@ -80,9 +86,7 @@ public final class ChangeLogConstants {
             Map.entry(GRANT, "授权"), Map.entry(REVOKE, "取消授权"), Map.entry(SCOPE, "数据权限"),
             Map.entry(IMPORT, "导入"), Map.entry(SORT, "保存排序"));
 
-    /**
-     * 业务代码与当时的中文含义一同保留，调用方始终能读取原始代码。
-     */
+    /** 业务代码与当时的中文含义一同保留，调用方始终能读取原始代码。 */
     public static final Map<String, Map<String, String>> VALUE_LABELS = Map.ofEntries(
             Map.entry(SysMenu.Fields.menuType, Map.of("M", "目录", "C", "菜单", "F", "按钮")),
             Map.entry(SysMenu.Fields.visible, Map.of("0", "显示", "1", "隐藏")),
@@ -102,9 +106,7 @@ public final class ChangeLogConstants {
                     Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD, "本部门及以下数据权限",
                     Constants.Dept.DATA_SCOPE_SELF, "仅本人数据权限")));
 
-    /**
-     * 审计和导出使用同一套字段文本。空值保持为空，未知值保留原值。
-     */
+    /** 审计和导出使用同一套字段文本。空值保持为空，未知值保留原值。 */
     public static String label(String field, String value) {
         return value == null ? null : VALUE_LABELS.get(field).getOrDefault(value, value);
     }
@@ -113,9 +115,7 @@ public final class ChangeLogConstants {
             SysUser.Fields.email, SysUser.Fields.phonenumber, SysUser.Fields.avatar,
             SysDept.Fields.phone, SysConfig.Fields.configValue);
 
-    /**
-     * 资料字段之外的变化一律随业务事务保存，避免权限变更漏记。
-     */
+    /** 资料字段之外的变化一律随业务事务保存，避免权限变更漏记。 */
     public static final Set<String> PROFILE_FIELDS = Set.of(
             SysUser.Fields.nickName, SysUser.Fields.email, SysUser.Fields.phonenumber,
             SysUser.Fields.sex, SysUser.Fields.avatar, BaseEntity.Fields.remark);

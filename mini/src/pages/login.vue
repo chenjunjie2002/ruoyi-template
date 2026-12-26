@@ -1,8 +1,7 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="若依移动端登录" auth :logo="globalConfig.appInfo.logo">
@@ -14,20 +13,17 @@
           <view id="field-username" class="input-item" :class="{'is-focused': focusedField === 'username'}">
             <text class="required">*</text>
             <view class="iconfont icon-user icon"></view>
-            <input v-model="loginForm.username" @focus="focusedField = 'username'"
-                   @blur="finishInput('username', $event)"
+            <input v-model="loginForm.username" @focus="focusedField = 'username'" @blur="finishInput('username', $event)"
                    class="input" type="text" placeholder="请输入账号" maxlength="30"/>
           </view>
           <view id="field-password" class="input-item" :class="{'is-focused': focusedField === 'password'}">
             <text class="required">*</text>
             <view class="iconfont icon-password icon"></view>
-            <input v-model="loginForm.password" @focus="focusedField = 'password'"
-                   @blur="finishInput('password', $event)"
+            <input v-model="loginForm.password" @focus="focusedField = 'password'" @blur="finishInput('password', $event)"
                    :password="true" @confirm="confirmLogin($event)" class="input"
                    placeholder="请输入密码" maxlength="20"/>
           </view>
-          <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}"
-                v-if="captchaEnabled">
+          <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
             <text class="required">*</text>
             <view class="iconfont icon-code icon"></view>
             <input v-model="loginForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
@@ -71,7 +67,6 @@ import {useConfigStore, useUserStore} from '@/store'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
-
 const globalConfig = useConfigStore().config
 const focusedField = ref("")
 const codeUrl = ref("")
@@ -106,13 +101,13 @@ function handleUserAgrement() {
 const submitting = ref(false)
 
 // H5 的输入事件会节流。失焦和回车携带的是输入框内最新的值。
-function finishInput(key: 'username' | 'password', event: { detail: unknown }) {
+function finishInput(key: 'username' | 'password', event: {detail: unknown}) {
   focusedField.value = ''
-  const detail = event.detail as { value: string }
+  const detail = event.detail as {value: string}
   loginForm.value[key] = detail.value
 }
 
-function confirmLogin(event: { detail: { value: string } }) {
+function confirmLogin(event: {detail: {value: string}}) {
   finishInput('password', event)
   return handleLogin()
 }
@@ -120,9 +115,7 @@ function confirmLogin(event: { detail: { value: string } }) {
 let pendingCode: Promise<void> | undefined
 
 function getCode() {
-  return pendingCode ??= loadCode().finally(() => {
-    pendingCode = undefined
-  })
+  return pendingCode ??= loadCode().finally(() => { pendingCode = undefined })
 }
 
 async function loadCode() {

@@ -1,6 +1,5 @@
 <template>
-  <el-form ref="pwdRef" :model="user" :rules="rules" label-width="80px" :inert="saving || undefined"
-           @keydown.enter="enter" @submit.prevent>
+  <el-form ref="pwdRef" :model="user" :rules="rules" label-width="80px" :inert="saving || undefined" @keydown.enter="enter" @submit.prevent>
     <field-item label="旧密码" prop="oldPassword">
       <el-input v-model="user.oldPassword" placeholder="请输入旧密码" type="password" prefix-icon="Lock" show-password/>
     </field-item>
@@ -8,8 +7,7 @@
       <el-input v-model="user.newPassword" placeholder="请输入新密码" type="password" prefix-icon="Lock" show-password/>
     </field-item>
     <field-item label="确认密码" prop="confirmPassword">
-      <el-input v-model="user.confirmPassword" placeholder="请确认新密码" type="password" prefix-icon="Lock"
-                show-password/>
+      <el-input v-model="user.confirmPassword" placeholder="请确认新密码" type="password" prefix-icon="Lock" show-password/>
     </field-item>
     <el-form-item>
       <async-button kind="close" @click="close" :disabled="saving">关闭</async-button>
@@ -26,9 +24,8 @@ import modal, {submitOnEnter, validForm} from '@/plugins/modal'
 import {usePasswordRule} from "@/utils/passwordRule"
 import {updateUserPwd} from "@/api/system/user"
 
-const confirm = ref<{ run: () => Promise<void> }>()
+const confirm = ref<{run: () => Promise<void>}>()
 const saving = ref(false)
-
 function enter(event: KeyboardEvent) {
   if (submitOnEnter(event)) confirm.value?.run()
 }
@@ -71,18 +68,15 @@ const rules = {
 function changed() {
   return !!(user.oldPassword || user.newPassword || user.confirmPassword)
 }
-
 function reset() {
   pwdRef.value?.resetFields()
 }
-
 async function submit() {
   if (!await validForm(pwdRef.value)) return
   await updateUserPwd(user.oldPassword!, user.newPassword!)
   reset()
   modal.msgSuccess("修改成功")
 }
-
 defineExpose({saving, changed, reset})
 
 /** 关闭按钮 */

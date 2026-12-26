@@ -9,9 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 分配用户角色。
- */
+/** 分配用户角色。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -39,9 +39,7 @@ import java.util.UUID;
 import static com.ruoyi.common.constant.FileConstants.*;
 import static jakarta.servlet.http.HttpServletResponse.*;
 
-/**
- * 若依本地存储。头像和业务附件沿用 /profile，私有资源与该目录同级。
- */
+/** 若依本地存储。头像和业务附件沿用 /profile，私有资源与该目录同级。 */
 @Component
 @ConditionalOnProperty(name = "storage.type", havingValue = "local")
 public class LocalFileStorage implements IFileStorage {

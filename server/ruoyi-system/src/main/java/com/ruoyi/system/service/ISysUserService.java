@@ -2,12 +2,22 @@ package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.ruoyi.common.core.domain.dto.*;
+import com.ruoyi.common.core.domain.dto.SysUserImportDto;
+import com.ruoyi.common.core.domain.dto.TestUserCreateDto;
+import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
+import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
+import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
+import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
-import com.ruoyi.common.core.domain.vo.*;
+import com.ruoyi.common.core.domain.vo.SysProfileVo;
+import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
+import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
+import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
+import com.ruoyi.common.core.domain.vo.TestUserListVo;
+import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
 
 import java.io.IOException;
 import java.util.Date;
@@ -230,9 +240,7 @@ public interface ISysUserService extends IService<SysUser> {
 
     int insertOnDuplicateUpdateSelective(SysUser record);
 
-    /**
-     * 单条导入独立事务，同次导入共享操作编号。
-     */
+    /** 单条导入独立事务，同次导入共享操作编号。 */
     int saveImportedUser(SysUser user, boolean insert, String eventId);
 
     SysUserDetailVo detail(String userId);

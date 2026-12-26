@@ -3,52 +3,33 @@
     <section class="cache-panel">
       <el-tabs v-model="activeTab">
         <el-tab-pane name="names">
-          <template #label>
-            <el-icon aria-hidden="true">
-              <Collection/>
-            </el-icon>
-            缓存列表
-          </template>
-          <virtual-table table-id="monitor-cache-list-cacheNames" :failure="failure" @retry="getCacheNames"
-                         v-loading="loading" :data="cacheNames" row-key="id"
+          <template #label><el-icon aria-hidden="true"><Collection/></el-icon>缓存列表</template>
+          <virtual-table table-id="monitor-cache-list-cacheNames" :failure="failure" @retry="getCacheNames" v-loading="loading" :data="cacheNames" row-key="id"
                          :columns="cacheNamesColumns" highlight @row-click="selectCacheName">
             <template #cacheName="{ row }">
               <span>{{ nameFormatter(row) }}</span>
             </template>
             <template #actions="{ row }">
-              <async-button kind="clear" aria-label="清理" title="清理" :disabled="!row.cacheName" @click.stop
-                            :action="() => handleClearCacheName(row)" icon-only/>
+              <async-button kind="clear" aria-label="清理" title="清理" :disabled="!row.cacheName" @click.stop :action="() => handleClearCacheName(row)" icon-only/>
             </template>
           </virtual-table>
         </el-tab-pane>
 
         <el-tab-pane name="keys">
-          <template #label>
-            <el-icon aria-hidden="true">
-              <Key/>
-            </el-icon>
-            键名列表
-          </template>
-          <virtual-table table-id="monitor-cache-list-cacheRows" :failure="keyFailure" @retry="getCacheKeys()"
-                         v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
+          <template #label><el-icon aria-hidden="true"><Key/></el-icon>键名列表</template>
+          <virtual-table table-id="monitor-cache-list-cacheRows" :failure="keyFailure" @retry="getCacheKeys()" v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
                          :columns="cacheKeysColumns" highlight @row-click="handleCacheValue($event.cacheKey)">
             <template #cacheKey="{ row }">
               <span>{{ keyFormatter(row.cacheKey) }}</span>
             </template>
             <template #actions="{ row }">
-              <async-button kind="clear" aria-label="清理" title="清理" @click.stop
-                            :action="() => handleClearCacheKey(row.cacheKey)" icon-only/>
+              <async-button kind="clear" aria-label="清理" title="清理" @click.stop :action="() => handleClearCacheKey(row.cacheKey)" icon-only/>
             </template>
           </virtual-table>
         </el-tab-pane>
 
         <el-tab-pane name="value">
-          <template #label>
-            <el-icon aria-hidden="true">
-              <Document/>
-            </el-icon>
-            缓存内容
-          </template>
+          <template #label><el-icon aria-hidden="true"><Document/></el-icon>缓存内容</template>
           <el-form :model="cacheForm">
             <field-item label="缓存名称:" prop="cacheName">
               <el-input v-model="cacheForm.cacheName" :readOnly="true"/>
@@ -70,10 +51,8 @@
           </div>
         </el-tab-pane>
       </el-tabs>
-      <async-button kind="refresh" v-if="activeTab === 'names'" aria-label="刷新" title="刷新"
-                    @click="refreshCacheNames()" icon-only/>
-      <async-button kind="refresh" v-else-if="activeTab === 'keys'" aria-label="刷新" title="刷新"
-                    @click="refreshCacheKeys()" icon-only/>
+      <async-button kind="refresh" v-if="activeTab === 'names'" aria-label="刷新" title="刷新" @click="refreshCacheNames()" icon-only/>
+      <async-button kind="refresh" v-else-if="activeTab === 'keys'" aria-label="刷新" title="刷新" @click="refreshCacheKeys()" icon-only/>
     </section>
   </div>
 </template>
@@ -134,9 +113,7 @@ function resetValue() {
 function getCacheNames() {
   return loadTable({}, listCacheName, response => {
     cacheNames.value = (response.data || []).map((item, index) => ({...item, id: item.cacheName || index}))
-  }, () => {
-    cacheNames.value = []
-  })
+  }, () => { cacheNames.value = [] })
 }
 
 async function refreshCacheNames() {
@@ -177,9 +154,7 @@ function getCacheKeys(row?: SysCache) {
     if (cacheName !== nowCacheName.value) return
     cacheKeys.value = response.data ?? []
     if (cacheForm.value.cacheKey && !cacheKeys.value.includes(cacheName + cacheForm.value.cacheKey)) resetValue()
-  }, () => {
-    cacheKeys.value = []
-  })
+  }, () => { cacheKeys.value = [] })
 }
 
 async function refreshCacheKeys() {
@@ -250,69 +225,35 @@ getCacheNames()
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
 
-  > .el-tabs {
-    display: contents;
-  }
-
-  :deep(.el-tabs__header) {
-    grid-area: 1 / 1;
-    margin: 0;
-  }
-
-  :deep(.el-tabs__content) {
-    grid-area: 2 / 1 / auto / -1;
-    min-width: 0;
-  }
-
+  > .el-tabs { display: contents; }
+  :deep(.el-tabs__header) { grid-area: 1 / 1; margin: 0; }
+  :deep(.el-tabs__content) { grid-area: 2 / 1 / auto / -1; min-width: 0; }
   :deep(.el-tabs__item) {
     gap: .5rem;
-
-    .el-icon {
-      color: var(--mac-teal);
-    }
+    .el-icon { color: var(--mac-teal); }
   }
 
-  > .el-button {
-    grid-area: 1 / 2;
-  }
-
-  .el-form {
-    padding: .5rem;
-  }
-
+  > .el-button { grid-area: 1 / 2; }
+  .el-form { padding: .5rem; }
   .clear-actions {
     display: flex;
     justify-content: flex-end;
     padding: .875rem .5rem 0;
     border-top: 1px solid var(--glass-line);
   }
-
-  &:not(:has(> .el-button)) :deep(.el-tabs__header) {
-    grid-column-end: -1;
-  }
+  &:not(:has(> .el-button)) :deep(.el-tabs__header) { grid-column-end: -1; }
 }
 
 @media (max-width: 600px) {
   .cache-panel {
     gap: .5rem;
-
     :deep(.el-tabs__item) {
       padding-inline: clamp(.3125rem, 1.6vw, .5rem);
       font-size: .8125rem;
-
-      .el-icon {
-        display: none;
-      }
+      .el-icon { display: none; }
     }
-
-    > .el-button {
-      width: 44px;
-      padding: 0;
-    }
-
-    .el-form {
-      padding-inline: 0;
-    }
+    > .el-button { width: 44px; padding: 0; }
+    .el-form { padding-inline: 0; }
   }
 }
 </style>

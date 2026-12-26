@@ -12,12 +12,10 @@ import {enableGlassMotion, handleThemeStyle} from '@/utils/theme'
 import {ElMessage} from 'element-plus'
 
 let networkMessage: ReturnType<typeof ElMessage> | undefined
-
 function networkStatus() {
   networkMessage?.close()
   networkMessage = navigator.onLine ? ElMessage.success('网络已恢复') : ElMessage.warning('网络已断开')
 }
-
 onBeforeUnmount(() => {
   networkMessage?.close()
   window.removeEventListener('online', networkStatus)

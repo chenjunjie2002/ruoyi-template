@@ -8,10 +8,7 @@
       <right-toolbar :columns="columnMenu" :search="false" :refresh="false"/>
     </div>
     <div v-if="failure" class="table-empty table-error" role="status">
-      <el-icon aria-hidden="true">
-        <Lock v-if="failure === 'forbidden'"/>
-        <Warning v-else/>
-      </el-icon>
+      <el-icon aria-hidden="true"><Lock v-if="failure === 'forbidden'"/><Warning v-else/></el-icon>
       <span>{{ failure === 'forbidden' ? '无权限访问' : '加载失败' }}</span>
       <async-button v-if="failure === 'failed'" kind="refresh" @click="emit('retry')">重新加载</async-button>
     </div>
@@ -45,10 +42,7 @@
     >
       <template #empty>
         <div class="table-empty" role="status">
-          <el-icon aria-hidden="true">
-            <Search v-if="resetFilters"/>
-            <FolderOpened v-else/>
-          </el-icon>
+          <el-icon aria-hidden="true"><Search v-if="resetFilters"/><FolderOpened v-else/></el-icon>
           <template v-if="resetFilters">
             <span>没有符合条件的记录</span>
             <el-button link type="primary" @click="resetFilters">重置筛选</el-button>
@@ -61,13 +55,10 @@
           <template v-if="!single">
             <el-checkbox aria-label="全选本页" :model-value="allChecked"
                          :indeterminate="!!pageChecked && !allChecked" :disabled="!selectableRows.length"
-                         @change="togglePage(Boolean($event))">{{ cards && width >= 340 ? '全选本页' : '' }}
-            </el-checkbox>
+                         @change="togglePage(Boolean($event))">{{ cards && width >= 340 ? '全选本页' : '' }}</el-checkbox>
             <el-dropdown trigger="click" :disabled="!selectableRows.length" @command="selectPage">
               <button type="button" class="select-options" aria-label="选择操作" :disabled="!selectableRows.length">
-                <el-icon>
-                  <ArrowDown/>
-                </el-icon>
+                <el-icon><ArrowDown/></el-icon>
               </button>
               <template #dropdown>
                 <el-dropdown-menu>
@@ -99,8 +90,7 @@
                 :class="{ open: branches[rowIndex].open }">
             <span v-for="(line, depth) in branches[rowIndex].lines" :key="depth" class="tree-segment" :class="line"/>
           </span>
-          <svg-icon v-if="column.icon && (cards || column.width >= 108)" :icon-class="column.icon"
-                    class="value-symbol"/>
+          <svg-icon v-if="column.icon && (cards || column.width >= 108)" :icon-class="column.icon" class="value-symbol"/>
           <div class="virtual-value" :class="{ 'table-actions': column.key === 'actions' }"
                @contextmenu="openContext($event, column)"
                @mouseenter="showFullText" @mouseleave="hideFullText"
@@ -120,16 +110,14 @@
             </template>
             <slot v-else :name="column.key" :row="rowData" :index="rowIndex">
               <span v-if="column.key === 'index'">{{ rowIndex + 1 }}</span>
-              <match-text v-else-if="keyword(String(column.key))" :text="rowData[String(column.key)]"
-                          :keyword="keyword(String(column.key))"/>
+              <match-text v-else-if="keyword(String(column.key))" :text="rowData[String(column.key)]" :keyword="keyword(String(column.key))"/>
               <span v-else>{{ rowData[String(column.key)] }}</span>
             </slot>
           </div>
         </template>
       </template>
     </el-table-v2>
-    <el-dropdown v-if="menuTarget" ref="actionMenu" class="virtual-menu" virtual-triggering
-                 :virtual-ref="menuTarget.anchor"
+    <el-dropdown v-if="menuTarget" ref="actionMenu" class="virtual-menu" virtual-triggering :virtual-ref="menuTarget.anchor"
                  trigger="contextmenu" placement="bottom-end" popper-class="row-action-menu" :show-arrow="false"
                  @visible-change="menuOpen = $event" @command="runCommand">
       <template #dropdown>
@@ -155,9 +143,7 @@
       </template>
     </el-dropdown>
     <el-dialog v-model="showText" :title="fullText.title" append-to-body destroy-on-close>
-      <el-scrollbar max-height="55dvh">
-        <div class="full-text">{{ fullText.text }}</div>
-      </el-scrollbar>
+      <el-scrollbar max-height="55dvh"><div class="full-text">{{ fullText.text }}</div></el-scrollbar>
       <template #footer>
         <async-button v-if="isSupported" kind="copy" @click="copyText(fullText.text)"/>
       </template>
@@ -172,14 +158,7 @@
 import {treeRows} from '@shared/tree-branches'
 import {pageSelection} from '@shared/ui-fields'
 import {buttonActions, rowActionOrder} from '@shared/button-actions'
-import {
-  useClipboard,
-  useElementSize,
-  useMutationObserver,
-  useResizeObserver,
-  useStorage,
-  useWindowSize
-} from '@vueuse/core'
+import {useClipboard, useElementSize, useMutationObserver, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
 import {ElMessage, type SortBy} from 'element-plus'
 import useUserStore from '@/store/modules/user'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -190,7 +169,6 @@ type Row = Record<string, any>
 type ActionKey = keyof typeof buttonActions
 // false 隐藏无权限入口，null 表示操作暂不可用。
 type Commands = Partial<Record<ActionKey, false | null | (() => unknown)>>
-
 interface Field {
   key: string
   title?: string
@@ -228,12 +206,10 @@ const emit = defineEmits<{
   'sort-change': [sort: { prop: string, order: string }]
 }>()
 const selection = defineModel<Row[]>('selection', {default: () => []})
-
 function keyword(key: string) {
   const term = props.keywords?.[key]
   return typeof term === 'string' && term.length > 0 ? term : ''
 }
-
 const showText = ref(false)
 const fullText = ref({title: '', text: ''})
 const labels = zhCn.el.table
@@ -250,10 +226,9 @@ function actionsFor(row: Row) {
 }
 
 // 全表只挂载一个业务菜单。滚动、翻页、树节点变化时释放锚点，避免复用的行执行上条记录的操作。
-const actionMenu = ref<{ handleOpen: () => void, handleClose: () => void }>()
-const menuTarget = shallowRef<{ row: Row, keys: ActionKey[], anchor: HTMLElement }>()
+const actionMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
+const menuTarget = shallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement}>()
 const menuOpen = ref(false)
-
 async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]) {
   const anchor = event.currentTarget as HTMLElement
   const toggling = menuOpen.value && menuTarget.value?.row === row
@@ -282,7 +257,6 @@ async function runCommand(key: ActionKey) {
     if (!error?.notified && error !== 'cancel' && error !== 'close') throw error
   }
 }
-
 // 仅存当前账号在这张表隐藏的字段名，新增列默认显示。选择、操作、树节点和最后一列始终可用。
 const storageKey = computed(() => `ruoyi:columns:${useUserStore().id}:${props.tableId}`)
 const hidden = useStorage<string[]>(storageKey, [], undefined, {writeDefaults: false})
@@ -294,7 +268,6 @@ const hiddenKeys = computed(() => {
   if (data.length && data.every((field: Field) => keys.has(field.key))) keys.delete(data[0].key)
   return keys
 })
-
 function hasRowCommands(row: Row): boolean {
   return Object.values(props.rowActions!(row)).some(command => command !== false && command !== undefined)
       || !!(props.treeColumn && row.children?.some(hasRowCommands))
@@ -309,8 +282,8 @@ const columnMenu = computed<TableColumnMenu>(() => {
   const visibleData = choices.value.filter((field: Field) => field.key !== 'index' && !hiddenKeys.value.has(field.key))
   return {
     selection: !props.single && checked.value.size && fields.value.some((field: Field) => field.key === 'selection')
-        ? {total: checked.value.size, clearable: pageChecked.value, clearPage: () => selectPage('clear')}
-        : undefined,
+      ? {total: checked.value.size, clearable: pageChecked.value, clearPage: () => selectPage('clear')}
+      : undefined,
     items: choices.value.map((field: Field) => ({
       key: field.key, label: field.title!, visible: !hiddenKeys.value.has(field.key),
       locked: field.key === props.treeColumn || (visibleData.length === 1 && visibleData[0].key === field.key)
@@ -323,9 +296,7 @@ const columnMenu = computed<TableColumnMenu>(() => {
       else next.delete(key)
       hidden.value = [...next]
     },
-    reset() {
-      hidden.value = []
-    }
+    reset() { hidden.value = [] }
   }
 })
 defineExpose({columnMenu})
@@ -347,7 +318,6 @@ function columnWeight(field: Field) {
   if (field.key === 'actions' && props.rowActions) return Math.max(2.6, field.weight ?? 1)
   return field.weight ?? 1
 }
-
 const layout = computed(() => {
   const total = fields.value.reduce((sum: number, field: Field) => sum + columnWeight(field), 0)
   const space = props.wide ? Math.max(width.value, total * 108) : width.value
@@ -369,9 +339,7 @@ const layout = computed(() => {
   })
 })
 
-const totalWidth = computed(() => layout.value.reduce((sum: number, column: {
-  width: number
-}) => sum + column.width, 0))
+const totalWidth = computed(() => layout.value.reduce((sum: number, column: {width: number}) => sum + column.width, 0))
 const cardLineHeight = computed(() => screenWidth.value > 768 ? 36 : (twoFields.value ? 46 : 38))
 const rowHeight = computed(() => {
   if (cards.value) {
@@ -513,7 +481,6 @@ function measure() {
   }
   available.value = remaining
 }
-
 // 展开和收起时在绘制前同步布局，避免旧表高撑出一帧外层滚动条。
 useMutationObserver(filterForm, measure, {attributes: true, attributeFilter: ['class']})
 // 调整筛选区和表格会反过来改变父容器高度，避免在同一轮尺寸通知中反复布局。
@@ -530,8 +497,7 @@ watch([screenHeight, width, visibleCount], measure, {flush: 'post'})
 onActivated(measure)
 
 // 同一张表共用一个提示层，滚动回收行时同步关闭，避免提示与数据错位。
-const preview = shallowRef<{ target: HTMLElement, text: string }>()
-
+const preview = shallowRef<{target: HTMLElement, text: string}>()
 function showFullText(event: Event) {
   const target = event.currentTarget as HTMLElement
   if (target.classList.contains('table-actions') || target.querySelector('input, textarea, .el-select')) return
@@ -549,12 +515,12 @@ watch([width, () => props.data, fields, expanded], hideFullText)
 onDeactivated(hideFullText)
 
 // 保留输入、文本选择、链接和拖拽区域的原生菜单。仅复制当前单元格已展示的文本。
-const context = shallowRef<{ key: string, text: string, anchor: { getBoundingClientRect: () => DOMRect } }>()
-const contextMenu = ref<{ handleOpen: () => void, handleClose: () => void }>()
+const context = shallowRef<{key: string, text: string, anchor: {getBoundingClientRect: () => DOMRect}}>()
+const contextMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
 const {copy, isSupported} = useClipboard({legacy: true})
 const canHide = computed(() => columnMenu.value.items.some((item: TableColumnMenu['items'][number]) => item.key === context.value?.key && !item.locked))
 
-async function openContext(event: MouseEvent, column: { key?: PropertyKey }) {
+async function openContext(event: MouseEvent, column: {key?: PropertyKey}) {
   if (typeof column.key !== 'string') return
   const cell = event.currentTarget as HTMLElement
   if (event.shiftKey || column.key === 'actions' || window.getSelection()?.toString()) return
@@ -598,14 +564,12 @@ function closeContext() {
   menuOpen.value = false
   menuTarget.value = undefined
 }
-
 watch([width, () => props.data, fields, expanded], closeContext)
 onDeactivated(closeContext)
 
 const maxScroll = computed(() => Math.max(0, visibleCount.value * rowHeight.value + headerHeight.value - height.value))
 let scrollTop = 0
-
-function trackScroll(position: { scrollTop: number }) {
+function trackScroll(position: {scrollTop: number}) {
   hideFullText()
   closeContext()
   scrollTop = position.scrollTop
@@ -617,26 +581,13 @@ function scrollByKey(event: KeyboardEvent) {
   const page = Math.max(rowHeight.value, height.value - headerHeight.value - rowHeight.value)
   let top = scrollTop
   switch (event.key) {
-    case 'ArrowDown':
-      top += rowHeight.value;
-      break
-    case 'ArrowUp':
-      top -= rowHeight.value;
-      break
-    case 'PageDown':
-      top += page;
-      break
-    case 'PageUp':
-      top -= page;
-      break
-    case 'End':
-      top = maxScroll.value;
-      break
-    case 'Home':
-      top = 0;
-      break
-    default:
-      return
+    case 'ArrowDown': top += rowHeight.value; break
+    case 'ArrowUp': top -= rowHeight.value; break
+    case 'PageDown': top += page; break
+    case 'PageUp': top -= page; break
+    case 'End': top = maxScroll.value; break
+    case 'Home': top = 0; break
+    default: return
   }
   event.preventDefault()
   table.value?.scrollToTop(Math.min(Math.max(0, top), maxScroll.value))
@@ -651,25 +602,15 @@ function scrollByKey(event: KeyboardEvent) {
   align-items: center;
   justify-content: center;
 }
-
 .select-options {
   border: none;
   background: transparent;
   padding: .5rem .16rem;
   color: var(--admin-muted);
   cursor: pointer;
-
-  &:hover {
-    color: var(--mac-blue);
-  }
+  &:hover { color: var(--mac-blue); }
 }
-
-.full-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.7;
-}
-
+.full-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .table-inline-tools {
   display: flex;
   align-items: center;
@@ -728,18 +669,11 @@ function scrollByKey(event: KeyboardEvent) {
 
     &.is-sortable {
       border-radius: .625rem;
-
-      &:is(:hover, :focus-visible) {
-        background: var(--glass-hover);
-      }
-
+      &:is(:hover, :focus-visible) { background: var(--glass-hover); }
       &[aria-sort="ascending"], &[aria-sort="descending"] {
         color: var(--btn-blue);
         background: var(--accent-wash);
-
-        .el-icon {
-          color: currentColor;
-        }
+        .el-icon { color: currentColor; }
       }
     }
 
@@ -748,13 +682,9 @@ function scrollByKey(event: KeyboardEvent) {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
     .el-checkbox__label {
       line-height: 1.5;
-
-      &:empty {
-        display: none;
-      }
+      &:empty { display: none; }
     }
   }
 
@@ -768,11 +698,7 @@ function scrollByKey(event: KeyboardEvent) {
     background: var(--admin-table-row) padding-box;
     box-shadow: var(--glass-rim), inset 0 0 0 1px var(--glass-line);
     transition: background-color .16s, box-shadow .16s;
-
-    &:hover, &:focus-within {
-      background-color: var(--admin-hover-row);
-    }
-
+    &:hover, &:focus-within { background-color: var(--admin-hover-row); }
     &.is-selected {
       @include platinum.liquid-row;
     }
@@ -780,7 +706,6 @@ function scrollByKey(event: KeyboardEvent) {
 
   :deep(.el-table-v2__row-cell) {
     min-width: 0;
-
     &:is(.createTime, .updateTime, .uploadTime, .trashTime, .createdAt, .loginTime, .operTime) .virtual-value {
       white-space: normal;
       line-height: 1.28;
@@ -788,57 +713,40 @@ function scrollByKey(event: KeyboardEvent) {
       font-variant-numeric: tabular-nums;
       word-break: keep-all;
     }
-
     padding-inline: .375rem;
-
     &.phonenumber {
       font-size: clamp(.775rem, 1vw, .875rem);
       font-variant-numeric: tabular-nums;
     }
-
     &:is(.userId,.roleId,.deptId,.postId,.noticeId,.operId,.dictId,.menuId,.configId,.dictCode,.infoId,
          .ipaddr,.operIp,.traceId,.amount,.costTime,.balance,.price) .virtual-value {
       font-family: var(--data-font);
       font-size: .8125rem;
     }
-
-    &.actions {
-      container: actions / inline-size;
-    }
-
+    &.actions { container: actions / inline-size; }
     &.status {
       container: status / inline-size;
-
       .el-tag__content:not(:has(.el-icon)) {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-
-        &::before {
-          @include platinum.status-dot;
-        }
+        &::before { @include platinum.status-dot; }
       }
     }
-
     .el-table-v2__expand-icon {
       flex: none;
       color: var(--mac-blue);
     }
-
     &:is(.phonenumber, .ipaddr, .operIp) {
       font-size: .84375rem;
     }
-
     &:is(.createTime, .updateTime, .operTime, .loginTime, .readTime) .virtual-value {
       white-space: normal;
       line-height: 1.35;
       font-size: .84375rem;
       color: var(--admin-muted);
     }
-
-    .el-input-number {
-      width: min(100%, 6rem);
-    }
+    .el-input-number { width: min(100%, 6rem); }
   }
 
   :deep(.el-table-v2__header-cell:first-child:not(.selection)),
@@ -854,17 +762,8 @@ function scrollByKey(event: KeyboardEvent) {
   :deep(.el-table-v2__row-cell.tree-cell) {
     overflow: visible;
     padding-inline-start: calc(.875rem + var(--tree-depth, 0) * var(--tree-step));
-
-    > :first-child {
-      margin-inline: 0 4px;
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-    }
-
-    &:not(:has(.el-table-v2__expand-icon)) {
-      --tree-tip: -5px;
-    }
+    > :first-child { margin-inline: 0 4px; flex: none; display: inline-flex; align-items: center; }
+    &:not(:has(.el-table-v2__expand-icon)) { --tree-tip: -5px; }
   }
 
   .tree-guides {
@@ -873,32 +772,21 @@ function scrollByKey(event: KeyboardEvent) {
     left: calc(var(--tree-start) + 9px);
     @include platinum.tree-guides;
   }
-
   :deep(.el-table-v2__row:is(:hover, :focus-within, .is-selected)) {
-    .tree-guides.open::after, .fork::after, .end::after {
-      color: var(--tree-active);
-    }
+    .tree-guides.open::after, .fork::after, .end::after { color: var(--tree-active); }
   }
 }
 
 .table-empty {
   --state-tone: var(--btn-cyan);
-
-  &.table-error {
-    --state-tone: var(--btn-yellow);
-  }
-
+  &.table-error { --state-tone: var(--btn-yellow); }
   .el-button.is-link {
     min-height: var(--admin-control-height);
     padding-inline: .8rem;
     color: var(--btn-blue);
     border-radius: .625rem;
-
-    &:hover, &:focus-visible {
-      background: var(--accent-wash);
-    }
+    &:hover, &:focus-visible { background: var(--accent-wash); }
   }
-
   min-height: 7rem;
   display: grid;
   justify-items: center;
@@ -940,9 +828,7 @@ function scrollByKey(event: KeyboardEvent) {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  &:has(.el-input, .el-select, .el-button) {
-    overflow: visible;
-  }
+  &:has(.el-input, .el-select, .el-button) { overflow: visible; }
 
   :deep(.el-input), :deep(.el-select) {
     min-width: 0;
@@ -950,10 +836,7 @@ function scrollByKey(event: KeyboardEvent) {
 
   &:not(.table-actions) :deep(.el-button.is-link) {
     color: var(--mac-blue);
-
-    &:hover, &:focus-visible {
-      text-decoration: underline;
-    }
+    &:hover, &:focus-visible { text-decoration: underline; }
   }
 
   &:not(.table-actions) :deep(.el-button.is-link > span) {
@@ -971,10 +854,7 @@ function scrollByKey(event: KeyboardEvent) {
   :deep(.table-status) {
     --segment-padding: clamp(.42rem, .7vw, .75rem);
     flex-wrap: nowrap;
-
-    .el-radio__label {
-      font-size: .8125rem;
-    }
+    .el-radio__label { font-size: .8125rem; }
   }
 }
 
@@ -994,20 +874,13 @@ function scrollByKey(event: KeyboardEvent) {
     font-size: 13px;
     gap: 5px;
     color: var(--action-tone);
-
     &:not(:hover, :focus-visible) {
       background: transparent;
       border-color: transparent;
       box-shadow: none;
     }
-
-    .el-icon {
-      font-size: 15px;
-    }
-
-    &.tone-red:not(:first-child) {
-      margin-inline-start: 5px;
-    }
+    .el-icon { font-size: 15px; }
+    &.tone-red:not(:first-child) { margin-inline-start: 5px; }
   }
 
   :deep(.el-button.is-link) {
@@ -1020,20 +893,13 @@ function scrollByKey(event: KeyboardEvent) {
     background: color-mix(in srgb, var(--action-tone) var(--mac-tint-end), var(--mac-tint-base));
     border: 1px solid color-mix(in srgb, var(--action-tone) 12%, transparent);
     box-shadow: var(--glass-rim);
-
-    &.is-disabled {
-      opacity: .45;
-    }
-
+    &.is-disabled { opacity: .45; }
     &:hover:not(.is-disabled), &:focus-visible {
       background: color-mix(in srgb, var(--action-tone) 18%, var(--admin-control-selected));
       border-color: color-mix(in srgb, var(--action-tone) 34%, transparent);
       box-shadow: var(--admin-control-shadow);
     }
-
-    &:active {
-      background: var(--admin-control-pressed);
-    }
+    &:active { background: var(--admin-control-pressed); }
 
     &:not(:has(> span)) {
       width: 28px;
@@ -1047,30 +913,19 @@ function scrollByKey(event: KeyboardEvent) {
 @container actions (width < 315px) {
   .table-actions:has(> :nth-child(4)) {
     gap: 4px;
-
-    :deep(.el-button.ui-action) {
-      padding-inline: 5px;
-      gap: 3px;
-    }
+    :deep(.el-button.ui-action) { padding-inline: 5px; gap: 3px; }
   }
 }
 
 @container actions (width < 272px) {
   .table-actions:has(> :nth-child(3)) {
     gap: 3px;
-
     :deep(.el-button.ui-action) {
       padding-inline: 3px;
       font-size: 12px;
       gap: 2px;
-
-      .el-icon {
-        font-size: 14px;
-      }
-
-      &.tone-red:not(:first-child) {
-        margin-inline-start: 3px;
-      }
+      .el-icon { font-size: 14px; }
+      &.tone-red:not(:first-child) { margin-inline-start: 3px; }
     }
   }
 }
@@ -1078,9 +933,7 @@ function scrollByKey(event: KeyboardEvent) {
 @mixin compact-icon {
   width: 28px;
   padding: 0;
-  > span {
-    display: none;
-  }
+  > span { display: none; }
 }
 
 @container actions (width < 352px) {
@@ -1111,28 +964,19 @@ function scrollByKey(event: KeyboardEvent) {
 @container actions (width < 154px) {
   .table-actions {
     gap: 3px;
-
     :deep(.el-button.ui-action) {
       @include compact-icon;
       min-width: 0;
       flex-shrink: 1;
-
-      &.tone-red:not(:first-child) {
-        margin-inline-start: 2px;
-      }
+      &.tone-red:not(:first-child) { margin-inline-start: 2px; }
     }
   }
 }
 
 @container actions (width < 258px) {
   .table-actions:has(> :nth-child(3)) :deep(.el-button.is-link:has(> span)) {
-    .el-icon {
-      display: none;
-    }
-
-    span {
-      margin: 0;
-    }
+    .el-icon { display: none; }
+    span { margin: 0; }
   }
 }
 
@@ -1141,21 +985,14 @@ function scrollByKey(event: KeyboardEvent) {
     width: 28px;
     padding: 0;
     font-size: 1rem;
-
-    .el-icon {
-      display: inline-flex;
-    }
-
-    span {
-      display: none;
-    }
+    .el-icon { display: inline-flex; }
+    span { display: none; }
   }
 }
 
 @container actions (width < 160px) {
   .table-actions {
     gap: .125rem;
-
     :deep(.el-button.is-link[aria-label]) {
       width: 24px;
       flex-shrink: 1;
@@ -1163,10 +1000,7 @@ function scrollByKey(event: KeyboardEvent) {
       min-height: 26px;
       font-size: .9375rem;
       padding: 0;
-
-      span {
-        display: none;
-      }
+      span { display: none; }
     }
   }
 }
@@ -1174,10 +1008,7 @@ function scrollByKey(event: KeyboardEvent) {
 @container status (width < 116px) {
   .virtual-value :deep(.table-status) {
     --segment-padding: .3rem;
-
-    .el-radio__label {
-      font-size: .75rem;
-    }
+    .el-radio__label { font-size: .75rem; }
   }
 }
 
@@ -1198,20 +1029,12 @@ function scrollByKey(event: KeyboardEvent) {
   --tree-step: 14px;
   // 固定首行对齐点，避免排序输入框、标签或操作按钮改变标题所在的网格高度。
   --tree-join: calc(6px + var(--tree-title-height) / 2);
-
-  :deep(.el-table-v2__row) {
-    grid-template-rows: var(--tree-title-height);
-  }
-
+  :deep(.el-table-v2__row) { grid-template-rows: var(--tree-title-height); }
   :deep(.el-table-v2__row > .el-table-v2__row-cell:not(.actions)) {
     padding-inline-start: calc(.375rem + var(--tree-depth, 0) * var(--tree-step));
-
     &.tree-cell {
       font-weight: 600;
-
-      &::before {
-        display: none;
-      }
+      &::before { display: none; }
     }
   }
 }
@@ -1220,32 +1043,22 @@ function scrollByKey(event: KeyboardEvent) {
   :deep(.el-table-v2__header-cell) {
     width: auto !important;
     flex: 1 1 auto !important;
-
-    &:not(.selection, .is-sortable) {
-      display: none;
-    }
-
-    &.selection {
-      flex: none !important;
-    }
+    &:not(.selection, .is-sortable) { display: none; }
+    &.selection { flex: none !important; }
   }
-
   :deep(.el-table-v2__row) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     padding: 3px .625rem;
   }
-
   &.two-fields :deep(.el-table-v2__row) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
   :deep(.el-table-v2__row > .el-table-v2__row-cell) {
     width: auto !important;
     justify-content: flex-start;
     text-align: start;
     padding-inline: .375rem;
-
     &::before {
       content: attr(data-label);
       color: var(--admin-muted);
@@ -1254,27 +1067,13 @@ function scrollByKey(event: KeyboardEvent) {
       white-space: normal;
       line-height: 1.25;
     }
-
     &.actions {
       grid-column: 1 / -1;
       justify-content: flex-end;
-
-      &::before {
-        display: none;
-      }
-
-      .el-button.is-link {
-        min-height: 44px;
-      }
-
-      .el-button.is-link:not(:has(> span)) {
-        width: 44px;
-      }
-
-      .el-button.ui-action {
-        min-height: 44px;
-        min-width: 44px;
-      }
+      &::before { display: none; }
+      .el-button.is-link { min-height: 44px; }
+      .el-button.is-link:not(:has(> span)) { width: 44px; }
+      .el-button.ui-action { min-height: 44px; min-width: 44px; }
     }
   }
 }

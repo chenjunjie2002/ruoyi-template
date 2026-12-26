@@ -9,9 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 新增字典类型。
- */
+/** 新增字典类型。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

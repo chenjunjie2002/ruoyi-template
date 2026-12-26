@@ -1,4 +1,4 @@
-import {defineComponent, h, type PropType, resolveComponent, type Slots} from 'vue'
+import {defineComponent, h, resolveComponent, type PropType, type Slots} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import type {FormField} from './config'
 

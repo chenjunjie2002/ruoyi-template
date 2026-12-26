@@ -2,9 +2,8 @@
   <strong class="count-value" :aria-label="String(value)">{{ display }}</strong>
 </template>
 <script setup lang="ts">
-import {usePreferredReducedMotion, useTransition} from '@vueuse/core'
-
-const props = defineProps<{ value: number }>()
+import {useTransition, usePreferredReducedMotion} from '@vueuse/core'
+const props = defineProps<{value: number}>()
 const motion = usePreferredReducedMotion()
 const current = useTransition(() => props.value, {
   duration: 260,
@@ -13,7 +12,5 @@ const current = useTransition(() => props.value, {
 const display = computed(() => Math.round(current.value))
 </script>
 <style scoped>
-.count-value {
-  font-variant-numeric: tabular-nums;
-}
+.count-value { font-variant-numeric: tabular-nums; }
 </style>

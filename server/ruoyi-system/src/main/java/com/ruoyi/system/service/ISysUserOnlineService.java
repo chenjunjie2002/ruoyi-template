@@ -14,9 +14,7 @@ import java.util.List;
  * @author ruoyi
  */
 public interface ISysUserOnlineService extends IService<SysUserOnline> {
-    /**
-     * 事务提交后标记授权变更，在线用户下次请求时重新核验。
-     */
+    /** 事务提交后标记授权变更，在线用户下次请求时重新核验。 */
     void invalidatePermissionsAfterCommit();
 
     /**

@@ -29,9 +29,7 @@ public class SysOperLogServiceImplFacility {
         return EasyExcel.writerSheet(name).head(SysOperLogExportPojo.class).build();
     }
 
-    /**
-     * 逐段写入明细，分段不能切断代理对，每个字段的分段序号从 1 开始。
-     */
+    /** 逐段写入明细，分段不能切断代理对，每个字段的分段序号从 1 开始。 */
     public void writeParts(ExcelWriter writer, AtomicLong detailRows, String id, String field, String content) {
         if (content == null) {
             return;

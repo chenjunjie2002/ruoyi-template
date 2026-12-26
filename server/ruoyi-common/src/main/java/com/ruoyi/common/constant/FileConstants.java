@@ -2,9 +2,7 @@ package com.ruoyi.common.constant;
 
 import java.util.regex.Pattern;
 
-/**
- * 文件资源的来源、可见范围和存储对象约束。
- */
+/** 文件资源的来源、可见范围和存储对象约束。 */
 public final class FileConstants {
     private FileConstants() {
     }
@@ -46,9 +44,7 @@ public final class FileConstants {
     public static final String LOCAL_READ = "file:read:";
     public static final String LOCAL_PROBE = "file:probe:";
 
-    /**
-     * Base64 每三个字节编码为四字符，另为票据、开关和 JSON 结构预留空间。
-     */
+    /** Base64 每三个字节编码为四字符，另为票据、开关和 JSON 结构预留空间。 */
     public static final int MAX_FILE_BODY_BYTES = (Constants.FILE_MAX_BYTES + 2) / 3 * 4 + 1024;
 
     public static boolean isFileBody(String servletPath) {

@@ -153,9 +153,7 @@ public class AsyncFactory {
         }
     }
 
-    /**
-     * 调用线程已完成快照，后续不再读取 Servlet、登录状态和业务数据源。
-     */
+    /** 调用线程已完成快照，后续不再读取 Servlet、登录状态和业务数据源。 */
     public void recordOper(SysOperLog entry) {
         try {
             executor.execute(() -> {

@@ -8,7 +8,14 @@ import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.core.domain.entity.*;
+import com.ruoyi.common.core.domain.entity.SysChangeLog;
+import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.entity.SysDictData;
+import com.ruoyi.common.core.domain.entity.SysDictType;
+import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
@@ -34,9 +41,7 @@ import java.util.stream.Collectors;
 
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
-/**
- * 同一事务中锁定业务记录、比对提交结果。禁止序列化整个请求或用户实体。
- */
+/** 同一事务中锁定业务记录、比对提交结果。禁止序列化整个请求或用户实体。 */
 @Aspect
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE)

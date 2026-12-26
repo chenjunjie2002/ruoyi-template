@@ -1,9 +1,7 @@
 // PC 与 H5 使用同一幅液银，按需传入各端自己的着色器依赖，微信端不打包 WebGL。
 interface Shader {
     setSpeed(speed: number): void
-
     dispose(): void
-
     canvasElement: HTMLCanvasElement
 }
 
@@ -11,14 +9,10 @@ interface ShaderLibrary {
     ShaderMount: new (element: HTMLElement, source: string, uniforms: Record<string, number | boolean | number[]>,
                       options: WebGLContextAttributes, speed: number, frame: number, ratio: number, limit: number) => Shader
     liquidMetalFragmentShader: string
-    LiquidMetalShapes: { metaballs: number }
+    LiquidMetalShapes: {metaballs: number}
 }
 
-function createLiquidMetal(element: HTMLElement, {
-                               ShaderMount,
-                               liquidMetalFragmentShader,
-                               LiquidMetalShapes
-                           }: ShaderLibrary,
+function createLiquidMetal(element: HTMLElement, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}: ShaderLibrary,
                            speed: number, pixelLimit: number) {
     return new ShaderMount(element, liquidMetalFragmentShader, {
         u_fit: 1, u_scale: .94, u_rotation: -20, u_originX: .5, u_originY: .5,
@@ -34,22 +28,18 @@ function createLiquidMetal(element: HTMLElement, {
 export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixelLimit: number) {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     let mount: Shader | undefined
-
     function speed() {
         return media.matches ? 0 : .16
     }
-
     function update() {
         mount?.setSpeed(speed())
     }
-
     function release() {
         media.removeEventListener('change', update)
         mount?.canvasElement.removeEventListener('webglcontextlost', release)
         mount?.dispose()
         mount = undefined
     }
-
     try {
         mount = createLiquidMetal(element, lib, speed(), pixelLimit)
         media.addEventListener('change', update)

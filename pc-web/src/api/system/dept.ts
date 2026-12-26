@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {DeptQueryParams, DeptSortParams, R, SysDept} from '@/types'
+import type {R, DeptQueryParams, DeptSortParams, SysDept} from '@/types'
 
 // 查询部门列表
 export function listDept(filters?: DeptQueryParams): Promise<R<SysDept[]>> {

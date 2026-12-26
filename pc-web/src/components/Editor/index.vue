@@ -109,9 +109,9 @@ watch(() => props.modelValue, v => {
 // 如果设置了上传地址则自定义图片上传事件
 let quillInstance: any = null
 let quillRoot: any = null
-const pending: { index: number, url?: string }[] = []
+const pending: {index: number, url?: string}[] = []
 
-function adjustInsertions(delta: { transformPosition: (index: number, priority: boolean) => number }) {
+function adjustInsertions(delta: {transformPosition: (index: number, priority: boolean) => number}) {
   for (const item of pending) item.index = delta.transformPosition(item.index, true)
 }
 
@@ -124,8 +124,7 @@ function chooseImages(event: Event) {
 // 初始化时 Quill 会重排服务端 HTML，只有用户编辑才回写表单。
 let initialHtml = ''
 let initialValue: string | undefined
-
-function contentChanged({source}: { source: string }) {
+function contentChanged({source}: {source: string}) {
   if (!quillInstance || source !== 'user') return
   emit('update:modelValue', content.value === initialHtml ? initialValue : content.value)
 }
@@ -201,10 +200,7 @@ function handlePasteCapture(e: ClipboardEvent | DragEvent) {
 async function insertImage(file: File) {
   const editor = quillInstance
   if (!editor || !handleBeforeUpload(file)) return
-  const insertion = {
-    index: editor.getSelection()?.index ?? editor.selection.savedRange.index,
-    url: undefined as string | undefined
-  }
+  const insertion = {index: editor.getSelection()?.index ?? editor.selection.savedRange.index, url: undefined as string | undefined}
   pending.push(insertion)
   emit('uploading', true)
   try {
@@ -221,9 +217,7 @@ async function insertImage(file: File) {
     if (!url) continue
     const focused = editor.getSelection()?.index === index
     editor.insertEmbed(index, 'image', url, 'user')
-    pending.forEach(item => {
-      if (item.index === index) item.index++
-    })
+    pending.forEach(item => { if (item.index === index) item.index++ })
     if (focused) editor.setSelection(index + 1, 0, 'silent')
   }
   emit('uploading', pending.length > 0)

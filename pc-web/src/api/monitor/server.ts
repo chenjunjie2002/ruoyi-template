@@ -9,7 +9,7 @@ interface MemoryInfo {
 }
 
 export interface ServerInfo {
-    cpu: { cpuNum: number, used: number, sys: number, free: number }
+    cpu: {cpuNum: number, used: number, sys: number, free: number}
     mem: MemoryInfo
     jvm: MemoryInfo & {
         name: string
@@ -19,7 +19,7 @@ export interface ServerInfo {
         home: string
         inputArgs: string
     }
-    sys: { computerName: string, osName: string, computerIp: string, osArch: string, userDir: string }
+    sys: {computerName: string, osName: string, computerIp: string, osArch: string, userDir: string}
     sysFiles: {
         dirName: string
         sysTypeName: string

@@ -2,13 +2,12 @@ package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.common.core.domain.entity.SysRegion;
-import org.apache.ibatis.annotations.Param;
-
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 
 public interface SysRegionMapper extends BaseMapper<SysRegion> {
     List<SysRegion> lockRegionAndParent(@Param("code") String code, @Param("parent") String parent,
-                                        @Param("active") String active);
+                                       @Param("active") String active);
 
     int updateBatch(@Param("list") List<SysRegion> list);
 

@@ -2,19 +2,18 @@
 
 ## 按任务加载技能
 
-在设计、实现、排查或审查前，按实际改动和影响范围读取下列 `SKILL.md`。跨端、跨层任务取并集，同一任务内同一技能只需加载一次。可用
-`$技能名` 显式调用。即使环境未自动发现技能，也要按仓库路径读取。参与任务的子代理遵循同一规则。
+在设计、实现、排查或审查前，按实际改动和影响范围读取下列 `SKILL.md`。跨端、跨层任务取并集，同一任务内同一技能只需加载一次。可用 `$技能名` 显式调用。即使环境未自动发现技能，也要按仓库路径读取。参与任务的子代理遵循同一规则。
 
-| 任务                                                                 | 必须加载                                                                                                                       |
-|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| Java 后端、服务端接口、业务服务、事务和数据访问                      | [`ruoyi-backend`](.agents/skills/ruoyi-backend/SKILL.md)                                                                       |
-| 数据库表设计、字段、主键、虚拟外键（逻辑外键）、索引、约束和增量 SQL | [`ruoyi-db-design`](.agents/skills/ruoyi-db-design/SKILL.md)                                                                   |
-| MyBatis 代码生成、Mapper 接口、XML、映射 SQL 与动态查询              | `ruoyi-backend` + [`mybatis-code-helper`](.agents/skills/mybatis-code-helper/SKILL.md)                                         |
-| 新建或修改数据库表并同步生成代码                                     | `ruoyi-db-design` + `ruoyi-backend` + `mybatis-code-helper`                                                                    |
-| PC Web、H5、微信小程序、共享逻辑、前端 API 与类型                    | [`ruoyi-frontend`](.agents/skills/ruoyi-frontend/SKILL.md)                                                                     |
-| 视觉方案、截图评审、明暗主题与交互设计                               | [`ruoyi-ui`](.agents/skills/ruoyi-ui/SKILL.md)                                                                                 |
-| 页面开发、组件实现、布局或样式调整                                   | `ruoyi-frontend` + `ruoyi-ui`                                                                                                  |
-| 完整前后端业务功能                                                   | `ruoyi-backend` + `ruoyi-frontend` + `ruoyi-ui`，涉及表结构再加载 `ruoyi-db-design`，涉及 MyBatis 再加载 `mybatis-code-helper` |
+| 任务 | 必须加载 |
+| --- | --- |
+| Java 后端、服务端接口、业务服务、事务和数据访问 | [`ruoyi-backend`](.agents/skills/ruoyi-backend/SKILL.md) |
+| 数据库表设计、字段、主键、虚拟外键（逻辑外键）、索引、约束和增量 SQL | [`ruoyi-db-design`](.agents/skills/ruoyi-db-design/SKILL.md) |
+| MyBatis 代码生成、Mapper 接口、XML、映射 SQL 与动态查询 | `ruoyi-backend` + [`mybatis-code-helper`](.agents/skills/mybatis-code-helper/SKILL.md) |
+| 新建或修改数据库表并同步生成代码 | `ruoyi-db-design` + `ruoyi-backend` + `mybatis-code-helper` |
+| PC Web、H5、微信小程序、共享逻辑、前端 API 与类型 | [`ruoyi-frontend`](.agents/skills/ruoyi-frontend/SKILL.md) |
+| 视觉方案、截图评审、明暗主题与交互设计 | [`ruoyi-ui`](.agents/skills/ruoyi-ui/SKILL.md) |
+| 页面开发、组件实现、布局或样式调整 | `ruoyi-frontend` + `ruoyi-ui` |
+| 完整前后端业务功能 | `ruoyi-backend` + `ruoyi-frontend` + `ruoyi-ui`，涉及表结构再加载 `ruoyi-db-design`，涉及 MyBatis 再加载 `mybatis-code-helper` |
 
 技能名称与 `.agents/skills/` 下的目录名一致。详细规范在对应技能中维护。项目路径相对仓库根目录，Markdown 链接相对所在文件。
 

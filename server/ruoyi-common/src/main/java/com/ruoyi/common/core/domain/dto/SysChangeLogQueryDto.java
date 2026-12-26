@@ -12,9 +12,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.time.LocalDateTime;
 
-/**
- * 仅包含允许用户传入的变更查询条件。数据范围由服务端另行计算。
- */
+/** 仅包含允许用户传入的变更查询条件。数据范围由服务端另行计算。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -38,9 +36,7 @@ public class SysChangeLogQueryDto extends BasePageDto {
     private String fieldKey;
     @Pattern(regexp = "[0-9]{1,32}")
     private String eventId;
-    /**
-     * 按操作编号检索批次，eventId 仅用于展开已选事件。
-     */
+    /** 按操作编号检索批次，eventId 仅用于展开已选事件。 */
     @Pattern(regexp = "[0-9]{1,32}")
     private String operationId;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

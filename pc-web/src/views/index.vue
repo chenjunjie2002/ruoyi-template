@@ -12,12 +12,8 @@
           <app-link v-for="item in group.items" :key="item.path" :to="item.to" class="menu-entry">
             <svg-icon class="menu-symbol nav-symbol" :icon-class="item.icon"/>
             <strong>{{ item.title }}</strong>
-            <el-icon v-if="isExternal(item.path)" aria-label="在新窗口打开">
-              <TopRight/>
-            </el-icon>
-            <el-icon v-else aria-hidden="true">
-              <ArrowRight/>
-            </el-icon>
+            <el-icon v-if="isExternal(item.path)" aria-label="在新窗口打开"><TopRight/></el-icon>
+            <el-icon v-else aria-hidden="true"><ArrowRight/></el-icon>
           </app-link>
         </div>
       </el-tab-pane>
@@ -1177,12 +1173,7 @@ function menuEntries(route: MenuRoute, base = ''): MenuEntry[] {
       return []
     }
   }
-  return [{
-    path,
-    to,
-    title: route.meta.title,
-    icon: route.meta.icon && route.meta.icon !== '#' ? route.meta.icon : 'dashboard'
-  }]
+  return [{path, to, title: route.meta.title, icon: route.meta.icon && route.meta.icon !== '#' ? route.meta.icon : 'dashboard'}]
 }
 
 const menuGroups = computed(() => (permissions.defaultRoutes as MenuRoute[])
@@ -1204,10 +1195,7 @@ function goTarget(url: string): void {
   align-items: center;
   gap: .5rem;
   font-weight: 600;
-
-  .nav-symbol {
-    font-size: 1.125rem;
-  }
+  .nav-symbol { font-size: 1.125rem; }
 }
 
 .menu-grid {
@@ -1247,9 +1235,7 @@ function goTarget(url: string): void {
     box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
     color: var(--admin-fg);
 
-    .el-icon {
-      color: var(--btn-blue);
-    }
+    .el-icon { color: var(--btn-blue); }
   }
 }
 
@@ -1262,8 +1248,8 @@ function goTarget(url: string): void {
   border-radius: 30%;
   border: 1px solid color-mix(in srgb, currentColor 20%, var(--glass-line));
   background: var(--metal-glint) 50% 0 / 100% 1px no-repeat,
-  linear-gradient(145deg, color-mix(in srgb, currentColor 18%, transparent), transparent 64%),
-  var(--glass-panel);
+    linear-gradient(145deg, color-mix(in srgb, currentColor 18%, transparent), transparent 64%),
+    var(--glass-panel);
   box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
 }
 
@@ -1278,24 +1264,17 @@ function goTarget(url: string): void {
     gap: .475rem;
     text-align: center;
     flex-direction: column;
-
-    .el-icon {
-      display: none;
-    }
+    .el-icon { display: none; }
   }
 }
 
 .home {
   color: var(--admin-fg);
 
-  :deep(.el-tabs__item.is-active .nav-symbol) {
-    color: inherit;
-  }
-
+  :deep(.el-tabs__item.is-active .nav-symbol) { color: inherit; }
   :deep(.el-tabs__item:has(.workspace-tab) + .el-tabs__item:not(:has(.workspace-tab))) {
     margin-inline-start: .75rem;
   }
-
   :deep(.el-tabs__item:not(:has(.workspace-tab), .is-active, :hover)) {
     color: var(--admin-muted);
     font-weight: 400;

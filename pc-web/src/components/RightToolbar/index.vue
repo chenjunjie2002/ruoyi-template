@@ -5,37 +5,29 @@
         <span role="status" aria-atomic="true">已选 <strong>{{ columns.selection.total }}</strong> 项</span>
         <button v-if="columns.selection.clearable" type="button" aria-label="取消本页选择"
                 :title="'取消本页 ' + columns.selection.clearable + ' 项选择'" @click="clearPage">
-          <el-icon aria-hidden="true">
-            <Close/>
-          </el-icon>
+          <el-icon aria-hidden="true"><Close/></el-icon>
         </button>
       </div>
       <el-tooltip v-if="search" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top">
-        <async-button kind="search" icon-only :aria-expanded="showSearch"
-                      :aria-label="showSearch ? '隐藏搜索' : '显示搜索'"
+        <async-button kind="search" icon-only :aria-expanded="showSearch" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'"
                       @click="toggleSearch"/>
       </el-tooltip>
       <el-tooltip v-if="refresh" content="刷新" placement="top">
         <async-button kind="refresh" icon-only @click="emits('queryTable')"/>
       </el-tooltip>
-      <el-popover v-if="columns?.items.length" ref="columnPopover" v-model:visible="open" placement="bottom-end"
-                  trigger="click"
+      <el-popover v-if="columns?.items.length" ref="columnPopover" v-model:visible="open" placement="bottom-end" trigger="click"
                   @after-enter="focusColumns"
                   width="min(88vw, 17rem)" :show-arrow="false" popper-class="table-columns-popover">
         <template #reference>
           <async-button kind="columns" icon-only title="显隐列" :aria-expanded="open"
                         class="column-trigger" :class="{ 'is-active': open || hiddenCount }"/>
         </template>
-        <div ref="settings" class="column-settings" role="group" aria-label="显隐列"
-             @keydown.esc.stop.prevent="closeColumns">
+        <div ref="settings" class="column-settings" role="group" aria-label="显隐列" @keydown.esc.stop.prevent="closeColumns">
           <div class="column-title">
             <span>显隐列</span>
-            <span class="visible-count" role="status" aria-atomic="true">{{
-                columns.items.length - hiddenCount
-              }} / {{ columns.items.length }}</span>
+            <span class="visible-count" role="status" aria-atomic="true">{{ columns.items.length - hiddenCount }} / {{ columns.items.length }}</span>
             <el-button link type="primary" icon="RefreshLeft" :disabled="!hiddenCount"
-                       @click="columns.reset()">恢复默认
-            </el-button>
+                       @click="columns.reset()">恢复默认</el-button>
           </div>
           <el-scrollbar max-height="min(50dvh, 23rem)">
             <el-checkbox v-for="item in columns.items" :key="item.key" :label="item.label"
@@ -83,12 +75,10 @@ function closeColumns() {
 }
 
 let transition: Animation | undefined
-
 function cancelTransition() {
   transition?.cancel()
   transition = undefined
 }
-
 onDeactivated(() => {
   open.value = false
   cancelTransition()
@@ -111,7 +101,6 @@ async function toggleSearch(event: MouseEvent) {
     emits('update:showSearch', true)
     await nextTick()
   }
-
   function finish(hidden: boolean) {
     if (hidden) emits('update:showSearch', false)
     else if (!event.detail && toolbar.value?.querySelector('[data-action=search]:focus')) {
@@ -119,7 +108,6 @@ async function toggleSearch(event: MouseEvent) {
     }
     if (open.value) nextTick(() => columnPopover.value?.popperRef?.popperInstanceRef?.update())
   }
-
   if (!formEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish(hide)
   const motion = formEl.animate([
     {maxHeight: '0px', opacity: 0, paddingBlock: '0px', marginBottom: '0px', overflow: 'hidden'},
@@ -169,7 +157,6 @@ async function toggleSearch(event: MouseEvent) {
   @include platinum.tag;
   font-size: var(--admin-font-sm);
   font-variant-numeric: tabular-nums;
-
   button {
     display: grid;
     place-items: center;
@@ -182,20 +169,9 @@ async function toggleSearch(event: MouseEvent) {
     width: 28px;
     height: 28px;
     cursor: pointer;
-
-    &:hover, &:focus-visible {
-      background: var(--accent-wash);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--btn-blue);
-      outline-offset: -2px;
-    }
-
-    @media (max-width: 768px), (pointer: coarse) {
-      width: 44px;
-      height: 44px;
-    }
+    &:hover, &:focus-visible { background: var(--accent-wash); }
+    &:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: -2px; }
+    @media (max-width: 768px), (pointer: coarse) { width: 44px; height: 44px; }
   }
 }
 
@@ -209,14 +185,8 @@ async function toggleSearch(event: MouseEvent) {
   padding: 0 .25rem .625rem;
   margin-bottom: .375rem;
 
-  .visible-count {
-    color: var(--admin-muted);
-    font-size: var(--admin-font-sm);
-  }
-
-  .el-button {
-    margin-left: auto;
-  }
+  .visible-count { color: var(--admin-muted); font-size: var(--admin-font-sm); }
+  .el-button { margin-left: auto; }
 }
 
 .column-settings .el-checkbox {
@@ -226,8 +196,6 @@ async function toggleSearch(event: MouseEvent) {
   height: max(var(--admin-control-height), 2.25rem);
   border-radius: var(--admin-radius);
 
-  &:hover:not(.is-disabled) {
-    background: var(--admin-selected-row);
-  }
+  &:hover:not(.is-disabled) { background: var(--admin-selected-row); }
 }
 </style>

@@ -11,9 +11,7 @@ public class CacheConstants {
      */
     public static final String LOGIN_TOKEN_KEY = "login_tokens:";
 
-    /**
-     * 角色、菜单或账号授权最后一次提交对应的版本。
-     */
+    /** 角色、菜单或账号授权最后一次提交对应的版本。 */
     public static final String AUTHORIZATION_VERSION = "authorization_version";
 
     /**

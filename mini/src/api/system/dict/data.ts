@@ -22,7 +22,7 @@ export function delData(dictCode: string) {
 }
 
 export function getDicts(dictType: string) {
-    return request<{ dictLabel: string; dictValue: string; listClass: string; cssClass: string }[]>({
+    return request<{dictLabel: string; dictValue: string; listClass: string; cssClass: string}[]>({
         url: '/system/dict/data/type',
         data: {dictType}
     })

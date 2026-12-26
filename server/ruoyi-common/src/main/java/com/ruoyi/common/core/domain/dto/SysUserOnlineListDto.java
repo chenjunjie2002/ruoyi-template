@@ -10,9 +10,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.Date;
 
-/**
- * 在线会话筛选条件。
- */
+/** 在线会话筛选条件。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

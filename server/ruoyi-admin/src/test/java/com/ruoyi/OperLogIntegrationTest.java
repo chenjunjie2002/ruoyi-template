@@ -13,8 +13,8 @@ import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.framework.aspectj.LogAspect;
 import com.ruoyi.framework.security.context.PermissionContextHolder;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
-import com.ruoyi.system.mapper.SysFileResourceMapper;
 import com.ruoyi.system.mapper.SysMenuMapper;
+import com.ruoyi.system.mapper.SysFileResourceMapper;
 import com.ruoyi.system.service.ISysOperLogService;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,9 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * 仅在显式指定的隔离库执行。测试用入口和客户端不进入应用包。
- */
+/** 仅在显式指定的隔离库执行。测试用入口和客户端不进入应用包。 */
 @EnabledIfEnvironmentVariable(named = "RUOYI_OPER_LOG_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
@@ -169,7 +167,7 @@ class OperLogIntegrationTest {
     @Transactional(rollbackFor = Exception.class)
     void bindsStringKeysAndGeneratedFieldConstants(@Autowired SysChangeLogMapper changes,
                                                    @Autowired SysMenuMapper menus,
-                                                   @Autowired SysFileResourceMapper files) {
+                                                    @Autowired SysFileResourceMapper files) {
         String id = "9007199254740993";
         assertThat(changes.selectAffectedDeptIds(id, id)).isNotNull();
         assertThat(changes.selectDictCodes("sys_normal_disable")).isNotEmpty().allMatch(String.class::isInstance);

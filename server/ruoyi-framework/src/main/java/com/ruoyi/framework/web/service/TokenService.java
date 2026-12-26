@@ -19,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import javax.crypto.SecretKey;
 
 /**
  * token验证处理
@@ -235,9 +235,7 @@ public class TokenService {
         return CacheConstants.LOGIN_TOKEN_KEY + uuid;
     }
 
-    /**
-     * 授权版本变化时再查库。先读取版本，避免把并发提交前的权限标为最新。
-     */
+    /** 授权版本变化时再查库。先读取版本，避免把并发提交前的权限标为最新。 */
     private LoginUser currentSession(String key, LoginUser user, String version) {
         if (version == null) {
             version = IdUtil.fastSimpleUUID();

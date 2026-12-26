@@ -7,9 +7,7 @@ import java.time.ZoneId;
 
 @UtilityClass
 public class HolidayConstants {
-    /**
-     * 只缓存已入库的公告，避免读到切换前仅存在于 Redis 的数据。
-     */
+    /** 只缓存已入库的公告，避免读到切换前仅存在于 Redis 的数据。 */
     public final String CACHE = "holiday:cn:calendar";
     public final Duration CACHE_TTL = Duration.ofDays(1);
     public final String SYNC_PERMISSION = "tool:calendar:sync";

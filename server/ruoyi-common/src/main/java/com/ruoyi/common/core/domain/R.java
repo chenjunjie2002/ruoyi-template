@@ -39,9 +39,7 @@ public class R<T> implements Serializable {
 
     private T data;
 
-    /**
-     * 写入未命中时交给统一异常处理，避免返回空的成功响应。
-     */
+    /** 写入未命中时交给统一异常处理，避免返回空的成功响应。 */
     public static R<Void> changed(int affectedRows) {
         if (affectedRows <= 0) {
             throw new ServiceException(ErrorCodeEnums.FAIL);

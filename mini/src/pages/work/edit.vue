@@ -1,54 +1,43 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave"
-                     :modified="editorGuard.dirty.value">
+  <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave" :modified="editorGuard.dirty.value">
     <view class="edit-page mobile-panel">
       <view v-if="!authorized" class="page-state">{{ forbiddenMessage }}</view>
       <view v-else-if="loading" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadForm">
-        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>
-        重新加载
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
       </button>
       <template v-else>
-        <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'"
-                               :current="activeTab"
+        <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
                                :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
         <uni-forms v-show="!activeTab" :model="form" label-position="top">
           <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
                           :label="item.label" :required="!!item.required" :error-message="fieldErrors[item.key]">
-            <template #label>
-              <field-label :label="item.label" :required="!!item.required" form/>
-            </template>
+            <template #label><field-label :label="item.label" :required="!!item.required" form/></template>
             <view v-if="item.multiple && options[item.key].length" class="selection-actions">
               <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
                       :class="command.tone" @click="selectOptions(item.key, command.key)">
-                <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>
-                {{ command.label }}
+                <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>{{ command.label }}
               </button>
             </view>
             <template v-if="item.multiple && options[item.key].length <= 2">
               <view v-for="choice in options[item.key]" :key="choice.value" class="assignment">
                 <text>{{ choice.text }}</text>
-                <uni-data-checkbox class="mac-options" mode="tag" :disabled="choice.disabled"
-                                   :localdata="assignmentChoices"
+                <uni-data-checkbox class="mac-options" mode="tag" :disabled="choice.disabled" :localdata="assignmentChoices"
                                    :model-value="assigned(item.key).includes(choice.value) ? yesNo.yes : yesNo.no"
                                    @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
               </view>
             </template>
-            <uni-data-checkbox selectedColor="var(--admin-primary)" selectedTextColor="var(--admin-primary)"
-                               v-else-if="item.multiple" v-model="form[item.key]" multiple
+            <uni-data-checkbox selectedColor="var(--admin-primary)" selectedTextColor="var(--admin-primary)" v-else-if="item.multiple" v-model="form[item.key]" multiple
                                :localdata="options[item.key]"/>
-            <uni-data-select
-                v-else-if="item.select && (options[item.key].length > 2 || options[item.key].some(hasParent))"
-                v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
-            <uni-data-checkbox class="mac-options" mode="tag" v-else-if="item.select || item.dict || item.radio"
-                               v-model="form[item.key]"
+            <uni-data-select v-else-if="item.select && (options[item.key].length > 2 || options[item.key].some(hasParent))"
+                             v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
+            <uni-data-checkbox class="mac-options" mode="tag" v-else-if="item.select || item.dict || item.radio" v-model="form[item.key]"
                                :localdata="options[item.key]"/>
             <template v-else-if="item.key === 'noticeContent'">
               <!-- #ifdef H5 -->
@@ -73,21 +62,16 @@
           </uni-forms-item>
         </uni-forms>
         <view v-if="activeTab" class="permissions">
-          <uni-easyinput v-if="menuNodes.length" v-model="menuSearch" name="permissionSearch" class="permission-search"
-                         prefix-icon="search"
+          <uni-easyinput v-if="menuNodes.length" v-model="menuSearch" name="permissionSearch" class="permission-search" prefix-icon="search"
                          confirm-type="search" placeholder="查找菜单权限" aria-label="查找菜单权限"/>
           <view v-if="!menuSearch.trim() && menuNodes.length" class="selection-actions">
             <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
                     :class="command.tone" @click="selectMenus(command.key)">
-              <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>
-              {{ command.label }}
+              <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>{{ command.label }}
             </button>
           </view>
-          <view v-if="!visibleMenus.length" class="page-state" role="status">
-            {{ menuSearch.trim() ? '没有找到相关权限' : '暂无数据' }}
-          </view>
-          <label v-for="node in visibleMenus" :key="node.value" class="permission"
-                 :class="{'is-disabled': node.disabled}"
+          <view v-if="!visibleMenus.length" class="page-state" role="status">{{ menuSearch.trim() ? '没有找到相关权限' : '暂无数据' }}</view>
+          <label v-for="node in visibleMenus" :key="node.value" class="permission" :class="{'is-disabled': node.disabled}"
                  :style="{'--tree-depth': node.branch.lines.length}" @click.prevent="toggleMenu(node)">
             <tree-guides :branch="node.branch" :active="selectedMenus.has(node.value) && !node.disabled"/>
             <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
@@ -110,17 +94,17 @@ import {listedTreeRows, treeRows} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {onLoad, onPageScroll} from '@dcloudio/uni-app'
-import {loadFailure, locateField, pageTop, protectEditor} from '@/utils/common'
+import {onPageScroll} from '@dcloudio/uni-app'
+import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
 import {pageSelection} from '@shared/ui-fields'
 import {buttonActions} from '@shared/button-actions'
-import {emailPattern, mobilePattern} from '@/utils/validate'
+import {mobilePattern, emailPattern} from '@/utils/validate'
 import {computed, nextTick, ref, shallowRef} from 'vue'
+import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
 import Quill from 'quill'
 import 'quill/dist/quill.core.css'
 import {uploadFile} from '@/api/common'
-import type {EditablePage} from '@/utils/constant'
 // #endif
 import {
   imageMimeTypes,
@@ -133,12 +117,14 @@ import {
   yesNo
 } from '@/utils/constant'
 import type {Menu, TreeOption, UserDetail, WorkForm, WorkRow} from '@/api/system/work'
+import type {EditablePage} from '@/utils/constant'
 import {getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
 import {useDict} from '@/utils/dict'
 import useDictStore from '@/store/modules/dict'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
+import {forbiddenMessage} from '@shared/error-code'
 
 interface FormField {
   key: string
@@ -153,14 +139,12 @@ interface FormField {
   radio?: boolean
   readonly?: boolean
 }
-
 interface Choice {
   value: string
   text: string
   disabled?: boolean
   branch?: WorkRow['branch']
 }
-
 type MenuNode = ReturnType<typeof flattenTree>[number]
 type Selection = 'all' | 'invert' | 'clear'
 
@@ -301,7 +285,6 @@ function flattenTree(nodes: TreeOption[]) {
 const visibleMenus = computed(() => {
   const query = menuSearch.value.trim().toLowerCase()
   if (!query) return menuNodes.value
-
   // 命中父级时展开完整子树。其余祖先只标明路径，禁止由它勾选未展示的分支。
   function matches(nodes: TreeOption[]): TreeOption[] {
     return nodes.flatMap(node => {
@@ -310,13 +293,12 @@ const visibleMenus = computed(() => {
       return children.length ? [{...node, children, disabled: true}] : []
     })
   }
-
   return flattenTree(matches(menuTree.value))
 })
 
 async function loadOptions(data?: UserDetail) {
   const choices: Record<string, Choice[]> = {}
-  const dictFields = fields[type.value].filter((item): item is FormField & { dict: string } => !!item.dict)
+  const dictFields = fields[type.value].filter((item): item is FormField & {dict: string} => !!item.dict)
   const dictionaries = await useDict(...dictFields.map(item => item.dict))
   for (const item of dictFields) choices[item.key] = dictionaries[item.dict]
 
@@ -409,9 +391,7 @@ function selectMenus(action: Selection) {
   if (form.value.menuCheckStrictly) {
     const enabled = new Set(keys)
     for (const node of menuNodes.value) {
-      if (selected.has(node.value)) node.parentIds.forEach(id => {
-        if (enabled.has(id)) selected.add(id)
-      })
+      if (selected.has(node.value)) node.parentIds.forEach(id => { if (enabled.has(id)) selected.add(id) })
     }
   }
   selectedMenus.value = selected
@@ -522,7 +502,7 @@ function chooseImage() {
 }
 
 // 选择、粘贴和拖放图片都复用直传，避免把图片二进制写入公告正文。
-async function insertImages(range: { index: number }, files: File[]) {
+async function insertImages(range: {index: number}, files: File[]) {
   if (saving.value || uploading.value) return
   uploading.value = true
   let index = range.index
@@ -543,7 +523,7 @@ async function insertImages(range: { index: number }, files: File[]) {
     }
     editor.setSelection(index, 0)
   } catch (error) {
-    if (!(error as { notified?: boolean })?.notified) modal.msgError('上传图片失败')
+    if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
   } finally {
     uploading.value = false
   }
@@ -565,7 +545,7 @@ async function uploadInlineImages() {
       image.src = url
       form.value.noticeContent = editor.root.innerHTML
     } catch (error) {
-      if (!(error as { notified?: boolean })?.notified) modal.msgError('上传图片失败')
+      if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
       return false
     }
   }
@@ -775,9 +755,7 @@ onPageScroll(scroll)
   overflow-wrap: anywhere;
 }
 
-.permission.is-disabled {
-  color: var(--admin-muted);
-}
+.permission.is-disabled { color: var(--admin-muted); }
 
 .actions {
   display: flex;
@@ -815,7 +793,6 @@ onPageScroll(scroll)
   gap: 8px;
   margin-bottom: 8px;
 }
-
 .selection-actions button {
   min-height: 44px;
   gap: 4px;

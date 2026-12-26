@@ -34,13 +34,13 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Date;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
 
 /**
  * 登录校验方法
@@ -178,9 +178,7 @@ public class SysLoginService {
         userService.updateLoginInfo(userId, IpUtils.getIpAddr(), DateUtils.getNowDate());
     }
 
-    /**
-     * 撤销当前令牌并记录退出事件。
-     */
+    /** 撤销当前令牌并记录退出事件。 */
     public String logout() {
         LoginUser user = SecurityUtils.getLoginUser();
         tokenService.delLoginUser(user.getToken());
@@ -189,9 +187,7 @@ public class SysLoginService {
         return message;
     }
 
-    /**
-     * 同步当前会话的授权，并计算密码提醒。
-     */
+    /** 同步当前会话的授权，并计算密码提醒。 */
     public SysLoginInfoVo currentInfo() {
         LoginUser loginUser = SecurityUtils.getLoginUser();
         SysUser user = loginUser.getUser();

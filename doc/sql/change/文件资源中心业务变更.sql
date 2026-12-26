@@ -107,13 +107,12 @@ WHERE p.perms = 'system:file:list'
 -- 文件、审计表与若依系统表可能采用不同的默认排序规则，数值编号改为字符串后，跨表等值比较会报 MySQL 1267。
 -- 以现有系统主键为准，避免在不同环境中写死 utf8mb4_unicode_ci 或 utf8mb4_0900_ai_ci。
 -- 只调整关联编号，保留原有值、空值约束、索引和注释。文件对象键、文件编号和审计事件编号不变。
-SET @system_id_type = (SELECT CONCAT('VARCHAR(32) CHARACTER SET ', CHARACTER_SET_NAME, ' COLLATE ', COLLATION_NAME)
-                       FROM information_schema.COLUMNS
-                       WHERE TABLE_SCHEMA = DATABASE()
-                         AND TABLE_NAME = 'sys_user'
-                         AND COLUMN_NAME = 'user_id'
-                         AND DATA_TYPE = 'varchar'
-                         AND CHARACTER_MAXIMUM_LENGTH = 32);
+SET @system_id_type = (
+    SELECT CONCAT('VARCHAR(32) CHARACTER SET ', CHARACTER_SET_NAME, ' COLLATE ', COLLATION_NAME)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'user_id'
+      AND DATA_TYPE = 'varchar' AND CHARACTER_MAXIMUM_LENGTH = 32
+);
 
 -- 资源列表按上传人关联 sys_user.user_id。
 SET @id_ddl = CONCAT('ALTER TABLE sys_file_resource MODIFY COLUMN owner_id ',
@@ -134,8 +133,7 @@ SET @id_ddl = CONCAT('ALTER TABLE sys_change_log ',
                      'MODIFY COLUMN actor_id ', @system_id_type, ' NOT NULL COMMENT ''操作人编号'', ',
                      'MODIFY COLUMN object_id ', @system_id_type, ' NOT NULL COMMENT ''记录编号'', ',
                      'MODIFY COLUMN dept_id ', @system_id_type, ' DEFAULT NULL COMMENT ''变更时用户所属部门'', ',
-                     'MODIFY COLUMN linked_role_id ', @system_id_type,
-                     ' DEFAULT NULL COMMENT ''授权关系涉及的角色编号''');
+                     'MODIFY COLUMN linked_role_id ', @system_id_type, ' DEFAULT NULL COMMENT ''授权关系涉及的角色编号''');
 PREPARE align_id FROM @id_ddl;
 EXECUTE align_id;
 DEALLOCATE PREPARE align_id;

@@ -7,9 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 重置用户密码。
- */
+/** 重置用户密码。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -1,7 +1,11 @@
 package com.ruoyi.system.service.impl;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.*;
+import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.ReUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.URLUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -25,44 +29,45 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 
 import static com.ruoyi.common.constant.FileConstants.*;
 
 @Service
-public class SysFileReferenceServiceImpl extends ServiceImpl<SysFileReferenceMapper, SysFileReference> implements ISysFileReferenceService {
+public class SysFileReferenceServiceImpl extends ServiceImpl<SysFileReferenceMapper, SysFileReference> implements ISysFileReferenceService{
 
     @Override
-    public int batchInsertOrUpdate(List<SysFileReference> list) {
-        return baseMapper.batchInsertOrUpdate(list);
-    }
-
+public int batchInsertOrUpdate(List<SysFileReference> list) {
+return baseMapper.batchInsertOrUpdate(list);
+}
     @Override
-    public int deleteByPrimaryKeyIn(List<String> list) {
-        return baseMapper.deleteByPrimaryKeyIn(list);
-    }
-
+public int deleteByPrimaryKeyIn(List<String> list) {
+return baseMapper.deleteByPrimaryKeyIn(list);
+}
     @Override
-    public int updateBatch(List<SysFileReference> list) {
-        return baseMapper.updateBatch(list);
-    }
-
+public int updateBatch(List<SysFileReference> list) {
+return baseMapper.updateBatch(list);
+}
     @Override
-    public int batchInsertSelectiveUseDefaultForNull(List<SysFileReference> list) {
-        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
-    }
-
+public int batchInsertSelectiveUseDefaultForNull(List<SysFileReference> list) {
+return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+}
     @Override
-    public int insertOnDuplicateUpdate(SysFileReference record) {
-        return baseMapper.insertOnDuplicateUpdate(record);
-    }
-
+public int insertOnDuplicateUpdate(SysFileReference record) {
+return baseMapper.insertOnDuplicateUpdate(record);
+}
     @Override
-    public int insertOnDuplicateUpdateSelective(SysFileReference record) {
-        return baseMapper.insertOnDuplicateUpdateSelective(record);
-    }
+public int insertOnDuplicateUpdateSelective(SysFileReference record) {
+return baseMapper.insertOnDuplicateUpdateSelective(record);
+}
 
     @Autowired
     private SysFileResourceMapper resourceMapper;

@@ -65,8 +65,7 @@
           <async-button v-if="configFailed" kind="refresh" size="large" style="width:100%;" @click="getCode">
             重新加载登录配置
           </async-button>
-          <async-button v-else kind="confirm" :disabled="configLoading" :loading="loading" size="large"
-                        style="width:100%;" @click.prevent="handleLogin">
+          <async-button v-else kind="confirm" :disabled="configLoading" :loading="loading" size="large" style="width:100%;" @click.prevent="handleLogin">
             <span v-if="!loading">登 录</span>
             <span v-else>登 录 中...</span>
           </async-button>

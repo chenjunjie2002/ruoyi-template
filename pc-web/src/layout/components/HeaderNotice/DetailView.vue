@@ -48,9 +48,7 @@
         </div>
       </div>
     </div>
-    <template #footer>
-      <async-button kind="close" @click="handleClose"/>
-    </template>
+    <template #footer><async-button kind="close" @click="handleClose"/></template>
   </el-dialog>
 </template>
 
@@ -73,7 +71,6 @@ const hasContent = computed<boolean>(() => {
 })
 
 let requestId = 0
-
 async function open(noticeId: string) {
   const current = ++requestId
   visible.value = true
@@ -106,7 +103,6 @@ defineExpose({
 
 <style lang="scss" scoped>
 @use '../../../../../shared/platinum';
-
 .notice-page {
   max-width: 760px;
   margin: 0 auto;
@@ -138,13 +134,8 @@ defineExpose({
   margin-bottom: .625rem;
 }
 
-.type-notify {
-  --tag-tone: var(--btn-yellow);
-}
-
-.type-announce {
-  --tag-tone: var(--btn-green);
-}
+.type-notify { --tag-tone: var(--btn-yellow); }
+.type-announce { --tag-tone: var(--btn-green); }
 
 .notice-title {
   font-size: clamp(1.125rem, 3vw, 1.375rem);

@@ -2,7 +2,6 @@ import {post, query} from '@/utils/request'
 import type {R} from '@/types'
 
 import type {RegionOption} from '@shared/ui-fields'
-
 export type {RegionOption} from '@shared/ui-fields'
 
 export interface Region extends RegionOption {

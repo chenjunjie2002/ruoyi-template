@@ -3,9 +3,7 @@
     <template #label>
       <field-label :label="label"/>
       <el-tooltip v-if="hint" :content="hint" :trigger="['hover', 'focus']" placement="top">
-        <el-icon class="field-help" tabindex="0" :aria-label="label + '说明'">
-          <QuestionFilled/>
-        </el-icon>
+        <el-icon class="field-help" tabindex="0" :aria-label="label + '说明'"><QuestionFilled/></el-icon>
       </el-tooltip>
     </template>
     <slot/>
@@ -13,5 +11,5 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ label: string, hint?: string }>()
+defineProps<{label: string, hint?: string}>()
 </script>

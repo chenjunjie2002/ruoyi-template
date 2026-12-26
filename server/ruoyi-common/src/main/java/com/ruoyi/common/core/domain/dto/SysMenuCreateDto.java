@@ -10,9 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 新增菜单。
- */
+/** 新增菜单。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

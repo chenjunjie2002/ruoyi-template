@@ -4,8 +4,8 @@ import modal from '@/plugins/modal'
 import config from './config'
 import {useConfigStore} from '@/store'
 import {checkLogin} from './permission'
-import {pauseVersionCheck, resumeVersionCheck, startVersionCheck} from '@/utils/version'
-import {onHide, onLaunch, onShow} from '@dcloudio/uni-app'
+import {startVersionCheck, resumeVersionCheck, pauseVersionCheck} from '@/utils/version'
+import {onLaunch, onShow, onHide} from '@dcloudio/uni-app'
 
 // #ifdef H5
 const motionTargets = [
@@ -39,20 +39,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', showRipple, tr
 
 let online: boolean | undefined
 let dismissNetworkMessage: (() => void) | undefined
-
-function networkStatus({isConnected}: { isConnected: boolean }) {
+function networkStatus({isConnected}: {isConnected: boolean}) {
   if (online === isConnected) return
   dismissNetworkMessage?.()
   if (!isConnected) dismissNetworkMessage = modal.msgWarning('网络连接已断开')
   else if (online === false) dismissNetworkMessage = modal.msgSuccess('网络连接已恢复')
   online = isConnected
 }
-
 // #ifdef H5
 function browserNetworkStatus() {
   networkStatus({isConnected: navigator.onLine})
 }
-
 onBeforeUnmount(() => {
   window.removeEventListener('offline', browserNetworkStatus)
   window.removeEventListener('online', browserNetworkStatus)
@@ -78,11 +75,9 @@ onLaunch(options => {
   // #endif
   // #ifndef H5
   uni.onNetworkStatusChange(networkStatus)
-  uni.getNetworkType({
-    success: ({networkType}) => {
-      if (online === undefined) networkStatus({isConnected: networkType !== 'none'})
-    }
-  })
+  uni.getNetworkType({success: ({networkType}) => {
+    if (online === undefined) networkStatus({isConnected: networkType !== 'none'})
+  }})
   // #endif
   startVersionCheck(() => {
     appearance.setConfig(config)

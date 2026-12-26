@@ -9,9 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 新增通知公告。
- */
+/** 新增通知公告。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -8,7 +8,8 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ text?: unknown, keyword?: unknown }>()
+import {textParts} from '@shared/ui-fields'
+const props = defineProps<{text?: unknown, keyword?: unknown}>()
 const word = computed(() => typeof props.keyword === 'string' ? props.keyword : '')
 </script>
 

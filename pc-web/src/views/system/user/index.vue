@@ -5,8 +5,7 @@
                 @refresh="getDeptTree" ref="deptTreeRef"/>
     <div class="tree-sidebar-content">
       <div class="content-inner">
-        <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="user" :model="queryParams"
-                       :dicts="{sys_normal_disable, sys_user_sex}"
+        <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                        @search="handleQuery" @reset="resetQuery"/>
 
         <el-row :gutter="10" class="mb8">
@@ -25,19 +24,14 @@
           <el-col :span="1.5" v-hasPermi="['system:user:remove']">
             <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
           </el-col>
-          <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch"
-                         @queryTable="getList"></right-toolbar>
+          <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
 
-        <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
-                       :keywords="keywords" @retry="getList"
-                       table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList"
-                       row-key="userId" :columns="tableColumns"
+        <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                        :selectable="canDelete" @update:selection="handleSelectionChange">
           <template #userName="{ row }">
-            <el-button v-if="canQuery" link type="primary" @click="handleViewData(row)">
-              <match-text :text="row.userName" :keyword="keywords.userName"/>
-            </el-button>
+            <el-button v-if="canQuery" link type="primary" @click="handleViewData(row)"><match-text :text="row.userName" :keyword="keywords.userName"/></el-button>
             <match-text v-else :text="row.userName" :keyword="keywords.userName"/>
           </template>
           <template #deptName="{ row }">
@@ -108,8 +102,7 @@
           </el-col>
           <el-col v-if="form.userId == undefined" :xs="24" :sm="12">
             <field-item label="用户密码" prop="password" :rules="pwdValidator">
-              <el-input v-model="form.password" placeholder="请输入用户密码" type="password"
-                        :maxlength="passwordLength.max"
+              <el-input v-model="form.password" placeholder="请输入用户密码" type="password" :maxlength="passwordLength.max"
                         show-password/>
             </field-item>
           </el-col>
@@ -154,18 +147,19 @@
 </template>
 
 <script setup lang="ts" name="User">
-import type {FormInstance} from 'element-plus'
 import {ElMessageBox} from 'element-plus'
 import {download} from '@/utils/request'
 import {getConfigKey} from '@/api/system/config'
-import {useTableQuery} from '@/utils/ruoyi'
+import type {FormInstance} from 'element-plus'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import useUserStore from '@/store/modules/user'
-import {accountLength, adminUserId, emailPattern, mobilePattern} from '@shared/ui-fields'
+import {adminUserId} from '@shared/ui-fields'
 import {isVersionConflict} from '@shared/error-code'
 import {useEventBus} from '@vueuse/core'
+import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields'
 import modal, {validForm} from '@/plugins/modal'
-import type {R, TableColumnMenu, TreeSelect} from '@/types/api/common'
+import type {TableColumnMenu} from '@/types/api/common'
 import TreePanel from "@/components/TreePanel/index.vue"
 import ExcelImportDialog from "@/components/ExcelImportDialog/index.vue"
 import UserViewDrawer from "./view.vue"
@@ -183,11 +177,11 @@ import {
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
 import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
+import type {R, TreeSelect} from '@/types/api/common'
 
 const userStore = useUserStore()
 const canDelete = (row: SysUser) => row.userId !== adminUserId && row.userId !== userStore.id
 const canQuery = computed(() => checkPermi(['system:user:query']))
-
 function rowActions(row: SysUser) {
   return {
     detail: canQuery.value && (() => handleViewData(row)),
@@ -199,7 +193,7 @@ function rowActions(row: SysUser) {
   }
 }
 
-const grid = ref<{ columnMenu: TableColumnMenu }>()
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const router = useRouter()
 const queryRef = useTemplateRef('queryRef')
 const userRef = useTemplateRef<FormInstance>('userRef')

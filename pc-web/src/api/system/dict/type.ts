@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {DictTypeQueryParams, PageRes, R, SysDictType} from '@/types'
+import type {R, DictTypeQueryParams, SysDictType, PageRes} from '@/types'
 
 // 查询字典类型列表
 export function listType(filters: DictTypeQueryParams): Promise<PageRes<SysDictType>> {

@@ -29,8 +29,7 @@ import java.util.List;
 import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.ErrorCodeEnums.*;
 import static com.ruoyi.common.enums.HolidayEventType.SOLAR_TERM;
-import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.checkCalendar;
-import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.checkYear;
+import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.*;
 
 @Service
 @Log4j2

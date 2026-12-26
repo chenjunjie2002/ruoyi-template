@@ -6,9 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 变更日志查询时角色与菜单权限的关联。
- */
+/** 变更日志查询时角色与菜单权限的关联。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -100,15 +100,7 @@ import modal from '@/plugins/modal'
 import draggable from "vuedraggable/dist/vuedraggable.common"
 import ClipboardJS from 'clipboard'
 import beautifier from 'js-beautify'
-import {
-  formConf as formConfData,
-  type FormConfig,
-  type FormField,
-  inputComponents,
-  layoutComponents,
-  type OutputType,
-  selectComponents
-} from '@/utils/generator/config'
+import {type FormConfig, type FormField, type OutputType, formConf as formConfData, inputComponents, layoutComponents, selectComponents} from '@/utils/generator/config'
 import {beautifierConf} from '@/utils/index'
 import {cleanDrawingDefaultValue, drawingDefaultValue, initDrawingDefaultValue} from '@/utils/generator/drawingDefault'
 import {cssStyle, makeUpHtml, vueScript, vueTemplate} from '@/utils/generator/html'
@@ -130,7 +122,7 @@ const operationType = ref<string>('')
 const idGlobal = ref<number>(100)
 const activeData = ref<any>(drawingDefaultValue[0])
 const activeId = ref<number>(drawingDefaultValue[0].formId)
-const generateConf = ref<{ type: OutputType, fileName?: string }>()
+const generateConf = ref<{type: OutputType, fileName?: string}>()
 const formConf = ref(formConfData)
 let oldActiveId: number
 let tempActiveData: any
@@ -418,9 +410,7 @@ $selected-edge: var(--el-color-primary);
       flex-wrap: wrap;
       gap: .5rem;
 
-      .el-button {
-        margin: 0;
-      }
+      .el-button { margin: 0; }
     }
 
     .center-scrollbar {

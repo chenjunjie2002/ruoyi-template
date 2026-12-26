@@ -18,6 +18,6 @@ export function checkLogin(url: string) {
 
 for (const method of ['navigateTo', 'redirectTo', 'reLaunch', 'switchTab']) {
     uni.addInterceptor(method, {
-        invoke: ({url}: { url: string }) => checkLogin(url)
+        invoke: ({url}: {url: string}) => checkLogin(url)
     })
 }

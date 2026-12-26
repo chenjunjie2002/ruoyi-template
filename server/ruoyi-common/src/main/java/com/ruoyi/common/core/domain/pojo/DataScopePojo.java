@@ -8,9 +8,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.List;
 
-/**
- * 由服务端登录主体授权，未匹配任何范围时拒绝访问。
- */
+/** 由服务端登录主体授权，未匹配任何范围时拒绝访问。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

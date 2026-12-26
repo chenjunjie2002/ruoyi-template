@@ -1,6 +1,6 @@
 export interface CacheInfo {
     dbSize: number
-    commandStats: { name: string, value: string }[]
+    commandStats: {name: string, value: string}[]
     info: {
         redis_version: string
         redis_mode: string

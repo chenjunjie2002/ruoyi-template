@@ -1,8 +1,7 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <web-view v-if="params.url" :src="params.url" :webview-styles="webviewStyles"/>
   <!-- #endif -->
@@ -22,7 +21,7 @@ import {onLoad} from '@dcloudio/uni-app'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 // #endif
 
-const params = ref<{ title?: string; url?: string }>({})
+const params = ref<{title?: string; url?: string}>({})
 // #ifdef MP-WEIXIN
 const webviewStyles = {progress: {color: '#747476'}}
 // #endif
@@ -39,11 +38,6 @@ onLoad((options = {}) => {
   height: calc(100vh - var(--mobile-status) - var(--mobile-bar) - 12px - var(--bottom-inset));
   height: calc(100dvh - var(--mobile-status) - var(--mobile-bar) - 12px - var(--bottom-inset));
 }
-
-.browser-content :deep(iframe) {
-  display: block;
-  border: 0;
-}
-
+.browser-content :deep(iframe) { display: block; border: 0; }
 /* #endif */
 </style>

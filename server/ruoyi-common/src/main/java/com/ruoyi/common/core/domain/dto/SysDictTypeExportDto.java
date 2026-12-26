@@ -6,9 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 字典类型导出条件。
- */
+/** 字典类型导出条件。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

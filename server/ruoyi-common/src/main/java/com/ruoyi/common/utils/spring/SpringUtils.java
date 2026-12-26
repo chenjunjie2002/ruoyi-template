@@ -27,9 +27,7 @@ public final class SpringUtils implements BeanFactoryPostProcessor, ApplicationC
 
     private static ApplicationContext applicationContext;
 
-    /**
-     * 业务与审计一并提交后再更新缓存，回滚时不发布未提交的数据。
-     */
+    /** 业务与审计一并提交后再更新缓存，回滚时不发布未提交的数据。 */
     public static void afterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             action.run();

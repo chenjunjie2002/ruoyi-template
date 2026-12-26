@@ -45,9 +45,7 @@ public class SysRegionServiceImplFacility {
         return region;
     }
 
-    /**
-     * 校验当前行、父行，返回本次是否修改了层级。
-     */
+    /** 校验当前行、父行，返回本次是否修改了层级。 */
     public boolean validateHierarchy(SysRegion region, List<SysRegion> rows, boolean create) {
         String code = region.getId();
         SysRegion current = rows.stream().filter(r -> code.equals(r.getId())).findFirst().orElse(null);

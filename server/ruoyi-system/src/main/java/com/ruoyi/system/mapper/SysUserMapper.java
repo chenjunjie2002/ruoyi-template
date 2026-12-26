@@ -58,9 +58,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      */
     public SysUser selectUserById(String userId);
 
-    /**
-     * 仅对单个用户详情读取其登录角色。
-     */
+    /** 仅对单个用户详情读取其登录角色。 */
     List<SysRole> selectDetailRoles(String userId);
 
     /**

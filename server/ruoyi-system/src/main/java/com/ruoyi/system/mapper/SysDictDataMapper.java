@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface SysDictDataMapper extends BaseMapper<SysDictData> {
     List<SysDictData> selectDictDataList(@Param("query") SysDictDataQueryPojo query,
-                                         @Param("page") IPage<SysDictData> page);
+                                          @Param("page") IPage<SysDictData> page);
 
     SysDictData selectDictDataById(@Param("dictCode") String dictCode);
 

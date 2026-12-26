@@ -8,9 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 批量取消授权。
- */
+/** 批量取消授权。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

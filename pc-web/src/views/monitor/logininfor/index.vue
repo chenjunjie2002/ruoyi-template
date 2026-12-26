@@ -1,7 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="logininfor" :model="queryParams"
-                   :dicts="{sys_common_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="logininfor" :model="queryParams" :dicts="{sys_common_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -17,10 +16,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
-                   :keywords="keywords" @retry="getList"
-                   table-id="monitor-logininfor" ref="grid" external-tools v-loading="loading" :data="logininforList"
-                   row-key="infoId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="monitor-logininfor" ref="grid" external-tools v-loading="loading" :data="logininforList" row-key="infoId" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
       <template #status="{ row }">
@@ -47,25 +44,22 @@
 <script setup lang="ts" name="Logininfor">
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import type {TableColumnMenu} from '@/types/api/common'
 import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/monitor/logininfor"
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
 
 const inspection = ref<SysLogininfor>()
-
 function rowActions(row: SysLogininfor) {
   return {
-    detail: checkPermi(['monitor:logininfor:query']) && (() => {
-      inspection.value = row
-    }),
+    detail: checkPermi(['monitor:logininfor:query']) && (() => { inspection.value = row }),
     unlock: !!row.userName && checkPermi(['monitor:logininfor:unlock']) && (() => handleUnlock(row.userName!)),
     remove: checkPermi(['monitor:logininfor:remove']) && (() => handleDelete([row.infoId!]))
   }
 }
 
-const grid = ref<{ columnMenu: TableColumnMenu }>()
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   ...(checkPermi(['monitor:logininfor:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'infoId', title: '访问编号'},

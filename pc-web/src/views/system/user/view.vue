@@ -1,14 +1,11 @@
 <template>
-  <el-dialog title="用户信息详情" v-model="visible" append-to-body destroy-on-close @close="handleClose"
-             class="user-detail-dialog">
+  <el-dialog title="用户信息详情" v-model="visible" append-to-body destroy-on-close @close="handleClose" class="user-detail-dialog">
     <div v-loading="loading" class="user-detail-content">
       <el-tabs>
         <el-tab-pane v-for="section in sections" :key="section.title" :label="section.title">
           <dl class="readonly-fields">
             <div v-for="field in section.fields" :key="field.label">
-              <dt>
-                <field-label :label="field.label"/>
-              </dt>
+              <dt><field-label :label="field.label"/></dt>
               <dd v-if="field.status">
                 <el-tag class="status-tag" size="small" :type="field.value === normalStatus ? 'success' : 'danger'">
                   {{ field.value === normalStatus ? '正常' : '停用' }}
@@ -20,9 +17,7 @@
         </el-tab-pane>
       </el-tabs>
     </div>
-    <template #footer>
-      <async-button kind="close" @click="handleClose"/>
-    </template>
+    <template #footer><async-button kind="close" @click="handleClose"/></template>
   </el-dialog>
 </template>
 

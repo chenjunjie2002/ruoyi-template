@@ -25,45 +25,39 @@ import java.util.List;
 import static com.ruoyi.common.constant.Constants.NOT_DELETED;
 
 @Service
-public class SysRegionServiceImpl extends ServiceImpl<SysRegionMapper, SysRegion> implements ISysRegionService {
+public class SysRegionServiceImpl extends ServiceImpl<SysRegionMapper, SysRegion> implements ISysRegionService{
     @Autowired
     private Validator validator;
 
 
     @Override
-    public int updateBatch(List<SysRegion> list) {
-        return baseMapper.updateBatch(list);
-    }
-
+public int updateBatch(List<SysRegion> list) {
+return baseMapper.updateBatch(list);
+}
     @Override
-    public int updateBatchUseMultiQuery(List<SysRegion> list) {
-        return baseMapper.updateBatchUseMultiQuery(list);
-    }
-
+public int updateBatchUseMultiQuery(List<SysRegion> list) {
+return baseMapper.updateBatchUseMultiQuery(list);
+}
     @Override
-    public int batchInsertOrUpdate(List<SysRegion> list) {
-        return baseMapper.batchInsertOrUpdate(list);
-    }
-
+public int batchInsertOrUpdate(List<SysRegion> list) {
+return baseMapper.batchInsertOrUpdate(list);
+}
     @Override
-    public int deleteByPrimaryKeyIn(List<String> list) {
-        return baseMapper.deleteByPrimaryKeyIn(list);
-    }
-
+public int deleteByPrimaryKeyIn(List<String> list) {
+return baseMapper.deleteByPrimaryKeyIn(list);
+}
     @Override
-    public int batchInsertSelectiveUseDefaultForNull(List<SysRegion> list) {
-        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
-    }
-
+public int batchInsertSelectiveUseDefaultForNull(List<SysRegion> list) {
+return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+}
     @Override
-    public int insertOnDuplicateUpdate(SysRegion record) {
-        return baseMapper.insertOnDuplicateUpdate(record);
-    }
-
+public int insertOnDuplicateUpdate(SysRegion record) {
+return baseMapper.insertOnDuplicateUpdate(record);
+}
     @Override
-    public int insertOnDuplicateUpdateSelective(SysRegion record) {
-        return baseMapper.insertOnDuplicateUpdateSelective(record);
-    }
+public int insertOnDuplicateUpdateSelective(SysRegion record) {
+return baseMapper.insertOnDuplicateUpdateSelective(record);
+}
 
     @Override
     public List<RegionListVo> listRegions() {

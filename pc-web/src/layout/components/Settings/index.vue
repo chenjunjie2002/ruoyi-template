@@ -11,8 +11,7 @@
       <el-tab-pane label="主题风格设置">
         <el-form label-position="top">
           <el-form-item label="外观">
-            <el-radio-group :model-value="settingsStore.appearanceMode"
-                            @change="mode => { if (mode === 'light' || mode === 'dark' || mode === 'auto') settingsStore.setAppearance(mode) }">
+            <el-radio-group :model-value="settingsStore.appearanceMode" @change="mode => { if (mode === 'light' || mode === 'dark' || mode === 'auto') settingsStore.setAppearance(mode) }">
               <el-radio value="auto">跟随系统</el-radio>
               <el-radio value="light">浅色</el-radio>
               <el-radio value="dark">深色</el-radio>

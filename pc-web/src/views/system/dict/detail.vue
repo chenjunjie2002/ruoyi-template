@@ -31,12 +31,7 @@
 
       <el-tabs v-else v-model="activeTab">
         <el-tab-pane name="summary" label="共计条目">
-          <template #label>
-            <el-icon>
-              <DataAnalysis/>
-            </el-icon>
-            共计条目
-          </template>
+          <template #label><el-icon><DataAnalysis/></el-icon>共计条目</template>
           <el-row :gutter="12" class="stat-row">
             <el-col :span="disabledCount > 0 ? 8 : 12">
               <div class="stat-card">
@@ -60,17 +55,10 @@
 
         </el-tab-pane>
         <el-tab-pane name="data" label="字典数据">
-          <template #label>
-            <el-icon>
-              <List/>
-            </el-icon>
-            字典数据
-          </template>
+          <template #label><el-icon><List/></el-icon>字典数据</template>
           <div v-for="item in dataList" :key="item.dictCode" class="dict-item">
             <div class="dict-cell">
-              <div class="dict-cell-key">
-                <field-label label="标签"/>
-              </div>
+              <div class="dict-cell-key"><field-label label="标签"/></div>
               <div class="dict-cell-val">
                 <el-tag v-if="item.listClass && item.listClass !== 'default'"
                         :type="item.listClass === 'primary' ? undefined : item.listClass" size="small">{{
@@ -81,15 +69,11 @@
               </div>
             </div>
             <div class="dict-cell">
-              <div class="dict-cell-key">
-                <field-label label="键值"/>
-              </div>
+              <div class="dict-cell-key"><field-label label="键值"/></div>
               <div class="dict-cell-val">{{ item.dictValue }}</div>
             </div>
             <div class="dict-cell">
-              <div class="dict-cell-key">
-                <field-label label="状态"/>
-              </div>
+              <div class="dict-cell-key"><field-label label="状态"/></div>
               <div class="dict-cell-val">
                 <el-tag class="status-tag" :type="item.status === '0' ? 'success' : 'danger'" size="small">
                   {{ item.status === '0' ? '正常' : '停用' }}
@@ -100,9 +84,7 @@
         </el-tab-pane>
       </el-tabs>
     </div>
-    <template #footer>
-      <async-button kind="close" @click="emit('update:visible', false)"/>
-    </template>
+    <template #footer><async-button kind="close" @click="emit('update:visible', false)"/></template>
   </el-dialog>
 </template>
 

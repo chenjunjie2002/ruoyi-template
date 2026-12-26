@@ -1,7 +1,6 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="data" :model="queryParams"
-                   :types="typeOptions" :dicts="{sys_normal_disable, sys_yes_no}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="data" :model="queryParams" :types="typeOptions" :dicts="{sys_normal_disable, sys_yes_no}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -15,8 +14,7 @@
         <async-button kind="close" @click="handleClose"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dict:query']">
-        <async-button kind="changes"
-                      @click="router.push({path: '/system/data-changes/index', query: {dictId: route.params.dictId}})"/>
+        <async-button kind="changes" @click="router.push({path: '/system/data-changes/index', query: {dictId: route.params.dictId}})"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dict:remove']">
         <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
@@ -24,10 +22,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
-                   :keywords="keywords" @retry="getList"
-                   table-id="system-dict-data" ref="grid" external-tools v-loading="loading" :data="dataList"
-                   row-key="dictCode" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+                   table-id="system-dict-data" ref="grid" external-tools v-loading="loading" :data="dataList" row-key="dictCode" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictLabel="{ row }">
         <span
@@ -55,8 +51,7 @@
     />
 
     <edit-dialog v-if="detailId" :model-value="true" title="字典数据详情" detail="data"
-                 :detail-id="detailId" :load-detail="getData"
-                 :dicts="{sys_normal_disable, sys_yes_no, dictTypes: dictNames}" @cancel="detailId = undefined"/>
+                 :detail-id="detailId" :load-detail="getData" :dicts="{sys_normal_disable, sys_yes_no, dictTypes: dictNames}" @cancel="detailId = undefined"/>
 
     <!-- 添加或修改参数配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -108,7 +103,7 @@
 import tab from '@/plugins/tab'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
-import {useTableQuery} from '@/utils/ruoyi'
+import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -124,22 +119,16 @@ interface ListClassOption {
 const router = useRouter()
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:dict:query']))
-
 function rowActions(row: SysDictData) {
   return {
-    detail: canQuery.value && (() => {
-      detailId.value = row.dictCode
-    }),
+    detail: canQuery.value && (() => { detailId.value = row.dictCode }),
     edit: canQuery.value && checkPermi(['system:dict:edit']) && (() => handleUpdate(row)),
-    history: canQuery.value && (() => router.push({
-      path: '/system/data-changes/index/' + row.dictCode,
-      query: {dictId: route.params.dictId}
-    })),
+    history: canQuery.value && (() => router.push({path: '/system/data-changes/index/' + row.dictCode, query: {dictId: route.params.dictId}})),
     remove: checkPermi(['system:dict:remove']) && (() => handleDelete([row.dictCode!]))
   }
 }
 
-const grid = ref<{ columnMenu: TableColumnMenu }>()
+const grid = ref<{columnMenu: TableColumnMenu}>()
 const tableColumns = [
   ...(checkPermi(['system:dict:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'dictCode', title: '字典编码'},
@@ -167,10 +156,7 @@ const title = ref<string>("")
 const defaultDictType = ref<string>("")
 const dictStore = useDictStore()
 const typeOptions = computed(() => dictStore.typeOptions ?? [])
-const dictNames = computed(() => typeOptions.value.map((item: SysDictType) => ({
-  value: item.dictType,
-  label: item.dictName
-})))
+const dictNames = computed(() => typeOptions.value.map((item: SysDictType) => ({value: item.dictType, label: item.dictName})))
 const route = useRoute()
 const dictId = String(route.params.dictId)
 const dataPage = {path: route.path, name: route.name, meta: route.meta}

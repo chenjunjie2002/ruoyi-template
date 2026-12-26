@@ -104,9 +104,7 @@ function handleCurrentChange(val: number) {
   font-size: var(--admin-font-sm);
   container-type: inline-size;
 
-  &.hidden {
-    display: none;
-  }
+  &.hidden { display: none; }
 
   :deep(.el-pagination) {
     width: 100%;
@@ -120,16 +118,8 @@ function handleCurrentChange(val: number) {
     --el-pagination-text-color: var(--admin-body);
     --el-pagination-hover-color: var(--mac-blue);
 
-    .el-pagination__total {
-      color: var(--admin-muted);
-      font-size: .8125rem;
-    }
-
-    .el-pager li {
-      font-variant-numeric: tabular-nums;
-      font-weight: 500;
-    }
-
+    .el-pagination__total { color: var(--admin-muted); font-size: .8125rem; }
+    .el-pager li { font-variant-numeric: tabular-nums; font-weight: 500; }
     .el-pagination__sizes, .el-pagination__total:not(:has(~ .el-pagination__sizes)) {
       margin-inline-end: auto;
     }
@@ -159,32 +149,17 @@ function handleCurrentChange(val: number) {
 
 @container (width < 44rem) {
   .pagination-container :deep(.el-pagination) {
-    .el-pagination__sizes {
-      margin-inline-start: .5rem;
-    }
-
-    .el-pagination__jump {
-      margin-inline-start: .75rem;
-    }
+    .el-pagination__sizes { margin-inline-start: .5rem; }
+    .el-pagination__jump { margin-inline-start: .75rem; }
   }
 }
 
 @media (max-width: 768px) {
   .pagination-container :deep(.el-pagination) {
     justify-content: center;
-
-    .el-pagination__jump, .el-pagination__sizes {
-      display: none;
-    }
-
-    .el-pagination__total {
-      margin-inline: 0 .5rem;
-    }
-
-    .el-pager li, .btn-prev, .btn-next {
-      min-width: clamp(28px, 10cqi, 44px);
-      height: 44px;
-    }
+    .el-pagination__jump, .el-pagination__sizes { display: none; }
+    .el-pagination__total { margin-inline: 0 .5rem; }
+    .el-pager li, .btn-prev, .btn-next { min-width: clamp(28px, 10cqi, 44px); height: 44px; }
   }
 }
 

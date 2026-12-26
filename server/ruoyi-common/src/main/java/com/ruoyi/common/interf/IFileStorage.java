@@ -7,17 +7,13 @@ import com.ruoyi.common.exception.ServiceException;
 
 import java.util.Date;
 
-/**
- * 业务层决定权限和对象键，存储实现负责具体协议及密钥。
- */
+/** 业务层决定权限和对象键，存储实现负责具体协议及密钥。 */
 public interface IFileStorage {
     default boolean isConfigured() {
         return true;
     }
 
-    /**
-     * 数据库中的存储空间标识，切换服务商后不能误删其他空间的同名对象。
-     */
+    /** 数据库中的存储空间标识，切换服务商后不能误删其他空间的同名对象。 */
     String getBucket();
 
     String getResourceHost();

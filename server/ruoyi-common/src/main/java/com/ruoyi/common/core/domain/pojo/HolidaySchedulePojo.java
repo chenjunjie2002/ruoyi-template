@@ -9,9 +9,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.List;
 
-/**
- * 外部年度公告，仅用于接收放假和补班信息。
- */
+/** 外部年度公告，仅用于接收放假和补班信息。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -11,7 +11,14 @@ import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import lombok.experimental.UtilityClass;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @UtilityClass
@@ -89,9 +96,7 @@ public class SysMenuServiceImplFacility {
         return changes;
     }
 
-    /**
-     * 一次按父节点建索引，保留列表中的原始顺序。
-     */
+    /** 一次按父节点建索引，保留列表中的原始顺序。 */
     public List<SysMenu> attachChildren(List<SysMenu> items, List<SysMenu> roots) {
         Map<String, List<SysMenu>> children = new HashMap<>();
         for (SysMenu item : items) {

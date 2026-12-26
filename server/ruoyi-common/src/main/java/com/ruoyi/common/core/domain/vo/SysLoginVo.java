@@ -6,9 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 登录令牌。
- */
+/** 登录令牌。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

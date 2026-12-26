@@ -20,7 +20,7 @@
 import {pageSelection} from '@shared/ui-fields'
 
 type Key = number | string
-type Option = { value: Key, label: string, disabled?: boolean }
+type Option = {value: Key, label: string, disabled?: boolean}
 const props = defineProps<{
   options: Option[]
   multiple?: boolean
@@ -28,7 +28,7 @@ const props = defineProps<{
   placeholder?: string
 }>()
 const value = defineModel<any>()
-const menu = ref<{ focus: () => void }>()
+const menu = ref<{focus: () => void}>()
 
 function select(action: 'all' | 'invert' | 'clear') {
   const keys = props.options.filter((item: Option) => !item.disabled).map((item: Option) => item.value)

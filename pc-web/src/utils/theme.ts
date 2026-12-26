@@ -85,11 +85,7 @@ export function enableGlassMotion() {
             }
         }
     })
-    selections.observe(document.body, {
-        attributeOldValue: true,
-        attributeFilter: ['class', 'aria-pressed'],
-        subtree: true
-    })
+    selections.observe(document.body, {attributeOldValue: true, attributeFilter: ['class', 'aria-pressed'], subtree: true})
     document.querySelectorAll(selected).forEach(reflect)
     reduced.addEventListener('change', cancelReflections, {signal: controller.signal})
 

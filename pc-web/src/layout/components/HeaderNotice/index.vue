@@ -7,9 +7,7 @@
                @keydown.esc.stop.prevent="dismissNotice" @focusout="onFocusOut">
         <div class="notice-header">
           <span class="notice-title">通知公告</span>
-          <button type="button" class="notice-mark-all" :disabled="marking || noticeLoading || !unreadCount"
-                  @click="markAllRead">全部已读
-          </button>
+          <button type="button" class="notice-mark-all" :disabled="marking || noticeLoading || !unreadCount" @click="markAllRead">全部已读</button>
         </div>
         <div v-if="noticeLoading" class="notice-loading">
           <el-icon class="is-loading">
@@ -24,8 +22,7 @@
           暂无公告
         </div>
         <el-scrollbar v-else max-height="min(58dvh, 25rem)">
-          <button v-for="item in noticeList" :key="item.noticeId" type="button" class="notice-item"
-                  :class="{ 'is-read': item.isRead }"
+          <button v-for="item in noticeList" :key="item.noticeId" type="button" class="notice-item" :class="{ 'is-read': item.isRead }"
                   @click="previewNotice(item)">
             <el-tag size="small" :type="item.noticeType === '1' ? 'warning' : 'success'" class="notice-tag">
               {{ item.noticeType === '1' ? '通知' : '公告' }}
@@ -67,7 +64,6 @@ const noticeLoading = ref<boolean>(false)
 const noticeViewRef = useTemplateRef('noticeViewRef')
 
 let latest = 0
-
 async function loadNoticeTop() {
   const current = ++latest
   noticeLoading.value = true
@@ -85,7 +81,6 @@ async function loadNoticeTop() {
 
 onMounted(loadNoticeTop)
 useEventBus('notice-list-changed').on(loadNoticeTop)
-
 function onOpen() {
   expanded.value = true
   if (!noticeLoading.value) void loadNoticeTop()
@@ -107,7 +102,6 @@ function onFocusOut(event: FocusEvent) {
 
 // 写入确认后从服务端读取未读计数，失败时保持原状态。
 const marking = ref(false)
-
 async function markRead(ids: string[], all: boolean) {
   if (marking.value || !ids.length) return
   marking.value = true

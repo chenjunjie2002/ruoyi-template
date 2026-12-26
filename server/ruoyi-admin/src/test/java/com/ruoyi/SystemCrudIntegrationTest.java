@@ -5,10 +5,25 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
-import com.ruoyi.common.core.domain.entity.*;
+import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.core.domain.entity.SysLogininfor;
+import com.ruoyi.common.core.domain.entity.SysNotice;
+import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.core.domain.pojo.*;
-import com.ruoyi.system.service.*;
+import com.ruoyi.common.core.domain.pojo.SysConfigQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysNoticeReadQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysOperLogQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
+import com.ruoyi.system.service.ISysConfigService;
+import com.ruoyi.system.service.ISysLogininforService;
+import com.ruoyi.system.service.ISysNoticeReadService;
+import com.ruoyi.system.service.ISysNoticeService;
+import com.ruoyi.system.service.ISysOperLogService;
+import com.ruoyi.system.service.ISysPostService;
+import com.ruoyi.system.service.ISysUserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,9 +42,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 只在显式指定的本机隔离环境运行，每条用例结束后回滚。
- */
+/** 只在显式指定的本机隔离环境运行，每条用例结束后回滚。 */
 @EnabledIfEnvironmentVariable(named = "RUOYI_ENGINEERING_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:(?!3306/)[0-9]+/.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
@@ -38,20 +51,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SystemCrudIntegrationTest {
     private static final String CUSTOM_CONFIG = "N";
     private static final String ANNOUNCEMENT = "2";
-    @Autowired
-    private ISysUserService users;
-    @Autowired
-    private ISysConfigService configs;
-    @Autowired
-    private ISysPostService posts;
-    @Autowired
-    private ISysNoticeService notices;
-    @Autowired
-    private ISysNoticeReadService reads;
-    @Autowired
-    private ISysLogininforService logins;
-    @Autowired
-    private ISysOperLogService operations;
+    @Autowired private ISysUserService users;
+    @Autowired private ISysConfigService configs;
+    @Autowired private ISysPostService posts;
+    @Autowired private ISysNoticeService notices;
+    @Autowired private ISysNoticeReadService reads;
+    @Autowired private ISysLogininforService logins;
+    @Autowired private ISysOperLogService operations;
 
     @BeforeEach
     void login() {

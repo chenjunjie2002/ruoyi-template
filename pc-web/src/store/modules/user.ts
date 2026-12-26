@@ -53,8 +53,7 @@ const useUserStore = defineStore('user', () => {
                 type: 'warning'
             }).then(() => {
                 router.push({name: 'Profile', params: {activeTab: 'resetPwd'}})
-            }).catch(() => {
-            })
+            }).catch(() => {})
         }
         return data
     }

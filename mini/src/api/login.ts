@@ -8,7 +8,7 @@ export interface Credentials {
 }
 
 export interface LoginInfo {
-    user: { userId: string; userName: string; avatar?: string }
+    user: {userId: string; userName: string; avatar?: string}
     roles: string[]
     permissions: string[]
 }
@@ -17,11 +17,11 @@ export interface MenuRoute {
     hidden: boolean
     component: string
     children?: MenuRoute[]
-    meta: { title: string }
+    meta: {title: string}
 }
 
 export function login(data: Credentials) {
-    return request<{ token: string }>({url: '/login', anonymous: true, data})
+    return request<{token: string}>({url: '/login', anonymous: true, data})
 }
 
 export function register(data: Credentials) {
@@ -37,7 +37,7 @@ export function logout() {
 }
 
 export function getCodeImg() {
-    return request<{ captchaEnabled: boolean; img: string; uuid: string }>({
+    return request<{captchaEnabled: boolean; img: string; uuid: string}>({
         url: '/captchaImage',
         anonymous: true,
         timeout: 20000

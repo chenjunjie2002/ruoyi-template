@@ -7,9 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 菜单批量排序。
- */
+/** 菜单批量排序。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

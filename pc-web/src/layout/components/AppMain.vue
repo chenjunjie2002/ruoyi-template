@@ -102,9 +102,7 @@ function addIframe(): void {
     font-size: var(--admin-font-sm);
     min-height: max(var(--admin-control-height), 2.25rem);
 
-    .el-icon {
-      color: var(--btn-blue);
-    }
+    .el-icon { color: var(--btn-blue); }
 
     &:hover {
       background: var(--admin-surface);
@@ -117,21 +115,13 @@ function addIframe(): void {
   .home-header {
     margin: .75rem .75rem 0;
     gap: .125rem .625rem;
-
-    a {
-      padding-inline: .625rem;
-      min-height: 44px;
-    }
+    a { padding-inline: .625rem; min-height: 44px; }
   }
 }
 
 @media (max-width: 380px) {
-  .home-header .profile-avatar {
-    display: none;
-  }
-  .home-header {
-    grid-template-columns: 0 minmax(0, 1fr) auto;
-  }
+  .home-header .profile-avatar { display: none; }
+  .home-header { grid-template-columns: 0 minmax(0, 1fr) auto; }
 }
 
 .app-main:has(.copyright) {

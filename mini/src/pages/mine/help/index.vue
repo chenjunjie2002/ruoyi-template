@@ -1,14 +1,12 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="常见问题" back>
     <view class="help-container">
-      <uni-segmented-control style-type="text" active-color="var(--mac-blue)" :current="current" :values="categories"
-                             @clickItem="current = $event.currentIndex"/>
+      <uni-segmented-control style-type="text" active-color="var(--mac-blue)" :current="current" :values="categories" @clickItem="current = $event.currentIndex"/>
       <view class="menu-list">
         <view v-for="item in list[current].childList" :key="item.title"
               class="question list-cell list-cell-arrow" hover-class="touch-wave" @click="handleText(item)">
@@ -60,7 +58,7 @@ const list = [{
   }]
 const categories = list.map(group => group.title)
 
-function handleText(item: { title: string; content: string }) {
+function handleText(item: {title: string; content: string}) {
   tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
       + '&content=' + encodeURIComponent(item.content))
 }

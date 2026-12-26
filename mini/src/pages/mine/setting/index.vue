@@ -1,36 +1,27 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="应用设置" back>
     <view class="setting-container">
       <view class="menu-list">
-        <view class="list-cell list-cell-arrow" hover-class="touch-wave"
-              @click="tab.navigateTo('/pages/mine/pwd/index')">
-          <view class="module-icon">
-            <uni-icons type="locked" color="inherit" size="19"/>
-          </view>
+        <view class="list-cell list-cell-arrow" hover-class="touch-wave" @click="tab.navigateTo('/pages/mine/pwd/index')">
+          <view class="module-icon"><uni-icons type="locked" color="inherit" size="19"/></view>
           <text>修改密码</text>
         </view>
         <view class="list-cell theme-setting">
-          <view class="module-icon">
-            <uni-icons type="color" color="inherit" size="19"/>
-          </view>
+          <view class="module-icon"><uni-icons type="color" color="inherit" size="19"/></view>
           <text>主题模式</text>
           <radio-group class="appearance-choice" @change="$appearance.toggleTheme($event.detail.value)">
             <label v-for="item in appearanceModes" :key="item.value" :class="{chosen: $appearance.mode === item.value}">
-              <radio :value="item.value" :checked="$appearance.mode === item.value"/>
-              {{ item.label }}
+              <radio :value="item.value" :checked="$appearance.mode === item.value"/>{{ item.label }}
             </label>
           </radio-group>
         </view>
         <view class="list-cell" hover-class="touch-wave" @click="cleanCache">
-          <view class="module-icon">
-            <uni-icons type="refresh" color="inherit" size="19"/>
-          </view>
+          <view class="module-icon"><uni-icons type="refresh" color="inherit" size="19"/></view>
           <text>清理缓存</text>
         </view>
         <view class="list-cell logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
@@ -79,9 +70,7 @@ async function handleLogout() {
   padding: 16px;
 }
 
-.theme-setting {
-  flex-wrap: wrap;
-}
+.theme-setting { flex-wrap: wrap; }
 
 .logout {
   color: var(--admin-danger);

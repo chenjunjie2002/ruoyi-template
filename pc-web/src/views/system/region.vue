@@ -12,8 +12,7 @@
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" @queryTable="getList"/>
     </el-row>
 
-    <virtual-table :reset-filters="filters?.resetApplied" :row-actions="rowActions" ref="grid" table-id="system-region"
-                   row-key="regionCode" tree-column="regionName"
+    <virtual-table :reset-filters="filters?.resetApplied" :row-actions="rowActions" ref="grid" table-id="system-region" row-key="regionCode" tree-column="regionName"
                    :expand-all="expanded" :data="tree" :columns="columns" external-tools v-loading="loading"
                    :keywords="applied" :failure="failure" @retry="getList">
       <template #regionLevel="{row}">{{ levelName.get(row.regionLevel) }}</template>
@@ -27,8 +26,7 @@
       </template>
     </virtual-table>
 
-    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form"
-                 :selection="() => [longitude, latitude]" :submit="save">
+    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form" :selection="() => [longitude, latitude]" :submit="save">
       <el-form ref="editor" :model="form" :rules="rules" label-position="top" @submit.prevent>
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
@@ -38,8 +36,7 @@
           </el-col>
           <el-col :xs="24" :sm="12">
             <field-item label="行政区划代码" prop="regionCode">
-              <el-input v-model="form.regionCode" inputmode="numeric" maxlength="6" :disabled="editing"
-                        placeholder="请输入行政区划代码"/>
+              <el-input v-model="form.regionCode" inputmode="numeric" maxlength="6" :disabled="editing" placeholder="请输入行政区划代码"/>
             </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
@@ -82,38 +79,29 @@
           <el-col v-if="!editing" :xs="24" :sm="12">
             <field-item label="状态" prop="status">
               <el-radio-group v-model="form.status">
-                <el-radio v-for="item in sys_normal_disable" :key="item.value" :value="item.value">{{
-                    item.label
-                  }}
-                </el-radio>
+                <el-radio v-for="item in sys_normal_disable" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
         </el-row>
-        <field-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" maxlength="500"/>
-        </field-item>
+        <field-item label="备注" prop="remark"><el-input v-model="form.remark" type="textarea" maxlength="500"/></field-item>
       </el-form>
     </edit-dialog>
     <el-dialog v-model="showDetail" append-to-body title="地区详情">
       <el-descriptions :column="1" border>
         <el-descriptions-item v-for="col in columns.slice(0, -1)" :key="col.key">
-          <template #label>
-            <field-label :label="col.title"/>
-          </template>
+          <template #label><field-label :label="col.title"/></template>
           {{ detailValue(col.key) }}
         </el-descriptions-item>
       </el-descriptions>
-      <template #footer>
-        <async-button kind="close" @click="showDetail = false"/>
-      </template>
+      <template #footer><async-button kind="close" @click="showDetail = false"/></template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts" name="Region">
 import {checkPermi} from '@/utils/permission'
-import {listRegions, type Region, regionDetail, saveRegion, toggleRegion} from '@/api/system/region'
+import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '@/api/system/region'
 import {useTableQuery} from '@/utils/ruoyi'
 import modal, {validForm} from '@/plugins/modal'
 import {regionIndex, regionLevels, rootRegion} from '@shared/ui-fields'
@@ -142,7 +130,6 @@ const columns = [
 ]
 const {loading, failure, loadTable} = useTableQuery()
 const filters = useTemplateRef('filters')
-
 function rowActions(row: Region) {
   return {
     detail: canQuery.value && (() => viewRegion(row)),
@@ -161,18 +148,12 @@ const index = computed(() => regionIndex<Region>(rows.value))
 const fields = filterFields('region')
 
 function getList() {
-  return loadTable({}, listRegions, result => {
-    rows.value = result.data ?? []
-  }, () => {
-    rows.value = []
-  })
+  return loadTable({}, listRegions, result => { rows.value = result.data ?? [] }, () => { rows.value = [] })
 }
-
 function search() {
   applied.value = {...query}
   expanded.value = Object.keys(applied.value).length > 0
 }
-
 function reset() {
   filters.value.resetFields()
   search()
@@ -191,13 +172,11 @@ function matches(row: Region) {
     return field.kind === 'text' ? String(actual ?? '').toUpperCase().includes(filter.toUpperCase()) : String(actual) === filter
   })
 }
-
 const tree = computed(() => {
   const visible = new Set<string>()
   for (const row of rows.value) {
     if (matches(row)) for (const part of index.value.path(row.regionCode)) visible.add(part.regionCode)
   }
-
   function children(parent: string): Region[] {
     const result: Region[] = []
     for (const row of index.value.children.get(parent) ?? []) {
@@ -207,7 +186,6 @@ const tree = computed(() => {
     }
     return result
   }
-
   return children(rootRegion)
 })
 
@@ -216,14 +194,10 @@ const showDetail = ref(false)
 const editing = ref(false)
 const changing = ref('')
 const editor = ref()
-
 function blank(parent?: Region): Region {
-  return {
-    regionCode: '', regionName: '', parentCode: parent?.regionCode ?? rootRegion,
-    regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: '0', remark: ''
-  }
+  return {regionCode: '', regionName: '', parentCode: parent?.regionCode ?? rootRegion,
+    regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: '0', remark: ''}
 }
-
 const form = ref<Region>(blank())
 const longitude = ref('')
 const latitude = ref('')
@@ -234,21 +208,19 @@ function coordinateText(value?: number | null) {
 
 function centerValue(row: Region) {
   return row.centerLongitude == null || row.centerLatitude == null ? '—'
-      : coordinateText(row.centerLongitude) + ', ' + coordinateText(row.centerLatitude)
+    : coordinateText(row.centerLongitude) + ', ' + coordinateText(row.centerLatitude)
 }
 
 function coordinateRule(isLongitude: boolean) {
-  return {
-    validator: (_rule: unknown, _value: unknown, done: (err?: Error) => void) => {
-      const value = isLongitude ? longitude.value : latitude.value
-      const limit = isLongitude ? 180 : 90
-      if (!value && (longitude.value || latitude.value)) return done(new Error('请同时填写经度和纬度'))
-      if (value && (!/^-?\d{1,3}(\.\d{1,8})?$/.test(value) || Math.abs(Number(value)) > limit)) {
-        return done(new Error('范围为 -' + limit + ' 至 ' + limit + '，最多8位小数'))
-      }
-      done()
-    }, trigger: 'blur'
-  }
+  return {validator: (_rule: unknown, _value: unknown, done: (err?: Error) => void) => {
+    const value = isLongitude ? longitude.value : latitude.value
+    const limit = isLongitude ? 180 : 90
+    if (!value && (longitude.value || latitude.value)) return done(new Error('请同时填写经度和纬度'))
+    if (value && (!/^-?\d{1,3}(\.\d{1,8})?$/.test(value) || Math.abs(Number(value)) > limit)) {
+      return done(new Error('范围为 -' + limit + ' 至 ' + limit + '，最多8位小数'))
+    }
+    done()
+  }, trigger: 'blur'}
 }
 
 function startEditing(data: Region, existing: boolean) {
@@ -259,7 +231,6 @@ function startEditing(data: Region, existing: boolean) {
   open.value = true
   nextTick(() => editor.value?.clearValidate())
 }
-
 const rules = {
   postalCode: [{pattern: /^\d{6}$/, message: '默认邮编应为六位数字', trigger: 'blur'}],
   centerLongitude: [coordinateRule(true)],
@@ -272,28 +243,23 @@ const rules = {
   status: [{required: true, message: '请选择状态'}]
 }
 const parents = computed(() => rows.value
-    .filter((row: Region) => row.regionLevel < form.value.regionLevel &&
-        !index.value.path(row.regionCode).some((item: Region) => item.regionCode === form.value.regionCode))
-    .map((row: Region) => ({value: row.regionCode, label: index.value.label(row.regionCode) + ' · ' + row.regionCode})))
-
+  .filter((row: Region) => row.regionLevel < form.value.regionLevel &&
+    !index.value.path(row.regionCode).some((item: Region) => item.regionCode === form.value.regionCode))
+  .map((row: Region) => ({value: row.regionCode, label: index.value.label(row.regionCode) + ' · ' + row.regionCode})))
 function resetParent() {
   form.value.parentCode = form.value.regionLevel === PROVINCE ? rootRegion : ''
 }
-
 function add(parent?: Region) {
   startEditing(blank(parent), false)
 }
-
 async function viewRegion(row: Region) {
   form.value = (await regionDetail(row.regionCode)).data!
   showDetail.value = true
 }
-
 async function edit(row: Region) {
   const data = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
   startEditing({...data, children: undefined}, true)
 }
-
 function detailValue(key: string) {
   const data = form.value
   if (key === 'center') return centerValue(data)
@@ -302,11 +268,9 @@ function detailValue(key: string) {
   if (key === 'status') return data.status === '0' ? '正常' : '停用'
   return data[key as keyof Region] || (key === 'orderNum' ? 0 : '—')
 }
-
 async function save() {
   if (!await validForm(editor.value)) return
-  await saveRegion({
-    ...form.value,
+  await saveRegion({...form.value,
     centerLongitude: longitude.value === '' ? null : Number(longitude.value),
     centerLatitude: latitude.value === '' ? null : Number(latitude.value)
   }, editing.value)
@@ -314,7 +278,6 @@ async function save() {
   modal.msgSuccess(editing.value ? '修改成功' : '新增成功')
   await getList()
 }
-
 async function changeStatus(row: Region, state: string) {
   if (changing.value) return
   changing.value = row.regionCode
@@ -330,6 +293,5 @@ async function changeStatus(row: Region, state: string) {
     changing.value = ''
   }
 }
-
 getList()
 </script>

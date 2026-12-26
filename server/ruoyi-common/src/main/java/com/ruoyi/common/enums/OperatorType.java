@@ -4,9 +4,7 @@ import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/**
- * 操作人类别。
- */
+/** 操作人类别。 */
 @Getter
 @AllArgsConstructor
 public enum OperatorType implements IEnums<String, Integer> {

@@ -17,9 +17,7 @@ import java.util.List;
 public interface SysOperLogMapper extends BaseMapper<SysOperLog> {
     List<SysOperLog> selectOperLogList(@Param("query") SysOperLogQueryPojo query, @Param("page") IPage<SysOperLog> page);
 
-    /**
-     * 逐条消费完整报文。
-     */
+    /** 逐条消费完整报文。 */
     void exportOperLogs(@Param("query") SysOperLogQueryPojo query, ResultHandler<SysOperLog> rows);
 
     int batchInsertOrUpdate(@Param("list") List<SysOperLog> list);

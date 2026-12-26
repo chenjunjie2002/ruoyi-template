@@ -1,44 +1,32 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="编辑资料" back :before-back="guard.leave" :modified="guard.dirty.value">
     <view class="container">
       <view v-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="getUser">
-        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>
-        重新加载
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
       </button>
       <view v-else-if="loading" class="page-state">加载中</view>
       <view v-else class="mobile-panel">
         <uni-forms ref="form" :model="user" :rules="rules" label-position="top">
           <uni-forms-item id="field-nickName" label="用户昵称" name="nickName" required>
-            <template #label>
-              <field-label label="用户昵称" required form/>
-            </template>
-            <uni-easyinput v-model="user.nickName" @blur="user.nickName = $event.detail.value"
-                           placeholder="请输入昵称"/>
+            <template #label><field-label label="用户昵称" required form/></template>
+            <uni-easyinput v-model="user.nickName" @blur="user.nickName = $event.detail.value" placeholder="请输入昵称"/>
           </uni-forms-item>
           <uni-forms-item id="field-phonenumber" label="手机号码" name="phonenumber" required>
-            <template #label>
-              <field-label label="手机号码" required form/>
-            </template>
-            <uni-easyinput v-model="user.phonenumber" @blur="user.phonenumber = $event.detail.value"
-                           placeholder="请输入手机号码"/>
+            <template #label><field-label label="手机号码" required form/></template>
+            <uni-easyinput v-model="user.phonenumber" @blur="user.phonenumber = $event.detail.value" placeholder="请输入手机号码"/>
           </uni-forms-item>
           <uni-forms-item id="field-email" label="邮箱" name="email" required>
-            <template #label>
-              <field-label label="邮箱" required form/>
-            </template>
+            <template #label><field-label label="邮箱" required form/></template>
             <uni-easyinput v-model="user.email" @blur="user.email = $event.detail.value" placeholder="请输入邮箱"/>
           </uni-forms-item>
           <uni-forms-item id="field-sex" label="性别" name="sex">
-            <template #label>
-              <field-label label="性别" form/>
-            </template>
+            <template #label><field-label label="性别" form/></template>
             <uni-data-checkbox class="mac-options" mode="tag" v-model="user.sex" :localdata="sexs"/>
           </uni-forms-item>
         </uni-forms>
@@ -52,9 +40,11 @@
 <script setup lang="ts">
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {loadFailure, locateField, protectEditor} from '@/utils/common'
+import {buttonActions} from '@shared/button-actions'
+import {protectEditor, locateField, loadFailure} from '@/utils/common'
+import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {emailPattern, mobilePattern} from '@/utils/validate'
+import {mobilePattern, emailPattern} from '@/utils/validate'
 import {getUserProfile, updateUserProfile} from "@/api/system/user"
 import type {DictOption} from '@/store/modules/dict'
 import {useDict} from '@/utils/dict'
@@ -62,8 +52,7 @@ import {nextTick, ref} from "vue"
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
-
-const form = ref<{ validate(): Promise<unknown>; setRules(rules: object): void }>()
+const form = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
 const user = ref({
   nickName: "",
   phonenumber: "",
@@ -130,9 +119,7 @@ async function submit() {
     tab.navigateBack()
   } catch (error) {
     if (Array.isArray(error)) await locateField(error[0]?.key)
-    else if (!(error as {
-      notified?: boolean
-    })?.notified) modal.msgError(error instanceof Error ? error.message : '修改失败')
+    else if (!(error as {notified?: boolean})?.notified) modal.msgError(error instanceof Error ? error.message : '修改失败')
   } finally {
     submitting.value = false
   }

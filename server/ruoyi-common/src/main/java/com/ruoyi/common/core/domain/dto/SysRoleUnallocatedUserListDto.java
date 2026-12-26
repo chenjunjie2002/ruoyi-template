@@ -7,9 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 待分配角色的用户筛选条件。
- */
+/** 待分配角色的用户筛选条件。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

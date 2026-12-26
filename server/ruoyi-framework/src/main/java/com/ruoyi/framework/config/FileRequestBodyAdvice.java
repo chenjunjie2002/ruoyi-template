@@ -17,9 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 
-/**
- * JSON 文件在解码前限制请求流大小，解码后的实际文件大小由 DTO 校验。
- */
+/** JSON 文件在解码前限制请求流大小，解码后的实际文件大小由 DTO 校验。 */
 @ControllerAdvice
 public class FileRequestBodyAdvice extends RequestBodyAdviceAdapter {
     @Override

@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {ConfigQueryParams, PageRes, R, SysConfig} from '@/types'
+import type {R, ConfigQueryParams, SysConfig, PageRes} from '@/types'
 
 // 查询参数列表
 export function listConfig(filters: ConfigQueryParams): Promise<PageRes<SysConfig>> {

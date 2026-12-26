@@ -1,31 +1,26 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor"
-                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="工作台" active-tab="/pages/work/index">
     <view class="work-page">
       <view v-if="environment || entries.length > 1" class="work-tools">
-        <uni-easyinput v-if="entries.length > 1" v-model="keyword" name="workSearch" class="work-search"
-                       prefix-icon="search"
+        <uni-easyinput v-if="entries.length > 1" v-model="keyword" name="workSearch" class="work-search" prefix-icon="search"
                        confirm-type="search" placeholder="查找功能" aria-label="查找工作台功能" @confirm="openMatch"/>
         <text v-if="environment" class="environment-label">{{ environment }}</text>
       </view>
       <view v-if="loading && !entries.length" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone"
-              @click="loadMenus">
-        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>
-        重新加载
+      <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadMenus">
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
       </button>
       <view v-else-if="!entries.length" class="page-state">暂无数据</view>
       <view v-else-if="!matches.length" class="page-state" role="status">
         <text>没有找到相关功能</text>
         <button class="mobile-action page-retry" :class="buttonActions.reset.tone" @click="keyword = ''">
-          <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>
-          清空搜索
+          <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>清空搜索
         </button>
       </view>
       <view v-else class="work-grid">
@@ -44,18 +39,20 @@
 
 <script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {environment, loadFailure, pageTop} from '@/utils/common'
+import {buttonActions} from '@shared/button-actions'
+import {loadFailure, pageTop, environment} from '@/utils/common'
+import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {computed, ref} from 'vue'
 import {onPageScroll, onPullDownRefresh, onShow} from '@dcloudio/uni-app'
-import {getRouters, type MenuRoute} from '@/api/login'
-import {changePermissions, logPages, type WorkPage, workPages} from '@/utils/constant'
+import {type MenuRoute, getRouters} from '@/api/login'
+import {type WorkPage, changePermissions, logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
 import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
-type Entry = { type: WorkPage; icon?: string; title: string; group?: string }
+type Entry = {type: WorkPage; icon?: string; title: string; group?: string}
 const entries = ref<Entry[]>([])
 const keyword = ref('')
 const opening = ref<WorkPage>()
@@ -155,15 +152,8 @@ onPageScroll(scroll)
   margin-bottom: 12px;
 }
 
-.work-search {
-  min-width: 0;
-  flex: 1;
-}
-
-.work-tools .environment-label {
-  flex: none;
-  margin-bottom: 0;
-}
+.work-search { min-width: 0; flex: 1; }
+.work-tools .environment-label { flex: none; margin-bottom: 0; }
 
 .work-grid {
   display: grid;
@@ -206,19 +196,18 @@ onPageScroll(scroll)
     box-shadow: var(--control-shadow);
   }
 }
-
 /* #endif */
 
 .work-entry .module-icon {
   width: clamp(44px, 13.5vw, 60px);
   height: clamp(44px, 13.5vw, 60px);
   border-radius: 27%;
-  box-shadow: var(--glass-rim), 0 4px 10px rgba(20, 20, 22, .12);
+  box-shadow: var(--glass-rim), 0 4px 10px rgba(20,20,22,.12);
 }
 
 // 图标色跟随功能，搜索和权限变化不会改变同一入口的颜色。
 @each $module, $tone in (role: violet, menu: cyan, dept: green, post: yellow, dict: slate,
-    config: violet, notice: yellow, logininfor: cyan, operlog: cyan, changes: cyan) {
+                        config: violet, notice: yellow, logininfor: cyan, operlog: cyan, changes: cyan) {
   .module-icon.module-#{$module} {
     --module-tone: var(--btn-#{$tone});
     --module-fill: var(--btn-#{$tone}-bg);

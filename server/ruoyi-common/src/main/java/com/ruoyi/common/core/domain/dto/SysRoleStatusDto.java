@@ -9,9 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/**
- * 角色启停。
- */
+/** 角色启停。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

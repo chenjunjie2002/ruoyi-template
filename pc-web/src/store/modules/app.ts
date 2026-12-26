@@ -7,7 +7,6 @@ import {bytesToHex} from '@noble/hashes/utils.js'
 import {transferFile} from '@/api/common'
 import {getToken} from '@/utils/auth'
 import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
-import {fileSizeLabel} from '@shared/ui-fields'
 
 export {uploadSources, uploadStatuses} from '@shared/table-filters'
 export const uploadLimit = 10 * 1024 * 1024
@@ -26,6 +25,7 @@ export function uploadPercent(task: UploadTask) {
     return task.status === 'done' ? 100 : Math.min(99, Math.floor(100 * task.loaded / task.size))
 }
 
+import {fileSizeLabel} from '@shared/ui-fields'
 export {fileSizeLabel}
 
 export function uploadTimeLeft(task: UploadTask) {
@@ -74,21 +74,7 @@ function openHistory(owner: string) {
 async function saveHistory(task: UploadTask, remove = false) {
     // 快照限定元数据字段，传输速率属于本次会话。
     const {id, name, size, hash, modified, createdAt, updatedAt, source, status, loaded, error, session} = task
-    const record: UploadTask = {
-        id,
-        name,
-        size,
-        hash,
-        modified,
-        createdAt,
-        updatedAt,
-        source,
-        status,
-        loaded,
-        error,
-        session,
-        speed: 0
-    }
+    const record: UploadTask = {id, name, size, hash, modified, createdAt, updatedAt, source, status, loaded, error, session, speed: 0}
     const db = await history
     if (!db) return
     try {
@@ -300,7 +286,7 @@ const useAppStore = defineStore('app', () => {
     async function retryUpload(task: UploadTask, selected?: File) {
         const file = selected || retryFiles.get(task.id)
         if (!file || task.name !== file.name || task.size !== file.size
-            || (task.hash ? task.hash !== await digest(file) : task.modified !== file.lastModified)) {
+                || (task.hash ? task.hash !== await digest(file) : task.modified !== file.lastModified)) {
             throw new Error('请选择原文件')
         }
         return enqueueUpload(file, task.source, task)
