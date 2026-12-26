@@ -73,7 +73,7 @@
           </el-col>
           <el-col :xs="24" :sm="12">
             <field-item label="显示顺序" prop="orderNum">
-              <el-input-number v-model="form.orderNum" :min="0" :precision="0" controls-position="right"/>
+              <el-input-number v-model="form.orderNum" controls-position="right"/>
             </field-item>
           </el-col>
           <el-col v-if="!editing" :xs="24" :sm="12">
@@ -105,10 +105,13 @@ import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '
 import {useTableQuery} from '@/utils/ruoyi'
 import modal, {validForm} from '@/plugins/modal'
 import {regionIndex, regionLevels, rootRegion} from '@shared/ui-fields'
+import {sortOrderRule} from '@/utils/validate'
+import {isVersionConflict} from '@shared/error-code'
 import {filterFields, filterValue} from '@shared/table-filters'
 
 const PROVINCE = regionLevels[0].value
 const COUNTY = regionLevels[2].value
+const normalStatus = '0'
 const {sys_normal_disable} = useDict('sys_normal_disable')
 const levels = regionLevels.map(item => ({value: String(item.value), label: item.label}))
 const levelName = new Map(regionLevels.map(item => [item.value, item.label]))
@@ -134,7 +137,7 @@ function rowActions(row: Region) {
   return {
     detail: canQuery.value && (() => viewRegion(row)),
     edit: canEdit.value && (() => edit(row)),
-    add: row.regionLevel < COUNTY && checkPermi(['system:region:add']) && (() => add(row))
+    add: row.regionLevel < COUNTY && checkPermi(['system:region:add']) && (parentDisabled(row) ? null : () => add(row))
   }
 }
 
@@ -196,11 +199,16 @@ const changing = ref('')
 const editor = ref()
 function blank(parent?: Region): Region {
   return {regionCode: '', regionName: '', parentCode: parent?.regionCode ?? rootRegion,
-    regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: '0', remark: ''}
+    regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: normalStatus, remark: ''}
 }
 const form = ref<Region>(blank())
 const longitude = ref('')
 const latitude = ref('')
+
+// 坐标允许同时留空，清除最后一项时也要撤掉另一项上的成对填写提示。
+watch([longitude, latitude], ([lng, lat]) => {
+  if (!lng && !lat) editor.value?.clearValidate(['centerLongitude', 'centerLatitude'])
+})
 
 function coordinateText(value?: number | null) {
   return value == null ? '' : value.toFixed(8).replace(/\.?0+$/, '')
@@ -239,25 +247,44 @@ const rules = {
   regionCode: [{required: true, pattern: /^[1-9]\d{5}$/, message: '行政区划代码应为六位数字'}],
   parentCode: [{required: true, message: '请选择上级地区'}],
   regionLevel: [{required: true, message: '请选择行政级别'}],
-  orderNum: [{required: true, message: '请输入显示顺序'}],
+  orderNum: [sortOrderRule],
   status: [{required: true, message: '请选择状态'}]
+}
+// 允许回显历史关系，但不能再向停用地区或其下级添加子项。
+function parentDisabled(row: Region) {
+  return index.value.path(row.regionCode).some(part => part.status !== normalStatus)
 }
 const parents = computed(() => rows.value
   .filter((row: Region) => row.regionLevel < form.value.regionLevel &&
     !index.value.path(row.regionCode).some((item: Region) => item.regionCode === form.value.regionCode))
-  .map((row: Region) => ({value: row.regionCode, label: index.value.label(row.regionCode) + ' · ' + row.regionCode})))
+  .map((row: Region) => ({
+    value: row.regionCode, label: index.value.label(row.regionCode) + ' · ' + row.regionCode, disabled: parentDisabled(row)
+  })))
 function resetParent() {
   form.value.parentCode = form.value.regionLevel === PROVINCE ? rootRegion : ''
 }
+// 新增、修改和详情共用 form，只有最近一次打开操作可以回填。
+let openRequest = 0
+onDeactivated(() => {
+  ++openRequest
+  open.value = false
+  showDetail.value = false
+})
 function add(parent?: Region) {
+  ++openRequest
   startEditing(blank(parent), false)
 }
 async function viewRegion(row: Region) {
-  form.value = (await regionDetail(row.regionCode)).data!
+  const request = ++openRequest
+  const {data} = await regionDetail(row.regionCode)
+  if (request !== openRequest) return
+  form.value = data!
   showDetail.value = true
 }
 async function edit(row: Region) {
+  const request = ++openRequest
   const data = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
+  if (request !== openRequest) return
   startEditing({...data, children: undefined}, true)
 }
 function detailValue(key: string) {
@@ -280,6 +307,7 @@ async function save() {
 }
 async function changeStatus(row: Region, state: string) {
   if (changing.value) return
+  ++openRequest
   changing.value = row.regionCode
   try {
     const verb = state === '0' ? '启用' : '停用'
@@ -288,6 +316,7 @@ async function changeStatus(row: Region, state: string) {
     modal.msgSuccess(verb + '成功')
     await getList()
   } catch (error: any) {
+    if (isVersionConflict(error)) await getList()
     if (!error?.notified) throw error
   } finally {
     changing.value = ''

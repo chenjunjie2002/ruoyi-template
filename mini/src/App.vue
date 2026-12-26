@@ -3,11 +3,22 @@ import {onBeforeUnmount} from 'vue'
 import modal from '@/plugins/modal'
 import config from './config'
 import {useConfigStore} from '@/store'
-import {checkLogin} from './permission'
+import {checkLogin, loginRedirect} from './permission'
 import {startVersionCheck, resumeVersionCheck, pauseVersionCheck} from '@/utils/version'
 import {onLaunch, onShow, onHide} from '@dcloudio/uni-app'
 
 // #ifdef H5
+import {useRouter} from 'vue-router'
+import {sessionCurrent} from './utils/request'
+
+// 地址栏、浏览器前进和后退不经过 uni 的方法拦截器，挂载目标页面前复用同一登录判断。
+const removeLoginGuard = useRouter().beforeEach(to => {
+  const path = loginRedirect(to.path)
+  // 回退时可能仍显示登录页，需同时改写已改变的浏览器地址。
+  return path ? {path, replace: true, force: true} : true
+})
+onBeforeUnmount(removeLoginGuard)
+
 const motionTargets = [
   'uni-button', '.work-entry', '.list-cell', '.notice-row', '.profile-avatar', '.profile-info',
   '.checklist-box', '.appearance-choice uni-label', '.mobile-tab', '.mobile-back',
@@ -62,6 +73,9 @@ const appearance = useConfigStore()
 const stopAppearance = appearance.followSystem()
 onBeforeUnmount(() => stopAppearance?.())
 onShow(() => {
+  // #ifdef H5
+  if (!sessionCurrent()) return
+  // #endif
   appearance.applyTheme()
   resumeVersionCheck()
 })

@@ -86,7 +86,7 @@ public class SysRoleController {
     @PreAuthorize("@ss.hasPermi('system:role:query')")
     @PostMapping("/detail")
     public R<SysRoleDetailVo> getInfo(@Valid @RequestBody SysRoleDetailDto request) {
-        return R.ok(roleService.detail(request.getRoleId()));
+        return R.detail(roleService.detail(request.getRoleId()));
     }
 
     /**

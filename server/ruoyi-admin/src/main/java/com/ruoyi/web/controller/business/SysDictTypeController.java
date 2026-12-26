@@ -65,7 +65,7 @@ public class SysDictTypeController {
     @PreAuthorize("@ss.hasPermi('system:dict:query')")
     @PostMapping("/detail")
     public R<SysDictTypeDetailVo> getInfo(@Valid @RequestBody SysDictTypeDetailDto request) {
-        return R.ok(SysDictTypeConverter.sysDictTypeToSysDictTypeDetailVo(dictTypeService.selectDictTypeById(request.getDictId())));
+        return R.detail(SysDictTypeConverter.sysDictTypeToSysDictTypeDetailVo(dictTypeService.selectDictTypeById(request.getDictId())));
     }
 
     /**

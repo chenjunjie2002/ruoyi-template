@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {FileLink, FileReference, FileResource, BasePageDto, R, PageRes} from '@/types/api/common'
+import type {FileLink, FileReference, FileResource, BasePageDto, R, PageRes, UploadTask} from '@/types/api/common'
 
 const root = '/system/file'
 
@@ -7,6 +7,9 @@ interface FileQuery extends BasePageDto {
     scope: string
     fileId?: string
     fileName?: string
+    uploadId?: string
+    uploadName?: string
+    uploadSize?: number
     extension?: string
     fileSize?: string
     ownerId?: string
@@ -21,8 +24,23 @@ interface FileQuery extends BasePageDto {
     order: string
 }
 
-export function listFiles(params: FileQuery): Promise<PageRes<FileResource>> {
-    return query(root + '/list', params)
+export function listFiles(params: FileQuery, signal?: AbortSignal): Promise<PageRes<FileResource>> {
+    return query(root + '/list', params, {signal})
+}
+
+export async function findUploadedFile(task: UploadTask, signal: AbortSignal) {
+    // 原始任务信息由服务端结合当前用户还原对象键，文件重命名不影响定位。
+    const lookup = async (scope: 'mine' | 'trash') => {
+        const result = await listFiles({
+            scope, uploadId: task.id, uploadName: task.name, uploadSize: task.size,
+            pageNum: 1, pageSize: 1, sort: 'uploadTime', order: 'desc'
+        }, signal)
+        return result.total === 1 ? result.data[0] : undefined
+    }
+    const file = await lookup('mine') ?? await lookup('trash')
+    if (file) return file
+    // 在其他页面完成的上传可能尚未登记到文件目录。
+    if (await syncFiles(signal)) return lookup('mine')
 }
 
 export async function syncFiles(signal: AbortSignal) {

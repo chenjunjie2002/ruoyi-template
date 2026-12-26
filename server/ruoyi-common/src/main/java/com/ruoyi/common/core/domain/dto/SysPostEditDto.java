@@ -29,6 +29,7 @@ public class SysPostEditDto {
     @Size(min = 0, max = 50, message = "岗位名称长度不能超过50个字符")
     private String postName;
     @NotNull(message = "显示顺序不能为空")
+    @PositiveOrZero(message = "显示顺序不能小于0")
     private Integer postSort;
     private String status;
     private String remark;

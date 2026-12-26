@@ -622,6 +622,7 @@
     <if test="query.scope == @com.ruoyi.common.constant.FileConstants@REFERENCED">and <include refid="referenceCount"/> &gt; 0</if>
     <if test="query.scope == @com.ruoyi.common.constant.FileConstants@UNUSED">and <include refid="referenceCount"/> = 0</if>
     <if test="query.referenceCount != null">and <include refid="referenceCount"/> = #{query.referenceCount}</if>
+    <if test="access.uploadObjectKey != null">and f.object_key = #{access.uploadObjectKey}</if>
     <if test="query.fileId != null and query.fileId != ''">and locate(#{query.fileId}, f.id) &gt; 0</if>
     <if test="query.fileName != null and query.fileName != ''">and locate(#{query.fileName}, f.file_name) &gt; 0</if>
     <if test="query.extension != null and query.extension != ''">and locate(#{query.extension}, f.extension) &gt; 0</if>

@@ -57,6 +57,14 @@ public class SysRegionServiceImplFacility {
         }
         SysRegion parent = rows.stream().filter(r -> region.getSysRegionId().equals(r.getId())).findFirst().orElse(null);
         checkParent(region, parent);
+        // 停用路径仍可用于原有记录的回显、改名，不允许后续新增或迁入。
+        if (parent != null && (current == null || !parent.getId().equals(current.getSysRegionId()))) {
+            boolean activePath = ROOT.equals(parent.getSysRegionId()) || rows.stream()
+                    .anyMatch(row -> row.getId().equals(parent.getSysRegionId()) && ENABLED.equals(row.getStatus()));
+            if (!ENABLED.equals(parent.getStatus()) || !activePath) {
+                throw new ServiceException(ErrorCodeEnums.REGION_PARENT_NOT_FOUND).setMessage("上级地区已停用，请重新选择");
+            }
+        }
         return current != null && !current.getRegionLevel().equals(region.getRegionLevel());
     }
 

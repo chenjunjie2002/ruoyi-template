@@ -5,10 +5,20 @@ async function organization(user: Resource) {
   const {page, main} = user
   const panel = main.locator('.tree-sidebar')
   const byLabel = (label: string) => panel.getByRole('button', {name: label, exact: true})
+  const checkTooltip = async (label: string, neighbor: string) => {
+    await byLabel(label).hover()
+    await page.getByRole('tooltip').filter({hasText: label}).first().waitFor({timeout: 5000})
+    assert(await byLabel(neighbor).evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))
+    }), label + '的提示框遮挡了' + neighbor)
+  }
   await byLabel('收起').click()
   await byLabel('展开').click()
+  await checkTooltip('收起全部', '刷新')
   await byLabel('收起全部').click()
   await byLabel('展开全部').click()
+  await checkTooltip('刷新', '收起')
   const result = await api(page, user.root + '/deptTree', () => byLabel('刷新').click())
   const parent = result.data.find((item: {disabled: boolean}) => !item.disabled)
   assert(parent)
@@ -141,7 +151,7 @@ async function scope(resource: Resource, source: string) {
   }
   await action(main, 'back').click()
   await page.waitForURL('**' + resource.url)
-  await main.locator('.table-filters').waitFor()
+  await resource.bar('changes').waitFor()
   console.log('  工具栏、变更日志、详情和返回通过')
 }
 

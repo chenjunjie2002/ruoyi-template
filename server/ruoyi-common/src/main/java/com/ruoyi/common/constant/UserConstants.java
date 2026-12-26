@@ -62,7 +62,10 @@ public class UserConstants {
     public static final String KEEP_DEPT_ID = "0";
 
     public static final String MENU_ROOT_ID = "0";
+    public static final String CACHE_ENABLED = "0";
     public static final String NO_CACHE = "1";
+    public static final String MENU_VISIBLE = "0";
+    public static final String MENU_DEFAULT_ICON = "#";
     public static final String MENU_HIDDEN = "1";
     public static final String NO_REDIRECT = "noRedirect";
 

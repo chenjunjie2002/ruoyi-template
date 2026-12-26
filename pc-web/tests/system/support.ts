@@ -1,7 +1,8 @@
 /**
  * 仅用于可清理的隔离实例。Node 24 + Chrome，playwright-core 由本地依赖或 NODE_PATH 提供。
  * 设置 RUOYI_WEB、RUOYI_USER、RUOYI_PASS、RUOYI_ALLOW_WRITES=isolated 后，运行
- * node --experimental-strip-types tests/system/catalog.ts（或 accounts.ts、authorization.ts、trees.ts、content.ts、linkage.ts、views.ts）。
+ * node --experimental-strip-types tests/system/catalog.ts（或 accounts.ts、authorization.ts、trees.ts、
+ * content.ts、linkage.ts、views.ts、role-tree.ts、dictionary.ts、recovery.ts）。后两项在浏览器内注入错误、延迟和边界数据。
  * 服务需提供可直接登录的隔离账号。每组创建独立记录，地区无删除接口，完成后停用。
  */
 import {strict as assert} from 'node:assert'

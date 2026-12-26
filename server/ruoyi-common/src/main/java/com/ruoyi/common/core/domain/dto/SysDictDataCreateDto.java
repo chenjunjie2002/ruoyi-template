@@ -1,6 +1,9 @@
 package com.ruoyi.common.core.domain.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -15,6 +18,9 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysDictDataCreateDto {
+    @NotNull(message = "字典排序不能为空")
+    @PositiveOrZero(message = "字典排序不能小于0")
+    @Max(value = Integer.MAX_VALUE, message = "字典排序不能大于{value}")
     private Long dictSort;
     @NotBlank(message = "字典标签不能为空")
     @Size(min = 0, max = 100, message = "字典标签长度不能超过100个字符")

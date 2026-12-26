@@ -1,6 +1,7 @@
 package com.ruoyi.common.core.domain.dto;
 
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.constant.FileConstants;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -23,10 +24,10 @@ public class FileUploadDto {
     private String fileName;
 
     @NotBlank
-    @Pattern(regexp = com.ruoyi.common.constant.FileConstants.SOURCE_PATTERN)
+    @Pattern(regexp = FileConstants.SOURCE_PATTERN)
     private String sourceKey;
 
-    @Pattern(regexp = "[a-f0-9]{32}")
+    @Pattern(regexp = FileConstants.UPLOAD_ID_PATTERN)
     private String uploadId;
 
     @Positive

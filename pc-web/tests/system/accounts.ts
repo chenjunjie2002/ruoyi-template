@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
 import {VERSION_CONFLICT_CODE} from '../../../shared/error-code.ts'
+import {maxSortOrder} from '../../../shared/ui-fields.ts'
 import {run, active, hasRoute, tag, Resource, api, action, accept, confirmBox, field, findRow, choose, generatedPassword, login, xlsx} from './support.ts'
 
 const roleName = tag + 'role', userName = tag + 'user', imported = tag + 'sheet'
@@ -32,26 +33,56 @@ async function concurrentStatus(table: Resource, name: string) {
   console.log('  并发停用、冲突刷新和恢复通过')
 }
 
+async function checkTree(role: Resource, keyword: string) {
+  const dialog = role.dialog
+  const tree = dialog.locator('.tree-border:visible')
+  const selectAll = dialog.getByText('全选/全不选', {exact: true})
+  const linkage = dialog.getByText('父子联动', {exact: true})
+  const finder = dialog.locator('.tree-finder:visible input')
+  await linkage.click()
+  await selectAll.click()
+  await finder.fill(keyword)
+  await tree.locator('.is-current > .el-tree-node__content:visible').first().waitFor()
+  const checked = tree.locator('.el-checkbox.is-checked')
+  const count = await checked.count()
+  assert.equal(await tree.locator('.el-checkbox:not(.is-disabled):not(.is-checked)').count(), 0,
+      '关闭父子联动时，全选也必须包含子项')
+  await finder.press('Enter')
+  await finder.press('Shift+Enter')
+  await finder.press('Escape')
+  assert.equal(await finder.inputValue(), '')
+  assert.equal(await checked.count(), count)
+  await selectAll.click()
+  assert.equal(await checked.count(), 0)
+  await linkage.click()
+  console.log('  关闭父子联动时全选、查找、取消全选通过')
+}
+
 async function roleFlow(page: Page, role: Resource) {
   await role.open()
   await role.search('角色名称', roleName)
   await role.add()
   await role.fill({'角色名称': roleName, '权限字符': tag, '备注': '新建角色'})
   if (hasRoute('/system/post')) {
+    await checkTree(role, '岗位管理')
     await role.dialog.getByText('展开/折叠', {exact: true}).click()
     await role.dialog.locator('.el-tree-node__content:visible').filter({hasText: '岗位管理'}).first().locator('.el-checkbox').click()
   }
   await role.submit('add')
   const original = await role.detail(roleName)
   assert.equal(original.roleKey, tag)
+  assert.equal(original.roleSort, 0)
   await role.edit(roleName)
   if (hasRoute('/system/post')) await role.dialog.locator('.el-tree .el-checkbox.is-checked').first().waitFor({state: 'attached'})
-  await role.fill({'备注': '修改角色'})
+  await role.fill({'备注': '修改角色', '角色顺序': String(maxSortOrder)})
   await role.submit('edit')
-  assert.equal((await role.detail(roleName)).remark, '修改角色')
+  const edited = await role.detail(roleName)
+  assert.equal(edited.remark, '修改角色')
+  assert.equal(edited.roleSort, maxSortOrder)
   await concurrentStatus(role, roleName)
   const tree = await api(page, role.root + '/deptTree', () => role.command(roleName, 'scope', '数据权限'))
   await choose(page, '权限范围', '自定数据权限')
+  await checkTree(role, tree.data.depts[0].label)
   const node = role.dialog.locator('.el-tree-node__content:visible .el-checkbox:not(.is-disabled)').last()
   await node.click()
   await api(page, role.list, () => api(page, role.root + '/dataScope', () => action(role.dialog, 'confirm').click(), {

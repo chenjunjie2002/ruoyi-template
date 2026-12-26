@@ -1,6 +1,7 @@
 import auth from '@/plugins/auth'
 import router, {constantRoutes, dynamicRoutes} from '@/router'
 import {getRouters} from '@/api/menu'
+import {isMenuQuery} from '@shared/ui-fields'
 import Layout from '@/layout/index.vue'
 import ParentView from '@/components/ParentView/index.vue'
 import InnerLink from '@/layout/components/InnerLink/index.vue'
@@ -41,6 +42,8 @@ const usePermissionStore = defineStore('permission', () => {
 // 遍历后台传来的路由字符串，转换为组件对象
 function filterAsyncRouter(asyncRouterMap: any[], lastRouter = false, type = false) {
     return asyncRouterMap.filter(route => {
+        // 一条路由参数配置异常时仍可打开导航及菜单管理页进行修正。
+        if (route.query && (!isMenuQuery(route.query) || !route.query.trim())) delete route.query
         if (/^tool\/(gen|build)\//.test(route.component)) return false
         if (route.path === '/tool' && route.component === 'Layout' && !route.children?.length) return false
         if (type && route.children) {

@@ -119,6 +119,24 @@ await run(async page => {
     assert.equal(await page.locator('.tags-view-item').count(),1)
     console.log('菜单搜索、快捷键、面包屑、刷新和页签操作通过')
   }
+  if (hasRoute(post)) {
+    for (const query of ['tab=1', '[]', '  ', '{"tab":"1"}']) {
+      await page.route('**/getRouters', async route => {
+        const response = await route.fetch()
+        const json = await response.json()
+        const system = json.data.find((item: {path:string}) => item.path === '/system')
+        const entry = system.children.find((item: {path:string}) => item.path === 'post')
+        entry.query = query
+        await route.fulfill({response, json})
+      }, {times: 1})
+      await api(page, '/getRouters', () => page.goto(origin + '/index'))
+      await home.getByRole('tab', {name:'系统管理', exact:true}).click()
+      const target = query.startsWith('{') ? post + '?tab=1' : post
+      await api(page, post + '/list', () => menu(target).click())
+      await page.waitForURL(origin + target)
+    }
+    console.log('异常菜单参数不阻断导航，合法参数保留通过')
+  }
   await page.goto(origin+'/401?noGoBack=true')
   await action(page.locator('.error-page'),'back').click()
   await home.waitFor()

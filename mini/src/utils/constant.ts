@@ -59,9 +59,6 @@ export const workPages: Record<WorkPage, {name: string; permission: string; id: 
 export const logPages: WorkPage[] = ['operlog', 'logininfor', 'changes']
 export const changePages: EditablePage[] = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'data', 'config', 'notice']
 export const changePermissions = [...new Set(changePages.map(key => workPages[key].permission + ':query'))]
-export const menuType = {directory: 'M', page: 'C', button: 'F'}
 export const normalStatus = '0'
-export {yesNo} from '@shared/ui-fields'
-export const menuSwitch = {yes: '0', no: '1'}
-export {passwordLength, rootId} from '@shared/ui-fields'
+export {menuSwitch, menuType, passwordLength, rootId, yesNo} from '@shared/ui-fields'
 export const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

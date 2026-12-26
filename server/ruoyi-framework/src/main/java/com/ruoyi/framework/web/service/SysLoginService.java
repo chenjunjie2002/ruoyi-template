@@ -7,6 +7,7 @@ import com.google.code.kaptcha.Producer;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysUserConverter;
 import com.ruoyi.common.core.domain.dto.UnlockScreenDto;
@@ -190,11 +191,15 @@ public class SysLoginService {
     /** 同步当前会话的授权，并计算密码提醒。 */
     public SysLoginInfoVo currentInfo() {
         LoginUser loginUser = SecurityUtils.getLoginUser();
+        Set<String> previous = loginUser.getPermissions();
+        // 另一端修改昵称或头像后，重新加载也要看到数据库里的最新资料。
+        if (!permissionService.refreshPermissions(loginUser)) {
+            throw new ServiceException("当前用户不存在或已停用，请重新登录", HttpStatus.UNAUTHORIZED);
+        }
         SysUser user = loginUser.getUser();
         Set<String> roles = permissionService.getRolePermission(user);
-        Set<String> permissions = permissionService.getMenuPermission(user);
-        if (!permissions.equals(loginUser.getPermissions())) {
-            loginUser.setPermissions(permissions);
+        Set<String> permissions = loginUser.getPermissions();
+        if (!permissions.equals(previous)) {
             tokenService.refreshToken(loginUser);
         }
         Date updated = user.getPwdUpdateDate();

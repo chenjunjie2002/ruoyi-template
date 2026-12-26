@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
+import {REGION_VERSION_CONFLICT_CODE} from '../../../shared/error-code.ts'
 import {run, tag, active, Resource, api, action, accept, closeModal, field, input, findRow} from './support.ts'
 
 async function notices(page: Page) {
@@ -10,6 +11,13 @@ async function notices(page: Page) {
   for (const name of [first, second]) {
     await table.add()
     await table.fill({'公告标题': name})
+    if (name === first) {
+      await action(table.dialog, 'confirm').click()
+      const type = field(table.dialog, '公告类型')
+      await type.locator('.el-form-item__error').waitFor()
+      await page.waitForFunction(el => el.querySelector('.el-form-item__content')?.contains(document.activeElement),
+          await type.elementHandle(), {timeout: 3000})
+    }
     await field(table.dialog, '公告类型').getByText(name === first ? '通知' : '公告', {exact: true}).click()
     const editor = table.dialog.locator('.ql-editor')
     await editor.click()
@@ -17,6 +25,12 @@ async function notices(page: Page) {
     await page.keyboard.insertText('正文' + name)
     await page.keyboard.press('Control+b')
     await editor.locator('strong').waitFor()
+    if (name === first) {
+      await page.keyboard.press('Enter')
+      await page.keyboard.insertText('第二段')
+      await editor.locator('p').nth(1).filter({hasText: '第二段'}).waitFor({timeout: 3000})
+      assert(await table.dialog.isVisible(), '富文本回车应换行并保留编辑状态')
+    }
     await table.submit('add')
     await table.row(name).waitFor()
   }
@@ -97,6 +111,29 @@ async function regions(page: Page) {
   await table.bar('expand').click()
   await table.row(edited).waitFor({state: 'hidden'})
   await table.bar('expand').click()
+  // 另一窗口修改备注，页面保留的旧版本必须被拒绝，自动取回新版本后才能再次切换。
+  const other = await page.context().newPage()
+  try {
+    const current = new Resource(other, 'region')
+    await current.open()
+    await current.search('地区名称', edited, true)
+    await current.edit(edited)
+    await current.fill({'备注': '并发修改' + tag})
+    await current.submit('edit')
+  } finally {
+    await other.close()
+  }
+  await table.row(edited).locator('.el-switch').click()
+  const refreshed = page.waitForResponse(res => new URL(res.url()).pathname.endsWith(table.list), {timeout: 8000})
+  const [conflict, list] = await Promise.all([
+    api(page, table.root + '/status', () => accept(page), {fail: true}),
+    refreshed
+  ])
+  assert.equal(conflict.code, REGION_VERSION_CONFLICT_CODE)
+  const current = (await list.json()).data.find((item: {regionCode: string}) => item.regionCode === b)
+  assert.equal(current.remark, '并发修改' + tag)
+  assert.equal(current.status, '0')
+  console.log('  地区并发冲突被拒绝，自动刷新后保留筛选')
   for (const item of [edited, edited, edited, parent]) {
     await table.row(item).locator('.el-switch').click()
     await api(page, table.list, () => api(page, table.root + '/status', () => accept(page)))

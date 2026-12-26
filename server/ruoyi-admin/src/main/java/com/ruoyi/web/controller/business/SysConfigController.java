@@ -66,7 +66,7 @@ public class SysConfigController {
     @PreAuthorize("@ss.hasPermi('system:config:query')")
     @PostMapping("/detail")
     public R<SysConfigDetailVo> getInfo(@Valid @RequestBody SysConfigDetailDto request) {
-        return R.ok(SysConfigConverter.sysConfigToSysConfigDetailVo(configService.selectConfigById(request.getConfigId())));
+        return R.detail(SysConfigConverter.sysConfigToSysConfigDetailVo(configService.selectConfigById(request.getConfigId())));
     }
 
     /**

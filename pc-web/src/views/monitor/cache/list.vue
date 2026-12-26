@@ -7,7 +7,7 @@
           <virtual-table table-id="monitor-cache-list-cacheNames" :failure="failure" @retry="getCacheNames" v-loading="loading" :data="cacheNames" row-key="id"
                          :columns="cacheNamesColumns" highlight @row-click="selectCacheName">
             <template #cacheName="{ row }">
-              <span>{{ nameFormatter(row) }}</span>
+              <el-button link type="primary" :disabled="!row.cacheName">{{ nameFormatter(row) }}</el-button>
             </template>
             <template #actions="{ row }">
               <async-button kind="clear" aria-label="清理" title="清理" :disabled="!row.cacheName" @click.stop :action="() => handleClearCacheName(row)" icon-only/>
@@ -20,7 +20,7 @@
           <virtual-table table-id="monitor-cache-list-cacheRows" :failure="keyFailure" @retry="getCacheKeys()" v-loading="subLoading" :data="cacheRows" row-key="cacheKey"
                          :columns="cacheKeysColumns" highlight @row-click="handleCacheValue($event.cacheKey)">
             <template #cacheKey="{ row }">
-              <span>{{ keyFormatter(row.cacheKey) }}</span>
+              <el-button link type="primary" :title="keyFormatter(row.cacheKey)">{{ keyFormatter(row.cacheKey) }}</el-button>
             </template>
             <template #actions="{ row }">
               <async-button kind="clear" aria-label="清理" title="清理" @click.stop :action="() => handleClearCacheKey(row.cacheKey)" icon-only/>
@@ -104,6 +104,11 @@ const nowCacheName = ref<string>("")
 const activeTab = ref("names")
 let detailRequest = 0
 
+// 切出键名列表即放弃本次查看，即使在响应前切回，也不再自动跳转。
+watch(activeTab, (_current: string, previous: string) => {
+  if (previous === 'keys') ++detailRequest
+})
+
 function resetValue() {
   ++detailRequest
   cacheForm.value = {}
@@ -168,7 +173,8 @@ async function handleClearCacheKey(cacheKey: string) {
   const key = keyFormatter(cacheKey)
   if (!await modal.confirm(`确认删除缓存键「${key}」？`, '删除').catch(() => false)) return
   await clearCacheKey(cacheKey)
-  if (key === cacheForm.value.cacheKey) resetValue()
+  ++detailRequest
+  if (key === cacheForm.value.cacheKey) cacheForm.value = {}
   await getCacheKeys()
   modal.msgSuccess('缓存键已删除')
 }

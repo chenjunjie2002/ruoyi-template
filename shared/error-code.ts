@@ -4,10 +4,12 @@ export const UNAUTHORIZED_CODE = 401
 export const FORBIDDEN_CODE = 403
 export const WARNING_CODE = 601
 export const VERSION_CONFLICT_CODE = 100002
+export const REGION_VERSION_CONFLICT_CODE = 120009
 export const forbiddenMessage = '当前操作没有权限'
 
 export function isVersionConflict(error: unknown) {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === VERSION_CONFLICT_CODE
+  return typeof error === 'object' && error !== null && 'code' in error &&
+    (error.code === VERSION_CONFLICT_CODE || error.code === REGION_VERSION_CONFLICT_CODE)
 }
 
 export function errorMessage(code: unknown, message?: unknown) {

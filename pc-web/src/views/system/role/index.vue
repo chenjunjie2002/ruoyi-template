@@ -63,7 +63,7 @@
           <el-input v-model="form.roleKey" placeholder="请输入权限字符"/>
         </field-item>
         <field-item label="角色顺序" prop="roleSort">
-          <el-input-number v-model="form.roleSort" controls-position="right" :min="0"/>
+          <el-input-number v-model="form.roleSort" controls-position="right"/>
         </field-item>
         <field-item label="状态">
           <el-radio-group v-model="form.status">
@@ -77,9 +77,9 @@
         </field-item>
         <field-item label="菜单权限" class="permission-field">
           <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand(Boolean($event), 'menu')">展开/折叠</el-checkbox>
-          <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'menu')">全选/全不选
+          <el-checkbox :model-value="menuNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'menu')">全选/全不选
           </el-checkbox>
-          <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'menu')">父子联动
+          <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect(menuRef)">父子联动
           </el-checkbox>
           <tree-finder v-if="open" :tree="menuRef" :nodes="menuOptions" placeholder="查找菜单权限"/>
           <el-tree
@@ -120,9 +120,9 @@
         </field-item>
         <field-item label="数据权限" class="permission-field" v-show="form.dataScope === '2'">
           <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand(Boolean($event), 'dept')">展开/折叠</el-checkbox>
-          <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'dept')">全选/全不选
+          <el-checkbox :model-value="deptNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'dept')">全选/全不选
           </el-checkbox>
-          <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'dept')">父子联动
+          <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect(deptRef)">父子联动
           </el-checkbox>
           <tree-finder v-if="openDataScope" :tree="deptRef" :nodes="deptOptions" placeholder="查找部门"/>
           <el-tree
@@ -145,10 +145,11 @@
 <script setup lang="ts" name="Role">
 import TreeFinder from './TreeFinder.vue'
 import {download} from '@/utils/request'
-import type {FormInstance} from 'element-plus'
+import type {FormInstance, TreeInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {adminRoleId} from '@shared/ui-fields'
+import {sortOrderRule} from '@/utils/validate'
 import {isVersionConflict} from '@shared/error-code'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -163,16 +164,18 @@ import {
   updateRole
 } from "@/api/system/role"
 import {roleMenuTreeselect, treeselect as menuTreeselect} from "@/api/system/menu"
-import type {RoleDeptTreeResult, RoleQueryParams, SysRole} from '@/types/api/system/role'
+import type {RoleQueryParams, SysRole} from '@/types/api/system/role'
 import type {TreeSelect} from '@/types/api/common'
-import type {RoleMenuTreeselectResult} from '@/types/api/system/menu'
 
 const canDelete = (row: SysRole) => row.roleId !== adminRoleId
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:role:query']))
 function rowActions(row: SysRole) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.roleId }),
+    detail: canQuery.value && (() => {
+      reset()
+      detailId.value = row.roleId
+    }),
     edit: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleUpdate(row)),
     scope: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleDataScope(row)),
     assignUser: row.roleId !== adminRoleId && checkPermi(['system:role:edit']) && (() => handleAuthUser(row)),
@@ -208,13 +211,11 @@ const total = ref<number>(0)
 const title = ref<string>("")
 const menuOptions = ref<TreeSelect[]>([])
 const menuExpand = ref<boolean>(false)
-const menuNodeAll = ref<boolean>(false)
 const deptExpand = ref<boolean>(true)
-const deptNodeAll = ref<boolean>(false)
 const deptOptions = ref<TreeSelect[]>([])
 const openDataScope = ref<boolean>(false)
-const menuRef = ref<any | null>(null)
-const deptRef = ref<any | null>(null)
+const menuRef = shallowRef<TreeInstance>()
+const deptRef = shallowRef<TreeInstance>()
 
 /** 数据范围选项*/
 const dataScopeOptions = ref([
@@ -235,9 +236,9 @@ const data = reactive({
     status: undefined
   } as RoleQueryParams,
   rules: {
-    roleName: [{required: true, message: "角色名称不能为空", trigger: "blur"}],
-    roleKey: [{required: true, message: "权限字符不能为空", trigger: "blur"}],
-    roleSort: [{required: true, message: "角色顺序不能为空", trigger: "blur"}]
+    roleName: [{required: true, whitespace: true, message: "角色名称不能为空", trigger: "blur"}],
+    roleKey: [{required: true, whitespace: true, message: "权限字符不能为空", trigger: "blur"}],
+    roleSort: [sortOrderRule]
   },
 })
 
@@ -268,6 +269,7 @@ function resetQuery() {
 
 /** 删除按钮操作 */
 function handleDelete(roleIds: string[]) {
+  reset()
   return modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function () {
     return delRole(roleIds)
   }).then(() => {
@@ -292,6 +294,7 @@ function handleSelectionChange(selection: SysRole[]) {
 
 /** 角色状态修改 */
 function handleStatusChange(row: SysRole) {
+  reset()
   const text = row.status === "0" ? "启用" : "停用"
   modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function () {
     return changeRoleStatus(row.roleId!, row.status!, row.version!)
@@ -309,32 +312,12 @@ function handleAuthUser(row: SysRole) {
   router.push("/system/role-auth/user/" + row.roleId)
 }
 
-/** 查询菜单树结构 */
-function getMenuTreeselect() {
-  return menuTreeselect().then(response => {
-    menuOptions.value = response.data
-  })
-}
-
-/** 所有部门节点数据 */
-function getDeptAllCheckedKeys(): string[] {
-  // 目前被选中的部门节点
-  let checkedKeys = deptRef.value.getCheckedKeys()
-  // 半选中的部门节点
-  let halfCheckedKeys = deptRef.value.getHalfCheckedKeys()
-  checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys)
-  return checkedKeys
-}
-
 /** 重置新增的表单以及其他数据  */
 function reset() {
-  if (menuRef.value != undefined) {
-    menuRef.value.setCheckedKeys([])
-  }
+  menuRef.value?.setCheckedKeys([])
+  deptRef.value?.setCheckedKeys([])
   menuExpand.value = false
-  menuNodeAll.value = false
   deptExpand.value = true
-  deptNodeAll.value = false
   form.value = {
     roleId: undefined,
     roleName: undefined,
@@ -353,90 +336,90 @@ function reset() {
 /** 添加角色 */
 async function handleAdd() {
   reset()
-  await getMenuTreeselect()
+  const draft = form.value
+  const {data} = await menuTreeselect()
+  if (draft !== form.value) return
+  menuOptions.value = data
   open.value = true
   title.value = "添加角色"
 }
 
 /** 修改角色 */
-function handleUpdate(row: SysRole) {
+async function handleUpdate(row: SysRole) {
   reset()
+  const draft = form.value
   const roleId = row.roleId!
+  // 先取版本，再读授权。期间有其他窗口保存时，当前版本会在提交时触发冲突。
+  const response = await getRole(roleId)
+  if (draft !== form.value) return
+  const {data: tree} = await roleMenuTreeselect(roleId)
+  if (draft !== form.value) return
+  form.value = response.data!
+  form.value.roleSort = Number(form.value.roleSort)
+  menuOptions.value = tree.menus
   title.value = "修改角色"
-  return Promise.all([getRole(roleId), getRoleMenuTreeselect(roleId)]).then(([response, roleMenu]) => {
-    form.value = response.data!
-    form.value.roleSort = Number(form.value.roleSort)
-    open.value = true
-    nextTick(() => {
-      for (const key of roleMenu.checkedKeys) menuRef.value?.setChecked(key, true, false)
-    })
-  })
+  open.value = true
+  nextTick(() => restoreChecked(menuRef.value, tree.checkedKeys))
 }
 
-/** 根据角色ID查询菜单树结构 */
-function getRoleMenuTreeselect(roleId: string): Promise<RoleMenuTreeselectResult> {
-  return roleMenuTreeselect(roleId).then(({data}) => {
-    menuOptions.value = data.menus
-    return data
-  })
+// 父子联动关闭时只设置根节点不会影响子项。展开和全选都必须遍历完整的授权树。
+function treeNodes(nodes: TreeSelect[]): TreeSelect[] {
+  return nodes.flatMap(node => [node, ...treeNodes(node.children ?? [])])
 }
 
-/** 根据角色ID查询部门树结构 */
-function getDeptTree(roleId: string): Promise<RoleDeptTreeResult> {
-  return deptTreeSelect(roleId).then(({data}) => {
-    deptOptions.value = data.depts
-    return data
+// 从实际节点推导全选状态，单独取消、恢复和切换数据范围会同步更新。
+function allChecked(tree: TreeInstance | undefined, nodes: TreeSelect[], linked?: boolean) {
+  if (!tree) return false
+  const enabled = treeNodes(nodes).filter(node => !node.disabled)
+  return enabled.length > 0 && enabled.every(item => {
+    const node = tree.getNode(item.id!)
+    return node?.checked || linked && node?.indeterminate
   })
 }
+const menuNodeAll = computed(() => allChecked(menuRef.value, menuOptions.value, form.value.menuCheckStrictly))
+const deptNodeAll = computed(() => allChecked(deptRef.value, deptOptions.value, form.value.deptCheckStrictly))
 
 /** 树权限（展开/折叠）*/
-function handleCheckedTreeExpand(value: boolean, type: string) {
-  if (type == "menu") {
-    let treeList = menuOptions.value
-    for (let i = 0; i < treeList.length; i++) {
-      menuRef.value.store.nodesMap[treeList[i].id!].expanded = value
-    }
-  } else if (type == "dept") {
-    let treeList = deptOptions.value
-    for (let i = 0; i < treeList.length; i++) {
-      deptRef.value.store.nodesMap[treeList[i].id!].expanded = value
-    }
+function handleCheckedTreeExpand(value: boolean, type: 'menu' | 'dept') {
+  const tree = type === 'menu' ? menuRef.value : deptRef.value
+  if (!tree) return
+  for (const node of treeNodes(type === 'menu' ? menuOptions.value : deptOptions.value)) {
+    if (node.children?.length) tree.getNode(node.id!).expanded = value
   }
 }
 
 /** 树权限（全选/全不选） */
-function handleCheckedTreeNodeAll(value: boolean, type: string) {
-  if (type == "menu") {
-    menuRef.value.setCheckedNodes(value ? menuOptions.value : [])
-  } else if (type == "dept") {
-    deptRef.value.setCheckedNodes(value ? deptOptions.value : [])
-  }
+function handleCheckedTreeNodeAll(value: boolean, type: 'menu' | 'dept') {
+  const tree = type === 'menu' ? menuRef.value : deptRef.value
+  if (!tree) return
+  const nodes = treeNodes(type === 'menu' ? menuOptions.value : deptOptions.value)
+  const selected = nodes.filter(node => node.disabled ? tree.getNode(node.id!).checked : value)
+  restoreChecked(tree, selected.map(node => node.id!))
 }
 
-/** 树权限（父子联动） */
-function handleCheckedTreeConnect(value: boolean, type: string) {
-  if (type == "menu") {
-    form.value.menuCheckStrictly = value ? true : false
-  } else if (type == "dept") {
-    form.value.deptCheckStrictly = value ? true : false
-  }
+// 清除旧模式的半选，再按新模式计算父节点。回填父项不能顺带选中所有下级。
+function restoreChecked(tree: TreeInstance | undefined, keys: (number | string)[]) {
+  if (!tree) return
+  tree.setCheckedKeys([])
+  for (const key of keys) tree.setChecked(key, true, false)
 }
 
-/** 所有菜单节点数据 */
-function getMenuAllCheckedKeys(): string[] {
-  // 目前被选中的菜单节点
-  let checkedKeys = menuRef.value.getCheckedKeys()
-  // 半选中的菜单节点
-  let halfCheckedKeys = menuRef.value.getHalfCheckedKeys()
-  checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys)
-  return checkedKeys
+function handleCheckedTreeConnect(tree?: TreeInstance) {
+  if (!tree) return
+  const selected = tree.getCheckedKeys()
+  nextTick(() => restoreChecked(tree, selected))
+}
+
+function checkedKeys(tree: TreeInstance, linked?: boolean) {
+  const selected = tree.getCheckedKeys()
+  return (linked ? [...tree.getHalfCheckedKeys(), ...selected] : selected).map(String)
 }
 
 /** 提交按钮 */
 async function submitForm() {
-  if (!await validForm(roleRef.value)) return
+  if (!await validForm(roleRef.value) || !menuRef.value) return
   const editing = form.value.roleId != null
-  const payload = {...form.value, menuIds: getMenuAllCheckedKeys()}
+  const payload = {...form.value, menuIds: checkedKeys(menuRef.value, form.value.menuCheckStrictly)}
   await (editing ? updateRole : addRole)(payload)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
@@ -449,28 +432,35 @@ function cancel() {
   reset()
 }
 
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
+
 /** 选择角色权限范围触发 */
 function dataScopeSelectChange(value: string) {
   if (value !== "2") {
-    deptRef.value.setCheckedKeys([])
+    deptRef.value?.setCheckedKeys([])
   }
 }
 
 /** 分配数据权限操作 */
-function handleDataScope(row: SysRole) {
+async function handleDataScope(row: SysRole) {
   reset()
+  const draft = form.value
+  const response = await getRole(row.roleId!)
+  if (draft !== form.value) return
+  const {data: tree} = await deptTreeSelect(row.roleId!)
+  if (draft !== form.value) return
+  form.value = response.data!
+  deptOptions.value = tree.depts
   title.value = "分配数据权限"
-  return Promise.all([getRole(row.roleId!), getDeptTree(row.roleId!)]).then(([response, tree]) => {
-    form.value = response.data!
-    openDataScope.value = true
-    nextTick(() => deptRef.value?.setCheckedKeys(tree.checkedKeys))
-  })
+  openDataScope.value = true
+  nextTick(() => restoreChecked(deptRef.value, tree.checkedKeys))
 }
 
 /** 提交按钮（数据权限） */
 async function submitDataScope() {
-  if (form.value.roleId == null) return
-  await dataScope({...form.value, deptIds: getDeptAllCheckedKeys()})
+  if (form.value.roleId == null || !deptRef.value) return
+  await dataScope({...form.value, deptIds: checkedKeys(deptRef.value, form.value.deptCheckStrictly)})
   modal.msgSuccess("修改成功")
   openDataScope.value = false
   getList()

@@ -1,5 +1,6 @@
 package com.ruoyi.framework.config;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.cloud.openfeign.EnableFeignClients;
@@ -22,10 +23,11 @@ import java.util.TimeZone;
 @MapperScan("com.ruoyi.**.mapper")
 public class ApplicationConfig {
     /**
-     * 时区配置
+     * 整数字段（包括排序和版本号）不允许把小数截断后写入。
      */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer jacksonObjectMapperCustomization() {
-        return jacksonObjectMapperBuilder -> jacksonObjectMapperBuilder.timeZone(TimeZone.getDefault());
+        return builder -> builder.timeZone(TimeZone.getDefault())
+                .featuresToDisable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
     }
 }

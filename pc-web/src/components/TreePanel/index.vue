@@ -10,13 +10,13 @@
         <el-icon><component :is="titleIcon"/></el-icon> {{ title }}
       </span>
       <div class="tree-actions" v-show="!collapsed">
-        <el-tooltip :content="isExpandedAll ? '收起全部' : '展开全部'" placement="right">
+        <el-tooltip :content="isExpandedAll ? '收起全部' : '展开全部'" placement="top" :enterable="false">
           <button type="button" class="tree-action-icon" :aria-label="isExpandedAll ? '收起全部' : '展开全部'"
                   :aria-expanded="isExpandedAll" @click="toggleExpandAll">
             <el-icon><ArrowDown v-if="isExpandedAll"/><ArrowUp v-else/></el-icon>
           </button>
         </el-tooltip>
-        <el-tooltip content="刷新" placement="right">
+        <el-tooltip content="刷新" placement="top" :enterable="false">
           <button type="button" class="tree-action-icon" aria-label="刷新" @click="handleRefresh">
             <el-icon><Refresh/></el-icon>
           </button>

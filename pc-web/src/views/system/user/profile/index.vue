@@ -1,14 +1,14 @@
 <template>
   <div class="app-container profile-page">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra><async-button kind="refresh" @click="getUser">重新加载</async-button></template>
+      <template #extra><async-button kind="refresh" :action="getUser">重新加载</async-button></template>
     </el-result>
-    <el-tabs v-else v-loading="loading" v-model="selectedTab" class="profile-tabs">
+    <el-tabs v-else v-loading="loading" :inert="loading || undefined" v-model="selectedTab" class="profile-tabs">
       <el-tab-pane name="profile">
         <template #label><svg-icon icon-class="user"/>个人信息</template>
         <div>
           <div class="text-center">
-            <userAvatar ref="avatar"/>
+            <userAvatar ref="avatar" @saved="getUser(true)"/>
           </div>
           <ul class="profile-details">
             <li>
@@ -49,11 +49,11 @@
       </el-tab-pane>
       <el-tab-pane name="userinfo">
         <template #label><svg-icon icon-class="edit"/>基本资料</template>
-        <userInfo ref="info" :user="state.user"/>
+        <userInfo ref="info" :user="state.user" @reload="getUser()"/>
       </el-tab-pane>
       <el-tab-pane name="resetPwd">
         <template #label><svg-icon icon-class="password"/>修改密码</template>
-        <resetPwd ref="password"/>
+        <resetPwd ref="password" @saved="getUser(true)"/>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -63,6 +63,7 @@
 import {formatPhone} from '@shared/ui-fields'
 import {protectEditor} from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
+import useUserStore from '@/store/modules/user'
 import userAvatar from "./userAvatar.vue"
 import userInfo from "./userInfo.vue"
 import resetPwd from "./resetPwd.vue"
@@ -70,6 +71,7 @@ import {getUserProfile} from "@/api/system/user"
 import type {SysUser} from '@/types/api/system/user'
 
 const route = useRoute()
+const account = useUserStore()
 const selectedTab = ref<string>("userinfo")
 
 interface UserProfileState {
@@ -93,29 +95,37 @@ protectEditor(() => editors().some(editor => editor?.changed()), () => editors()
 
 const loading = ref(false)
 const failure = ref<'forbidden' | 'failed'>()
-async function getUser() {
+async function getUser(afterAccountChange = false) {
   if (loading.value) return
   loading.value = true
   failure.value = undefined
   try {
     const {data} = await getUserProfile()
+    if (data.user.userId !== account.id || data.user.version < (state.user.version ?? 0)) return
+    if (afterAccountChange && info.value?.changed()) {
+      // 头像和密码也会递增版本。基本资料仍与编辑前一致时可沿用草稿。
+      const fields = ['nickName', 'phonenumber', 'email', 'sex'] as const
+      if (fields.every(key => data.user[key] === state.user[key])) state.user.version = data.user.version
+      return
+    }
+    account.nickName = data.user.nickName ?? ''
+    if (data.user.avatar) account.avatar = data.user.avatar
     state.user = data.user
     state.roleGroup = data.roleGroup
     state.postGroup = data.postGroup
   } catch (error) {
-    failure.value = queryFailure(error)
+    if (!state.user.userId) failure.value = queryFailure(error)
   } finally {
     loading.value = false
   }
 }
 
-onMounted(() => {
-  const activeTab = route.params && route.params.activeTab
-  if (activeTab) {
-    selectedTab.value = activeTab as string
-  }
-  getUser()
-})
+watch(() => route.params.activeTab, activeTab => {
+  if (route.name !== 'Profile') return
+  selectedTab.value = activeTab === 'profile' || activeTab === 'resetPwd' ? activeTab : 'userinfo'
+}, {immediate: true})
+
+onMounted(() => getUser())
 </script>
 
 <style scoped lang="scss">

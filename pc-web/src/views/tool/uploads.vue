@@ -39,11 +39,18 @@
       <template #remaining="{row}">{{ uploadTimeLeft(row) }}</template>
       <template #createdAt="{row}">{{ parseTime(row.createdAt) }}</template>
       <template #actions="{row}">
-        <async-button kind="cancelUpload" v-if="isUploading(row)" @click="app.cancelUpload(row)">取消</async-button>
-        <async-button kind="retry" v-else-if="row.status !== 'done'" @click="retry(row)">
-          {{ app.needsUploadFile(row) ? '重选文件' : '重试' }}
+        <async-button kind="cancelUpload" v-if="isUploading(row)" title="取消上传" aria-label="取消上传"
+                      @click="app.cancelUpload(row)">取消</async-button>
+        <template v-else-if="app.needsAvatarCrop(row)">
+          <async-button kind="retry" title="前往个人中心重新裁剪头像" aria-label="重新裁剪" :action="recropAvatar">重新裁剪</async-button>
+          <async-button kind="remove" title="移除记录" aria-label="移除记录" :action="() => removeAvatarTask(row)">移除记录</async-button>
+        </template>
+        <async-button kind="retry" v-else-if="row.status !== 'done'" :title="retryLabel(row)"
+                      :aria-label="retryLabel(row)" @click="retry(row)">
+          {{ retryLabel(row) }}
         </async-button>
-        <async-button kind="detail" v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']" @click="router.push({path:'/tool/files',query:{fileName:row.name}})">查看</async-button>
+        <async-button kind="detail" v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']"
+                      title="查看" aria-label="查看" :action="() => showFile(row)">查看</async-button>
         <span v-else>—</span>
       </template>
     </virtual-table>
@@ -55,8 +62,9 @@
 
 <script setup lang="ts" name="UploadTasks">
 import {confirmAction} from '@/plugins/modal'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
 import axios from 'axios'
+import {findUploadedFile} from '@/api/system/file'
 import CountValue from '@/components/CountValue.vue'
 import {formatPercent, parseTime} from '@/utils/ruoyi'
 import useAppStore, {fileSizeLabel, isUploading, uploadPercent, uploadSources, uploadStatuses, uploadTimeLeft} from '@/store/modules/app'
@@ -85,6 +93,7 @@ const limit = ref(20)
 const selected = ref<UploadTask[]>([])
 const picker = ref<HTMLInputElement>()
 let retryTask: UploadTask | undefined
+let lookup: AbortController | undefined
 
 const waiting = computed(() => app.activeUploads.filter((t: UploadTask) => t.status === 'waiting').length)
 const completed = computed(() => app.uploadTasks.filter((t: UploadTask) => t.status === 'done').length)
@@ -121,12 +130,50 @@ async function clearCompleted() {
   const confirmed = await confirmAction('清空已完成的上传记录？', '清空已完成', {
     confirmButtonText: '清空', cancelButtonText: '取消', type: 'warning'
   }).catch(() => false)
-  if (confirmed) app.clearCompletedUploads()
+  if (confirmed) {
+    lookup?.abort()
+    app.clearCompletedUploads()
+  }
+}
+
+onDeactivated(() => lookup?.abort())
+onBeforeUnmount(() => lookup?.abort())
+async function showFile(task: UploadTask) {
+  lookup?.abort()
+  const controller = lookup = new AbortController()
+  try {
+    const file = await findUploadedFile(task, controller.signal)
+    if (controller.signal.aborted) return
+    if (!file) return ElMessage.warning('文件已删除或无权查看')
+    await router.push({path:'/tool/files', query:{fileId:file.fileId, scope:file.trashTime ? 'trash' : undefined}})
+  } catch (error) {
+    if (!axios.isCancel(error) && !(error instanceof Error && 'notified' in error && error.notified)) {
+      ElMessage.error('文件定位失败，请重试')
+    }
+  } finally {
+    if (controller === lookup) lookup = undefined
+  }
 }
 
 function cancelSelected() {
   for (const item of selected.value) app.cancelUpload(item)
   selected.value = []
+}
+
+async function recropAvatar() {
+  await router.push({name: 'Profile', params: {activeTab: 'profile'}})
+  ElMessage.info('请点击头像，重新选择原图并裁剪')
+}
+
+async function removeAvatarTask(task: UploadTask) {
+  const confirmed = await confirmAction('仅移除此浏览器中的上传记录，已上传的文件和当前头像均会保留。', '移除记录', {
+    confirmButtonText: '移除记录', cancelButtonText: '取消', type: 'warning'
+  }).catch(() => false)
+  if (confirmed) await app.removeAvatarTask(task)
+}
+
+function retryLabel(task: UploadTask) {
+  return app.needsUploadFile(task) ? '重选文件' : '重试'
 }
 
 function retry(task: UploadTask, file?: File) {

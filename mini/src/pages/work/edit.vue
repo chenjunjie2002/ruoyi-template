@@ -5,7 +5,8 @@
   </page-meta>
   <!-- #endif -->
   <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave" :modified="editorGuard.dirty.value">
-    <view class="edit-page mobile-panel">
+    <!-- 保存的数据已确定，成功退页前不再接收输入或更改权限。 -->
+    <view class="edit-page mobile-panel" :inert="saving || undefined">
       <view v-if="!authorized" class="page-state">{{ forbiddenMessage }}</view>
       <view v-else-if="loading" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
@@ -57,7 +58,7 @@
             <uni-easyinput v-else v-model="form[item.key]" :type="item.input || 'text'"
                            :error-message="fieldErrors[item.key]" :focus="focusKey === item.key" :cursor-spacing="88"
                            @blur="finishInput(item.key, $event.detail.value)"
-                           :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
+                           :maxlength="item.max || -1" :disabled="saving || item.readonly || (item.key === 'userName' && !!id)"
                            :clearable="!item.readonly"/>
           </uni-forms-item>
         </uni-forms>
@@ -96,7 +97,7 @@ import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
-import {pageSelection} from '@shared/ui-fields'
+import {isMenuQuery, maxSortOrder, menuPayload, pageSelection} from '@shared/ui-fields'
 import {buttonActions} from '@shared/button-actions'
 import {mobilePattern, emailPattern} from '@/utils/validate'
 import {computed, nextTick, ref, shallowRef} from 'vue'
@@ -143,6 +144,7 @@ interface Choice {
   value: string
   text: string
   disabled?: boolean
+  menuType?: string
   branch?: WorkRow['branch']
 }
 type MenuNode = ReturnType<typeof flattenTree>[number]
@@ -161,10 +163,24 @@ const editorFocused = ref(false)
 // #endif
 const uploading = ref(false)
 const form = ref<WorkForm>({})
+let originalMenu: WorkForm | undefined
 const touched = ref(new Set<string>())
 const submitted = ref(false)
 const focusKey = ref('')
-const options = ref<Record<string, Choice[]>>({})
+const loadedOptions = ref<Record<string, Choice[]>>({})
+const options = computed<Record<string, Choice[]>>(() => {
+  const choices = loadedOptions.value
+  if (type.value !== 'menu' || !choices.parentId) return choices
+  // 菜单页下只能挂按钮。保留完整树和当前选择，改选目录或主类目后恢复其他类型。
+  if (form.value.menuType !== menuType.button) {
+    return {...choices, parentId: choices.parentId.map(parent =>
+        parent.menuType === menuType.page ? {...parent, disabled: true} : parent)}
+  }
+  const parent = choices.parentId.find(item => item.value === form.value.parentId)
+  if (parent?.menuType !== menuType.page) return choices
+  return {...choices, menuType: choices.menuType.map(item =>
+      item.value === menuType.button ? item : {...item, disabled: true})}
+})
 const menuTree = shallowRef<TreeOption[]>([])
 const menuNodes = computed(() => flattenTree(menuTree.value))
 const menuSearch = ref('')
@@ -347,11 +363,12 @@ async function loadOptions(data?: UserDetail) {
       }
     }
     choices.parentId = [{text: '主类目', value: rootId}, ...listedTreeRows(candidates, 'menuId')
-        .map(({node, lines, open}) => ({value: node.menuId, text: node.menuName, branch: {lines, open}}))]
+        .map(({node, lines, open}) => ({value: node.menuId, text: node.menuName, menuType: node.menuType, branch: {lines, open}}))]
+    const children = id.value ? menus.filter(menu => menu.parentId === id.value) : []
     choices.menuType = [
       {text: '目录', value: menuType.directory},
-      {text: '菜单', value: menuType.page},
-      {text: '按钮', value: menuType.button}
+      {text: '菜单', value: menuType.page, disabled: children.some(child => child.menuType !== menuType.button)},
+      {text: '按钮', value: menuType.button, disabled: children.length > 0}
     ]
     choices.isFrame = choices.isCache = [
       {text: '是', value: menuSwitch.yes}, {text: '否', value: menuSwitch.no}
@@ -364,7 +381,7 @@ async function loadOptions(data?: UserDetail) {
       {text: '警告', value: 'warning'}, {text: '危险', value: 'danger'}
     ]
   }
-  options.value = choices
+  loadedOptions.value = choices
 }
 
 const selectionButtons = [
@@ -463,6 +480,7 @@ async function loadForm() {
       values.menuCheckStrictly = record.menuCheckStrictly !== false
       values.deptCheckStrictly = record.deptCheckStrictly !== false
     }
+    if (key === 'menu' && id.value) originalMenu = {...values}
     form.value = values
     await loadOptions(data)
     // #ifdef H5
@@ -580,8 +598,11 @@ const fieldErrors = computed(() => {
     if (!submitted.value && !touched.value.has(key)) continue
     const value = String(form.value[key] ?? '')
     if (item.required && !value.trim()) errors[key] = item.label + '不能为空'
-    else if (item.input === 'number' && !/^\d+$/.test(value)) errors[key] = item.label + '格式不正确'
-    else if (key === 'password' && (value.length < passwordLength.min || value.length > passwordLength.max)) {
+    else if (item.input === 'number' && (!/^\d+$/.test(value) || Number(value) > maxSortOrder)) {
+      errors[key] = item.label + '必须为 0 到 ' + maxSortOrder + ' 的整数'
+    } else if (key === 'query' && !isMenuQuery(value)) {
+      errors[key] = '请输入 JSON 对象，例如 {"tab":1}'
+    } else if (key === 'password' && (value.length < passwordLength.min || value.length > passwordLength.max)) {
       errors[key] = '长度在 ' + passwordLength.min + ' 到 ' + passwordLength.max + ' 个字符'
     } else if (value && key === 'phonenumber' && !mobilePattern.test(value)) {
       errors[key] = '请输入正确的手机号码'
@@ -604,7 +625,7 @@ async function submit() {
   }
   saving.value = true
   const api = workApi[type.value]
-  const data = {...form.value}
+  const data = type.value === 'menu' ? menuPayload(form.value, originalMenu) : {...form.value}
   for (const item of visibleFields.value) {
     if (item.input === 'number') data[item.key] = Number(data[item.key])
   }
@@ -638,8 +659,7 @@ async function cancel() {
 }
 
 function back() {
-  if (getCurrentPages().length > 1) return tab.navigateBack()
-  tab.switchTab('/pages/work/index')
+  return tab.navigateBack('/pages/work/index')
 }
 
 onLoad((params = {}) => {

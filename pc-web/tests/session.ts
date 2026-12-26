@@ -122,10 +122,28 @@ try {
   assert.equal(logoutCalls, 0)
   await page.getByRole('button', {name: /登\s*录/}).click()
   await page.getByText('请输入您的账号').waitFor()
+  for (const path of ['/getInfo', '/getRouters']) {
+    await page.route('**' + path, route => route.fulfill({json: {code: 500, msg: '测试初始化失败'}}), {times: 1})
+    await username.fill(account!)
+    await passwordInput.fill(password!)
+    await api(page, path, () => api(page, '/login', () => passwordInput.press('Enter')), {fail: true})
+    await page.waitForFunction(() => !document.cookie.split(';').some(item => item.trim().startsWith('Admin-Token=')))
+    await expectLogin()
+    assert.equal(logoutCalls, 0)
+    await api(page, '/captchaImage', () => page.reload())
+    await expectLogin()
+  }
+  console.log('登录成功后用户信息或菜单失败，清理未完成会话、刷新和重试通过')
   await username.fill(account!)
   await passwordInput.fill(password!)
   await page.getByText('是', {exact: true}).click()
+  let lockedForm = false
+  await page.route('**/login', async route => {
+    lockedForm = await username.isDisabled() && await passwordInput.isDisabled()
+    await route.continue()
+  }, {times: 1})
   await api(page, '/login', () => passwordInput.press('Enter'))
+  assert(lockedForm, '等待登录时不能切换账号和密码')
   await avatar.waitFor()
   assert.equal((await cookie('rememberMe'))?.value, 'true')
   console.log('过期 Cookie、空表单、回车登录、记住密码通过')

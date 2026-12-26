@@ -41,9 +41,36 @@ export function pageTop() {
 }
 
 // #ifdef H5
+import type {Router} from 'vue-router'
+
+const appRouter = () => (getApp() as {$router: Router}).$router
 // 在 uni-app 安装路由监听之前注册，避免 onUnload 先于表单放弃确认执行。
 let beforeHistory: ((event: PopStateEvent) => void) | undefined
-window.addEventListener('popstate', event => beforeHistory?.(event), true)
+let leaveEditor: (() => Promise<boolean>) | undefined
+let pendingAddress = ''
+window.addEventListener('popstate', async event => {
+    if (pendingAddress) {
+        event.stopImmediatePropagation()
+        const url = pendingAddress
+        pendingAddress = ''
+        if (!leaveEditor) uni.navigateTo({url})
+        else if (await leaveEditor()) {
+            if (appRouter().resolve(url).meta.isTabBar) uni.switchTab({url})
+            else uni.redirectTo({url})
+        }
+        return
+    }
+    // 地址栏直接修改 hash 时没有页面编号，uni 会复用同路径下另一条记录的表单。
+    // 编辑期间手输其他页面地址也需要先回到原位置，再确认是否放弃草稿。
+    const url = location.hash.slice(1)
+    if (event.state === null && (leaveEditor || /^\/pages\/work\/(list|edit)\?/.test(url))) {
+        event.stopImmediatePropagation()
+        pendingAddress = url
+        window.history.back()
+        return
+    }
+    beforeHistory?.(event)
+}, true)
 // #endif
 
 const discardMessage = '当前修改尚未保存，是否放弃修改？'
@@ -64,7 +91,7 @@ export function protectEditor(snapshot: () => string, busy: () => boolean) {
     // #ifdef H5
     // uni-app 在 history 的回退监听器里先执行 onUnload，路由守卫已经来不及保留编辑页。
     // 捕获阶段先回到当前历史位置，确认后才让原来的后退/前进事件交给 uni-app。
-    const router = (getApp() as { $router: {currentRoute: {value: {fullPath: string}}} }).$router
+    const router = appRouter()
     const current = router.currentRoute.value.fullPath
     const position = window.history.state?.position
     let restoring = false
@@ -87,7 +114,11 @@ export function protectEditor(snapshot: () => string, busy: () => boolean) {
         leave().then(allowed => { if (allowed) window.history.go(delta) })
     }
     beforeHistory = historyChange
-    onUnload(() => { if (beforeHistory === historyChange) beforeHistory = undefined })
+    leaveEditor = leave
+    onUnload(() => {
+        if (beforeHistory === historyChange) beforeHistory = undefined
+        if (leaveEditor === leave) leaveEditor = undefined
+    })
     // #endif
     // #ifdef MP-WEIXIN
     watch(dirty, changed => {

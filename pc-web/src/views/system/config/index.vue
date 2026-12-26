@@ -91,7 +91,10 @@ const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:config:query']))
 function rowActions(row: SysConfig) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.configId }),
+    detail: canQuery.value && (() => {
+      reset()
+      detailId.value = row.configId
+    }),
     edit: canQuery.value && checkPermi(['system:config:edit']) && (() => handleUpdate(row)),
     history: canQuery.value && (() => router.push('/system/config-changes/index/' + row.configId)),
     remove: canDelete(row) && checkPermi(['system:config:remove']) && (() => handleDelete([row.configId!]))
@@ -134,9 +137,9 @@ const data = reactive({
     configType: undefined
   } as ConfigQueryParams,
   rules: {
-    configName: [{required: true, message: "参数名称不能为空", trigger: "blur"}],
-    configKey: [{required: true, message: "参数键名不能为空", trigger: "blur"}],
-    configValue: [{required: true, message: "参数键值不能为空", trigger: "blur"}]
+    configName: [{required: true, whitespace: true, message: "参数名称不能为空", trigger: "blur"}],
+    configKey: [{required: true, whitespace: true, message: "参数键名不能为空", trigger: "blur"}],
+    configValue: [{required: true, whitespace: true, message: "参数键值不能为空", trigger: "blur"}]
   }
 })
 
@@ -158,6 +161,9 @@ function cancel() {
   open.value = false
   reset()
 }
+
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
 
 /** 表单重置 */
 function reset() {
@@ -201,7 +207,9 @@ function handleAdd() {
 function handleUpdate(row: SysConfig) {
   reset()
   const configId = row.configId!
+  const draft = form.value
   return getConfig(configId).then(response => {
+    if (draft !== form.value) return
     form.value = response.data
     open.value = true
     title.value = "修改参数"
@@ -220,6 +228,7 @@ async function submitForm() {
 
 /** 删除按钮操作 */
 function handleDelete(configIds: string[]) {
+  reset()
   return modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？', '删除').then(function () {
     return delConfig(configIds)
   }).then(() => {

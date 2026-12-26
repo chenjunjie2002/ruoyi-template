@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -21,6 +22,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @FieldNameConstants
 public class R<T> implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
@@ -45,6 +47,14 @@ public class R<T> implements Serializable {
             throw new ServiceException(ErrorCodeEnums.FAIL);
         }
         return ok();
+    }
+
+    /** 列表打开后记录可能已删除。仅必需单条详情使用此契约。 */
+    public static <T> R<T> detail(T data) {
+        if (data == null) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        return ok(data);
     }
 
     public static <T> R<T> ok() {

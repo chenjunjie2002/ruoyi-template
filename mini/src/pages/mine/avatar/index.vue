@@ -26,6 +26,7 @@ import {useUserStore} from '@/store'
 import {uploadAvatar} from '@/api/system/user'
 import {protectEditor} from '@/utils/common'
 import modal from '@/plugins/modal'
+import tab from '@/plugins/tab'
 import ImageCropper from '@/components/ImageCropper.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 
@@ -40,15 +41,18 @@ const guard = protectEditor(() => selected.value + '|' + selection.value, () => 
 async function load(src: string, initial = false) {
   if (!src || busy.value) return
   busy.value = true
+  ready.value = false
   try {
     await cropper.value!.load(src)
     selected.value = src
     ready.value = true
   } catch {
-    modal.msgError('图片格式错误!')
+    selected.value = ''
+    selection.value = ''
+    modal.msgError('图片无法读取，请重新选择')
   } finally {
     busy.value = false
-    if (initial) guard.begin()
+    if (initial || !ready.value) guard.begin()
   }
 }
 onReady(() => {
@@ -74,7 +78,7 @@ async function submit() {
     user.setAvatar(data.url)
     guard.finish()
     modal.msgSuccess('修改成功')
-    uni.navigateBack()
+    tab.navigateBack('/pages/mine/index')
   } catch (error) {
     if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
   } finally {

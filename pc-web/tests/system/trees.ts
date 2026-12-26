@@ -1,7 +1,88 @@
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
 import {VERSION_CONFLICT_CODE} from '../../../shared/error-code.ts'
-import {run, active, tag, Resource, api, field} from './support.ts'
+import {maxSortOrder} from '../../../shared/ui-fields.ts'
+import {run, active, tag, Resource, api, action, field, input, confirmBox, closeModal} from './support.ts'
+
+// 在不同菜单类型间往返，保留可见输入，禁止把隐藏的旧路由、外链或权限字符提交给服务。
+async function menuTypes(tree: Resource) {
+  const {page, dialog} = tree
+  await tree.add()
+  const select = (label: string, value: string) => field(dialog, label).getByText(value, {exact: true}).click()
+  const visibility = async (type: '目录' | '菜单' | '按钮') => {
+    for (const label of ['菜单图标', '路由地址', '是否外链', '显示状态']) {
+      assert.equal(await field(dialog, label).isVisible(), type !== '按钮', type + ' / ' + label)
+    }
+    for (const label of ['组件路径', '路由参数', '路由名称', '是否缓存']) {
+      assert.equal(await field(dialog, label).isVisible(), type === '菜单', type + ' / ' + label)
+    }
+    assert.equal(await field(dialog, '权限字符').isVisible(), type !== '目录')
+  }
+  await visibility('目录')
+  await select('菜单类型', '菜单')
+  await visibility('菜单')
+  await tree.fill({'菜单名称': tag, '显示排序': '0', '路由地址': tag, '权限字符': tag + ':view',
+    '组件路径': 'system/user/index', '路由名称': tag, '路由参数': '{"tab":1}'})
+  const query = input(dialog, '路由参数')
+  const error = field(dialog, '路由参数').locator('.el-form-item__error')
+  let unexpected = 0
+  const add = '**' + tree.root + '/add'
+  await page.route(add, route => {
+    unexpected++
+    return route.fulfill({json: {code: 500, msg: '隔离测试'}})
+  })
+  for (const value of ['[]', '1', 'false', 'null', '"a"', '{"bad":}']) {
+    await query.fill(value)
+    await action(dialog, 'confirm').click()
+    await error.waitFor({timeout: 3000})
+    assert.match(await error.innerText(), /JSON 对象.*\{"tab":"1"\}/)
+    assert.equal(await query.inputValue(), value)
+  }
+  await page.unroute(add)
+  assert.equal(unexpected, 0, '不允许提交非法路由参数')
+  for (const value of ['', '   ', '{}', '{"tab":"1","filters":{"raw":[1,2]}}']) {
+    await query.fill(value)
+    await query.blur()
+    await error.waitFor({state: 'hidden', timeout: 3000})
+  }
+  await select('是否缓存', '不缓存')
+  await select('是否外链', '是')
+  await select('显示状态', '隐藏')
+  const payloads: Record<string, string>[] = []
+  for (const name of ['按钮', '目录'] as const) {
+    await select('菜单类型', name)
+    await visibility(name)
+    await page.route('**' + tree.root + '/add', route => route.fulfill({json: {code: 500, msg: '隔离测试'}}), {times: 1})
+    if (name === '目录') await tree.fill({'路由地址': tag})
+    await api(page, tree.root + '/add', () => action(dialog, 'confirm').click(), {
+      fail: true, inspect: body => payloads.push(body)
+    })
+    assert.equal(await input(dialog, '菜单名称').inputValue(), tag)
+  }
+  await action(dialog, 'cancel').click()
+  await confirmBox(page).getByText('放弃修改', {exact: true}).click()
+  await dialog.waitFor({state: 'hidden'})
+  const [button, directory] = payloads
+  assert.equal(button.menuType, 'F')
+  assert.equal(button.perms, tag + ':view')
+  assert.equal(directory.menuType, 'M')
+  assert.equal(directory.path, tag)
+  assert(!directory.perms && button.path !== tag && button.isFrame !== '0' && button.visible !== '1')
+  assert(payloads.every(row => !row.component && !row.routeName && !row.query && row.isCache !== '1'))
+  console.log('  菜单、按钮、目录切换与失败保留表单通过')
+}
+
+async function checkHasChildren(tree: Resource, name: string) {
+  const current = await tree.edit(name)
+  const button = field(tree.dialog, '菜单类型').locator('.el-radio').filter({hasText: '按钮'})
+  assert(await button.locator('input').isDisabled(), '有下级的目录和页面不可转成按钮')
+  if (current.menuType === 'M') {
+    const page = field(tree.dialog, '菜单类型').locator('.el-radio').filter({hasText: '菜单'})
+    assert(await page.locator('input').isDisabled(), '已有页面下级的目录不能改成菜单')
+  }
+  await action(tree.dialog, 'cancel').click()
+  await tree.dialog.waitFor({state: 'hidden'})
+}
 
 async function saveSort(tree: Resource, name: string, id: string, version: number, value: number, conflict = false) {
   const order = tree.row(name).locator('.el-input-number input')
@@ -29,6 +110,7 @@ async function exercise(page: Page, name: 'menu' | 'dept') {
   const tree = new Resource(page, name)
   const seed = await tree.open()
   const isMenu = name === 'menu'
+  if (isMenu) await menuTypes(tree)
   const key = isMenu ? '菜单名称' : '部门名称'
   const parent = tag + name
   const child = parent + 'child'
@@ -37,7 +119,7 @@ async function exercise(page: Page, name: 'menu' | 'dept') {
   await tree.bar('expand').click()
   await tree.bar('expand').click()
   await tree.add()
-  await tree.fill({[key]: parent, '显示排序': '352'})
+  await tree.fill({[key]: parent, '显示排序': '0'})
   if (isMenu) {
     await tree.fill({'路由地址': tag})
     await field(tree.dialog, '显示状态').getByText('隐藏', {exact: true}).click()
@@ -52,9 +134,9 @@ async function exercise(page: Page, name: 'menu' | 'dept') {
   assert.equal(parentRows.length, 1)
   const first = await tree.detail(parent)
   assert.equal(typeof first[tree.key], 'string')
-  assert.equal(first.orderNum, 352)
+  assert.equal(first.orderNum, 0)
   await tree.command(parent, 'add', '新增')
-  await tree.fill({[key]: child, '显示排序': '1'})
+  await tree.fill({[key]: child, '显示排序': String(maxSortOrder)})
   if (isMenu) {
     await field(tree.dialog, '菜单类型').getByText('菜单', {exact: true}).click()
     await tree.fill({'路由地址': tag + 'x', '组件路径': 'system/user/index', '权限字符': tag + ':view', '路由参数': '{"tab":"qa"}'})
@@ -63,9 +145,11 @@ async function exercise(page: Page, name: 'menu' | 'dept') {
   if (!await tree.row(child).isVisible()) await tree.bar('expand').click()
   await tree.row(child).waitFor()
   await tree.remove(parent, true)
+  if (isMenu) await checkHasChildren(tree, parent)
   await tree.search(key, child)
   const before = await tree.edit(child)
   assert.equal(before.parentId, first[tree.key])
+  assert.equal(before.orderNum, maxSortOrder)
   await tree.fill({[key]: edited})
   if (!isMenu) await tree.fill({'负责人': '负责人' + tag})
   await tree.submit('edit')
@@ -92,23 +176,61 @@ async function exercise(page: Page, name: 'menu' | 'dept') {
   if (isMenu) {
     assert.equal(sorted.query, '{"tab":"qa"}')
     await tree.command(edited, 'add', '新增')
-    await field(tree.dialog, '菜单类型').getByText('按钮', {exact: true}).click()
+    const kinds = field(tree.dialog, '菜单类型')
+    assert(await kinds.locator('input[value="F"]').isChecked())
+    assert(await kinds.locator('input[value="M"]').isDisabled())
+    assert(await kinds.locator('input[value="C"]').isDisabled())
     await tree.fill({[key]: leaf, '显示排序': '11', '权限字符': tag + ':click'})
     await tree.submit('add')
     await tree.search(key, leaf)
     const button = await tree.detail(leaf)
     assert.equal(button.menuType, 'F')
     assert.equal(button.parentId, before[tree.key])
+    assert.equal(await action(tree.row(leaf), 'add').count(), 0)
+    assert.equal(await action(tree.row(leaf), 'more').count(), 0)
+    await tree.search(key, edited)
+    await checkHasChildren(tree, edited)
+    await tree.search(key, leaf)
     await tree.remove(leaf)
     await tree.search(key, edited)
+    await tree.edit(edited)
+    await field(tree.dialog, '菜单类型').getByText('按钮', {exact: true}).click()
+    await tree.submit('edit')
+    const converted = await tree.detail(edited)
+    assert.equal(converted.menuType, 'F')
+    assert.equal(converted.perms, tag + ':view')
+    assert(!converted.path && !converted.routeName && !converted.query && !converted.component)
+    console.log('  有子项时禁选按钮，移除子项后转按钮并清理隐藏路由通过')
   }
   await tree.history(edited)
   await tree.search(key, edited)
   await tree.remove(edited)
   await tree.search(key, parent)
-  await tree.remove(parent)
+  // 另一标签删除后，当前标签仍显示旧行。编辑不能打开空白表单，详情可关闭、重试。
+  const tab = await page.context().newPage()
+  try {
+    const peer = new Resource(tab, name)
+    await peer.open()
+    await peer.search(key, parent)
+    await peer.remove(parent)
+  } finally {
+    await tab.close()
+  }
+  for (const kind of ['edit', 'detail']) {
+    const result = await api(page, tree.root + '/detail', () => tree.command(parent, kind), {fail: true})
+    assert.equal(result.code, VERSION_CONFLICT_CODE)
+    if (kind === 'edit') {
+      await tree.row(parent).locator('button[data-action="edit"]:enabled').waitFor()
+      assert(!await tree.dialog.isVisible())
+    } else {
+      await api(page, tree.root + '/detail', () => action(tree.dialog, 'retry').click(), {fail: true})
+      await closeModal(page)
+    }
+  }
   assert.equal((await tree.search(key, parent)).length, 0)
+  await tree.row(parent).waitFor({state: 'hidden'})
   await tree.reset()
+  console.log('  其他标签页删除后旧行编辑被拒绝，详情重试和列表刷新通过')
 }
 
 await run(async page => {

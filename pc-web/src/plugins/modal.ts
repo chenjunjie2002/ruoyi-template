@@ -144,8 +144,19 @@ export async function validForm(form: {validate: () => Promise<boolean>, $el: HT
         }
         // 等待提交按钮结束等待，表单解除 inert 后再定位。
         requestAnimationFrame(() => {
-            first?.scrollIntoView({block: 'nearest'})
-            first?.querySelector<HTMLElement>('input:not(:disabled),textarea,button,[tabindex="0"]')?.focus({preventScroll: true})
+            if (!first?.isConnected) return
+            // 错误文本可能在表单项边界之外，居中为多行提示和固定底栏留出空间。
+            first.scrollIntoView({block: 'center'})
+            const content = first.querySelector('.el-form-item__content') ?? first
+            const controls = Array.from(content.querySelectorAll<HTMLElement>(
+                'input,textarea,select,button,[tabindex="0"],[contenteditable="true"]'
+            )).filter(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible'
+                && !el.matches(':disabled,[tabindex="-1"],.field-help')
+                && !el.closest('[inert],[aria-disabled="true"]'))
+            // 数字框的增减按钮早于输入框。只读的下拉选择器仍需接收键盘操作。
+            const target = controls.find(el => el.matches('input:not([readonly]),textarea:not([readonly]),select,[role="combobox"],[contenteditable="true"]'))
+                ?? controls.find(el => !el.matches('[readonly]'))
+            target?.focus({preventScroll: true})
         })
         return false
     }

@@ -56,7 +56,7 @@ public class SysMenuController {
     @PreAuthorize("@ss.hasPermi('system:menu:query')")
     @PostMapping("/detail")
     public R<SysMenuDetailVo> getInfo(@Valid @RequestBody SysMenuDetailDto request) {
-        return R.ok(SysMenuConverter.sysMenuToSysMenuDetailVo(menuService.selectMenuById(request.getMenuId())));
+        return R.detail(SysMenuConverter.sysMenuToSysMenuDetailVo(menuService.selectMenuById(request.getMenuId())));
     }
 
     /**

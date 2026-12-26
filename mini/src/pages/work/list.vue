@@ -225,6 +225,10 @@ import {forbiddenMessage} from '@shared/error-code'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
+// #ifdef H5
+import {useRouter} from 'vue-router'
+const router = useRouter()
+// #endif
 
 const navigationTitle = ref('系统管理')
 const user = useUserStore()
@@ -398,7 +402,7 @@ async function loadDetail(row: ListRow, number = 1) {
     if (request === detailRequest) detailLoading.value = false
   }
 }
-const menuLabels = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
+const menuLabels: Record<string, string> = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
 
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
 const fields: Record<WorkPage, [string, string, string?][]> = {
@@ -501,15 +505,18 @@ const hiddenFilterCount = computed(() => filters.value.filter(field => field.act
 const appliedFilters = computed(() => filters.value.filter(field =>
     field.kind !== 'dictTypes' && (filterValue(applied.value, field) || (field.end && filterValue(applied.value, field, true)))))
 const hasApplied = computed(() => appliedFilters.value.length > 0)
-const filterChips = computed(() => appliedFilters.value
-    .filter(field => !quickFilters.value.includes(field) || !matchesDraft(field))
-    .map(field => {
-      const value = filterValue(applied.value, field)
-      const text = field.end
-          ? value.slice(0, 10) + ' 至 ' + filterValue(applied.value, field, true).slice(0, 10)
-          : field.options.find(option => option.value === value)?.text || value
-      return {field, caption: filterLabelOnly.has(field.key) ? field.label : field.label + ' · ' + text}
-    }))
+const filterChips = computed(() => {
+  // 快捷项的草稿可能在失焦时才同步。把动态提示放在最后，避免点按时移走其他条件。
+  const hidden = appliedFilters.value.filter(field => !quickFilters.value.includes(field))
+  const edited = appliedFilters.value.filter(field => quickFilters.value.includes(field) && !matchesDraft(field))
+  return [...hidden, ...edited].map(field => {
+    const value = filterValue(applied.value, field)
+    const text = field.end
+        ? value.slice(0, 10) + ' 至 ' + filterValue(applied.value, field, true).slice(0, 10)
+        : field.options.find(option => option.value === value)?.text || value
+    return {field, caption: filterLabelOnly.has(field.key) ? field.label : field.label + ' · ' + text}
+  })
+})
 
 function matchesDraft(field: FilterField) {
   return filterValue(draft.value, field) === filterValue(applied.value, field)
@@ -666,14 +673,13 @@ async function loadRows() {
 function changePage({current: number}: {current: number}) {
   if (loading.value) return
   // #ifdef H5
-  // 从操作日志进入后，清除编号时同时更新当前地址，刷新和返回不会恢复旧条件。
-  if (!changeSource.value && logPages.includes(type.value) && window.location.hash.includes('operationId=')) {
-    const [path, search] = window.location.hash.split('?')
-    const params = new URLSearchParams(search)
-    params.set('type', type.value)
-    if (applied.value.operationId) params.set('operationId', String(applied.value.operationId))
-    else params.delete('operationId')
-    window.history.replaceState(window.history.state, '', path + '?' + params)
+  // 切换日志或清除联动编号时同步路由，刷新和浏览器前进不会恢复上一个页签。
+  if (!changeSource.value && logPages.includes(type.value)) {
+    const {query} = router.currentRoute.value
+    if (query.type !== type.value || query.operationId) {
+      const operationId = applied.value.operationId ? String(applied.value.operationId) : undefined
+      void router.replace({query: {...query, type: type.value, operationId}})
+    }
   }
   // #endif
   current.value = number

@@ -28,11 +28,13 @@ public class SysMenuEditDto {
     private String menuName;
     private String parentId;
     @NotNull(message = "显示顺序不能为空")
+    @PositiveOrZero(message = "显示顺序不能小于0")
     private Integer orderNum;
     @Size(min = 0, max = 200, message = "路由地址不能超过200个字符")
     private String path;
-    @Size(min = 0, max = 200, message = "组件路径不能超过255个字符")
+    @Size(min = 0, max = 200, message = "组件路径不能超过200个字符")
     private String component;
+    @Size(max = 255, message = "路由参数不能超过255个字符")
     private String query;
     @Size(min = 0, max = 50, message = "路由名称长度不能超过50个字符")
     private String routeName;
@@ -45,6 +47,8 @@ public class SysMenuEditDto {
     @Size(min = 0, max = 100, message = "权限标识长度不能超过100个字符")
     @Pattern(regexp = "^[a-zA-Z0-9:_|-]*$", message = "权限标识只能包含字母、数字、冒号、下划线和横竖线")
     private String perms;
+    @Size(max = 100, message = "菜单图标不能超过100个字符")
     private String icon;
+    @Size(max = 500, message = "备注不能超过500个字符")
     private String remark;
 }

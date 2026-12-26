@@ -51,7 +51,7 @@
           <el-input v-model="form.postName" placeholder="请输入岗位名称"/>
         </field-item>
         <field-item label="岗位顺序" prop="postSort">
-          <el-input-number v-model="form.postSort" controls-position="right" :min="0"/>
+          <el-input-number v-model="form.postSort" controls-position="right"/>
         </field-item>
         <field-item label="岗位状态" prop="status">
           <el-radio-group v-model="form.status">
@@ -75,6 +75,7 @@
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -86,7 +87,10 @@ const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:post:query']))
 function rowActions(row: SysPost) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.postId }),
+    detail: canQuery.value && (() => {
+      reset()
+      detailId.value = row.postId
+    }),
     edit: canQuery.value && checkPermi(['system:post:edit']) && (() => handleUpdate(row)),
     history: canQuery.value && (() => router.push('/system/post-changes/index/' + row.postId)),
     remove: checkPermi(['system:post:remove']) && (() => handleDelete([row.postId!]))
@@ -128,9 +132,9 @@ const data = reactive({
     status: undefined
   } as PostQueryParams,
   rules: {
-    postName: [{required: true, message: "岗位名称不能为空", trigger: "blur"}],
-    postCode: [{required: true, message: "岗位编码不能为空", trigger: "blur"}],
-    postSort: [{required: true, message: "岗位顺序不能为空", trigger: "blur"}],
+    postName: [{required: true, whitespace: true, message: "岗位名称不能为空", trigger: "blur"}],
+    postCode: [{required: true, whitespace: true, message: "岗位编码不能为空", trigger: "blur"}],
+    postSort: [sortOrderRule],
   }
 })
 
@@ -152,6 +156,9 @@ function cancel() {
   open.value = false
   reset()
 }
+
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
 
 /** 表单重置 */
 function reset() {
@@ -195,7 +202,9 @@ function handleAdd() {
 function handleUpdate(row: SysPost) {
   reset()
   const postId = row.postId!
+  const draft = form.value
   return getPost(postId).then(response => {
+    if (draft !== form.value) return
     form.value = response.data!
     open.value = true
     title.value = "修改岗位"
@@ -214,6 +223,7 @@ async function submitForm() {
 
 /** 删除按钮操作 */
 function handleDelete(postIds: string[]) {
+  reset()
   return modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？', '删除').then(function () {
     return delPost(postIds)
   }).then(() => {

@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
+import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.TreeSelect;
 import com.ruoyi.common.core.domain.converter.SysMenuConverter;
@@ -260,20 +261,32 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = CREATE, idField = SysMenu.Fields.id)
     public int insertMenu(SysMenu menu) {
-        checkParentExists(menu.getSysMenuId());
-        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getSysMenuId());
-        SysMenuServiceImplFacility.checkMenu(menu, existing, true);
-        String route = SysMenuServiceImplFacility.routeName(menu);
-        List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
-        SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, true);
+        SysMenuServiceImplFacility.prepareMenu(menu, null);
+        checkMenu(menu, true);
         menu.setId(IdWorker.getIdStr());
         return menuMapper.insertMenu(menu);
     }
 
-    private void checkParentExists(String parentId) {
-        if (parentId != null && !UserConstants.MENU_ROOT_ID.equals(parentId)
-                && menuMapper.lockReferences(List.of(parentId)).isEmpty()) {
-            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+    private void checkMenu(SysMenu menu, boolean create) {
+        String parentId = menu.getSysMenuId();
+        if (parentId != null && !UserConstants.MENU_ROOT_ID.equals(parentId)) {
+            String parentType = menuMapper.lockMenuType(parentId);
+            if (parentType == null) {
+                throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+            }
+            if (UserConstants.TYPE_BUTTON.equals(parentType)) {
+                throw new ServiceException("按钮不能作为上级菜单", HttpStatus.BAD_REQUEST);
+            }
+            if (UserConstants.TYPE_MENU.equals(parentType) && !UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+                throw new ServiceException("菜单下只能添加按钮", HttpStatus.BAD_REQUEST);
+            }
+        }
+        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), parentId);
+        SysMenuServiceImplFacility.checkMenu(menu, existing, create);
+        if (!UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+            String route = SysMenuServiceImplFacility.routeName(menu);
+            List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
+            SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, create);
         }
     }
 
@@ -287,14 +300,14 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = UPDATE, idField = SysMenu.Fields.id)
     public int updateMenu(SysMenu menu) {
-        checkParentExists(menu.getSysMenuId());
-        SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), menu.getSysMenuId());
-        SysMenuServiceImplFacility.checkMenu(menu, existing, false);
-        List<SysMenu> parents = lambdaQuery().select(SysMenu::getId, SysMenu::getSysMenuId).list();
-        SysMenuServiceImplFacility.checkParentCycle(menu, parents);
-        String route = SysMenuServiceImplFacility.routeName(menu);
-        List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
-        SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, false);
+        String previousType = menuMapper.lockMenuType(menu.getId());
+        if (previousType == null) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
+        SysMenuServiceImplFacility.prepareMenu(menu, previousType);
+        checkMenu(menu, false);
+        List<SysMenu> parents = lambdaQuery().select(SysMenu::getId, SysMenu::getSysMenuId, SysMenu::getMenuType).list();
+        SysMenuServiceImplFacility.checkHierarchy(menu, parents);
         if (menuMapper.updateMenu(menu) != 1) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
@@ -329,6 +342,9 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = MENU, action = DELETE)
     public int deleteMenuById(String menuId) {
+        if (menuMapper.lockMenuType(menuId) == null) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         SysMenuServiceImplFacility.checkNoChild(menuMapper.hasChildByMenuId(menuId));
         SysMenuServiceImplFacility.checkNoRole(roleMenuMapper.checkMenuExistRole(menuId));
         return menuMapper.deleteMenuById(menuId);

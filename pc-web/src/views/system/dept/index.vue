@@ -23,7 +23,7 @@
                    table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:dept:edit'])" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:dept:edit'])" controls-position="right"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -45,7 +45,7 @@
               <el-tree-select
                   v-model="form.parentId"
                   :data="deptOptions"
-                  :props="{ label: 'deptName', children: 'children' }"
+                  :props="{ label: 'deptName', children: 'children', disabled: deptDisabled }"
                   value-key="deptId"
                   placeholder="选择上级部门"
                   check-strictly
@@ -59,7 +59,7 @@
           </el-col>
           <el-col :xs="24" :sm="12">
             <field-item label="显示排序" prop="orderNum">
-              <el-input-number v-model="form.orderNum" controls-position="right" :min="0"/>
+              <el-input-number v-model="form.orderNum" controls-position="right"/>
             </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
@@ -101,6 +101,7 @@ import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
 import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
+import {sortOrderRule, validSortOrder} from '@/utils/validate'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
@@ -109,11 +110,16 @@ import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 const router = useRouter()
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:dept:query']))
+const normalStatus = '0'
+const deptDisabled = (row: SysDept) => row.status !== normalStatus
 function rowActions(row: SysDept) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.deptId }),
+    detail: canQuery.value && (() => {
+      reset()
+      detailId.value = row.deptId
+    }),
     edit: canQuery.value && checkPermi(['system:dept:edit']) && (() => handleUpdate(row)),
-    add: checkPermi(['system:dept:add']) && (() => handleAdd(row)),
+    add: checkPermi(['system:dept:add']) && (deptDisabled(row) ? null : () => handleAdd(row)),
     history: canQuery.value && (() => router.push('/system/dept-changes/index/' + row.deptId)),
     remove: row.parentId !== rootId && checkPermi(['system:dept:remove']) && (() => handleDelete(row))
   }
@@ -150,8 +156,8 @@ const data = reactive({
   } as DeptQueryParams,
   rules: {
     parentId: [{required: true, message: "上级部门不能为空", trigger: "blur"}],
-    deptName: [{required: true, message: "部门名称不能为空", trigger: "blur"}],
-    orderNum: [{required: true, message: "显示排序不能为空", trigger: "blur"}],
+    deptName: [{required: true, whitespace: true, message: "部门名称不能为空", trigger: "blur"}],
+    orderNum: [sortOrderRule],
     email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
     phone: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: "blur"}]
   },
@@ -175,6 +181,9 @@ function cancel() {
   reset()
 }
 
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
+
 /** 表单重置 */
 function reset() {
   form.value = {
@@ -185,7 +194,7 @@ function reset() {
     leader: undefined,
     phone: undefined,
     email: undefined,
-    status: "0"
+    status: normalStatus
   }
   deptRef.value?.resetFields()
 }
@@ -204,7 +213,9 @@ function resetQuery() {
 /** 新增按钮操作 */
 async function handleAdd(row?: SysDept) {
   reset()
+  const draft = form.value
   const options = await listDept()
+  if (draft !== form.value) return
   deptOptions.value = handleTree(options.data, "deptId")
   if (row) form.value.parentId = row.deptId
   title.value = "添加部门"
@@ -218,7 +229,9 @@ function toggleExpandAll() {
 /** 修改按钮操作 */
 async function handleUpdate(row: SysDept) {
   reset()
+  const draft = form.value
   const [options, response] = await Promise.all([listDeptExcludeChild(row.deptId!), getDept(row.deptId!)])
+  if (draft !== form.value) return
   deptOptions.value = handleTree(options.data, "deptId")
   form.value = response.data!
   title.value = "修改部门"
@@ -259,6 +272,10 @@ async function handleSaveSort() {
     })
   }
   collectChanged(deptList.value)
+  if (changes.some(item => !validSortOrder(item.orderNum))) {
+    modal.msgWarning(sortOrderRule.message)
+    return
+  }
   if (changes.length === 0) {
     modal.msgWarning("未检测到排序修改")
     return
@@ -278,6 +295,7 @@ async function handleSaveSort() {
 
 /** 删除按钮操作 */
 function handleDelete(row: SysDept) {
+  reset()
   return modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function () {
     return delDept(row.deptId!)
   }).then(() => {

@@ -75,7 +75,10 @@
           </el-scrollbar>
           <footer>操作编号 {{ detail.eventId }}</footer>
         </template>
-        <el-empty v-else-if="!detailLoading" description="暂无数据"/>
+        <el-empty v-else-if="!detailLoading" role="status"
+                  :description="detailFailure === 'forbidden' ? '无权限访问' : detailFailure ? '加载失败' : '暂无数据'">
+          <async-button v-if="detailFailure === 'failed'" kind="retry" :action="() => loadDetail(detailPage)"/>
+        </el-empty>
       </div>
       <template #footer><async-button kind="close" @click="visible = false"/></template>
     </el-dialog>
@@ -121,6 +124,7 @@ const columns = [
 
 const visible = ref(false)
 const detailLoading = ref(false)
+const detailFailure = ref<'forbidden' | 'failed'>()
 const detail = ref<ChangeLog>()
 const detailPage = ref(1)
 const detailTotal = ref(0)
@@ -220,14 +224,18 @@ async function loadDetail(page: number) {
   if (!selectedId) return
   const request = ++detailRequest
   detailLoading.value = true
+  detailFailure.value = undefined
   try {
     const result = await listChanges({...applied.value, eventId: selectedId, pageNum: page, pageSize: 1})
     if (request !== detailRequest) return
     detail.value = result.data[0]
     detailTotal.value = result.total
     detailPage.value = page
-  } catch {
-    if (request === detailRequest) detail.value = undefined
+  } catch (error) {
+    if (request !== detailRequest) return
+    detail.value = undefined
+    detailPage.value = page
+    detailFailure.value = queryFailure(error)
   } finally {
     if (request === detailRequest) detailLoading.value = false
   }

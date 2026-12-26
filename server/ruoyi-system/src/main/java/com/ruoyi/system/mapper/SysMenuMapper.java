@@ -19,6 +19,9 @@ import java.util.List;
 public interface SysMenuMapper extends BaseMapper<SysMenu> {
     List<String> lockReferences(@Param("ids") List<String> ids);
 
+    /** 更改节点类型和新增子节点必须以同一条有效记录的当前类型为准。 */
+    String lockMenuType(@Param("menuId") String menuId);
+
     /**
      * 查询系统菜单列表
      *

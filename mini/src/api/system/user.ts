@@ -2,6 +2,7 @@ import {uploadFile} from '@/api/common'
 import request from '@/utils/request'
 
 interface ProfileEdit {
+    version: number
     nickName: string
     phonenumber: string
     email: string

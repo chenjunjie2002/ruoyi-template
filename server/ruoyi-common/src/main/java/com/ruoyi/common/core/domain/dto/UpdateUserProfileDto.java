@@ -4,7 +4,9 @@ import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.xss.Xss;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,6 +20,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class UpdateUserProfileDto {
+    @NotNull(message = "个人资料缺少版本号")
+    @PositiveOrZero
+    private Integer version;
+
     @NotBlank(message = "用户昵称不能为空")
     @Xss(message = "用户昵称不能包含脚本字符")
     @Size(max = UserConstants.NICK_NAME_MAX_LENGTH, message = "用户昵称长度不能超过30个字符")

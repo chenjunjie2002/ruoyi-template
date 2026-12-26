@@ -5,6 +5,11 @@ export const accountLength = {min: 2, max: 20}
 export const passwordPattern = /^[^<>"'|\\]+$/
 export const passwordLength = {min: 6, max: 20}
 export const amountPrecision = 2
+// 各管理页的排序列均为有符号 INT。
+export const maxSortOrder = 2_147_483_647
+export const menuType = {directory: 'M', page: 'C', button: 'F'} as const
+// 菜单的外链与缓存使用同一组开关值。
+export const menuSwitch = {yes: '0', no: '1'} as const
 export const rootId = '0'
 export const adminUserId = '1'
 export const adminRoleId = '1'
@@ -13,6 +18,36 @@ export const rootRegion = '0'
 export const regionLevels = [
   {value: 1, label: '省级'}, {value: 2, label: '地级'}, {value: 3, label: '县级'}
 ]
+
+// 只有 JSON 对象可作为路由参数。空值表示无需携带参数。
+export function isMenuQuery(value: unknown) {
+  if (value == null) return true
+  if (typeof value !== 'string') return false
+  if (!value.trim()) return true
+  try {
+    const query = JSON.parse(value)
+    return query !== null && typeof query === 'object' && !Array.isArray(query)
+  } catch {
+    return false
+  }
+}
+
+// 切换类型时保留表单里的草稿，保存时排除隐藏项。同类型编辑沿用详情中的隐藏值。
+export function menuPayload<T extends {menuType?: unknown}>(form: T, original?: Partial<T>): T {
+  const data = {...form}
+  if (form.menuType === menuType.page) return data
+  const hidden = ['component', 'query', 'routeName', 'isCache']
+  if (form.menuType === menuType.directory) hidden.push('perms')
+  if (form.menuType === menuType.button) hidden.push('path', 'isFrame', 'visible', 'icon')
+  for (const key of hidden as (keyof T)[]) {
+    if (original && original.menuType === form.menuType && key in original) {
+      Object.assign(data, {[key]: original[key]})
+    } else {
+      delete data[key]
+    }
+  }
+  return data
+}
 
 export function amountInput(value: unknown, precision = amountPrecision, previous = '') {
   const input = String(value ?? '')

@@ -27,16 +27,16 @@
         <span class="ml5"><match-text :text="row.menuName" :keyword="keywords.menuName"/></span>
       </template>
       <template #menuType="{ row }">
-        <el-tag v-if="row.menuType === 'M' && row.isFrame === '0'" type="danger" size="small">外链
+        <el-tag v-if="row.menuType === menuType.directory && row.isFrame === menuSwitch.yes" type="danger" size="small">外链
         </el-tag>
-        <el-tag v-else-if="row.menuType === 'M'" type="primary" size="small">目录</el-tag>
-        <el-tag v-else-if="row.menuType === 'C' && row.isFrame === '0'" type="danger" size="small">外链
+        <el-tag v-else-if="row.menuType === menuType.directory" type="primary" size="small">目录</el-tag>
+        <el-tag v-else-if="row.menuType === menuType.page && row.isFrame === menuSwitch.yes" type="danger" size="small">外链
         </el-tag>
-        <el-tag v-else-if="row.menuType === 'C'" type="success" size="small">菜单</el-tag>
-        <el-tag v-else-if="row.menuType === 'F'" type="warning" size="small">按钮</el-tag>
+        <el-tag v-else-if="row.menuType === menuType.page" type="success" size="small">菜单</el-tag>
+        <el-tag v-else-if="row.menuType === menuType.button" type="warning" size="small">按钮</el-tag>
       </template>
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:menu:edit'])" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:menu:edit'])" controls-position="right"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -67,7 +67,7 @@
               <el-input v-model="form.menuName" placeholder="请输入菜单名称"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType != 'F'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType !== menuType.button">
             <field-item label="菜单图标" prop="icon">
               <el-popover
                   placement="bottom-start"
@@ -96,66 +96,66 @@
           <el-col :span="24">
             <field-item label="菜单类型" prop="menuType">
               <el-radio-group v-model="form.menuType">
-                <el-radio value="M">目录</el-radio>
-                <el-radio value="C">菜单</el-radio>
-                <el-radio value="F">按钮</el-radio>
+                <el-radio :value="menuType.directory" :disabled="parentIsPage">目录</el-radio>
+                <el-radio :value="menuType.page" :disabled="parentIsPage || hasRoutes">菜单</el-radio>
+                <el-radio :value="menuType.button" :disabled="children.length > 0">按钮</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
           <el-col :xs="24" :sm="12">
             <field-item label="显示排序" prop="orderNum">
-              <el-input-number v-model="form.orderNum" controls-position="right" :min="0"/>
+              <el-input-number v-model="form.orderNum" controls-position="right"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType == 'C'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType === menuType.page">
             <field-item label="路由名称" prop="routeName"
                         hint="默认不填则和路由地址相同：如地址为：`user`，则名称为`User`（注意：因为router会删除名称相同路由，为避免名字的冲突，特殊情况下请自定义，保证唯一性）">
               <el-input v-model="form.routeName" placeholder="请输入路由名称"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType != 'F'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType !== menuType.button">
             <field-item label="是否外链"
                         hint="选择是外链则路由地址需要以`http(s)://`开头">
               <el-radio-group v-model="form.isFrame">
-                <el-radio value="0">是</el-radio>
-                <el-radio value="1">否</el-radio>
+                <el-radio :value="menuSwitch.yes">是</el-radio>
+                <el-radio :value="menuSwitch.no">否</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType != 'F'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType !== menuType.button">
             <field-item label="路由地址" prop="path"
                         hint="访问的路由地址，如：`user`，如外网地址需内链访问则以`http(s)://`开头">
               <el-input v-model="form.path" placeholder="请输入路由地址"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType != 'M'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType !== menuType.directory">
             <field-item label="权限字符"
                         hint="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasPermi('system:user:list')`)">
               <el-input v-model="form.perms" placeholder="请输入权限标识" maxlength="100"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType == 'C'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType === menuType.page">
             <field-item label="组件路径" prop="component"
                         hint="访问的组件路径，如：`system/user/index`，默认在`views`目录下">
               <el-input v-model="form.component" placeholder="请输入组件路径"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType == 'C'">
-            <field-item label="路由参数"
-                        hint='访问路由的默认传递参数，如：`{"id": 1, "name": "ry"}`'>
+          <el-col :xs="24" :sm="12" v-if="form.menuType === menuType.page">
+            <field-item label="路由参数" prop="query"
+                        hint='路由参数请填写 JSON 对象，例如 {"tab":"1"}'>
               <el-input v-model="form.query" placeholder="请输入路由参数" maxlength="255"/>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType == 'C'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType === menuType.page">
             <field-item label="是否缓存"
                         hint="选择是则会被`keep-alive`缓存，需要匹配组件的`name`和地址保持一致">
               <el-radio-group v-model="form.isCache">
-                <el-radio value="0">缓存</el-radio>
-                <el-radio value="1">不缓存</el-radio>
+                <el-radio :value="menuSwitch.yes">缓存</el-radio>
+                <el-radio :value="menuSwitch.no">不缓存</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
-          <el-col :xs="24" :sm="12" v-if="form.menuType != 'F'">
+          <el-col :xs="24" :sm="12" v-if="form.menuType !== menuType.button">
             <field-item label="显示状态"
                         hint="选择隐藏则路由将不会出现在侧边栏，但仍然可以访问">
               <el-radio-group v-model="form.visible">
@@ -192,7 +192,8 @@ import {handleTree, useTableQuery} from '@/utils/ruoyi'
 import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
-import {rootId} from '@shared/ui-fields'
+import {isMenuQuery, menuPayload, menuSwitch, menuType, rootId} from '@shared/ui-fields'
+import {sortOrderRule, validSortOrder} from '@/utils/validate'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort,} from "@/api/system/menu"
@@ -205,9 +206,12 @@ const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:menu:query']))
 function rowActions(row: SysMenu) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.menuId }),
+    detail: canQuery.value && (() => {
+      reset()
+      detailId.value = row.menuId
+    }),
     edit: canQuery.value && checkPermi(['system:menu:edit']) && (() => handleUpdate(row)),
-    add: checkPermi(['system:menu:add']) && (() => handleAdd(row)),
+    add: row.menuType !== menuType.button && checkPermi(['system:menu:add']) && (() => handleAdd(row)),
     history: canQuery.value && (() => router.push('/system/menu-changes/index/' + row.menuId)),
     remove: checkPermi(['system:menu:remove']) && (() => handleDelete(row))
   }
@@ -233,7 +237,8 @@ const open = ref<boolean>(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()
 const showSearch = ref<boolean>(true)
 const title = ref<string>("")
-const menuOptions = ref<any[]>([])
+const allMenus = shallowRef<SysMenu[]>([])
+let originalMenu: SysMenu | undefined
 const isExpandAll = ref<boolean>(false)
 const iconSelectRef = ref<any | null>(null)
 const originalOrders = ref<Record<string, number>>({})
@@ -246,9 +251,14 @@ const data = reactive({
     visible: undefined
   } as MenuQueryParams,
   rules: {
-    menuName: [{required: true, message: "菜单名称不能为空", trigger: "blur"}],
-    orderNum: [{required: true, message: "菜单顺序不能为空", trigger: "blur"}],
-    path: [{required: true, message: "路由地址不能为空", trigger: "blur"}]
+    menuName: [{required: true, whitespace: true, message: "菜单名称不能为空", trigger: "blur"}],
+    orderNum: [sortOrderRule],
+    path: [{required: true, whitespace: true, message: "路由地址不能为空", trigger: "blur"}],
+    query: [{
+      validator: (_rule: unknown, value: unknown) => isMenuQuery(value),
+      message: '路由参数必须为 JSON 对象，例如 {"tab":"1"}',
+      trigger: 'blur'
+    }]
   },
 })
 
@@ -264,15 +274,22 @@ function getList() {
   })
 }
 
-/** 查询菜单下拉树结构 */
-function getTreeselect() {
-  menuOptions.value = []
-  return listMenu().then(response => {
-    const menu: SysMenu = {menuId: rootId, menuName: "主类目", children: []}
-    menu.children = handleTree(response.data, "menuId")
-    menuOptions.value.push(menu)
-  })
-}
+// 基于未筛选的全量菜单判断层级。目录可以嵌套路由，页面下只能挂按钮。
+const children = computed(() => form.value.menuId ? allMenus.value.filter(node => node.parentId === form.value.menuId) : [])
+const hasRoutes = computed(() => children.value.some(node => node.menuType !== menuType.button))
+const parentIsPage = computed(() => allMenus.value.some(node =>
+  node.menuId === form.value.parentId && node.menuType === menuType.page))
+const menuOptions = computed(() => {
+  // 先按完整列表建树，再去掉当前分支，避免下级因缺少父节点被提升到根层。
+  function candidates(nodes: SysMenu[]): SysMenu[] {
+    return nodes.filter(node => node.menuId !== form.value.menuId && node.menuType !== menuType.button)
+      .map(node => ({
+        ...node, children: candidates(node.children ?? []),
+        disabled: node.menuType === menuType.page && form.value.menuType !== menuType.button
+      }))
+  }
+  return [{menuId: rootId, menuName: "主类目", children: candidates(handleTree(allMenus.value, "menuId"))}]
+})
 
 /** 取消按钮 */
 function cancel() {
@@ -280,17 +297,21 @@ function cancel() {
   reset()
 }
 
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
+
 /** 表单重置 */
 function reset() {
+  originalMenu = undefined
   form.value = {
     menuId: undefined,
     parentId: rootId,
     menuName: undefined,
     icon: undefined,
-    menuType: "M",
+    menuType: menuType.directory,
     orderNum: undefined,
-    isFrame: "1",
-    isCache: "0",
+    isFrame: menuSwitch.no,
+    isCache: menuSwitch.yes,
     visible: "0",
     status: "0"
   }
@@ -321,12 +342,12 @@ function resetQuery() {
 /** 新增按钮操作 */
 async function handleAdd(row?: SysMenu) {
   reset()
-  await getTreeselect()
-  if (row != null && row.menuId) {
-    form.value.parentId = row.menuId
-  } else {
-    form.value.parentId = rootId
-  }
+  const draft = form.value
+  const {data} = await listMenu()
+  if (draft !== form.value) return
+  allMenus.value = data
+  form.value.parentId = row?.menuId ?? rootId
+  if (parentIsPage.value) form.value.menuType = menuType.button
   open.value = true
   title.value = "添加菜单"
 }
@@ -339,19 +360,21 @@ function toggleExpandAll() {
 /** 修改按钮操作 */
 async function handleUpdate(row: SysMenu) {
   reset()
-  await getTreeselect()
-  return getMenu(row.menuId!).then(response => {
-    form.value = response.data!
-    open.value = true
-    title.value = "修改菜单"
-  })
+  const draft = form.value
+  const [menus, response] = await Promise.all([listMenu(), getMenu(row.menuId!)])
+  if (draft !== form.value) return
+  allMenus.value = menus.data
+  form.value = response.data!
+  originalMenu = {...form.value}
+  open.value = true
+  title.value = "修改菜单"
 }
 
 /** 提交按钮 */
 async function submitForm() {
   if (!await validForm(menuRef.value)) return
   const editing = form.value.menuId != null
-  await (editing ? updateMenu : addMenu)(form.value)
+  await (editing ? updateMenu : addMenu)(menuPayload(form.value, originalMenu))
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
@@ -381,6 +404,10 @@ async function handleSaveSort() {
     })
   }
   collectChanged(menuList.value)
+  if (changes.some(item => !validSortOrder(item.orderNum))) {
+    modal.msgWarning(sortOrderRule.message)
+    return
+  }
   if (changes.length === 0) {
     modal.msgWarning("未检测到排序修改")
     return
@@ -400,6 +427,7 @@ async function handleSaveSort() {
 
 /** 删除按钮操作 */
 function handleDelete(row: SysMenu) {
+  reset()
   return modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function () {
     return delMenu(row.menuId!)
   }).then(() => {

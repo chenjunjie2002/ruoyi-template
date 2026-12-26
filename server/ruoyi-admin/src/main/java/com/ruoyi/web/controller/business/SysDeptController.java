@@ -62,7 +62,7 @@ public class SysDeptController {
     @PreAuthorize("@ss.hasPermi('system:dept:query')")
     @PostMapping("/detail")
     public R<SysDeptDetailVo> getInfo(@Valid @RequestBody SysDeptDetailDto request) {
-        return R.ok(deptService.detail(request.getDeptId()));
+        return R.detail(deptService.detail(request.getDeptId()));
     }
 
     /**

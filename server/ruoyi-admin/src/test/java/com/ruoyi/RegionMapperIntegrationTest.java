@@ -35,6 +35,31 @@ class RegionMapperIntegrationTest {
 
     @Test
     @Transactional
+    void inactiveRegionBranchesAllowCorrectionsButNotNewAssignments() {
+        String province = "999920";
+        String city = "999921";
+        service.addRegion(new RegionCreateDto().setRegionCode(province).setParentCode(RegionConstants.ROOT)
+                .setRegionName("上级测试省").setRegionLevel(RegionConstants.PROVINCE)
+                .setOrderNum(0).setStatus(RegionConstants.ENABLED));
+        service.addRegion(new RegionCreateDto().setRegionCode(city).setParentCode(province)
+                .setRegionName("下级测试市").setRegionLevel(RegionConstants.CITY)
+                .setOrderNum(0).setStatus(RegionConstants.ENABLED));
+        service.changeStatus(new RegionStatusDto().setRegionCode(province).setStatus(RegionConstants.DISABLED).setVersion(0));
+        service.editRegion(new RegionEditDto().setRegionCode(city).setParentCode(province).setRegionLevel(RegionConstants.CITY)
+                .setRegionName("保留上级").setOrderNum(1).setVersion(0));
+        assertThat(service.detail(city).getParentCode()).isEqualTo(province);
+        var county = new RegionCreateDto().setRegionCode("999922").setParentCode(city)
+                .setRegionName("下级测试县").setRegionLevel(RegionConstants.COUNTY)
+                .setOrderNum(0).setStatus(RegionConstants.ENABLED);
+        for (String parent : List.of(city, province)) {
+            assertThatThrownBy(() -> service.addRegion(county.setParentCode(parent)))
+                    .isInstanceOf(ServiceException.class).hasMessageContaining("上级地区已停用");
+        }
+        assertThat(regions.selectById(county.getRegionCode())).isNull();
+    }
+
+    @Test
+    @Transactional
     void dtoCodeIdentifiesTheLockedRowAndStaleChangesAreRejected() {
         String province = "999900";
         String city = "999901";

@@ -67,7 +67,7 @@ public class SysPostController {
     @PreAuthorize("@ss.hasPermi('system:post:query')")
     @PostMapping("/detail")
     public R<SysPostDetailVo> getInfo(@Valid @RequestBody SysPostDetailDto request) {
-        return R.ok(SysPostConverter.sysPostToSysPostDetailVo(postService.selectPostById(request.getPostId())));
+        return R.detail(SysPostConverter.sysPostToSysPostDetailVo(postService.selectPostById(request.getPostId())));
     }
 
     /**

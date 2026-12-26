@@ -12,6 +12,7 @@ export interface WorkForm {
     version?: number
     postIds?: string[]
     roleIds?: string[]
+    menuType?: string
     noticeContent?: string
 }
 

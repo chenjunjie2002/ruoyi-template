@@ -150,7 +150,17 @@ button.mobile-action {
 }
 /* #endif */
 
-// 校验文本随字段占位，小屏换行也不会盖住下一项。
+/* #ifdef H5 */
+// H5 失焦会同步最后一次输入。保留一行提示区域，避免按下和松开之间提交按钮移位。
+.mobile-screen .mobile-panel .uni-forms-item.is-direction-top {
+  margin-bottom: 4px;
+}
+.mobile-panel .uni-forms-item .uni-forms-item__error {
+  box-sizing: content-box;
+  min-height: 1.5em;
+}
+.mobile-panel .uni-forms-item .uni-forms-item__error,
+/* #endif */
 .mobile-panel .uni-forms-item .uni-forms-item__error.msg--active {
   position: static;
   transform: none;

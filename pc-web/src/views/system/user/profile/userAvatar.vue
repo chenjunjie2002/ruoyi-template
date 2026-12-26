@@ -5,12 +5,12 @@
     <el-dialog :title="title" v-model="open" append-to-body :before-close="requestClose" @opened="modalOpened" @close="closeDialog">
       <el-row :inert="uploading || undefined">
         <el-col :xs="24" :md="12" :style="{ height: 'clamp(14rem, 40dvh, 24rem)' }">
-          <image-cropper v-if="visible" ref="cropper" :src="options.img" :ratio="[1, 1]" fixed-box
-                         @real-time="realTime" @ready="ready = $event" @change="dirty = true"/>
+          <image-cropper v-if="image" ref="cropper" :key="image" :src="image" :ratio="[1, 1]" fixed-box
+                         @img-load="imageLoaded" @real-time="realTime" @ready="ready = $event && !loadingImage" @change="dirty = true"/>
         </el-col>
         <el-col :xs="24" :md="12" class="avatar-preview-column">
           <div class="avatar-upload-preview">
-            <img :src="options.previews.url" :style="options.previews.img"/>
+            <img :src="previews.url" :style="previews.img"/>
           </div>
         </el-col>
       </el-row>
@@ -33,36 +33,43 @@
 </template>
 
 <script setup lang="ts">
+import type {CSSProperties} from 'vue'
 import ImageCropper from '@/components/ImageCropper.vue'
 import modal, {allowDiscard} from '@/plugins/modal'
 import {uploadAvatar} from "@/api/system/user"
 import axios from 'axios'
 import useUserStore from "@/store/modules/user"
 
+const emit = defineEmits<{saved: []}>()
 const userStore = useUserStore()
 const cropper = useTemplateRef('cropper')
 
 const open = ref<boolean>(false)
-const visible = ref<boolean>(false)
+let visible = false
 const uploading = ref(false)
 const title = ref<string>("修改头像")
 
-//图片裁剪数据
-const options = reactive<any>({
-  img: userStore.avatar,     // 裁剪图片的地址
-  previews: {}               //预览数据
-})
+const image = ref('')
+let loadingImage = false
+let pendingFile: File | undefined
+const previews = ref<{url?: string, img?: CSSProperties}>({})
+
+function releaseImage() {
+  if (image.value.startsWith('blob:')) URL.revokeObjectURL(image.value)
+  image.value = ''
+}
+onBeforeUnmount(releaseImage)
 
 /** 编辑头像 */
 function editCropper() {
   if (uploading.value) return
-  options.img = userStore.avatar
   open.value = true
 }
 
 /** 打开弹出层结束时的回调 */
 function modalOpened() {
-  visible.value = true
+  visible = true
+  loadImage()
 }
 
 /** 向左旋转 */
@@ -85,17 +92,34 @@ function changeScale(num: number) {
 function beforeUpload(file: File) {
   if (!["image/jpeg", "image/png"].includes(file.type)) {
     modal.msgError("文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。")
-  } else {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (!open.value || !reader.result) return
-      dirty.value = true
-      options.img = reader.result
-    }
-    reader.onerror = () => modal.msgError("上传图片失败")
-    reader.readAsDataURL(file)
+    return false
   }
+  if (!open.value || uploading.value) return false
+  dirty.value = true
+  pendingFile = file
+  loadImage()
   return false
+}
+
+// 裁剪器加载期间仍会读取容器尺寸。等本次加载完成再替换实例，只保留最后一次选择。
+function loadImage() {
+  ready.value = false
+  previews.value = {}
+  if (!visible || loadingImage) return
+  releaseImage()
+  image.value = pendingFile ? URL.createObjectURL(pendingFile) : userStore.avatar
+  pendingFile = undefined
+  loadingImage = !!image.value
+}
+
+function imageLoaded(status: string) {
+  loadingImage = false
+  if (!visible || !open.value) return releaseImage()
+  if (pendingFile || (!dirty.value && image.value !== userStore.avatar)) return loadImage()
+  if (status !== 'success') {
+    ready.value = false
+    if (dirty.value) modal.msgError("图片无法读取，请重新选择")
+  }
 }
 
 const ready = ref(false)
@@ -118,6 +142,7 @@ async function uploadImg() {
     if (owner !== userStore.id) return
     open.value = false
     userStore.avatar = response.data.url
+    emit('saved')
     modal.msgSuccess("修改成功")
   } catch (error: any) {
     if (!axios.isCancel(error) && !error?.notified) modal.msgError("上传图片失败")
@@ -127,17 +152,18 @@ async function uploadImg() {
 }
 
 /** 实时预览 */
-function realTime(data: any) {
-  options.previews = data
+function realTime(data: typeof previews.value) {
+  if (visible && !loadingImage) previews.value = data
 }
 
 /** 关闭窗口 */
 function closeDialog() {
   ready.value = false
   dirty.value = false
-  options.previews = {}
-  options.img = userStore.avatar
-  visible.value = false
+  previews.value = {}
+  visible = false
+  pendingFile = undefined
+  if (!loadingImage) releaseImage()
 }
 </script>
 

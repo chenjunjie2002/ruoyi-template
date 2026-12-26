@@ -1,6 +1,6 @@
 <template>
   <div class="app-container file-library" :class="{'is-dropping': dropping, 'is-grid': view === 'grid'}"
-       @dragover.prevent="dragOver" @dragleave="dragLeave" @drop.prevent="drop">
+       @dragover.prevent="dragOver" @dragleave="dragLeave" @drop.prevent="drop" @scroll.capture="closeMenu">
     <header ref="navigation" class="library-navigation">
       <el-select v-if="compact" aria-label="文件分类" :model-value="scope" @change="openCategory">
         <el-option v-for="category in categories" :key="category.id" :label="category.title" :value="category.id"/>
@@ -160,15 +160,17 @@
           </dl>
         </el-tab-pane>
         <el-tab-pane v-if="!trash" :label="'业务引用 (' + selectedFile.referenceCount + ')'" name="references">
-          <div v-loading="loadingReferences">
-            <el-empty v-if="!links.length" description="暂无可查看的引用"/>
-            <ul v-else class="reference-list">
-              <li v-for="link in links" :key="link.businessType + link.businessId">
-                <span>{{ uploadSources[link.businessType as UploadSource] }}</span>
-                <el-button type="primary" link @click="openBusiness(link)">{{ link.businessName }} · {{ link.businessId }}</el-button>
-              </li>
-            </ul>
-          </div>
+          <el-skeleton v-if="loadingReferences" :rows="3" animated/>
+          <el-empty v-else-if="!links.length" role="status"
+                    :description="referenceFailure === 'forbidden' ? '无权限访问' : referenceFailure ? '加载失败' : '暂无可查看的引用'">
+            <async-button v-if="referenceFailure === 'failed'" kind="retry" :action="readReferences"/>
+          </el-empty>
+          <ul v-else class="reference-list">
+            <li v-for="link in links" :key="link.businessType + link.businessId">
+              <span>{{ uploadSources[link.businessType as UploadSource] }}</span>
+              <el-button type="primary" link @click="openBusiness(link)">{{ link.businessName }} · {{ link.businessId }}</el-button>
+            </li>
+          </ul>
         </el-tab-pane>
       </el-tabs>
       <template #footer><async-button kind="close" @click="detailsOpen = false"/></template>
@@ -205,6 +207,7 @@ import {useElementSize, useMediaQuery, useResizeObserver, useWindowSize} from '@
 import {ElMessage, ElMessageBox} from 'element-plus'
 import axios from 'axios'
 import {saveAs} from 'file-saver'
+import {UNAUTHORIZED_CODE} from '@shared/error-code'
 import {checkPermi} from '@/utils/permission'
 import useAppStore, {allowedExtensions, fileSizeLabel, uploadSources} from '@/store/modules/app'
 import {uploadFile} from '@/api/common'
@@ -218,6 +221,7 @@ const navigation = ref<HTMLElement>()
 const {width: libraryWidth} = useElementSize(navigation)
 const compact = useMediaQuery('(max-width: 768px)')
 const route = useRoute()
+const router = useRouter()
 const categories = [
   {id: 'all', title: '全部文件', icon: 'Folder'},
   {id: 'mine', title: '我的文件', icon: 'User'},
@@ -242,7 +246,7 @@ function measureGallery() {
 }
 useResizeObserver(() => gallery.value?.parentElement, measureGallery)
 watch(windowHeight, measureGallery, {flush: 'post'})
-const scope = ref('all')
+const scope = ref(route.query.scope === 'trash' ? 'trash' : 'all')
 const view = ref('list')
 const trash = computed(() => scope.value === 'trash')
 const can = (action: string) => checkPermi(['system:file:' + action])
@@ -268,10 +272,15 @@ const sortableColumns = computed(() => columns.value.filter((col: {sortable?: bo
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const filters = useTemplateRef('filters')
 const query = reactive<Record<string, string>>({})
-if (typeof route.query.fileName === 'string') query.fileName = route.query.fileName
+if (typeof route.query.fileId === 'string' && /^\d{1,20}$/.test(route.query.fileId)) query.fileId = route.query.fileId
 const applied = ref({...query})
+watch([() => applied.value.fileId, scope], ([fileId]) => {
+  if (route.query.fileId || route.query.scope === 'trash') {
+    router.replace({path: route.path, query: {...route.query, fileId: fileId || undefined, scope: trash.value ? 'trash' : undefined}})
+  }
+})
 const showSearch = ref(!compact.value)
-const sortBy = ref({key: 'uploadTime', order: 'desc'})
+const sortBy = ref({key: trash.value ? 'trashTime' : 'uploadTime', order: 'desc'})
 const sortLabel = computed(() => columns.value.find((item: {key: string}) => item.key === sortBy.value.key)?.title)
 const page = ref(1)
 const limit = ref(20)
@@ -439,6 +448,7 @@ function leave() {
   syncing.value = syncAgain = false
   window.clearTimeout(refreshTimer)
   window.removeEventListener('paste', paste)
+  closeMenu()
   closePreview()
   clearThumbs()
 }
@@ -449,6 +459,11 @@ onBeforeUnmount(leave)
 
 const context = ref<{file: FileResource, anchor: {getBoundingClientRect: () => DOMRect}}>()
 const menu = ref<{handleClose: () => void, handleOpen: () => void}>()
+function closeMenu() {
+  menu.value?.handleClose()
+  context.value = undefined
+}
+watch([view, rows, libraryWidth], closeMenu)
 function fileProps({rowData}: {rowData: FileResource}) {
   return {onContextmenuCapture: (event: MouseEvent) => showMenu(event, rowData)}
 }
@@ -523,23 +538,32 @@ async function purge(file: FileResource) {
 const detailTab = ref('info')
 const detailsOpen = ref(false)
 const loadingReferences = ref(false)
+const referenceFailure = ref<'forbidden' | 'failed'>()
+let referenceRequest = 0
 const links = ref<FileReference[]>([])
 const userDetail = ref<{open: (id: string) => void}>()
 const noticeDetail = ref<{open: (id: string) => void}>()
-async function details(file: FileResource, showReferences = false) {
+function details(file: FileResource, showReferences = false) {
   selectedFile.value = file
-  links.value = []
   detailTab.value = showReferences ? 'references' : 'info'
   detailsOpen.value = true
+  return readReferences()
+}
+async function readReferences() {
+  const file = selectedFile.value
+  if (!file) return
+  const request = ++referenceRequest
+  links.value = []
+  referenceFailure.value = undefined
   loadingReferences.value = !!file.referenceCount && !file.trashTime
   if (!loadingReferences.value) return
   try {
     const result = await fileReferences(file.fileId)
-    if (selectedFile.value?.fileId === file.fileId) links.value = result.data
-  } catch {
-    if (selectedFile.value?.fileId === file.fileId) detailsOpen.value = false
+    if (request === referenceRequest) links.value = result.data
+  } catch (error) {
+    if (request === referenceRequest) referenceFailure.value = queryFailure(error)
   } finally {
-    if (selectedFile.value?.fileId === file.fileId) loadingReferences.value = false
+    if (request === referenceRequest) loadingReferences.value = false
   }
 }
 function openBusiness(link: FileReference) {
@@ -673,6 +697,7 @@ async function download(files: FileResource[], archive = false) {
   if (!files.length || downloading.value) return
   const size = files.reduce((sum, f) => sum + (f.fileSize || 0), 0)
   if (archive && (files.length > maxFiles || size > packLimit)) return ElMessage.warning('打包下载最多 100 个文件、200 MB')
+  const requestedRevision = revision
   downloading.value = true
   const failed: string[] = []
   const chunks: Blob[] = []
@@ -730,7 +755,12 @@ async function download(files: FileResource[], archive = false) {
       }).catch(() => undefined)
     }
   } catch (error) {
-    if (!axios.isCancel(error)) ElMessage.error('下载失败')
+    if (axios.isCancel(error)) return
+    if (error instanceof Error && 'notified' in error && error.notified) {
+      // 链接签发整批拒绝时刷新当前列表，仅保留仍可见的选择，等待用户重新发起下载。
+      if ('code' in error && typeof error.code === 'number' && error.code !== UNAUTHORIZED_CODE
+          && active && revision === requestedRevision) await getFiles(true)
+    } else ElMessage.error('下载失败')
   } finally {
     downloading.value = false
   }

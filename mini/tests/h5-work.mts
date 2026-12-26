@@ -1,6 +1,8 @@
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
-import {controls} from './h5-browser.mts'
+import {VERSION_CONFLICT_CODE} from '../../shared/error-code.ts'
+import {maxSortOrder, menuType, rootId} from '../../shared/ui-fields.ts'
+import {controls, whileSaving} from './h5-browser.mts'
 
 interface Resource {
     module: string
@@ -30,9 +32,10 @@ export function workspace(page: Page, id: string, password: string) {
     async function open(key: Key) {
         const {title} = resources[key]
         console.log('打开', title)
-        await response(path(key, 'list'), () => key === 'data' ? action(title) : click('.work-entry:has-text("' + title + '")'))
+        const list = await response(path(key, 'list'), () => key === 'data' ? action(title) : click('.work-entry:has-text("' + title + '")'))
         await loaded()
         await checkWidth()
+        return list
     }
 
     async function search(key: Key, value = id) {
@@ -43,8 +46,11 @@ export function workspace(page: Page, id: string, password: string) {
     }
 
     async function reset(key: Key) {
-        const result = await response(path(key, 'list'), () => click('.query-actions uni-button:has-text("重置")'))
+        const empty = show('.work-list .list-status:has-text("没有符合条件的记录")')
+        await empty.waitFor()
+        const result = await response(path(key, 'list'), () => empty.locator('uni-button:has-text("重置筛选")').click())
         assert(!result.request().postDataJSON()[resources[key].field])
+        if (key === 'data') assert.equal(result.request().postDataJSON().dictType, id)
         await loaded()
         await page.waitForFunction(input => input instanceof HTMLInputElement && input.value === '', await query().elementHandle(), {timeout: 1500})
     }
@@ -79,6 +85,22 @@ export function workspace(page: Page, id: string, password: string) {
         if (key === 'role') assert(payload.menuIds.length > 0)
         if (key === 'user') assert.equal(payload.roleIds.length, 1)
         await loaded()
+        return payload
+    }
+
+    async function submitWithDelay(key: 'post' | 'role') {
+        await whileSaving(page, path(key, 'edit'), () => submit(key, 'edit'), async () => {
+            assert(await show('.edit-page').evaluate(el => el.hasAttribute('inert')))
+            assert(!await field(key === 'post' ? 'postName' : 'roleName').isEditable())
+            if (key === 'role') {
+                const tab = text('菜单权限')
+                await tab.scrollIntoViewIfNeeded()
+                assert(await tab.evaluate(element => {
+                    const box = element.getBoundingClientRect()
+                    return !element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+                }))
+            }
+        })
     }
 
     async function add(key: Key) {
@@ -87,13 +109,45 @@ export function workspace(page: Page, id: string, password: string) {
         await click('.action-add')
         await field(Object.keys(values)[0]).waitFor()
         await click('.actions .primary')
-        await show('.feedback-toast.warning').waitFor()
+        await show('.edit-page .uni-forms-item__error:has-text("不能为空")').waitFor()
+        await field(Object.keys(values)[0]).and(page.locator(':focus')).waitFor()
         for (const [key, value] of Object.entries(values)) await fill(key, value)
         if (key === 'role') {
             await text('菜单权限').click()
             for (const label of ['全选', '反选', '清空']) await click('.permissions uni-button:has-text("' + label + '")')
+            const filter = show('.permission-search input')
+            await filter.fill(id)
+            await text('没有找到相关权限').waitFor()
+            await filter.fill('岗位管理')
+            await show('.permissions .permission.is-disabled').waitFor()
+            assert(!await show('.permissions .selection-actions').isVisible())
             await click('.permission:has-text("岗位管理")')
+            await filter.fill('')
+            await show('.permissions .selection-actions').waitFor()
             await text('基本信息').click()
+        } else if (key === 'post') {
+            for (const value of [String(maxSortOrder + 1), '10000000000']) {
+                await fill('postSort', value)
+                await click('.actions .primary')
+                assert.equal(await field('postSort').inputValue(), value)
+                await show('#field-postSort .uni-forms-item__error:has-text("' + maxSortOrder + '")').waitFor()
+                assert.equal(await field('postName').inputValue(), id)
+            }
+            await fill('postSort', '0')
+        } else if (key === 'menu') {
+            // 临时切换到菜单再切回目录，隐藏的权限和路由草稿不能拦截保存或写入目录。
+            await click('#field-menuType .checklist-box:has-text("菜单")')
+            for (const query of ['tab=1', '[]', 'null', '"文本"', 'true', '1', '{"tab":']) {
+                await fill('query', query)
+                await click('.actions .primary')
+                await show('#field-query .uni-forms-item__error:has-text("JSON 对象")').waitFor()
+                assert.equal(await field('query').inputValue(), query)
+            }
+            await fill('perms', '不能提交的权限.')
+            await fill('component', 'draft/component')
+            await fill('routeName', 'DraftRoute')
+            await click('#field-menuType .checklist-box:has-text("目录")')
+            await field('perms').waitFor({state: 'hidden'})
         } else if (key === 'user') {
             const field = show('#field-roleIds')
             const choice = field.locator('.checklist-box').filter({hasText: id})
@@ -109,7 +163,9 @@ export function workspace(page: Page, id: string, password: string) {
             await show('#noticeEditor .ql-editor img').waitFor()
         }
         await checkWidth()
-        await submit(key, 'add')
+        const payload = await submit(key, 'add')
+        if (key === 'menu') assert(!('perms' in payload || 'component' in payload || 'routeName' in payload || 'query' in payload))
+        if (key === 'post') assert.equal(payload.postSort, 0)
         await search(key)
         await record().waitFor()
     }
@@ -117,6 +173,38 @@ export function workspace(page: Page, id: string, password: string) {
     async function edit(key: Key) {
         console.log('详情与修改', resources[key].title)
         const {row} = await detail(key)
+        if (key === 'post') {
+            console.log('长编号、整数筛选边界与移除条件保留草稿')
+            assert.match(row.postId, /^\d+$/)
+            await click('.query-actions uni-button:has-text("更多筛选")')
+            await fill('postId', row.postId)
+            await fill('postSort', '1'.repeat(21))
+            await click('.action-search')
+            await show('#field-postSort .query-error').waitFor()
+            await fill('postSort', '0')
+            const list = path('post', 'list')
+            const query = await response(list, () => field('postSort').press('Enter'))
+            assert.equal(query.request().postDataJSON().filterPostId, row.postId)
+            assert.equal(query.request().postDataJSON().filterPostSort, '0')
+            await loaded()
+            const order = show('[aria-label="移除显示顺序并搜索"]')
+            const position = () => order.evaluate(el => [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop])
+            const initial = await position()
+            await fill('postCode', id + 'draft')
+            await show('[aria-label="移除岗位编码并搜索"]').waitFor()
+            assert.deepEqual(await position(), initial)
+            const removed = await response(list, () => click('[aria-label="移除岗位编号并搜索"]'))
+            const body = removed.request().postDataJSON()
+            assert(!('filterPostId' in body))
+            assert.equal(body.postCode, id)
+            assert.equal(body.filterPostSort, '0')
+            await loaded()
+            assert.equal(await field('postCode').inputValue(), id + 'draft')
+            await fill('postCode', id + 'again')
+            await fill('postCode', id)
+            await response(list, () => click('[aria-label="移除显示顺序并搜索"]'))
+            await loaded()
+        }
         const edited = id + 'x'
         const update = key === 'user' ? 'nickName' : key === 'dept' ? 'leader' : key === 'menu' ? 'path' :
             key === 'notice' ? 'noticeTitle' : key === 'post' ? 'postName' : key === 'data' ? 'dictValue' :
@@ -134,7 +222,15 @@ export function workspace(page: Page, id: string, password: string) {
                 const stale = controls(other)
                 await other.goto(page.url())
                 await stale.fill('postName', id + 'y')
-                await submit(key, 'edit')
+                await fill('postSort', String(maxSortOrder))
+                await page.route('**/qa-api' + path(key, 'edit'), route => route.fulfill({
+                    json: {code: 500, msg: '测试暂时无法保存'}
+                }), {times: 1})
+                await response(path(key, 'edit'), () => click('.actions .primary'), false)
+                await show('.edit-page:not([inert])').waitFor()
+                assert.equal(await field('postName').inputValue(), edited)
+                assert(await field('postName').isEditable())
+                await submitWithDelay(key)
                 await stale.response(path(key, 'edit'), () => stale.click('.actions .primary'), false)
                 await stale.show('.feedback-toast.error').waitFor()
                 assert.equal(await stale.field('postName').inputValue(), id + 'y')
@@ -143,12 +239,14 @@ export function workspace(page: Page, id: string, password: string) {
             } finally {
                 await other.close()
             }
-        } else await submit(key, 'edit')
+        } else if (key === 'role') await submitWithDelay(key)
+        else await submit(key, 'edit')
         const current = (await response(path(key, 'detail'), () => action('详情')))
         const data = (await current.json()).data
         const saved = key === 'user' ? data.user : data
         assert.equal(saved.version, row.version + 1)
         assert.equal(saved[update], edited)
+        if (key === 'post') assert.equal(saved.postSort, maxSortOrder)
         if (key === 'user') assert(saved.deptId == null, '未选部门应保持为空')
         if (key === 'notice') assert(saved.noticeContent.includes('<img') && saved.noticeContent.includes(id))
         await record().locator('.detail-row').first().waitFor()
@@ -164,31 +262,161 @@ export function workspace(page: Page, id: string, password: string) {
         }
     }
 
+    async function verifyMenuParents(menus: {menuId: string; parentId: string; menuType: string; menuName: string}[]) {
+        console.log('菜单上级与子项联动')
+        const parent = menus.find(row => row.menuType === menuType.directory && row.parentId === rootId &&
+            menus.some(child => child.parentId === row.menuId && child.menuType === menuType.page))
+        assert(parent)
+        const child = menus.find(row => row.parentId === parent.menuId && row.menuType === menuType.page)
+        assert(child)
+        const directory = page.locator('.record:visible').filter({has: page.locator('.record-title').filter({hasText: parent.menuName})}).first()
+        await directory.locator('[aria-label="修改"]').click()
+        const disabled = page.locator('#field-menuType .checklist-box.is-disable:visible')
+        await disabled.nth(1).waitFor()
+        assert.equal(await disabled.count(), 2)
+        await back()
+        await loaded()
+        console.log('直接打开同一路径下不同菜单的修改链接')
+        await back()
+        await show('.work-entry').waitFor()
+        const address = (id: string) => new URL('/#/pages/work/edit?type=menu&id=' + id, page.url()).href
+        for (const {menuId, menuName} of [parent, child]) {
+            const detail = await response(path('menu', 'detail'), () => page.goto(address(menuId)))
+            assert.equal(detail.request().postDataJSON().menuId, menuId)
+            assert.equal(await field('menuName').inputValue(), menuName)
+            if (menuId === parent.menuId) {
+                await fill('menuName', id)
+                for (const target of [address(child.menuId), '/#/pages/mine/index', '/#/pages/mine/help/index']) {
+                    await page.goto(new URL(target, page.url()).href)
+                    await click('.confirm-cancel')
+                    assert.equal(page.url(), address(parent.menuId))
+                    assert.equal(await field('menuName').inputValue(), id)
+                }
+                await page.goto(new URL('/#/pages/work/index', page.url()).href)
+                await confirm()
+            } else await back()
+            await show('.work-entry').waitFor()
+        }
+        await open('menu')
+        await click('.action-add')
+        const select = () => click('#field-parentId .uni-select__input-box')
+        const choices = page.locator('#field-parentId .uni-select__selector-item:visible')
+        const parentPage = choices.filter({hasText: child.menuName}).first()
+        await select()
+        await parentPage.locator('.uni-select__selector__disabled').waitFor()
+        await choices.first().click()
+        await click('#field-menuType .checklist-box:has-text("按钮")')
+        await select()
+        await parentPage.click()
+        await disabled.nth(1).waitFor()
+        await select()
+        await choices.first().click()
+        await disabled.first().waitFor({state: 'hidden'})
+        await click('#field-menuType .checklist-box:has-text("目录")')
+        await show('.edit-indicator').waitFor({state: 'hidden'})
+        await back()
+        await loaded()
+    }
+
+    async function switchMenuTypes() {
+        console.log('目录、按钮和菜单互转，切换类型不提交隐藏草稿')
+        for (const label of ['按钮', '菜单', '目录']) {
+            await response(path('menu', 'detail'), () => action('修改'))
+            if (label === '按钮') await click('#field-isFrame .checklist-box:has-text("是")')
+            await click('#field-menuType .checklist-box:has-text("' + label + '")')
+            if (label === '按钮') await fill('perms', id + ':list')
+            else await fill('path', id + 'route')
+            if (label === '菜单') {
+                await fill('component', 'qa/' + id)
+                await fill('routeName', id + 'name')
+                await fill('query', '{"qa":true}')
+            }
+            const body = await submit('menu', 'edit')
+            if (label === '按钮') assert(!('path' in body || 'isFrame' in body || 'visible' in body || 'icon' in body))
+            if (label === '目录') assert(!('component' in body || 'perms' in body))
+            const {row} = await detail('menu')
+            assert.equal(row.menuType, body.menuType)
+            if (label === '按钮') {
+                assert.equal(row.perms, id + ':list')
+                assert(!row.path)
+            }
+            if (label === '菜单') {
+                assert.equal(row.component, 'qa/' + id)
+                assert.deepEqual(JSON.parse(row.query), {qa: true})
+            }
+            if (label === '目录') assert(!row.perms && !row.component && !row.query && !row.routeName)
+            await action('详情')
+        }
+    }
+
     async function remove(key: Key) {
         console.log('删除', resources[key].title)
         await action('删除')
         await click('.confirm-cancel')
         await action('删除')
         await response(path(key, 'remove'), confirm)
-        await show('.work-list .page-state:has-text("暂无数据")').waitFor()
         await reset(key)
         await back()
         if (key !== 'data') await show('.work-entry').waitFor()
         else await loaded()
     }
 
+    async function verifyDeletion(key: Key) {
+        console.log('另一窗口删除后查看旧行并返回刷新', resources[key].title)
+        const other = await page.context().newPage()
+        try {
+            const stale = workspace(other, id, password)
+            const {show, loaded, response, back} = controls(other)
+            const unexpected: string[] = []
+            other.on('pageerror', error => unexpected.push(error.name))
+            other.on('request', request => {
+                const endpoint = new URL(request.url()).pathname
+                if (endpoint.endsWith(path(key, 'add')) || endpoint.endsWith(path(key, 'edit'))) unexpected.push(endpoint)
+            })
+            await other.goto(page.url())
+            await loaded()
+            await stale.search(key)
+            await remove(key)
+            const expected = key === 'user' ? 500 : VERSION_CONFLICT_CODE
+            const check = async (action: () => Promise<unknown>) => {
+                const result = await response(path(key, 'detail'), action, false)
+                assert.equal((await result.json()).code, expected)
+            }
+            await check(() => stale.action('详情'))
+            await show('.detail .page-retry').waitFor()
+            assert(!await show('.detail-row').isVisible())
+            await check(() => stale.action('修改'))
+            await show('.edit-page .page-retry').waitFor()
+            assert(!await show('.edit-page .actions').isVisible())
+            assert(!await show('.edit-page input').isVisible())
+            await check(() => show('.edit-page .page-retry').click())
+            await response(path(key, 'list'), back)
+            await show('.work-list .list-status:has-text("没有符合条件的记录")').waitFor()
+            assert.deepEqual(unexpected, [])
+        } finally {
+            await other.close()
+        }
+    }
+
     async function exercise(key: Key) {
-        await open(key)
+        const list = await open(key)
+        if (key === 'menu') await verifyMenuParents((await list.json()).data)
         await search(key, id + 'none')
-        await show('.work-list .page-state:has-text("暂无数据")').waitFor()
         await reset(key)
         await add(key)
         await edit(key)
+        if (key === 'menu') await switchMenuTypes()
         if (key === 'dict') await exercise('data')
         if (key === 'notice') {
             await back()
             await click('.mobile-tab:has-text("首页")')
             const item = show('.notice:has-text("' + id + '")')
+            await item.locator('.unread').waitFor()
+            await page.route('**/qa-api/system/notice/markRead', route => route.fulfill({
+                json: {code: 500, msg: '测试标记失败'}
+            }), {times: 1})
+            await response('/system/notice/markRead', () => item.locator('.notice-row').click(), false)
+            await item.locator('.notice-body').waitFor({state: 'hidden'})
             await item.locator('.unread').waitFor()
             await response('/system/notice/markRead', () => item.locator('.notice-row').click())
             await item.locator('.unread').waitFor({state: 'hidden'})
@@ -201,7 +429,7 @@ export function workspace(page: Page, id: string, password: string) {
         if (key === 'user' || key === 'role') {
             await back()
             await show('.work-entry').waitFor()
-        } else await remove(key)
+        } else await verifyDeletion(key)
     }
 
     async function verifyLastPage() {
@@ -235,7 +463,7 @@ export function workspace(page: Page, id: string, password: string) {
             ])
             await loaded()
         }
-        await show('.work-list .page-state:has-text("暂无数据")').waitFor()
+        await show('.work-list .list-status:has-text("没有符合条件的记录")').waitFor()
         await back()
         await show('.work-entry').waitFor()
     }
@@ -243,8 +471,8 @@ export function workspace(page: Page, id: string, password: string) {
     async function cleanup(key: 'user' | 'role') {
         await open(key)
         await search(key)
-        await remove(key)
+        await verifyDeletion(key)
     }
 
-    return {exercise, cleanup, verifyLastPage}
+    return {exercise, cleanup, verifyLastPage, open, search, action, detail, submit, remove, add}
 }

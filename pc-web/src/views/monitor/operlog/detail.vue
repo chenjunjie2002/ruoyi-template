@@ -14,7 +14,7 @@
         <el-tab-pane v-if="form.errorMsg" label="异常信息" name="error"/>
       </el-tabs>
       <section v-if="tab === 'topology'" class="topology" v-loading="traceLoading">
-        <div class="trace-tools">
+        <div v-if="!traceFailure" class="trace-tools">
           <span>{{ nodes.length }} 个调用</span>
           <async-button kind="refresh" :loading="traceLoading" @click="refreshTrace">刷新</async-button>
         </div>
@@ -54,7 +54,10 @@
             </g>
           </svg>
         </el-scrollbar>
-        <el-empty v-else-if="!traceLoading" description="暂无数据"/>
+        <el-empty v-else-if="!traceLoading" role="status"
+                  :description="traceFailure === 'forbidden' ? '无权限访问' : traceFailure ? '加载失败' : '暂无数据'">
+          <async-button v-if="traceFailure === 'failed'" kind="retry" :action="refreshTrace"/>
+        </el-empty>
         <div v-if="selected" class="node-detail">
           <el-tag class="status-tag" :type="selected.status === 0 ? 'success' : 'danger'">{{ selected.status === 0 ? '正常' : '异常' }}</el-tag>
           <span>{{ selected.serviceName }} · {{ selected.method }}</span>
@@ -62,7 +65,10 @@
         </div>
       </section>
       <section v-else v-loading="loading" class="log-detail">
-        <async-button kind="refresh" v-if="!loading && !form.operId" @click="loadDetail">刷新</async-button>
+        <el-empty v-if="!loading && !form.operId" role="status"
+                  :description="detailFailure === 'forbidden' ? '无权限访问' : detailFailure ? '加载失败' : '暂无数据'">
+          <async-button v-if="detailFailure === 'failed'" kind="retry" :action="loadDetail"/>
+        </el-empty>
         <template v-else-if="form.operId">
           <div class="node-detail">
             <el-tag class="status-tag" :type="form.status === 0 ? 'success' : 'danger'">{{ form.status === 0 ? '正常' : '异常' }}</el-tag>
@@ -106,6 +112,7 @@
 
 <script setup lang="ts">
 import modal from '@/plugins/modal'
+import {queryFailure} from '@/utils/ruoyi'
 import {operLogSources, operLogClearable, operLogOperators} from '@shared/table-filters'
 import {formatLogJson} from '@shared/ui-fields'
 import {useClipboard} from '@vueuse/core'
@@ -132,6 +139,10 @@ const selected = computed(() => nodes.value.find((item: SysOperLog) => item.oper
 const isJob = computed(() => (form.value.logSource ?? selected.value?.logSource ?? props.row.logSource) === 'XXL_JOB')
 const loading = ref(false)
 const traceLoading = ref(false)
+const detailFailure = ref<'forbidden' | 'failed'>()
+const traceFailure = ref<'forbidden' | 'failed'>()
+let detailRequest = 0
+let traceRequest = 0
 const requestParts = [['operParam', '请求参数'], ['requestHeaders', '请求头'], ['requestBody', '请求体']] as const
 const responseParts = [['responseHeaders', '响应头'], ['jsonResult', '响应体']] as const
 const options = computed(() => tab.value === 'request' ? requestParts : responseParts)
@@ -181,6 +192,8 @@ function open() {
 
 watch(dialogVisible, (visible: boolean) => {
   if (!visible) {
+    ++traceRequest
+    traceFailure.value = undefined
     nodes.value = []
     form.value = {}
     selectedId.value = ''
@@ -189,6 +202,8 @@ watch(dialogVisible, (visible: boolean) => {
 })
 watch(tab, displayTab)
 watch(selectedId, () => {
+  ++detailRequest
+  detailFailure.value = undefined
   loading.value = false
   if (selectedId.value !== form.value.operId) form.value = {}
 }, {flush: 'sync'})
@@ -196,40 +211,46 @@ watch(selectedId, () => {
 function displayTab() {
   if (!dialogVisible.value) return
   if (tab.value === 'topology') {
-    if (!nodes.value.length && !traceLoading.value) refreshTrace()
+    if (!nodes.value.length && !traceLoading.value && !traceFailure.value) refreshTrace()
     return
   }
   part.value = tab.value === 'response' ? 'jsonResult' : 'operParam'
-  if (selectedId.value !== form.value.operId && !loading.value) loadDetail()
+  if (selectedId.value !== form.value.operId && !loading.value && !detailFailure.value) loadDetail()
 }
 
 async function loadDetail() {
   const id = selectedId.value
+  const request = ++detailRequest
+  detailFailure.value = undefined
   loading.value = true
   form.value = {}
   try {
     const {data} = await getOperlog(id)
-    if (selectedId.value === id) form.value = data || {}
-  } catch {
-    if (selectedId.value === id) form.value = {}
+    if (request === detailRequest) form.value = data || {}
+  } catch (error) {
+    if (request === detailRequest) detailFailure.value = queryFailure(error)
   } finally {
-    if (selectedId.value === id) loading.value = false
+    if (request === detailRequest) loading.value = false
   }
 }
 
 async function refreshTrace() {
   const trace = props.row.traceId
   if (!trace) return
+  const request = ++traceRequest
+  traceFailure.value = undefined
   traceLoading.value = true
   try {
     const {data} = await getTrace(trace)
-    if (!dialogVisible.value || props.row.traceId !== trace) return
+    if (request !== traceRequest) return
     nodes.value = data || []
     if (!selected.value && nodes.value.length) selectedId.value = nodes.value[0].operId!
-  } catch {
-    if (props.row.traceId === trace) nodes.value = []
+  } catch (error) {
+    if (request !== traceRequest) return
+    traceFailure.value = queryFailure(error)
+    nodes.value = []
   } finally {
-    if (props.row.traceId === trace) traceLoading.value = false
+    if (request === traceRequest) traceLoading.value = false
   }
 }
 

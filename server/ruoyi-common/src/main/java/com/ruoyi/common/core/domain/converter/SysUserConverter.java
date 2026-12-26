@@ -39,6 +39,7 @@ public class SysUserConverter {
     public SysUser updateUserProfileDtoToSysUser(UpdateUserProfileDto updateUserProfileDto) {
         SysUser user = new SysUser();
         user.setSysDeptId(UserConstants.KEEP_DEPT_ID);
+        user.setVersion(updateUserProfileDto.getVersion());
         user.setNickName(updateUserProfileDto.getNickName());
         user.setPhonenumber(updateUserProfileDto.getPhonenumber());
         user.setEmail(updateUserProfileDto.getEmail());
@@ -350,6 +351,7 @@ public class SysUserConverter {
             return null;
         }
         SysProfileVo.UserVo result = new SysProfileVo.UserVo();
+        result.setVersion(source.getVersion());
         result.setUserId(source.getId());
         result.setDeptId(source.getSysDeptId());
         result.setUserName(source.getUserName());

@@ -17,6 +17,7 @@ export const useUserStore = defineStore('user', () => {
     const permissions = ref(cached[constant.permissions] ?? [])
 
     function saveSession() {
+        if (!token.value || token.value !== getToken()) return
         storage.save({
             [constant.id]: id.value,
             [constant.name]: name.value,
@@ -38,7 +39,7 @@ export const useUserStore = defineStore('user', () => {
         try {
             await getInfoAction()
         } catch (error) {
-            clearSession()
+            if (token.value === data.token) clearSession()
             throw error
         }
     }
@@ -55,22 +56,26 @@ export const useUserStore = defineStore('user', () => {
     }
 
     function clearSession() {
+        // 旧窗口的退出或登录失败只能清理自己持有的会话。
+        if (token.value === getToken()) {
+            removeToken()
+            storage.clean()
+        }
         token.value = ''
         roles.value = []
         permissions.value = []
         id.value = ''
         name.value = ''
         avatar.value = ''
-        removeToken()
-        storage.clean()
         useDictStore().cleanDict()
     }
 
     async function logOutAction() {
+        const owner = token.value
         try {
             await logout()
         } finally {
-            clearSession()
+            if (token.value === owner) clearSession()
         }
     }
 

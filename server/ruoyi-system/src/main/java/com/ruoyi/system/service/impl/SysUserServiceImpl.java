@@ -435,8 +435,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int updateUserProfile(SysUser user) {
-        user.setVersion(SysUserServiceImplFacility.requireUser(getById(user.getId())).getVersion());
         if (userMapper.updateUser(user) != 1) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
@@ -783,8 +783,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Override
     public SysProfileVo currentProfile(LoginUser loginUser) {
+        // 多个会话可同时编辑，展示内容和提交版本必须来自同一次读取。
+        SysUser current = SysUserServiceImplFacility.requireUser(userMapper.selectUserById(loginUser.getUserId()));
         return new SysProfileVo()
-                .setUser(SysUserConverter.sysUserToSysProfileVoUserVo(loginUser.getUser()))
+                .setUser(SysUserConverter.sysUserToSysProfileVoUserVo(current))
                 .setRoleGroup(selectUserRoleGroup(loginUser.getUsername()))
                 .setPostGroup(selectUserPostGroup(loginUser.getUsername()));
     }
@@ -800,6 +802,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             throw new ServiceException("修改个人信息异常，请联系管理员");
         }
         SysUser cached = loginUser.getUser();
+        cached.setVersion(user.getVersion() + 1);
         cached.setNickName(user.getNickName());
         cached.setEmail(user.getEmail());
         cached.setPhonenumber(user.getPhonenumber());

@@ -1,9 +1,11 @@
 package com.ruoyi.common.core.domain.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -30,6 +32,15 @@ public class FileQueryDto extends BasePageDto {
 
     @Pattern(regexp = FileConstants.SCOPE_PATTERN)
     private String scope;
+    /** 上传任务按签名时的原始信息定位，文件重命名不影响该关联。 */
+    @Pattern(regexp = FileConstants.UPLOAD_ID_PATTERN)
+    private String uploadId;
+    @Pattern(regexp = FileConstants.FILE_NAME_PATTERN)
+    @Size(max = Constants.FILE_NAME_MAX_LENGTH)
+    private String uploadName;
+    @Positive
+    @Max(Constants.FILE_MAX_BYTES)
+    private Long uploadSize;
     @Size(max = 32)
     private String fileId;
     @Size(max = 255)

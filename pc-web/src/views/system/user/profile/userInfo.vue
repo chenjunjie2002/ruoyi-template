@@ -17,7 +17,8 @@
     </field-item>
     <el-form-item>
       <async-button kind="close" @click="close" :disabled="saving">关闭</async-button>
-      <async-button kind="save" ref="confirm" v-model:busy="saving" :action="submit">保存</async-button>
+      <async-button v-if="conflict" kind="refresh" :action="reload" :disabled="saving">重新加载</async-button>
+      <async-button v-show="!conflict" kind="save" ref="confirm" v-model:busy="saving" :action="submit">保存</async-button>
     </el-form-item>
   </el-form>
 </template>
@@ -25,8 +26,9 @@
 <script setup lang="ts">
 import tab from '@/plugins/tab'
 import type {FormInstance} from 'element-plus'
-import modal, {submitOnEnter, validForm} from '@/plugins/modal'
+import modal, {allowDiscard, submitOnEnter, validForm} from '@/plugins/modal'
 
+import {isVersionConflict} from '@shared/error-code'
 import {mobilePattern, emailPattern} from '@shared/ui-fields'
 import {updateUserProfile} from "@/api/system/user"
 import useUserStore from '@/store/modules/user'
@@ -43,13 +45,15 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{reload: []}>()
+const conflict = ref(false)
 const user = useUserStore()
 
 const userRef = useTemplateRef<FormInstance>('userRef')
 
 const form = ref<SysUser>({})
 const rules = {
-  nickName: [{required: true, message: "用户昵称不能为空", trigger: "blur"}],
+  nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: "blur"}],
   email: [{required: true, message: "邮箱地址不能为空", trigger: "blur"}, {
     pattern: emailPattern,
     message: "请输入正确的邮箱地址",
@@ -69,14 +73,30 @@ function changed() {
 function reset() {
   const user = props.user
   if (!user) return
+  conflict.value = false
   form.value = {nickName: user.nickName, phonenumber: user.phonenumber, email: user.email, sex: user.sex}
   original = JSON.stringify(form.value)
   userRef.value?.clearValidate()
 }
+async function reload() {
+  if (!changed() || await allowDiscard()) emit('reload')
+}
 async function submit() {
-  if (!await validForm(userRef.value)) return
-  await updateUserProfile(form.value)
-  if (props.user) Object.assign(props.user, form.value)
+  if (conflict.value || !await validForm(userRef.value)) return
+  const version = props.user?.version
+  if (version == null) {
+    conflict.value = true
+    modal.msgError('请重新加载个人资料')
+    return
+  }
+  try {
+    await updateUserProfile({...form.value, version})
+  } catch (error) {
+    if (!isVersionConflict(error)) throw error
+    conflict.value = true
+    return
+  }
+  if (props.user) Object.assign(props.user, form.value, {version: version + 1})
   user.nickName = form.value.nickName ?? ''
   original = JSON.stringify(form.value)
   modal.msgSuccess("修改成功")

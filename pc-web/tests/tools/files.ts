@@ -6,19 +6,32 @@ import {accept, action, api, closeModal, field, findRow, hasRoute, modal, Resour
 
 const {unzipSync} = createRequire(import.meta.url)('fflate') as typeof import('fflate')
 const endpoint = '/system/file/'
+const maxUploadBytes = 10 * 1024 * 1024
 await run(async page => {
   if (!hasRoute('/tool/files')) return
   const origin = new URL(page.url()).origin
   const main = page.locator('main.app-main')
   const row = (name: string) => findRow(main, name)
   const button = (name: string) => main.getByRole('button', {name, exact:true})
-  const category = (name: string) => api(page, endpoint+'list', () => button(name).click())
+  const settled = async () => {
+    await main.getByText('正在读取文件目录',{exact:true}).waitFor({state:'hidden'})
+    await main.locator('.table-filters[aria-busy="false"]').waitFor()
+  }
+  const category = async (name: string) => {
+    await settled()
+    const result = await api(page,endpoint+'list',()=>button(name).click())
+    await main.locator('nav button[aria-pressed=true]').filter({hasText:name}).waitFor()
+    await settled()
+    return result
+  }
   const book = xlsx.utils.book_new()
   xlsx.utils.book_append_sheet(book, xlsx.utils.aoa_to_sheet([['编号','名称'],['1234567890123456789', tag]]), '测试')
   const sample = [
     {name: tag+'.xlsx', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: xlsx.write(book, {type:'buffer', bookType:'xlsx'}) as Buffer},
-    {name: tag+'.txt', mimeType:'text/plain', buffer: Buffer.from('本地存储 '+tag)}
+    {name: tag+'.txt', mimeType:'text/plain', buffer: Buffer.from('本地存储 '+tag)},
+    {name: tag+'-min.txt', mimeType:'text/plain', buffer: Buffer.from('x')},
+    {name: tag+'-max.txt', mimeType:'text/plain', buffer: Buffer.alloc(maxUploadBytes, 'a')}
   ]
   const sync = await api(page, endpoint+'sync', () => page.goto(origin+'/tool/files'))
   assert.equal(sync.data.configured, true)
@@ -36,16 +49,46 @@ await run(async page => {
   const [zip] = await Promise.all([page.waitForEvent('download'),button('打包下载').click()])
   const contents = unzipSync(await readFile(await zip.path()))
   assert.equal(Object.keys(contents).length, sample.length)
-  for (const file of sample) assert.deepEqual(Buffer.from(contents[file.name]), file.buffer)
+  for (const file of sample) assert(Buffer.from(contents[file.name]).equals(file.buffer), file.name + ' 内容不一致')
   await zip.delete()
-  console.log('独立上传、工作表预览、下载与打包字节一致')
+  console.log('1 字节至 10 MiB 文件上传、工作表预览、下载与打包字节一致')
+
+  const mine = await category('我的文件')
+  await main.locator('.library-view [title="缩略图"]').click()
+  const gallery = main.locator('.file-gallery')
+  const tile = gallery.locator('article').filter({hasText:sample[1].name})
+  const menu = page.locator('.row-action-menu:visible')
+  await tile.locator('.el-checkbox').click()
+  assert(await button('打包下载').isEnabled())
+  await action(tile,'more').click()
+  await menu.getByText('文件详情',{exact:true}).click()
+  await modal(page).getByText(sample[1].name,{exact:true}).waitFor()
+  await closeModal(page)
+  await tile.click({button:'right'})
+  await menu.getByText('重命名',{exact:true}).waitFor()
+  await gallery.locator('.el-scrollbar__wrap').dispatchEvent('scroll')
+  await menu.waitFor({state:'hidden',timeout:3000})
+  await action(gallery,'sort').click()
+  await api(page,endpoint+'list',()=>page.locator('.el-dropdown-menu:visible').getByText('大小',{exact:true}).click(),{
+    inspect:body=>{ assert.equal(body.sort,'fileSize'); assert.equal(body.scope,'mine') }
+  })
+  assert(await button('打包下载').isDisabled())
+  const fileName = main.getByPlaceholder('请输入文件名称',{exact:true})
+  await fileName.fill(tag+'-none')
+  const empty = await api(page,endpoint+'list',()=>fileName.press('Enter'))
+  assert.equal(empty.total,0)
+  await api(page,endpoint+'list',()=>gallery.getByText('重置筛选',{exact:true}).click())
+  await tile.waitFor()
+  await main.locator('.library-view [title="列表"]').click()
+  console.log('我的文件、缩略图选择、详情、右键收起、排序及空结果重置通过')
 
   if (hasRoute('/tool/uploads')) {
     await page.goto(origin+'/tool/uploads')
     await action(row(sample[0].name),'detail').click()
     await page.waitForURL(url => url.pathname === '/tool/files')
     await row(sample[0].name).locator('button.file-identity').waitFor()
-    assert.equal(new URL(page.url()).searchParams.get('fileName'), sample[0].name)
+    const original = mine.data.find((file:{fileName:string})=>file.fileName===sample[0].name)
+    assert.equal(new URL(page.url()).searchParams.get('fileId'), original.fileId)
     await api(page,endpoint+'list',()=>action(main,'reset').click())
   }
   const renamed = tag+'-新名称.txt'
@@ -62,7 +105,7 @@ await run(async page => {
   await action(row(renamed),'detail').click()
   await modal(page).getByText(renamed,{exact:true}).waitFor()
   await closeModal(page)
-  const names = [sample[0].name, renamed]
+  const names = sample.map((file, index) => index === 1 ? renamed : file.name)
   if (hasRoute('/system/notice')) {
     const notice = new Resource(page,'notice')
     await notice.open()
@@ -82,7 +125,19 @@ await run(async page => {
     await category('业务引用')
     await row(image).locator('.el-checkbox').click()
     assert(await button('移入回收站').first().isDisabled())
-    const links = await api(page,endpoint+'reference/detail',()=>row(image).getByText('1 处',{exact:true}).click())
+    const reference = endpoint+'reference/detail'
+    const openReferences = () => row(image).getByText('1 处',{exact:true}).click()
+    await page.route('**'+reference,route=>route.fulfill({json:{code:403}}),{times:1})
+    await api(page,reference,openReferences,{fail:true})
+    await modal(page).getByText('无权限访问',{exact:true}).waitFor({timeout:5000})
+    assert.equal(await action(modal(page),'retry').count(),0)
+    await modal(page).getByRole('tab',{name:'基本信息'}).click()
+    await modal(page).getByText(image,{exact:true}).waitFor()
+    await closeModal(page)
+    await page.route('**'+reference,route=>route.abort('failed'),{times:1})
+    await openReferences()
+    await modal(page).getByText('加载失败',{exact:true}).waitFor({timeout:5000})
+    const links = await api(page,reference,()=>action(modal(page),'retry').click())
     assert.equal(links.data[0].businessName,tag)
     await api(page,'/system/notice/detail',()=>modal(page).locator('.reference-list button').click())
     const preview = page.locator('.notice-detail-dialog:visible')
@@ -106,7 +161,8 @@ await run(async page => {
     inspect: body => assert.equal(body.fileIds.length,names.length)
   }))
   for (const name of names) await row(name).waitFor({state:'hidden'})
-  await category('回收站')
+  const trashed = await category('回收站')
+  for (const name of names) assert(trashed.data.some((item:{fileName:string})=>item.fileName===name),name)
   await row(renamed).locator('.el-checkbox').click()
   await api(page,endpoint+'list',()=>api(page,endpoint+'restore',()=>button('恢复').first().click()))
   await category('全部文件')

@@ -4,10 +4,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ArrayUtil;
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.URLUtil;
-import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.config.RuoYiConfig;
@@ -95,6 +93,7 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
     @Override
     public PageRes<FileItemVo> selectFiles(FileQueryDto query) {
         FileAccessPojo access = references.access(new FileAccessPojo());
+        access.setUploadObjectKey(SysFileResourceServiceImplFacility.taskObjectKey(query, access.getUserId()));
         IPage<FileItemVo> page = query.toPage();
         return PageRes.from(page.setRecords(baseMapper.selectFiles(query, access, page)));
     }
@@ -222,10 +221,8 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
         String userId = SecurityUtils.getUserId();
         // 浏览器重试只获得同一对象的签名，客户端不能直接指定对象键。移动端每次选择独立签名。
         String uploadId = fileUploadDto.getUploadId();
-        String id = uploadId == null ? IdUtil.fastSimpleUUID() : DigestUtil.sha256Hex(userId + "/" + source
-                + "/" + uploadId + "/" + fileUploadDto.getFileSize() + "/" + fileName).substring(0, 32);
-        String prefix = avatar ? Constants.FILE_AVATAR_PREFIX : Constants.FILE_UPLOAD_PREFIX;
-        String base = (resource ? RESOURCE_PREFIX : prefix) + userId + "/" + id;
+        String base = SysFileResourceServiceImplFacility.uploadBase(userId, source, uploadId,
+                fileUploadDto.getFileSize(), fileName);
         String key = avatar ? base + "." + ext : base + "/" + fileName;
         String publicKey = avatar ? key : base + "/" + URLUtil.encodeAll(fileName);
         String contentType = ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)

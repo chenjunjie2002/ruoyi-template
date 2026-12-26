@@ -10,12 +10,14 @@ import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
 import com.ruoyi.framework.web.service.LocalFileStorage;
 import com.ruoyi.system.mapper.SysFileReferenceMapper;
 import com.ruoyi.system.mapper.SysFileResourceMapper;
 import com.ruoyi.system.mapper.SysUserMapper;
 import com.ruoyi.system.service.ISysFileReferenceService;
+import com.ruoyi.system.service.impl.facility.SysFileResourceServiceImplFacility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -31,6 +33,7 @@ import java.util.UUID;
 
 import static com.ruoyi.common.constant.FileConstants.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -90,6 +93,35 @@ class FileMapperIntegrationTest {
             assertThat(row.getUploadTime()).isNotNull();
             assertThat(links.selectReferences(row.getId(), access)).hasSize(1);
         });
+    }
+
+    @Test
+    void uploadTaskKeepsItsExactFileAfterRenameAndRespectsTrash() {
+        var query = new FileQueryDto().setUploadId("1".repeat(UPLOAD_ID_LENGTH))
+                .setUploadName(document.getFileName()).setUploadSize(document.getFileSize());
+        String key = SysFileResourceServiceImplFacility.taskObjectKey(query, owner.getId());
+        var sameName = file(document.getFileName(), document.getExtension(), RESOURCE).setObjectKey(key);
+        references.register(List.of(sameName));
+        var copy = files.selectById(sameName.getId());
+        copy.setFileName("改名后.pdf");
+        assertThat(files.updateById(copy)).isOne();
+        access.setUploadObjectKey(key);
+        assertThat(files.selectFiles(query, access, query.toPage())).singleElement().satisfies(item -> {
+            assertThat(item.getFileId()).isEqualTo(copy.getId());
+            assertThat(item.getFileName()).isEqualTo(copy.getFileName());
+        });
+        access.setUploadObjectKey(SysFileResourceServiceImplFacility.taskObjectKey(query, owner.getId() + "1"));
+        assertThat(files.selectFiles(query, access, query.toPage())).isEmpty();
+        access.setUploadObjectKey(key);
+        copy.setTrashTime(LocalDateTime.now());
+        assertThat(files.updateById(copy)).isOne();
+        assertThat(files.selectFiles(query, access, query.toPage())).isEmpty();
+        query.setScope(TRASH);
+        assertThat(files.selectFiles(query, access, query.toPage())).singleElement()
+                .satisfies(item -> assertThat(item.getFileId()).isEqualTo(copy.getId()));
+        query.setUploadSize(null);
+        assertThatThrownBy(() -> SysFileResourceServiceImplFacility.taskObjectKey(query, owner.getId()))
+                .isInstanceOf(ServiceException.class).hasMessageContaining("上传任务信息不完整");
     }
 
     @Test

@@ -2,7 +2,7 @@
   <div class="auth-page">
     <liquid-metal/>
     <div class="auth-content">
-      <el-form ref="loginRef" :model="loginForm" :rules="loginRules" label-position="top" class="auth-form"
+      <el-form ref="loginRef" :disabled="loading" :model="loginForm" :rules="loginRules" label-position="top" class="auth-form"
                @keydown.enter="onEnter" @submit.prevent>
         <header class="auth-header">
           <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>

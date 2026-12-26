@@ -283,6 +283,18 @@ const useAppStore = defineStore('app', () => {
         return !retryFiles.has(task.id)
     }
 
+    // 头像仅在本次会话持有裁剪后的 PNG，刷新后无法用原图重建同一文件。
+    function needsAvatarCrop(task: UploadTask) {
+        return task.source === 'avatar' && !isUploading(task) && task.status !== 'done' && needsUploadFile(task)
+    }
+
+    async function removeAvatarTask(task: UploadTask) {
+        if (!needsAvatarCrop(task) || !state.uploadTasks.includes(task)) return
+        await saveHistory(task, true)
+        const index = state.uploadTasks.indexOf(task)
+        if (index >= 0) state.uploadTasks.splice(index, 1)
+    }
+
     async function retryUpload(task: UploadTask, selected?: File) {
         const file = selected || retryFiles.get(task.id)
         if (!file || task.name !== file.name || task.size !== file.size
@@ -331,7 +343,7 @@ const useAppStore = defineStore('app', () => {
 
     return {
         ...toRefs(state), activeUploads, switchUploadUser, enqueueUpload, runUploadQueue, cancelUpload,
-        needsUploadFile, retryUpload, clearCompletedUploads, toggleSideBar, closeSideBar, toggleDevice,
+        needsUploadFile, needsAvatarCrop, removeAvatarTask, retryUpload, clearCompletedUploads, toggleSideBar, closeSideBar, toggleDevice,
         setSize, toggleSideBarHide
     }
 })

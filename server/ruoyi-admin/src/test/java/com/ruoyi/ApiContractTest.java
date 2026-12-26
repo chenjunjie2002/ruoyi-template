@@ -19,6 +19,7 @@ import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.entity.SysUserOnline;
 import com.ruoyi.common.core.domain.vo.SysUserListVo;
 import com.ruoyi.common.core.page.PageRes;
+import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.filter.RepeatableFilter;
 import com.ruoyi.framework.config.FileRequestBodyAdvice;
@@ -182,6 +183,15 @@ class ApiContractTest {
         assertThat(SysUserOnlineServiceImplFacility.matchesSession(session, filter)).isTrue();
         session.setLoginTime(filter.getEndLoginTime().getTime() + 1000);
         assertThat(SysUserOnlineServiceImplFacility.matchesSession(session, filter)).isFalse();
+    }
+
+    @Test
+    void missingDetailsConflictButVoidSuccessAndEmptyListsRemainValid() {
+        assertThatThrownBy(() -> R.detail(null)).isInstanceOfSatisfying(ServiceException.class,
+                ex -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.VERSION_CONFLICT.getValue()));
+        assertThat(R.detail("record").getData()).isEqualTo("record");
+        assertThat(R.ok().getCode()).isEqualTo(R.SUCCESS);
+        assertThat(R.ok(List.of()).getCode()).isEqualTo(R.SUCCESS);
     }
 
     @Test

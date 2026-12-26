@@ -1,3 +1,15 @@
+import {maxSortOrder} from '@shared/ui-fields'
+
+// 表单和行内排序共用同一整数约束，不由数字框自动截断或四舍五入。
+export const sortOrderRule = {
+    required: true, type: 'integer' as const, min: 0, max: maxSortOrder,
+    message: '排序必须为 0 到 ' + maxSortOrder + ' 的整数', trigger: 'blur'
+}
+
+export function validSortOrder(value?: number) {
+    return value != null && Number.isInteger(value) && value >= sortOrderRule.min && value <= sortOrderRule.max
+}
+
 /**
  * 路径匹配器
  * @param pattern

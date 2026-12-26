@@ -2,9 +2,14 @@ package com.ruoyi.system.service.impl.facility;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.digest.DigestUtil;
+import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.common.constant.HttpStatus;
+import com.ruoyi.common.core.domain.dto.FileQueryDto;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.file.FileUtils;
@@ -15,6 +20,27 @@ import java.util.List;
 
 @UtilityClass
 public class SysFileResourceServiceImplFacility {
+    public String uploadBase(String userId, String source, String uploadId, Long size, String fileName) {
+        String id = uploadId == null ? IdUtil.fastSimpleUUID() : DigestUtil.sha256Hex(userId + "/" + source
+                + "/" + uploadId + "/" + size + "/" + fileName).substring(0, FileConstants.UPLOAD_ID_LENGTH);
+        String prefix = FileConstants.AVATAR.equals(source) ? Constants.FILE_AVATAR_PREFIX : Constants.FILE_UPLOAD_PREFIX;
+        return (FileConstants.RESOURCE.equals(source) ? FileConstants.RESOURCE_PREFIX : prefix) + userId + "/" + id;
+    }
+
+    /** 不能将不完整的任务筛选退化为全量列表或按同名文件查询。 */
+    public String taskObjectKey(FileQueryDto query, String userId) {
+        String id = query.getUploadId();
+        Long size = query.getUploadSize();
+        String name = query.getUploadName();
+        if (id == null && name == null && size == null) {
+            return null;
+        }
+        if (StrUtil.isBlank(id) || StrUtil.isBlank(name) || size == null) {
+            throw new ServiceException("上传任务信息不完整", HttpStatus.BAD_REQUEST);
+        }
+        return uploadBase(userId, FileConstants.RESOURCE, id, size, name) + "/" + name;
+    }
+
     public void checkUpload(String source, String fileName, String ext) {
         boolean avatar = FileConstants.AVATAR.equals(source);
         if (!ReUtil.isMatch(FileConstants.FILE_NAME_PATTERN, fileName)

@@ -76,17 +76,21 @@ public class SysDeptServiceImplFacility {
     public List<SysDept> sortChanges(String[] deptIds, String[] orderNums, Integer[] versions) {
         if (ArrayUtil.isEmpty(deptIds) || ArrayUtil.isEmpty(orderNums) || ArrayUtil.isEmpty(versions)
                 || deptIds.length != orderNums.length || deptIds.length != versions.length) {
-            throw new ServiceException("保存排序异常，请联系管理员");
+            throw new ServiceException("排序记录、顺序和版本必须一一对应", HttpStatus.BAD_REQUEST);
         }
         List<SysDept> changes = new ArrayList<>(deptIds.length);
         for (int i = 0; i < deptIds.length; i++) {
             if (StrUtil.isBlank(deptIds[i]) || !NumberUtil.isInteger(orderNums[i])
                     || versions[i] == null || versions[i] < 0) {
-                throw new ServiceException("保存排序异常，请联系管理员");
+                throw new ServiceException("请检查排序记录、整数顺序及版本号", HttpStatus.BAD_REQUEST);
+            }
+            int order = Integer.parseInt(orderNums[i]);
+            if (order < 0) {
+                throw new ServiceException("显示顺序不能小于0", HttpStatus.BAD_REQUEST);
             }
             SysDept item = new SysDept();
             item.setId(deptIds[i]);
-            item.setOrderNum(Integer.valueOf(orderNums[i]));
+            item.setOrderNum(order);
             item.setVersion(versions[i]);
             changes.add(item);
         }

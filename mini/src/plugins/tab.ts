@@ -23,8 +23,9 @@ export default {
             url: url
         })
     },
-    // 关闭当前页面，返回上一页面或多级页面
-    navigateBack() {
+    // H5 刷新或直接打开编辑链接后，页面栈里没有可返回的上一页。
+    navigateBack(fallbackTab?: string) {
+        if (fallbackTab && getCurrentPages().length <= 1) return uni.switchTab({url: fallbackTab})
         return uni.navigateBack()
     }
 }

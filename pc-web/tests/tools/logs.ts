@@ -1,7 +1,7 @@
 /** 只在可清理的隔离库上执行，额外设置 RUOYI_CLEAR_LOGS=isolated 才会执行删除和清空。 */
 import {strict as assert} from 'node:assert'
 import {readFile} from 'node:fs/promises'
-import type {Page, Locator} from 'playwright-core'
+import type {Page, Locator, Route} from 'playwright-core'
 import {run, tag, hasRoute, api, action, Resource, accept, closeModal, field, findRow, modal, xlsx} from '../system/support.ts'
 
 const changes = '/monitor/operlog/changes'
@@ -10,6 +10,41 @@ const list = '/monitor/operlog/list'
 const operPath = '/system/log/operlog'
 const button = (target: Page|Locator, name: string) => target.getByRole('button',{name,exact:true})
 const visit = (page: Page, path: string, endpoint: string) => api(page,endpoint,()=>page.goto(new URL(path,page.url()).href))
+
+async function interruptedDetail(page: Page, endpoint: string, open: () => Promise<void>, expected: Record<string,string>) {
+  const dialog = modal(page)
+  await page.route('**'+endpoint,route=>route.fulfill({json:{code:403}}),{times:1})
+  await api(page,endpoint,open,{fail:true})
+  await dialog.getByText('无权限访问',{exact:true}).waitFor({timeout:5000})
+  assert.equal(await action(dialog,'refresh').count(),0)
+  assert.equal(await action(dialog,'retry').count(),0)
+  await closeModal(page)
+  // 同一条记录关闭重开，第一次打开时的错误回执不能覆盖新结果。
+  const release = Promise.withResolvers<void>()
+  let count = 0
+  const delay = async (route: Route) => {
+    count++
+    if (count === 1) {
+      await release.promise
+      return route.fulfill({json:{code:403}})
+    }
+    return count === 2 ? route.abort('failed') : route.continue()
+  }
+  await page.route('**'+endpoint,delay)
+  await Promise.all([page.waitForRequest('**'+endpoint),open()])
+  await closeModal(page)
+  await open()
+  await dialog.getByText('加载失败',{exact:true}).waitFor({timeout:5000})
+  assert.equal(await dialog.getByText('暂无数据',{exact:true}).count(),0)
+  const result = await api(page,endpoint,()=>action(dialog,'retry').click(), {
+    inspect: body => { for (const [key,val] of Object.entries(expected)) assert.equal(body[key],val) }
+  })
+  await api(page,endpoint,async()=>release.resolve(),{fail:true})
+  await page.unroute('**'+endpoint,delay)
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  assert.equal(await dialog.getByText('无权限访问',{exact:true}).count(),0)
+  return result
+}
 
 async function filter(page: Page, endpoint: string, label: string, value: string) {
   const input = page.getByPlaceholder('请输入'+label,{exact:true})
@@ -42,10 +77,9 @@ async function history(page: Page) {
   await api(page,changes,()=>main.locator('.change-scope .el-tag__close').click(),{
     inspect:body=>assert(!body.actorId)
   })
-  const detail = await api(page,changes,()=>action(main,'detail').nth(1).click(),{
-    inspect:body=>assert.equal(body.eventId,item.eventId)
-  })
+  const detail = await interruptedDetail(page,changes,()=>action(main,'detail').nth(1).click(),{eventId:item.eventId})
   assert.equal(detail.data[0].eventId,item.eventId)
+  assert.equal(detail.pageSize,1)
   await modal(page).locator('.value-before').filter({hasText:'before'+tag}).waitFor()
   await modal(page).locator('.value-after').filter({hasText:'after'+tag}).waitFor()
   await closeModal(page)
@@ -56,7 +90,7 @@ async function history(page: Page) {
   const logged = await filter(page,list,'变更操作编号',item.eventId)
   assert.equal(logged.total,1)
   const record = logged.data[0]
-  await api(page,'/monitor/operlog/detail',()=>action(findRow(main,record.operId),'detail').click())
+  await interruptedDetail(page,'/monitor/operlog/detail',()=>action(findRow(main,record.operId),'detail').click(),{operId:record.operId})
   const dialog = modal(page)
   const tab = (name:string) => dialog.getByRole('tab',{name,exact:true})
   await button(dialog,'复制 Trace ID').click()
@@ -130,7 +164,7 @@ async function logs(page: Page, kind: 'operlog' | 'logininfor') {
   await download.delete()
   if (operation) {
     const trace = '/monitor/operlog/trace'
-    const graph = await api(page,trace,()=>action(row(id),'topology').click())
+    const graph = await interruptedDetail(page,trace,()=>action(row(id),'topology').click(),{traceId:seed.data[0].traceId})
     assert(graph.data.length)
     const dialog = modal(page)
     await api(page,trace,()=>action(dialog,'refresh').click())
@@ -154,6 +188,20 @@ async function logs(page: Page, kind: 'operlog' | 'logininfor') {
     if (protectedId) {
       assert.equal(await action(row(protectedId),'remove').count(),0)
       assert(await row(protectedId).locator('.el-checkbox input').isDisabled())
+    } else {
+      // 空白隔离库通常没有禁止清理的记录。只替换一次查询回执，不对模拟记录发起写操作。
+      await page.route('**'+endpoint,async route=>{
+        const response = await route.fetch()
+        const data = await response.json()
+        data.data[0].clearable = false
+        await route.fulfill({response,json:data})
+      },{times:1})
+      const example = await reset()
+      const locked = row(example.data[0].operId)
+      await locked.getByLabel('不可清除').waitFor()
+      assert.equal(await action(locked,'remove').count(),0)
+      assert(await locked.locator('.el-checkbox input').isDisabled())
+      console.log('模拟不可清除标记，行删除及选择均不可用')
     }
   }
   const remove = async (ids:string[]) => {

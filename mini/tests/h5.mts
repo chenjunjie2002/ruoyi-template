@@ -1,5 +1,6 @@
 /**
  * 仅供空白隔离库。Node 24、Chrome 和外置 playwright-core（可通过 NODE_PATH 提供）。
+ * 可选 H5_TEST_WEBKIT 指向本机 Playwright WebKit 可执行文件，以同样的场景检查另一浏览器内核。
  * 在 mini 目录用 VITE_APP_BASE_API=/qa-api、UNI_OUTPUT_DIR=<临时目录> 构建
  * node node_modules/@dcloudio/vite-plugin-uni/bin/uni.js build -p h5 --mode production
  * 然后设置 H5_TEST_DIST、H5_TEST_API（回环地址）、H5_TEST_USER、H5_TEST_PASSWORD，
@@ -10,8 +11,9 @@ import {readFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {controls, launch, required} from './h5-browser.mts'
 import {verifyAccount, verifyPublic} from './h5-account.mts'
-import {verifyFilters, verifyLayout, verifyLogs} from './h5-lists.mts'
+import {verifyFilters, verifyLayout, verifyLogs, verifyOperationLog} from './h5-lists.mts'
 import {workspace} from './h5-work.mts'
+import {verifySharedSession, verifyVersion} from './h5-session.mts'
 
 const user = required('H5_TEST_USER')
 const password = required('H5_TEST_PASSWORD')
@@ -27,6 +29,19 @@ const run = (key: string) => !selected.length || selected.includes(key)
 try {
     console.log('开始 H5 验证', id)
     if (run('public')) await verifyPublic(page)
+    if (run('login')) {
+        const {fill, field, response, click} = controls(page)
+        await page.route('**/qa-api/getInfo', route => route.fulfill({
+            json: {code: 500, msg: '测试登录后读取个人信息失败'}
+        }), {times: 1})
+        await fill('username', user)
+        await fill('password', password)
+        await response('/getInfo', () => response('/login', () => click('.login-btn')), false)
+        await show('.login-btn:not([disabled])').waitFor()
+        await page.reload()
+        await field('username').waitFor()
+        console.log('登录后用户信息失败，刷新不保留未完成的会话')
+    }
     await login(user, password)
     if (run('login')) {
         console.log('已登录刷新、已失效会话缓存和重新登录')
@@ -51,16 +66,31 @@ try {
     if (run('filters')) await verifyFilters(page)
     if (run('layout')) await verifyLayout(page)
     const work = workspace(page, id, tempPassword)
+    if (run('version')) await verifyVersion(page, workspace(page, id + 'v', tempPassword))
     if (run('pagination')) await work.verifyLastPage()
     for (const key of ['post', 'dept', 'menu', 'dict', 'config', 'notice'] as const) {
         if (run(key)) await work.exercise(key)
     }
-    if (run('account')) {
+    const usedAccount = run('account') || run('session')
+    if (usedAccount) {
         await work.exercise('role')
         await work.exercise('user')
         const account = await app.open(375, 760)
         try {
-            await verifyAccount(account, id, tempPassword)
+            if (run('account')) await verifyAccount(account, id, tempPassword, app.open)
+            console.log('退出后访问个人页与跨账号切换')
+            const next = controls(account)
+            await account.goto(new URL('/#/pages/mine/info/index', account.url()).href)
+            await account.waitForFunction(() => location.hash === '#/' || location.hash === '#/pages/login')
+            await next.field('username').waitFor()
+            await next.login(user, password)
+            await next.tab('我的')
+            assert.equal(await next.show('.profile-info .user-name').innerText(), user)
+            const profile = await next.response('/system/user/profile/detail', () => next.click('.profile-info'))
+            assert.equal((await profile.json()).data.user.userName, user)
+            await next.back()
+            await next.logout()
+            if (run('session')) await verifySharedSession(account, user, password, id, tempPassword)
         } catch (error) {
             console.error('临时账号状态', new URL(account.url()).hash,
                 await account.locator('.uni-forms-item__error:visible, .feedback-toast:visible, .page-state:visible').allInnerTexts(),
@@ -72,7 +102,8 @@ try {
             await work.cleanup('role')
         }
     }
-    if (run('logs')) await verifyLogs(page, run('account') ? id : undefined)
+    if (run('logs') && run('account')) await verifyOperationLog(page, id)
+    if (run('logs')) await verifyLogs(page, usedAccount ? id : undefined)
     await logout()
     assert.deepEqual(app.errors, [])
     if (!selected.length) {

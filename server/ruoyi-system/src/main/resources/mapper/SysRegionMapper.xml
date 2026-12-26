@@ -589,7 +589,11 @@
   <select id="lockRegionAndParent" resultMap="BaseResultMap">
     SELECT <include refid="Base_Column_List"/>
     FROM sys_region
-    WHERE id IN (#{code,jdbcType=CHAR}, #{parent,jdbcType=CHAR}) AND del_flag = #{active,jdbcType=CHAR}
+    <!-- 县级可直挂省或挂在市下，锁住上级及其所属省，保存时再检查完整路径。 -->
+    WHERE id IN (#{code,jdbcType=CHAR}, #{parent,jdbcType=CHAR},
+        (SELECT p.sys_region_id FROM sys_region p
+         WHERE p.id = #{parent,jdbcType=CHAR} AND p.del_flag = #{active,jdbcType=CHAR}))
+      AND del_flag = #{active,jdbcType=CHAR}
     ORDER BY id FOR UPDATE
   </select>
 </mapper>

@@ -160,7 +160,7 @@ const data = reactive({
     status: undefined
   } as NoticeQueryParams,
   rules: {
-    noticeTitle: [{required: true, message: "公告标题不能为空", trigger: "blur"}],
+    noticeTitle: [{required: true, whitespace: true, message: "公告标题不能为空", trigger: "blur"}],
     noticeType: [{required: true, message: "公告类型不能为空", trigger: "change"}]
   },
 })
@@ -183,6 +183,9 @@ function cancel() {
   open.value = false
   reset()
 }
+
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
 
 /** 表单重置 */
 function reset() {
@@ -225,7 +228,9 @@ function handleAdd() {
 function handleUpdate(row: SysNotice) {
   reset()
   const noticeId = row.noticeId!
+  const draft = form.value
   return getNotice(noticeId).then(response => {
+    if (draft !== form.value) return
     form.value = response.data!
     open.value = true
     title.value = "修改公告"
@@ -245,16 +250,19 @@ async function submitForm() {
 
 /** 查看公告详情 */
 function handleViewData(row: SysNotice) {
+  reset()
   if (row.noticeId) void noticeViewRef.value?.open(row.noticeId)
 }
 
 /** 查看已读用户 */
 function handleReadUsers(row: SysNotice) {
+  reset()
   readUsersRef.value?.open(row)
 }
 
 /** 删除按钮操作 */
 function handleDelete(noticeIds: string[]) {
+  reset()
   return modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function () {
     return delNotice(noticeIds)
   }).then(() => {

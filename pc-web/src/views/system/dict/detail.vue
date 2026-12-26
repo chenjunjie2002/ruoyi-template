@@ -21,6 +21,11 @@
         <span>加载中...</span>
       </div>
 
+      <div v-else-if="failure" class="detail-failure" role="status">
+        <span>{{ failure === 'forbidden' ? '无权限访问' : '加载失败' }}</span>
+        <async-button v-if="failure === 'failed'" kind="retry" :action="loadData"/>
+      </div>
+
       <!-- 空数据 -->
       <div v-else-if="!dataList.length" class="detail-empty">
         <el-icon style="font-size:36px;">
@@ -91,6 +96,7 @@
 <script setup lang="ts">
 import {listData} from '@/api/system/dict/data'
 import type {SysDictData} from '@/types/api/system/dict'
+import {useTableQuery} from '@/utils/ruoyi'
 
 const props = defineProps({
   visible: {type: Boolean, default: false},
@@ -100,7 +106,8 @@ const props = defineProps({
 const emit = defineEmits(['update:visible'])
 
 const activeTab = ref("data")
-const loading = ref<boolean>(false)
+const {loading, failure, loadTable} = useTableQuery()
+const previewPageSize = 100
 const dataList = ref<SysDictData[]>([])
 
 const normalCount = computed(() => dataList.value.filter((r: SysDictData) => r.status === '0').length)
@@ -116,15 +123,18 @@ watch(() => props.visible, (val: boolean) => {
 })
 
 function loadData() {
-  if (!props.row?.dictType) return
-  loading.value = true
-  dataList.value = []
-  listData({dictType: props.row.dictType, pageSize: 100, pageNum: 1}).then(response => {
-    dataList.value = response.data || []
-  }).catch(() => {
-  }).finally(() => {
-    loading.value = false
-  })
+  const dictType = props.row.dictType
+  if (!dictType) return
+  // 统计和预览使用同一批完整数据，中途失败不展示部分统计。
+  return loadTable({dictType}, async () => {
+    const read = (pageNum: number) => listData({dictType, pageSize: previewPageSize, pageNum})
+    const {data, pages} = await read(1)
+    for (let page = 2; page <= pages; page++) {
+      if (!props.visible || props.row.dictType !== dictType) return []
+      data.push(...(await read(page)).data)
+    }
+    return data
+  }, rows => { dataList.value = rows }, () => { dataList.value = [] })
 }
 </script>
 
@@ -160,7 +170,8 @@ function loadData() {
   margin-inline-end: .375rem;
 }
 
-.detail-loading {
+.detail-loading,
+.detail-failure {
   display: flex;
   align-items: center;
   justify-content: center;

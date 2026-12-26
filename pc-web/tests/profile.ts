@@ -59,6 +59,9 @@ await run(async page => {
     assert.equal(loaded.data.user.sex, '1')
     console.log('个人资料校验、保存、重新载入通过')
 
+    await tab('基本资料').click()
+    const draft = '草稿' + tag
+    await input(panel, '用户昵称').fill(draft)
     await tab('个人信息').click()
     await page.getByAltText('点击上传头像').click()
     const dialog = modal(page)
@@ -72,12 +75,51 @@ await run(async page => {
       draw.fillRect(24, 24, 80, 40)
       return canvas.toDataURL().split(',')[1]
     })
-    await dialog.locator('input[type=file]').setInputFiles({name:'profile.png', mimeType:'image/png', buffer:Buffer.from(png,'base64')})
+    const picker = dialog.locator('input[type=file]')
+    const image = {name: 'profile.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64')}
+    const confirm = action(dialog, 'confirm')
+    await picker.setInputFiles({name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('text')})
+    await page.getByText(/文件格式错误，请上传图片类型/).waitFor()
+    await picker.setInputFiles({name: 'wrong.png', mimeType: 'image/png', buffer: Buffer.from('broken')})
+    await page.getByText('图片无法读取，请重新选择', {exact: true}).waitFor({timeout: 5000})
+    assert(await confirm.isDisabled(), '坏图不能提交上一次的裁剪内容')
+    await dialog.locator('.el-dialog__headerbtn').click()
+    await confirmBox(page).getByText('继续编辑', {exact: true}).click()
+    assert(await confirm.isDisabled())
+    await picker.setInputFiles(image)
+    await dialog.getByLabel('放大', {exact: true}).click()
+    await page.keyboard.press('Escape')
+    await confirmBox(page).getByText('放弃修改', {exact: true}).click()
+    await dialog.waitFor({state: 'hidden'})
+    await page.getByAltText('点击上传头像').press('Enter')
+    await dialog.getByLabel('放大', {exact: true}).waitFor()
+    // 先后选择尺寸相同但颜色不同的图片。重复选择同一文件也要恢复提交。
+    const red = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 192
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#e22d2d'
+      ctx.fillRect(0, 0, 192, 192)
+      return canvas.toDataURL().split(',')[1]
+    })
+    await picker.setInputFiles({name: 'red.png', mimeType: image.mimeType, buffer: Buffer.from(red, 'base64')})
+    await picker.setInputFiles(image)
+    await picker.setInputFiles(image)
     await dialog.getByLabel('放大', {exact:true}).click()
     await dialog.getByLabel('缩小', {exact:true}).click()
     await dialog.getByLabel('向左旋转', {exact:true}).click()
     await dialog.getByLabel('向右旋转', {exact:true}).click()
-    const uploaded = await api(page, '/system/user/profile/avatar', () => action(dialog,'confirm').click())
+    // 模拟一次签名失败，裁剪内容必须保留，重试走真实存储和绑定接口。
+    const previous = await header.locator('img').getAttribute('src')
+    await page.route('**/common/uploadToken', route => route.fulfill({json: {code: 500, msg: '测试签名失败'}}), {times: 1})
+    await api(page, '/common/uploadToken', () => confirm.click(), {fail: true})
+    assert(await dialog.isVisible())
+    assert.equal(await header.locator('img').getAttribute('src'), previous)
+    const [synced, uploaded] = await Promise.all([
+      api(page, '/system/user/profile/detail', () => Promise.resolve()),
+      api(page, '/system/user/profile/avatar', () => confirm.click())
+    ])
+    assert.equal(synced.data.user.version, loaded.data.user.version + 1)
     assert.ok(uploaded.data.url)
     await dialog.waitFor({state:'hidden'})
     const img = header.locator('img')
@@ -86,7 +128,19 @@ await run(async page => {
       return !!el && el.src === url && el.naturalWidth > 0
     }, uploaded.data.url)
     assert.equal(await img.getAttribute('src'), uploaded.data.url)
-    console.log('头像裁剪、缩放旋转、保存和回显通过')
+    const actual = await page.request.get(uploaded.data.url)
+    assert(actual.ok())
+    const pixel = await page.evaluate(async bytes => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')!
+      const el = new Image()
+      el.src = 'data:image/png;base64,' + bytes
+      await el.decode()
+      ctx.drawImage(el, 0, 0, 64, 64)
+      return Array.from(ctx.getImageData(32, 32, 1, 1).data)
+    }, (await actual.body()).toString('base64'))
+    assert(pixel[2] > pixel[0], '头像须使用最后选择的蓝色图片')
+    console.log('头像格式和坏图、继续编辑与放弃、连续重选、缩放旋转、失败重试和回显通过')
 
     if (hasRoute('/tool/files')) {
       const inspector = await page.context().browser()!.newPage({locale:'zh-CN'})
@@ -107,6 +161,14 @@ await run(async page => {
         await inspector.close()
       }
     }
+
+    await tab('基本资料').click()
+    assert.equal(await input(panel, '用户昵称').inputValue(), draft)
+    await api(page, '/system/user/profile/edit', () => save.click(), {
+      inspect: body => assert.equal(body.version, synced.data.user.version)
+    })
+    assert.equal((await header.innerText()).trim(), draft)
+    console.log('先写草稿再改头像，草稿保留并使用最新版本保存通过')
 
     await tab('修改密码').click()
     async function fill(old: string, replacement: string, confirmation = replacement) {

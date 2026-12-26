@@ -48,8 +48,13 @@ export async function launch() {
             res.end()
         }
     })
-    const {chromium} = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core')
-    const browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--disable-background-networking', '--disable-gpu']})
+    // 选择日期及切换视口期间连接可能空闲。避免 Windows WebKit 复用刚被测试代理关闭的连接。
+    server.keepAliveTimeout = 60_000
+    const {chromium, webkit} = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core')
+    const executablePath = process.env.H5_TEST_WEBKIT
+    const browser = executablePath
+        ? await webkit.launch({executablePath, headless: true})
+        : await chromium.launch({channel: 'chrome', headless: true, args: ['--disable-background-networking', '--disable-gpu']})
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
     const address = server.address()
     assert(address && typeof address === 'object')
@@ -111,16 +116,37 @@ export async function launch() {
     return {open, close, host, routes, paths, errors}
 }
 
+// 浏览器发出真实请求后、服务收到请求前检查界面。断言失败也先放行，以免留下挂起的保存。
+export async function whileSaving<T>(page: Page, path: string, save: () => Promise<T>, check: () => Promise<void>) {
+    let checked = false
+    let failure: unknown
+    await page.route('**' + prefix + path, async route => {
+        try {
+            await check()
+            checked = true
+        } catch (error) {
+            failure = error
+        }
+        await route.continue()
+    }, {times: 1})
+    const result = await save()
+    if (failure) throw failure
+    assert(checked, '未检查保存中的界面 ' + path)
+    return result
+}
+
 export function controls(page: Page) {
     const show = (css: string) => page.locator(css + ':visible').last()
-    const click = (css: string) => show(css).click()
+    // uni-button 是自定义元素，Playwright 默认不会等它解除 disabled。
+    const click = (css: string) => show(css + ':not([disabled])').click()
     const text = (label: string) => page.getByText(label, {exact: true}).filter({visible: true}).last()
     const field = (key: string) => show('#field-' + key + ' input')
     const fill = (key: string, value: string) => field(key).fill(value)
     const tab = (label: string) => click('.mobile-tab:has-text("' + label + '")')
     const back = () => click('.mobile-back')
     const confirm = () => click('.confirm-buttons .primary')
-    const loaded = () => show('.summary').or(page.locator('.work-list .list-status:visible')
+    // 翻页和刷新期间旧卡片仍可见，等新结果提交后再读页面或点击。
+    const loaded = () => show('.result-list:not(.refreshing) .summary').or(page.locator('.work-list .list-status:visible')
         .filter({hasText: /暂无数据|没有符合条件的记录/})).first().waitFor()
     const checkWidth = async () => assert(await page.evaluate(() =>
         document.documentElement.scrollWidth <= innerWidth + 1), '水平溢出')
@@ -139,12 +165,17 @@ export function controls(page: Page) {
         await show('#field-code').waitFor({state: 'hidden'})
         if (enter) {
             // 最后一位与回车间隔很短时，不能把节流前的值发给登录接口。
-            await page.route('**/qa-api/login', route =>
-                route.request().postDataJSON().password === password ? route.continue() :
-                    route.fulfill({json: {code: 500, msg: '输入内容尚未同步'}}), {times: 1})
+            let lockedForm = false
+            await page.route('**/qa-api/login', async route => {
+                // uni 输入框在不同内核会使用 disabled 或 readonly。
+                lockedForm = !await field('username').isEditable() && !await field('password').isEditable()
+                if (route.request().postDataJSON().password === password) return route.continue()
+                return route.fulfill({json: {code: 500, msg: '输入内容尚未同步'}})
+            }, {times: 1})
             await fill('password', password.slice(0, -1))
             await page.keyboard.insertText(password.slice(-1))
             await response('/login', () => field('password').press('Enter'))
+            assert(lockedForm, '等待登录时不能切换账号和密码')
         } else {
             await fill('password', password)
             await response('/login', () => click('.login-btn'))

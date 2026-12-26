@@ -1,6 +1,6 @@
 <template>
   <div class="app-container tree-sidebar-manage-wrap">
-    <tree-panel title="组织机构" :tree-data="deptOptions" search-placeholder="请输入部门名称"
+    <tree-panel :title="deptFailure ? deptError : '组织机构'" v-loading="deptLoading" :tree-data="deptOptions" search-placeholder="请输入部门名称"
                 storage-key="dept-sidebar-width" :defaultExpandAll="true" @node-click="handleNodeClick"
                 @refresh="getDeptTree" ref="deptTreeRef"/>
     <div class="tree-sidebar-content">
@@ -75,7 +75,11 @@
           </el-col>
           <el-col :xs="24" :sm="12">
             <field-item label="归属部门" prop="deptId">
-              <el-tree-select v-model="form.deptId" :data="enabledDeptOptions"
+              <template v-if="deptFailure">
+                <span role="status">{{ deptError }}</span>
+                <async-button v-if="deptFailure === 'failed'" kind="retry" :action="getDeptTree"/>
+              </template>
+              <el-tree-select v-else v-model="form.deptId" :data="deptOptions" :loading="deptLoading"
                               :props="{ label: 'label', children: 'children' }" value-key="id"
                               placeholder="请选择归属部门" clearable check-strictly/>
             </field-item>
@@ -177,7 +181,7 @@ import {
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
 import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
-import type {R, TreeSelect} from '@/types/api/common'
+import type {TreeSelect} from '@/types/api/common'
 
 const userStore = useUserStore()
 const canDelete = (row: SysUser) => row.userId !== adminUserId && row.userId !== userStore.id
@@ -211,9 +215,9 @@ const ids = ref<string[]>([])
 const multiple = ref<boolean>(true)
 const total = ref<number>(0)
 const title = ref<string>("")
-const deptOptions = ref<TreeSelect[] | undefined>(undefined)
-const enabledDeptOptions = ref<TreeSelect[] | undefined>(undefined)
-const initPassword = ref<string | undefined>(undefined)
+const deptOptions = ref<TreeSelect[]>([])
+const {loading: deptLoading, failure: deptFailure, loadTable: loadDeptTree} = useTableQuery()
+const deptError = computed(() => deptFailure.value === 'forbidden' ? '无权限访问' : '部门加载失败')
 const postOptions = ref<SysPost[]>([])
 const postChoices = computed(() => postOptions.value.map((item: SysPost) => ({
   value: item.postId!, label: item.postName!, disabled: item.status === '1'
@@ -246,12 +250,12 @@ const data = reactive({
     deptId: undefined
   } as UserQueryParams,
   rules: {
-    userName: [{required: true, message: "用户名称不能为空", trigger: "blur"}, {
+    userName: [{required: true, whitespace: true, message: "用户名称不能为空", trigger: "blur"}, {
       ...accountLength,
       message: "用户名称长度必须介于 2 和 20 之间",
       trigger: "blur"
     }],
-    nickName: [{required: true, message: "用户昵称不能为空", trigger: "blur"}],
+    nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: "blur"}],
     email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
     phonenumber: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: "blur"}]
   }
@@ -274,23 +278,8 @@ function getList() {
 
 /** 查询部门下拉树结构 */
 function getDeptTree() {
-  deptTreeSelect().then(response => {
-    deptOptions.value = response.data
-    enabledDeptOptions.value = filterDisabledDept(JSON.parse(JSON.stringify(response.data)))
-  })
-}
-
-/** 过滤禁用的部门 */
-function filterDisabledDept(deptList: TreeSelect[]) {
-  return deptList.filter(dept => {
-    if (dept.disabled) {
-      return false
-    }
-    if (dept.children && dept.children.length) {
-      dept.children = filterDisabledDept(dept.children)
-    }
-    return true
-  })
+  // 树选择器按 disabled 禁选，保留原部门名称供历史用户回显。
+  return loadDeptTree({}, deptTreeSelect, ({data}) => { deptOptions.value = data }, () => { deptOptions.value = [] })
 }
 
 /** 节点单击事件 */
@@ -315,6 +304,7 @@ function resetQuery() {
 
 /** 删除按钮操作 */
 function handleDelete(userIds: string[]) {
+  reset()
   return modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function () {
     return delUser(userIds)
   }).then(() => {
@@ -333,6 +323,7 @@ function handleExport() {
 
 /** 用户状态修改  */
 function handleStatusChange(row: SysUser) {
+  reset()
   const text = row.status === "0" ? "启用" : "停用"
   modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function () {
     return changeUserStatus(row.userId!, row.status!, row.version!)
@@ -353,6 +344,7 @@ function handleAuthRole(row: SysUser) {
 
 /** 重置密码按钮操作 */
 function handleResetPwd(row: SysUser) {
+  reset()
   return ElMessageBox.prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -375,11 +367,13 @@ function handleSelectionChange(selection: SysUser[]) {
 
 /** 详情按钮操作 */
 function handleViewData(row: SysUser) {
+  reset()
   userViewRef.value?.open(row.userId!)
 }
 
 /** 导入按钮操作 */
 function handleImport() {
+  reset()
   importUserRef.value?.open()
 }
 
@@ -408,23 +402,32 @@ function cancel() {
   reset()
 }
 
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
+
 /** 新增按钮操作 */
-function handleAdd() {
+async function handleAdd() {
   reset()
-  return getUser().then(({data}) => {
-    postOptions.value = data.posts
-    roleOptions.value = data.roles
-    open.value = true
-    title.value = "添加用户"
-    form.value.password = initPassword.value
-  })
+  const draft = form.value
+  // 初始密码只在新增时读取，请求失败仍可手动填写。
+  const [{data}, password] = await Promise.all([
+    getUser(), getConfigKey("sys.user.initPassword").then(result => result.data).catch(() => undefined)
+  ])
+  if (draft !== form.value) return
+  postOptions.value = data.posts
+  roleOptions.value = data.roles
+  form.value.password = password
+  title.value = "添加用户"
+  open.value = true
 }
 
 /** 修改按钮操作 */
 function handleUpdate(row: SysUser) {
   reset()
+  const draft = form.value
   const userId = row.userId!
   return getUser(userId).then(({data}) => {
+    if (draft !== form.value) return
     form.value = data.user!
     postOptions.value = data.posts
     roleOptions.value = data.roles
@@ -449,8 +452,5 @@ async function submitForm() {
 onMounted(() => {
   getDeptTree()
   getList()
-  getConfigKey("sys.user.initPassword").then(({data}: R<string>) => {
-    initPassword.value = data
-  })
 })
 </script>

@@ -69,7 +69,7 @@ export function getUserProfile(): Promise<R<UserProfileResult>> {
 }
 
 // 修改用户个人信息
-export function updateUserProfile(data: Pick<SysUser, 'nickName' | 'phonenumber' | 'email' | 'sex'>): Promise<R<void>> {
+export function updateUserProfile(data: Pick<SysUser, 'nickName' | 'phonenumber' | 'email' | 'sex'> & {version: number}): Promise<R<void>> {
     return post('/system/user/profile/edit', data)
 }
 

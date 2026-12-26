@@ -95,7 +95,10 @@ const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:dict:query']))
 function rowActions(row: SysDictType) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.dictId }),
+    detail: canQuery.value && (() => {
+      reset()
+      detailId.value = row.dictId
+    }),
     edit: canQuery.value && checkPermi(['system:dict:edit']) && (() => handleUpdate(row)),
     dictData: canQuery.value && (() => handleDataList(row)),
     history: canQuery.value && (() => router.push('/system/dict-changes/index/' + row.dictId)),
@@ -140,8 +143,8 @@ const data = reactive({
     status: undefined
   } as DictTypeQueryParams,
   rules: {
-    dictName: [{required: true, message: "字典名称不能为空", trigger: "blur"}],
-    dictType: [{required: true, message: "字典类型不能为空", trigger: "blur"}]
+    dictName: [{required: true, whitespace: true, message: "字典名称不能为空", trigger: "blur"}],
+    dictType: [{required: true, whitespace: true, message: "字典类型不能为空", trigger: "blur"}]
   },
 })
 
@@ -163,6 +166,9 @@ function cancel() {
   open.value = false
   reset()
 }
+
+// 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
+onDeactivated(cancel)
 
 /** 表单重置 */
 function reset() {
@@ -203,6 +209,7 @@ function handleSelectionChange(selection: SysDictType[]) {
 
 /** 字典数据抽屉 */
 function handleViewData(row: SysDictType) {
+  reset()
   drawerRow.value = row
   drawerVisible.value = true
 }
@@ -216,7 +223,9 @@ function handleDataList(row: SysDictType) {
 function handleUpdate(row: SysDictType) {
   reset()
   const dictId = row.dictId!
+  const draft = form.value
   return getType(dictId).then(response => {
+    if (draft !== form.value) return
     form.value = response.data!
     open.value = true
     title.value = "修改字典类型"
@@ -236,6 +245,7 @@ async function submitForm() {
 
 /** 删除按钮操作 */
 function handleDelete(dictIds: string[]) {
+  reset()
   return modal.confirm('是否确认删除字典编号为"' + dictIds + '"的数据项？', '删除').then(function () {
     return delType(dictIds)
   }).then(() => {

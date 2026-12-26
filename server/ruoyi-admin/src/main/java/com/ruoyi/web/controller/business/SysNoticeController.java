@@ -59,7 +59,7 @@ public class SysNoticeController {
      */
     @PostMapping("/detail")
     public R<SysNoticeDetailVo> getInfo(@Valid @RequestBody SysNoticeDetailDto request) {
-        return R.ok(SysNoticeConverter.sysNoticeToSysNoticeDetailVo(noticeService.selectNoticeById(request.getNoticeId())));
+        return R.detail(SysNoticeConverter.sysNoticeToSysNoticeDetailVo(noticeService.selectNoticeById(request.getNoticeId())));
     }
 
     /**

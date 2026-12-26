@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
-import {run, active, tag, Resource, action, api, closeModal, field} from './support.ts'
+import {run, active, tag, Resource, action, api, closeModal, field, input} from './support.ts'
 
 async function records(page: Page, kind: 'post' | 'config') {
   const record = new Resource(page, kind)
@@ -89,6 +89,14 @@ async function dictionary(page: Page) {
   for (const suffix of ['a', 'b', 'c']) {
     await data.add()
     await data.fill({'数据标签': value + suffix, '数据键值': suffix === 'b' ? 'a' : suffix})
+    if (suffix === 'a') {
+      const order = input(data.dialog, '显示排序')
+      await order.clear()
+      await action(data.dialog, 'confirm').click()
+      await field(data.dialog, '显示排序').locator('.el-form-item__error').waitFor()
+      assert.equal(await input(data.dialog, '数据标签').inputValue(), value + suffix)
+      await order.fill('0')
+    }
     if (suffix === 'b') {
       await data.submit('add', true)
       await data.fill({'数据键值': suffix})
@@ -97,6 +105,7 @@ async function dictionary(page: Page) {
   }
   await data.search('字典标签', value + 'a')
   const first = await data.detail(value + 'a')
+  assert.equal(first.dictSort, 0)
   await data.edit(value + 'a')
   await data.fill({'数据标签': value + 'x', '样式属性': 'qa-label', '备注': tag})
   await data.submit('edit')

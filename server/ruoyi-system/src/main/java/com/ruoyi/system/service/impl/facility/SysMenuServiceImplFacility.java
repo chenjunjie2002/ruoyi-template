@@ -3,6 +3,11 @@ package com.ruoyi.system.service.impl.facility;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.constant.UserConstants;
@@ -23,12 +28,68 @@ import java.util.stream.Collectors;
 
 @UtilityClass
 public class SysMenuServiceImplFacility {
+    private static final ObjectReader ROUTE_QUERY = new ObjectMapper().readerFor(JsonNode.class)
+            .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
+    private void checkQuery(SysMenu menu) {
+        String query = menu.getQuery();
+        if (query == null) {
+            return;
+        }
+        if (StrUtil.isBlank(query)) {
+            menu.setQuery("");
+            return;
+        }
+        try {
+            JsonNode value = ROUTE_QUERY.readValue(query);
+            if (value != null && value.isObject()) {
+                return;
+            }
+        } catch (JsonProcessingException ignored) {
+            // 统一提示，避免将底层解析异常和用户输入回显给界面。
+        }
+        throw new ServiceException("路由参数须为 JSON 对象", HttpStatus.BAD_REQUEST);
+    }
+
+    /** 隐藏字段只在新建或切换类型时重置，不改写同类型记录原有的配置。 */
+    public void prepareMenu(SysMenu menu, String previousType) {
+        String type = menu.getMenuType();
+        boolean button = UserConstants.TYPE_BUTTON.equals(type);
+        boolean directory = UserConstants.TYPE_DIR.equals(type);
+        if (!button && !directory && !UserConstants.TYPE_MENU.equals(type)) {
+            throw new ServiceException("请选择正确的菜单类型", HttpStatus.BAD_REQUEST);
+        }
+        if (!button && StrUtil.isBlank(menu.getPath())) {
+            throw new ServiceException("路由地址不能为空", HttpStatus.BAD_REQUEST);
+        }
+        if (UserConstants.TYPE_MENU.equals(type)) {
+            checkQuery(menu);
+            return;
+        }
+        if (type.equals(previousType)) {
+            return;
+        }
+        menu.setComponent("");
+        menu.setQuery("");
+        menu.setRouteName("");
+        menu.setIsCache(UserConstants.CACHE_ENABLED);
+        if (directory) {
+            menu.setPerms("");
+        } else {
+            menu.setPath("");
+            menu.setIsFrame(UserConstants.NO_FRAME);
+            menu.setVisible(UserConstants.MENU_VISIBLE);
+            menu.setIcon(UserConstants.MENU_DEFAULT_ICON);
+        }
+    }
+
     public void checkMenu(SysMenu menu, SysMenu existing, boolean create) {
         String action = create ? "新增" : "修改";
         if (existing != null && (create || !existing.getId().equals(menu.getId()))) {
             throw new ServiceException(action + "菜单'" + menu.getMenuName() + "'失败，菜单名称已存在");
         }
-        if (UserConstants.YES_FRAME.equals(menu.getIsFrame()) && !StringUtils.ishttp(menu.getPath())) {
+        if (!UserConstants.TYPE_BUTTON.equals(menu.getMenuType()) && UserConstants.YES_FRAME.equals(menu.getIsFrame())
+                && !StringUtils.ishttp(menu.getPath())) {
             throw new ServiceException(action + "菜单'" + menu.getMenuName() + "'失败，地址必须以http(s)://开头");
         }
     }
@@ -52,7 +113,19 @@ public class SysMenuServiceImplFacility {
         }
     }
 
-    public void checkParentCycle(SysMenu menu, List<SysMenu> parents) {
+    public void checkHierarchy(SysMenu menu, List<SysMenu> parents) {
+        // 路由树只递归目录。已有子路由不能因父级改型而从导航中消失。
+        for (SysMenu child : parents) {
+            if (!menu.getId().equals(child.getSysMenuId())) {
+                continue;
+            }
+            if (UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+                throw new ServiceException("存在子菜单，不能改为按钮", HttpStatus.BAD_REQUEST);
+            }
+            if (UserConstants.TYPE_MENU.equals(menu.getMenuType()) && !UserConstants.TYPE_BUTTON.equals(child.getMenuType())) {
+                throw new ServiceException("请先移走下级目录和菜单", HttpStatus.BAD_REQUEST);
+            }
+        }
         Map<String, String> hierarchy = parents.stream().collect(Collectors.toMap(SysMenu::getId, SysMenu::getSysMenuId));
         Set<String> visited = new HashSet<>();
         String current = menu.getSysMenuId();
@@ -79,17 +152,21 @@ public class SysMenuServiceImplFacility {
     public List<SysMenu> sortChanges(String[] menuIds, String[] orderNums, Integer[] versions) {
         if (ArrayUtil.isEmpty(menuIds) || ArrayUtil.isEmpty(orderNums) || ArrayUtil.isEmpty(versions)
                 || menuIds.length != orderNums.length || menuIds.length != versions.length) {
-            throw new ServiceException("保存排序异常，请联系管理员");
+            throw new ServiceException("排序记录、顺序和版本必须一一对应", HttpStatus.BAD_REQUEST);
         }
         List<SysMenu> changes = new ArrayList<>(menuIds.length);
         for (int i = 0; i < menuIds.length; i++) {
             if (StrUtil.isBlank(menuIds[i]) || !NumberUtil.isInteger(orderNums[i])
                     || versions[i] == null || versions[i] < 0) {
-                throw new ServiceException("保存排序异常，请联系管理员");
+                throw new ServiceException("请检查排序记录、整数顺序及版本号", HttpStatus.BAD_REQUEST);
+            }
+            int order = Integer.parseInt(orderNums[i]);
+            if (order < 0) {
+                throw new ServiceException("显示顺序不能小于0", HttpStatus.BAD_REQUEST);
             }
             SysMenu item = new SysMenu();
             item.setId(menuIds[i]);
-            item.setOrderNum(Integer.valueOf(orderNums[i]));
+            item.setOrderNum(order);
             item.setVersion(versions[i]);
             changes.add(item);
         }

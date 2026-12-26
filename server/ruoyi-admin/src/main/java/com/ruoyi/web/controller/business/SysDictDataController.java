@@ -69,7 +69,7 @@ public class SysDictDataController {
     @PreAuthorize("@ss.hasPermi('system:dict:query')")
     @PostMapping("/detail")
     public R<SysDictDataDetailVo> getInfo(@Valid @RequestBody SysDictDataDetailDto request) {
-        return R.ok(SysDictDataConverter.sysDictDataToSysDictDataDetailVo(dictDataService.selectDictDataById(request.getDictCode())));
+        return R.detail(SysDictDataConverter.sysDictDataToSysDictDataDetailVo(dictDataService.selectDictDataById(request.getDictCode())));
     }
 
     /**

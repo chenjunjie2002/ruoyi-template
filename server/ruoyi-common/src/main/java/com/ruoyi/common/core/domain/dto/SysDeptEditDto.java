@@ -29,6 +29,7 @@ public class SysDeptEditDto {
     @Size(min = 0, max = 30, message = "部门名称长度不能超过30个字符")
     private String deptName;
     @NotNull(message = "显示顺序不能为空")
+    @PositiveOrZero(message = "显示顺序不能小于0")
     private Integer orderNum;
     @Size(min = 0, max = 20, message = "负责人长度不能超过20个字符")
     private String leader;

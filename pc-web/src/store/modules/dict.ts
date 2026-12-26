@@ -1,5 +1,6 @@
 import {getDicts} from '@/api/system/dict/data'
 import {optionselect} from '@/api/system/dict/type'
+import {queryFailure} from '@/utils/ruoyi'
 import type {SysDictType} from '@/types/api/system/dict'
 
 export interface DictOption {
@@ -38,18 +39,27 @@ const useDictStore = defineStore('dict', () => {
 
     // 已缓存的字典数据页也需按字典 ID 更新改名后的编码和选项。
     const typeOptions = shallowRef<SysDictType[]>()
+    const typesLoading = ref(false)
+    const typesFailure = ref<ReturnType<typeof queryFailure>>()
     let pendingOptions: ReturnType<typeof optionselect> | undefined
     async function loadTypes(refresh = false) {
         if (!refresh && (typeOptions.value || pendingOptions)) return
         const request = optionselect()
         pendingOptions = request
+        typesLoading.value = true
+        typesFailure.value = undefined
         try {
             const {data} = await request
             if (pendingOptions === request) typeOptions.value = data
-        } catch {
-            if (pendingOptions === request) typeOptions.value = undefined
+        } catch (error) {
+            if (pendingOptions !== request) return
+            typeOptions.value = undefined
+            typesFailure.value = queryFailure(error)
         } finally {
-            if (pendingOptions === request) pendingOptions = undefined
+            if (pendingOptions === request) {
+                pendingOptions = undefined
+                typesLoading.value = false
+            }
         }
     }
 
@@ -59,7 +69,7 @@ const useDictStore = defineStore('dict', () => {
         return Promise.all(Array.from(types, type => load(type, true)))
     }
 
-    return {dict, load, refreshDict, refreshAll, typeOptions, loadTypes}
+    return {dict, load, refreshDict, refreshAll, typeOptions, typesLoading, typesFailure, loadTypes}
 })
 
 export default useDictStore

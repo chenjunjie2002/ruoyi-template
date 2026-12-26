@@ -24,6 +24,7 @@ import modal, {submitOnEnter, validForm} from '@/plugins/modal'
 import {usePasswordRule} from "@/utils/passwordRule"
 import {updateUserPwd} from "@/api/system/user"
 
+const emit = defineEmits<{saved: []}>()
 const confirm = ref<{run: () => Promise<void>}>()
 const saving = ref(false)
 function enter(event: KeyboardEvent) {
@@ -75,6 +76,7 @@ async function submit() {
   if (!await validForm(pwdRef.value)) return
   await updateUserPwd(user.oldPassword!, user.newPassword!)
   reset()
+  emit('saved')
   modal.msgSuccess("修改成功")
 }
 defineExpose({saving, changed, reset})

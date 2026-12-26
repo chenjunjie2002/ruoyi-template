@@ -9,17 +9,17 @@
       <liquid-metal/>
       <view class="normal-login-container">
         <text v-if="environment" class="environment-label">{{ environment }}</text>
-        <view class="login-form-content">
+        <view class="login-form-content" :inert="submitting || undefined">
           <view id="field-username" class="input-item" :class="{'is-focused': focusedField === 'username'}">
             <text class="required">*</text>
             <view class="iconfont icon-user icon"></view>
-            <input v-model="loginForm.username" @focus="focusedField = 'username'" @blur="finishInput('username', $event)"
+            <input v-model="loginForm.username" :disabled="submitting" @focus="focusedField = 'username'" @blur="finishInput('username', $event)"
                    class="input" type="text" placeholder="请输入账号" maxlength="30"/>
           </view>
           <view id="field-password" class="input-item" :class="{'is-focused': focusedField === 'password'}">
             <text class="required">*</text>
             <view class="iconfont icon-password icon"></view>
-            <input v-model="loginForm.password" @focus="focusedField = 'password'" @blur="finishInput('password', $event)"
+            <input v-model="loginForm.password" :disabled="submitting" @focus="focusedField = 'password'" @blur="finishInput('password', $event)"
                    :password="true" @confirm="confirmLogin($event)" class="input"
                    placeholder="请输入密码" maxlength="20"/>
           </view>

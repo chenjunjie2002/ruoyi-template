@@ -98,7 +98,7 @@ export interface UserFormDataResult {
 
 /** 用户个人资料响应 */
 export interface UserProfileResult {
-    user: SysUser
+    user: SysUser & {version: number}
     /** 角色分组 */
     roleGroup: string
     /** 岗位分组 */

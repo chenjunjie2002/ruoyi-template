@@ -5,21 +5,21 @@
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="修改密码" back :before-back="guard.leave" :modified="guard.dirty.value">
-    <view class="mobile-panel">
+    <view class="mobile-panel" :inert="submitting || undefined">
       <uni-forms ref="form" :model="user" label-position="top">
         <uni-forms-item id="field-oldPassword" required name="oldPassword" label="旧密码">
           <template #label><field-label label="旧密码" required form/></template>
-          <uni-easyinput type="password" v-model="user.oldPassword" @blur="user.oldPassword = $event.detail.value"
+          <uni-easyinput :disabled="submitting" type="password" v-model="user.oldPassword" @blur="user.oldPassword = $event.detail.value"
                          placeholder="请输入旧密码"/>
         </uni-forms-item>
         <uni-forms-item id="field-newPassword" required name="newPassword" label="新密码">
           <template #label><field-label label="新密码" required form/></template>
-          <uni-easyinput type="password" v-model="user.newPassword" @blur="user.newPassword = $event.detail.value"
+          <uni-easyinput :disabled="submitting" type="password" v-model="user.newPassword" @blur="user.newPassword = $event.detail.value"
                          placeholder="请输入新密码"/>
         </uni-forms-item>
         <uni-forms-item id="field-confirmPassword" required name="confirmPassword" label="确认密码">
           <template #label><field-label label="确认密码" required form/></template>
-          <uni-easyinput type="password" v-model="user.confirmPassword" @blur="user.confirmPassword = $event.detail.value"
+          <uni-easyinput :disabled="submitting" type="password" v-model="user.confirmPassword" @blur="user.confirmPassword = $event.detail.value"
                          placeholder="请确认新密码"/>
         </uni-forms-item>
         <button class="primary" :loading="submitting" :disabled="submitting" @click="submit">提交</button>
@@ -91,7 +91,7 @@ async function submit() {
     await updateUserPwd(user.oldPassword, user.newPassword)
     guard.finish()
     modal.msgSuccess('修改成功')
-    tab.navigateBack()
+    tab.navigateBack('/pages/mine/index')
   } catch (error) {
     if (Array.isArray(error)) await locateField(error[0]?.key)
     else if (!(error as {notified?: boolean})?.notified) modal.msgError(error instanceof Error ? error.message : '修改失败')

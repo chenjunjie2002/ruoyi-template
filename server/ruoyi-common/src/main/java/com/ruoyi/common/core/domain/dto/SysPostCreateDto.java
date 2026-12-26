@@ -2,6 +2,7 @@ package com.ruoyi.common.core.domain.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -23,6 +24,7 @@ public class SysPostCreateDto {
     @Size(min = 0, max = 50, message = "岗位名称长度不能超过50个字符")
     private String postName;
     @NotNull(message = "显示顺序不能为空")
+    @PositiveOrZero(message = "显示顺序不能小于0")
     private Integer postSort;
     private String status;
     private String remark;

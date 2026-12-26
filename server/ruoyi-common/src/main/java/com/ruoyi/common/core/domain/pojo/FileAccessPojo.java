@@ -14,6 +14,8 @@ import lombok.experimental.FieldNameConstants;
 public class FileAccessPojo {
     /** 仅由当前存储实现提供，不接收客户端输入。 */
     private String bucketName;
+    /** 仅用当前账号和上传任务信息在服务端计算。 */
+    private String uploadObjectKey;
     private String userId;
     private boolean manage;
     private boolean readUser;

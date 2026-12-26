@@ -3,6 +3,7 @@ package com.ruoyi.common.core.domain.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -25,6 +26,7 @@ public class SysRoleCreateDto {
     @Pattern(regexp = "^[a-zA-Z0-9:_|-]*$", message = "权限字符只能包含字母、数字、冒号、下划线和横竖线")
     private String roleKey;
     @NotNull(message = "显示顺序不能为空")
+    @PositiveOrZero(message = "显示顺序不能小于0")
     private Integer roleSort;
     private String dataScope;
     private boolean menuCheckStrictly;

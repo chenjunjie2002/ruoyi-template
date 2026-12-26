@@ -3,10 +3,16 @@ package com.ruoyi;
 import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.core.domain.dto.SysDictDataCreateDto;
+import com.ruoyi.common.core.domain.dto.SysDictDataEditDto;
+import com.ruoyi.common.core.domain.dto.SysPostCreateDto;
 import com.ruoyi.common.core.domain.dto.SysUserImportDto;
+import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
@@ -37,6 +43,7 @@ import com.ruoyi.system.service.ISysMenuService;
 import com.ruoyi.system.service.ISysPostService;
 import com.ruoyi.system.service.ISysRoleService;
 import com.ruoyi.system.service.ISysUserService;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -56,7 +63,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 对 doc/sql/init.sql 和工程改造增量脚本初始化的隔离库检查映射、权限及写入行为。 */
+/** 对已完成工程改造的隔离库检查映射、权限及写入行为。 */
 @EnabledIfEnvironmentVariable(named = "RUOYI_ENGINEERING_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:(?!3306/)[0-9]+/.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
@@ -274,6 +281,102 @@ class EngineeringIntegrationTest {
         assertThatThrownBy(() -> depts.updateDept(row)).isInstanceOf(ServiceException.class)
                 .hasMessage(ErrorCodeEnums.VERSION_CONFLICT.getLabel());
         assertThat(depts.selectDeptById(parent.getId()).getSysDeptId()).isEqualTo("100");
+    }
+
+    @Test
+    void profileEditsUseTheReadVersionAcrossSessions() {
+        login(users.selectUserById(UserConstants.ADMIN_USER_ID));
+        SysUser account = new SysUser().setUserName("profile_it").setNickName("原资料")
+                .setSysDeptId("105").setStatus(UserConstants.NORMAL);
+        userMapper.insert(account);
+        var desktop = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
+        var mobile = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
+        int original = users.currentProfile(desktop).getUser().getVersion();
+        var edit = new UpdateUserProfileDto().setVersion(original).setNickName("手机保存")
+                .setEmail("profile-it@example.invalid").setPhonenumber("13900567157").setSex("1");
+        users.updateCurrentProfile(mobile, edit);
+        assertThat(users.currentProfile(desktop).getUser().getNickName()).isEqualTo("手机保存");
+        assertThatThrownBy(() -> users.updateCurrentProfile(desktop, edit.setNickName("旧草稿")))
+                .isInstanceOf(ServiceException.class).hasMessage(ErrorCodeEnums.VERSION_CONFLICT.getLabel());
+        var current = users.currentProfile(desktop).getUser();
+        assertThat(current.getNickName()).isEqualTo("手机保存");
+        assertThat(current.getVersion()).isEqualTo(original + 1);
+        assertThat(current.getDeptId()).isEqualTo(account.getSysDeptId());
+        users.updateCurrentProfile(desktop, edit.setVersion(current.getVersion()).setNickName("重新加载后保存"));
+        assertThat(users.currentProfile(mobile).getUser().getNickName()).isEqualTo("重新加载后保存");
+    }
+
+    @Test
+    void changingMenuTypesClearsHiddenValuesAndProtectsTheTree() {
+        login(users.selectUserById(UserConstants.ADMIN_USER_ID));
+        var page = new SysMenu().setMenuName("路由类型回归").setMenuType(UserConstants.TYPE_MENU)
+                .setSysMenuId(UserConstants.MENU_ROOT_ID).setOrderNum(Integer.MAX_VALUE).setPath("it-page")
+                .setRouteName("ItPage").setComponent("system/post/index").setQuery("{}")
+                .setPerms("test:menu:list").setIsCache(UserConstants.NO_CACHE).setIcon("tree");
+        menus.insertMenu(page);
+        // 提交使用独立对象，不让测试赋值改掉 MyBatis 当前事务缓存的查询结果。
+        var invalid = new SysMenu().setId(page.getId()).setSysMenuId(page.getSysMenuId())
+                .setMenuType(UserConstants.TYPE_MENU).setMenuName(page.getMenuName()).setPath(page.getPath());
+        invalid.setVersion(menus.selectMenuById(page.getId()).getVersion());
+        for (String query : List.of("tab=1", "[]", "null", "{} {}", "true")) {
+            assertThatThrownBy(() -> menus.updateMenu(invalid.setQuery(query)))
+                    .isInstanceOf(ServiceException.class).hasMessageContaining("JSON 对象");
+        }
+        var subRoute = new SysMenu().setMenuName("菜单下的目录").setMenuType(UserConstants.TYPE_DIR)
+                .setSysMenuId(page.getId()).setOrderNum(0).setPath("it-sub");
+        assertThatThrownBy(() -> menus.insertMenu(subRoute)).isInstanceOf(ServiceException.class)
+                .hasMessageContaining("菜单下只能添加按钮");
+        var directory = menus.selectMenuById(page.getId()).setMenuType(UserConstants.TYPE_DIR);
+        assertThat(directory.getQuery()).isEqualTo("{}");
+        menus.updateMenu(directory);
+        var saved = menus.selectMenuById(page.getId());
+        assertThat(saved.getComponent()).isEmpty();
+        assertThat(saved.getRouteName()).isEmpty();
+        assertThat(saved.getQuery()).isEmpty();
+        assertThat(saved.getPerms()).isEmpty();
+        assertThat(saved.getIsCache()).isEqualTo(UserConstants.CACHE_ENABLED);
+        var child = new SysMenu().setMenuName("子节点").setMenuType(UserConstants.TYPE_DIR)
+                .setSysMenuId(page.getId()).setOrderNum(0).setPath("it-child");
+        menus.insertMenu(child);
+        assertThatThrownBy(() -> menus.updateMenu(saved.setMenuType(UserConstants.TYPE_MENU)))
+                .isInstanceOf(ServiceException.class).hasMessageContaining("下级目录和菜单");
+        saved.setMenuType(UserConstants.TYPE_BUTTON).setPerms("test:menu:read");
+        assertThatThrownBy(() -> menus.updateMenu(saved)).isInstanceOf(ServiceException.class).hasMessageContaining("存在子菜单");
+        assertThat(menus.selectMenuById(page.getId()).getMenuType()).isEqualTo(UserConstants.TYPE_DIR);
+        menus.deleteMenuById(child.getId());
+        menus.updateMenu(saved);
+        var button = menus.selectMenuById(page.getId());
+        assertThat(button.getPerms()).isEqualTo("test:menu:read");
+        assertThat(button.getPath()).isEmpty();
+        assertThat(button.getIcon()).isEqualTo(UserConstants.MENU_DEFAULT_ICON);
+        assertThatThrownBy(() -> menus.insertMenu(child)).isInstanceOf(ServiceException.class)
+                .hasMessageContaining("按钮不能作为上级菜单");
+    }
+
+    @Test
+    void sortOrderRejectsTruncationAndInvalidBatchEntries(@Autowired ObjectMapper mapper, @Autowired Validator validator) {
+        login(users.selectUserById(UserConstants.ADMIN_USER_ID));
+        assertThatThrownBy(() -> mapper.readValue("{\"postSort\":1.7}", SysPostCreateDto.class))
+                .isInstanceOf(MismatchedInputException.class);
+        for (long order : new long[]{-1, 0, Integer.MAX_VALUE, (long) Integer.MAX_VALUE + 1}) {
+            boolean valid = order >= 0 && order <= Integer.MAX_VALUE;
+            assertThat(validator.validateProperty(new SysDictDataCreateDto().setDictSort(order), "dictSort").isEmpty())
+                    .isEqualTo(valid);
+            assertThat(validator.validateProperty(new SysDictDataEditDto().setDictSort(order), "dictSort").isEmpty())
+                    .isEqualTo(valid);
+        }
+        String[] ids = {"100", "101"};
+        SysMenu first = menus.selectMenuById(ids[0]);
+        SysDept dept = depts.selectDeptById(ids[0]);
+        for (String bad : List.of("-1", "1.7", "2147483648", "")) {
+            String[] orders = {"4", bad};
+            assertThatThrownBy(() -> menus.updateMenuSort(ids, orders, new Integer[]{first.getVersion(), 0}))
+                    .isInstanceOf(ServiceException.class).hasMessageContaining("顺序");
+            assertThatThrownBy(() -> depts.updateDeptSort(ids, orders, new Integer[]{dept.getVersion(), 0}))
+                    .isInstanceOf(ServiceException.class).hasMessageContaining("顺序");
+        }
+        assertThat(menus.selectMenuById(first.getId()).getVersion()).isEqualTo(first.getVersion());
+        assertThat(depts.selectDeptById(dept.getId()).getVersion()).isEqualTo(dept.getVersion());
     }
 
     @Test

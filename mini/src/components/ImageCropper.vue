@@ -86,6 +86,8 @@ async function availableSize(size: WindowSize) {
 }
 
 async function load(src: string) {
+  endDrag()
+  imageSrc.value = ''
   const image = await uni.getImageInfo({src})
   frameSize.value = await availableSize(uni.getSystemInfoSync())
   imageSrc.value = image.path || src
