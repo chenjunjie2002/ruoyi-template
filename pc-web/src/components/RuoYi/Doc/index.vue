@@ -1,13 +1,5 @@
 <template>
-  <div>
-    <svg-icon icon-class="question" @click="goto"/>
-  </div>
+  <a href="http://doc.ruoyi.vip/ruoyi-vue" target="_blank" rel="noopener noreferrer" aria-label="文档地址">
+    <svg-icon icon-class="question"/>
+  </a>
 </template>
-
-<script setup lang="ts">
-const url = ref<string>('http://doc.ruoyi.vip/ruoyi-vue')
-
-function goto(): void {
-  window.open(url.value)
-}
-</script>

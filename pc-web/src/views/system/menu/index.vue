@@ -19,7 +19,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-menu" ref="grid" external-tools v-loading="loading" :data="menuList" row-key="menuId" :columns="tableColumns"
                    tree-column="menuName" :expand-all="isExpandAll">
       <template #menuName="{ row }">
@@ -225,7 +225,7 @@ const tableColumns = [
 ]
 
 const menuRef = useTemplateRef<FormInstance>('menuRef')
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const {sys_show_hide, sys_normal_disable} = useDict("sys_show_hide", "sys_normal_disable")
 
 const menuList = ref<any[]>([])

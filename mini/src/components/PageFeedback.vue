@@ -1,29 +1,32 @@
 <template>
   <view v-if="messages.length" class="message-stack" aria-live="polite">
     <view v-for="item in messages" :key="item.id" :class="['feedback-glass', 'feedback-toast', item.type]">
-      <uni-icons :type="icons[item.type] || icons.info" size="21" color="var(--tone)"/>
+      <uni-icons :type="icons[item.type] || icons.info" size="21" color="var(--tone)" aria-hidden="true"/>
       <text>{{ item.title }}</text>
     </view>
   </view>
   <view v-if="prompt" class="confirm-mask" @touchmove.stop.prevent @click.self="cancel">
-    <view class="feedback-glass confirm-dialog" role="alertdialog" aria-modal="true" :aria-label="prompt.title">
+    <view ref="dialog" class="feedback-glass confirm-dialog" role="alertdialog" aria-modal="true"
+          :aria-label="prompt.title + '。' + prompt.content">
       <text class="confirm-title">{{ prompt.title }}</text>
-      <text class="confirm-message">{{ prompt.content }}</text>
+      <scroll-view class="confirm-message" scroll-y @touchmove.stop>
+        <text>{{ prompt.content }}</text>
+      </scroll-view>
       <view class="confirm-buttons">
-        <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">取消</button>
+        <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">{{ prompt.cancelText }}</button>
         <button class="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">{{ prompt.confirmText }}</button>
       </view>
     </view>
   </view>
   <button v-if="showTop && !prompt" class="feedback-glass page-top" :class="{'above-actions': aboveActions}" aria-label="返回顶部" @click="toTop">
-    <uni-icons type="arrow-up" color="var(--admin-primary)" size="22"/>
+    <uni-icons type="arrow-up" color="var(--admin-primary)" size="22" aria-hidden="true"/>
   </button>
 </template>
 
 <script setup lang="ts">
 import {messages, prompt, decide} from '@/plugins/modal'
 // #ifdef H5
-import {nextTick, watch, onBeforeUnmount} from 'vue'
+import {nextTick, watch, onBeforeUnmount, ref, type ComponentPublicInstance} from 'vue'
 // #endif
 defineProps({showTop: Boolean, aboveActions: Boolean})
 const icons = {info: 'info-filled', success: 'checkbox-filled', error: 'clear', warning: 'info-filled'}
@@ -39,18 +42,52 @@ function cancel() {
   if (prompt.value?.showCancel) decide(false)
 }
 // #ifdef H5
-function escape(event: KeyboardEvent) {
-  if (event.key === 'Escape') cancel()
+const dialog = ref<HTMLElement | ComponentPublicInstance>()
+let trigger: HTMLElement | null = null
+
+function dialogButtons() {
+  const panel = dialog.value instanceof HTMLElement ? dialog.value : dialog.value?.$el as HTMLElement | undefined
+  if (!panel?.offsetWidth) return []
+  return [...panel.querySelectorAll<HTMLElement>('.confirm-buttons uni-button')]
 }
+
+function onDialogKey(event: KeyboardEvent) {
+  if (!prompt.value || event.isComposing) return
+  const buttons = dialogButtons()
+  if (!buttons.length) return
+  const current = buttons.findIndex(button => button === document.activeElement)
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    cancel()
+  } else if (event.key === 'Tab') {
+    event.preventDefault()
+    const index = current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length
+    buttons[index].focus()
+  } else if ((event.key === 'Enter' || event.key === ' ') && current >= 0) {
+    event.preventDefault()
+    if (!event.repeat) buttons[current].click()
+  }
+}
+
 watch(prompt, async active => {
-  document.removeEventListener('keydown', escape)
-  if (!active) return
-  document.addEventListener('keydown', escape)
+  document.removeEventListener('keydown', onDialogKey)
+  if (!active) {
+    const previous = trigger
+    trigger = null
+    await nextTick()
+    if (!prompt.value && previous?.isConnected) previous.focus({preventScroll: true})
+    return
+  }
+  const previous = document.activeElement
   await nextTick()
-  const buttons = [...document.querySelectorAll<HTMLElement>('.confirm-buttons uni-button')].filter(button => button.offsetWidth)
-  buttons[0]?.focus()
+  // 同时挂载的缓存页也能收到弹窗状态，仅当前可见页面接管键盘。
+  const [first] = dialogButtons()
+  if (!first || active !== prompt.value) return
+  trigger = previous instanceof HTMLElement ? previous : null
+  document.addEventListener('keydown', onDialogKey)
+  first.focus({preventScroll: true})
 })
-onBeforeUnmount(() => document.removeEventListener('keydown', escape))
+onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
 // #endif
 </script>
 
@@ -63,7 +100,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding-inline: 16px;
+  padding-inline: calc(16px + var(--left-inset)) calc(16px + var(--right-inset));
   box-sizing: border-box;
 }
 .message-stack {
@@ -107,13 +144,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   max-height: 82vh;
   overflow: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: clamp(16px, 5vw, 24px);
   text-align: center;
   border-radius: 22px;
 }
 .confirm-title { font-weight: 600; font-size: 18px; }
-.confirm-message { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.confirm-message {
+  max-height: 45vh;
+  max-height: 45dvh;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 .confirm-buttons { display: flex; gap: 10px; }
 .confirm-buttons button {
   margin: 0;
@@ -133,7 +177,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape))
   position: fixed;
   z-index: 41;
   bottom: calc(var(--mobile-tabs-space) + var(--bottom-inset) + 18px);
-  right: 16px;
+  right: calc(16px + var(--right-inset));
   margin: 0;
   padding: 0;
   display: grid;

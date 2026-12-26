@@ -1,6 +1,6 @@
 export {parseTime, fileSizeLabel, formatAmount, formatPhone, formatPercent} from '@shared/ui-fields'
 
-import {ref, watch, nextTick} from 'vue'
+import {computed, ref, watch, nextTick} from 'vue'
 import {FORBIDDEN_CODE} from '@shared/error-code'
 import {onResize, onUnload} from '@dcloudio/uni-app'
 import modal, {ask, prompt, decide} from '@/plugins/modal'
@@ -20,7 +20,16 @@ export function loadFailure(error: unknown) {
 export async function locateField(key: string) {
     if (!key) return
     await nextTick()
-    uni.pageScrollTo({selector: '#field-' + key, duration: 0})
+    const selector = '#field-' + key
+    // #ifdef H5
+    const field = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => el.getClientRects().length)
+    field?.scrollIntoView({block: 'start', inline: 'nearest'})
+    // #endif
+    // #ifdef MP-WEIXIN
+    const capsule = uni.getMenuButtonBoundingClientRect()
+    const header = capsule?.bottom || (uni.getWindowInfo().statusBarHeight || 0) + 44
+    uni.pageScrollTo({selector, offsetTop: -header - 16, duration: 0})
+    // #endif
 }
 
 export function pageTop() {
@@ -42,13 +51,13 @@ const discardMessage = '当前修改尚未保存，是否放弃修改？'
 // 只在数据和关联项回显完成后记录初值。保存成功后先解除提醒，再返回原页面。
 export function protectEditor(snapshot: () => string, busy: () => boolean) {
     const original = ref<string>()
-    const dirty = () => original.value !== undefined && snapshot() !== original.value
+    const dirty = computed(() => original.value !== undefined && snapshot() !== original.value)
     const begin = () => { original.value = snapshot() }
     const finish = () => { original.value = undefined }
     async function leave() {
         if (original.value === undefined) return true
         if (busy()) return false
-        if (dirty() && !await ask(discardMessage, '系统提示', true, '放弃修改')) return false
+        if (dirty.value && !await ask('放弃修改后，本次编辑的内容将丢失。', '有未保存的修改', true, '放弃修改', '继续编辑')) return false
         finish()
         return true
     }
@@ -67,7 +76,7 @@ export function protectEditor(snapshot: () => string, busy: () => boolean) {
             event.stopImmediatePropagation()
             return
         }
-        if (!delta || original.value === undefined || (!busy() && !dirty() && !prompt.value)) return
+        if (!delta || original.value === undefined || (!busy() && !dirty.value && !prompt.value)) return
         event.stopImmediatePropagation()
         restoring = true
         window.history.go(-delta)
@@ -87,5 +96,5 @@ export function protectEditor(snapshot: () => string, busy: () => boolean) {
     }, {flush: 'sync'})
     // #endif
     onUnload(finish)
-    return {begin, finish, leave}
+    return {begin, finish, leave, dirty}
 }

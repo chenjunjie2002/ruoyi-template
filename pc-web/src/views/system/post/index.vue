@@ -19,7 +19,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-post" ref="grid" external-tools v-loading="loading" :data="postList" row-key="postId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
@@ -106,7 +106,7 @@ const tableColumns = [
 ]
 
 const postRef = useTemplateRef<FormInstance>('postRef')
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const postList = ref<SysPost[]>([])

@@ -13,7 +13,7 @@
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" :refresh="false"/>
     </el-row>
 
-    <virtual-table ref="grid" table-id="tool-uploads" :keywords="applied" row-key="id" external-tools :data="paged"
+    <virtual-table :reset-filters="filters?.resetApplied" ref="grid" table-id="tool-uploads" :keywords="applied" row-key="id" external-tools :data="paged"
                    :columns="columns" v-model:selection="selected" :selectable="isUploading">
       <template #name="{row}">
         <div class="file-identity">
@@ -77,7 +77,7 @@ const columns = [
 ]
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const showSearch = ref(true)
-const filters = ref<{resetFields: () => void}>()
+const filters = useTemplateRef('filters')
 const query = reactive<Record<string, string>>({})
 const applied = ref<Record<string, string>>({})
 const page = ref(1)

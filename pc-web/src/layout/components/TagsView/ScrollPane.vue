@@ -3,27 +3,29 @@
       ref="scrollContainer"
       :vertical="false"
       class="scroll-container"
-      @wheel.prevent="handleScroll"
+      @wheel="handleScroll"
+      @scroll="emit('scroll')"
   >
     <slot/>
   </el-scrollbar>
 </template>
 
 <script setup lang="ts">
-const tagAndTagSpacing = ref<number>(4)
-const scrollContainer = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
+import {useResizeObserver} from '@vueuse/core'
 
+const emit = defineEmits(['scroll', 'resize'])
+const scrollContainer = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
 const scrollWrapper = computed(() => scrollContainer.value!.wrapRef)
 
-onMounted(() => {
-  scrollWrapper.value.addEventListener('scroll', emitScroll, true)
-})
-
-onBeforeUnmount(() => {
-  scrollWrapper.value.removeEventListener('scroll', emitScroll, true)
-})
+// 侧栏开合、字号或页签内容改变时，只有可视宽度和标签实际占宽可靠。
+useResizeObserver([
+  computed(() => scrollContainer.value?.wrapRef),
+  computed(() => scrollContainer.value?.wrapRef?.querySelector<HTMLElement>('.el-scrollbar__view'))
+], () => emit('resize'))
 
 function handleScroll(e: WheelEvent): void {
+  if (e.ctrlKey || scrollWrapper.value.scrollWidth <= scrollWrapper.value.clientWidth) return
+  e.preventDefault()
   const distance = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
   scrollWrapper.value.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? distance * 16 : distance
 }
@@ -35,16 +37,6 @@ function smoothScrollTo(target: number): void {
   })
 }
 
-const emits = defineEmits<{
-  (e: 'scroll'): void
-  (e: 'updateArrows'): void
-}>()
-
-const emitScroll = (): void => {
-  emits('scroll')
-  emits('updateArrows')
-}
-
 function moveToTarget(currentTag: { path: string }): void {
   const wrapper: HTMLElement = scrollWrapper.value
   const active = Array.from(wrapper.querySelectorAll<HTMLElement>('.tags-view-item'))
@@ -53,7 +45,7 @@ function moveToTarget(currentTag: { path: string }): void {
   const viewport = wrapper.getBoundingClientRect()
   const tag = active.getBoundingClientRect()
   // 窄屏无法同时容纳相邻三个标签时，优先完整显示当前标签。
-  const padding = tagAndTagSpacing.value
+  const padding = 4
   if (tag.left < viewport.left) {
     smoothScrollTo(wrapper.scrollLeft + tag.left - viewport.left - padding)
   } else if (tag.right > viewport.right) {

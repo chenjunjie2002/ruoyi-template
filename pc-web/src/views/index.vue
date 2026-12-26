@@ -2,14 +2,22 @@
   <div class="app-container home">
     <el-tabs>
       <el-tab-pane v-for="group in menuGroups" :key="group.path" :label="group.title">
+        <template #label>
+          <span class="workspace-tab">
+            <svg-icon v-if="group.icon && group.icon !== '#'" class="nav-symbol" :icon-class="group.icon"/>
+            {{ group.title }}
+          </span>
+        </template>
         <div class="menu-grid">
           <app-link v-for="item in group.items" :key="item.path" :to="item.to" class="menu-entry">
-            <svg-icon class="menu-symbol" :icon-class="item.icon"/>
+            <svg-icon class="menu-symbol nav-symbol" :icon-class="item.icon"/>
             <strong>{{ item.title }}</strong>
+            <el-icon v-if="isExternal(item.path)" aria-label="在新窗口打开"><TopRight/></el-icon>
+            <el-icon v-else aria-hidden="true"><ArrowRight/></el-icon>
           </app-link>
         </div>
       </el-tab-pane>
-      <el-tab-pane label="若依后台管理框架">
+      <el-tab-pane lazy label="若依后台管理框架">
         <p>
           一直想做一款后台管理系统，看了很多优秀的开源项目但是发现没有合适自己的。于是利用空闲休息时间开始自己写一套后台系统。如此有了若依管理系统，她可以用于所有的Web应用程序，如网站管理后台，网站会员中心，CMS，CRM，OA等等，当然，您也可以对她进行深度定制，以做出更强系统。所有前端后台代码封装过后十分精简易上手，出错概率低。同时支持移动客户端访问。系统会陆续更新一些实用功能。
         </p>
@@ -38,7 +46,7 @@
         </p>
       </el-tab-pane>
 
-      <el-tab-pane label="技术选型">
+      <el-tab-pane lazy label="技术选型">
         <el-row>
           <el-col :xs="12" :sm="8">
             <h4>后端技术</h4>
@@ -66,7 +74,7 @@
           </el-col>
         </el-row>
       </el-tab-pane>
-      <el-tab-pane label="联系信息">
+      <el-tab-pane lazy label="联系信息">
         <div class="body">
           <p>
             <el-icon>
@@ -116,7 +124,7 @@
           </p>
         </div>
       </el-tab-pane>
-      <el-tab-pane label="更新日志">
+      <el-tab-pane lazy label="更新日志">
         <el-collapse accordion>
           <el-collapse-item title="v3.9.2 - 2026-03-26">
             <ol>
@@ -1109,7 +1117,7 @@
           </el-collapse-item>
         </el-collapse>
       </el-tab-pane>
-      <el-tab-pane label="捐赠支持">
+      <el-tab-pane lazy label="捐赠支持">
         <div class="body">
           <img
               src="@/assets/images/pay.png"
@@ -1165,99 +1173,112 @@ function menuEntries(route: MenuRoute, base = ''): MenuEntry[] {
       return []
     }
   }
-  return [{path, to, title: route.meta.title, icon: route.meta.icon || 'dashboard'}]
+  return [{path, to, title: route.meta.title, icon: route.meta.icon && route.meta.icon !== '#' ? route.meta.icon : 'dashboard'}]
 }
 
 const menuGroups = computed(() => (permissions.defaultRoutes as MenuRoute[])
     .filter(route => route.path && !route.hidden)
     .map(route => {
       const items = menuEntries(route)
-      return {path: route.path, title: route.meta?.title || items[0]?.title, items}
+      return {path: route.path, title: route.meta?.title || items[0]?.title, icon: route.meta?.icon, items}
     })
     .filter(group => group.items.length))
 
 function goTarget(url: string): void {
-  window.open(url, '__blank')
+  window.open(url, '_blank', 'noopener')
 }
 </script>
 
 <style scoped lang="scss">
+.workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 600;
+  .nav-symbol { font-size: 1.125rem; }
+}
+
 .menu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.75rem, 18%)), 1fr));
-  gap: clamp(.5rem, 1.25vw, 1.1rem);
-  padding: clamp(.5rem, 1.1vw, 1rem);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(13rem, 21%)), 1fr));
+  gap: clamp(.65rem, 1.1vw, 1rem);
 }
 
 .menu-entry {
+  display: flex;
+  align-items: center;
   min-width: 0;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: .75rem;
-  padding: clamp(.75rem, 1.1vw, 1.15rem) .375rem;
-  border: 1px solid transparent;
-  border-radius: 1.25rem;
+  gap: clamp(.75rem, 1vw, 1rem);
+  padding: clamp(1rem, 1.6vw, 1.5rem) clamp(.75rem, 1.2vw, 1.25rem);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--admin-panel-radius);
+  background: var(--glass-sheen), var(--glass-inset);
+  box-shadow: var(--glass-rim);
   transition: background-color .18s, border-color .18s, box-shadow .18s;
 
   strong {
-    font-size: var(--admin-font-md);
+    flex: 1;
+    min-width: 0;
+    font-size: clamp(.875rem, 1.08vw, 1rem);
     font-weight: 550;
-    text-align: center;
     overflow-wrap: anywhere;
   }
 
+  .el-icon {
+    color: var(--admin-muted);
+    font-size: .875rem;
+  }
+
   &:hover, &:focus-visible {
-    background-color: var(--glass-inset);
+    background-color: var(--glass-hover);
     border-color: var(--glass-edge);
     box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
     color: var(--admin-fg);
+
+    .el-icon { color: var(--btn-blue); }
   }
 }
 
 .menu-symbol {
-  width: clamp(3.5rem, 4.5vw, 4.35rem);
+  flex: none;
+  width: clamp(2.75rem, 3.75vw, 3.5rem);
   aspect-ratio: 1;
   height: auto;
-  padding: clamp(.875rem, 1.16vw, 1.125rem);
-  color: var(--metal-ink);
-  border-radius: 27%;
-  border: 1px solid var(--metal-edge);
-  background: var(--metal-glint) 50% 0 / 100% 1px no-repeat, var(--metal);
-  box-shadow: var(--glass-rim), var(--admin-shadow);
+  padding: clamp(.625rem, .9vw, .875rem);
+  border-radius: 30%;
+  border: 1px solid color-mix(in srgb, currentColor 20%, var(--glass-line));
+  background: var(--metal-glint) 50% 0 / 100% 1px no-repeat,
+    linear-gradient(145deg, color-mix(in srgb, currentColor 18%, transparent), transparent 64%),
+    var(--glass-panel);
+  box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
 }
 
 @media (max-width: 600px) {
   .menu-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .25rem;
-    padding-inline: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
   }
 
   .menu-entry {
-    gap: .5rem;
-    padding-inline: 0;
-
-    strong { font-size: var(--admin-font-sm); }
+    padding: 1rem .375rem;
+    gap: .475rem;
+    text-align: center;
+    flex-direction: column;
+    .el-icon { display: none; }
   }
-
-  .menu-symbol {
-    width: clamp(2.75rem, 13vw, 3.375rem);
-    padding: .75rem;
-  }
-}
-
-@media (max-width: 350px) {
-  .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .home {
   color: var(--admin-fg);
 
-  :deep(.el-tabs__nav-wrap:not(.is-scrollable) .el-tabs__nav-scroll) {
-    display: flex;
-    justify-content: safe center;
-    .el-tabs__nav { flex: none; }
+  :deep(.el-tabs__item.is-active .nav-symbol) { color: inherit; }
+  :deep(.el-tabs__item:has(.workspace-tab) + .el-tabs__item:not(:has(.workspace-tab))) {
+    margin-inline-start: .75rem;
+  }
+  :deep(.el-tabs__item:not(:has(.workspace-tab), .is-active, :hover)) {
+    color: var(--admin-muted);
+    font-weight: 400;
+    font-size: .8125rem;
   }
 
   p, li {

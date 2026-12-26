@@ -16,7 +16,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-notice" ref="grid" external-tools v-loading="loading" :data="noticeList" row-key="noticeId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #noticeTitle="{ row }">
@@ -134,7 +134,7 @@ const tableColumns = [
 ]
 
 const noticeRef = useTemplateRef<FormInstance>('noticeRef')
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const noticeViewRef = useTemplateRef('noticeViewRef')
 const readUsersRef = useTemplateRef('readUsersRef')
 const {sys_notice_status, sys_notice_type} = useDict("sys_notice_status", "sys_notice_type")

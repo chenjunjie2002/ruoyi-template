@@ -365,12 +365,33 @@ export default {
     }
   },
   mounted() {
+    // #ifdef H5
+    this.syncFieldLabel()
+    // #endif
     this.$nextTick(() => {
       this.focused = this.focus;
       this.focusShow = this.focus;
     });
   },
+  // #ifdef H5
+  updated() {
+    this.syncFieldLabel()
+  },
+  // #endif
   methods: {
+    // #ifdef H5
+    // uni-input 在 H5 将 name 与占位文本放在包装层，补到真正接收键盘焦点的控件。
+    syncFieldLabel() {
+      const input = this.$el?.querySelector('input, textarea')
+      if (!input) return
+      const name = this.name || this.formItem?.name
+      const label = this.$attrs['aria-label'] || this.formItem?.label || this.placeholder
+      if (name && input.name !== name) input.name = name
+      if (label && input.getAttribute('aria-label') !== label) input.setAttribute('aria-label', label)
+      if (this.msg) input.setAttribute('aria-invalid', 'true')
+      else input.removeAttribute('aria-invalid')
+    },
+    // #endif
     /**
      * 初始化变量值
      */
@@ -476,6 +497,8 @@ export default {
      * @param {Object} e
      */
     onConfirm(e) {
+      // H5 的 input 事件会节流。快速输入后立即搜索时，先把键盘确认的最终文本同步给 v-model。
+      if (e.detail?.value != null && e.detail.value !== this.val) this.onInput(e);
       this.$emit('confirm', this.val);
       this.isEnter = true;
       this.$emit('change', this.val);

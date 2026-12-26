@@ -47,25 +47,25 @@ body {
     pointer-events: none;
     background: url('../images/platinum-fold.webp') center / 100% 100% no-repeat;
     filter: saturate(.23);
-    mask-image: linear-gradient(165deg, #0003, #0001 21%, #0001 60%, #0009 100%),
+    mask-image: linear-gradient(165deg, #0003, rgba(0,0,0,.044) 21%, rgba(0,0,0,.048) 60%, #0008 100%),
                 radial-gradient(ellipse 33% 110% at -4% 29%, #0003, transparent 80%);
   }
 }
 
 .dark body::before {
   filter: saturate(.26) brightness(.85);
-  mask-image: linear-gradient(158deg, #0002, #0001 27%, #0001 62%, #000b 100%),
+  mask-image: linear-gradient(158deg, #0002, rgba(0,0,0,.047) 27%, rgba(0,0,0,.05) 62%, #0009 100%),
               radial-gradient(ellipse 35% 125% at 0% 50%, #0002, transparent 80%);
 }
 
 // 数据进入下半屏时收敛反光，让状态、长编号与辅助文字保持可读。
 body:has(.is-card-list, .table-filters.is-expanded, .el-table-v2__row:nth-child(n+4))::before,
 body:has(.app-main > .app-container):not(:has(.virtual-table))::before {
-  mask-image: linear-gradient(105deg,#0002,#0001 30%);
+  mask-image: linear-gradient(110deg,#0002,rgba(0,0,0,.044) 32%,rgba(0,0,0,.06));
 }
 
 @media (max-height: 760px), (max-width: 1200px) {
-  body::before, .dark body::before { mask-image: linear-gradient(105deg,#0002,#0001 30%); }
+  body::before, .dark body::before { mask-image: linear-gradient(110deg,#0002,rgba(0,0,0,.044) 32%,rgba(0,0,0,.06)); }
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

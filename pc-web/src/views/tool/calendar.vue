@@ -1,6 +1,6 @@
 <template>
   <main class="app-container holiday-page">
-    <section class="month-card">
+    <section ref="monthCard" class="month-card">
       <el-calendar v-model="selected">
         <template #header>
           <div class="month-bar">
@@ -25,7 +25,8 @@
         <template #date-cell="{data}">
           <button v-for="day in [calendarDay(data.day)]" :key="data.day" type="button" class="day" :class="day.kind"
                   :title="description(data.day, data.date, day.description)" :aria-label="description(data.day, data.date, day.description)"
-                  :aria-pressed="data.isSelected" :disabled="outside(data.date)">
+                  :aria-pressed="data.isSelected" :disabled="outside(data.date)"
+                  :tabindex="data.isSelected ? 0 : -1" @keydown="moveDay($event, data.date)">
             <span class="number">{{ data.date.getDate() }}</span>
             <strong v-if="day.mark">{{ day.mark }}</strong>
             <span v-if="day.label" class="label" :class="{'festival-name': day.festival, 'multi-name': day.compact.length}">
@@ -47,7 +48,7 @@
       </footer>
     </section>
 
-    <aside class="year-card">
+    <aside ref="yearCard" class="year-card">
       <header>
         <h2>{{ year }} 年安排</h2>
         <async-button v-hasPermi="['tool:calendar:sync']" kind="sync" :disabled="loading" :action="synchronize"/>
@@ -60,7 +61,7 @@
       <el-scrollbar v-if="agenda === 'schedule'" class="agenda" v-loading="loading">
         <button v-for="item in periods" :key="item.date" class="period" type="button"
                 :class="{active: item.date <= currentDay && currentDay <= item.end}"
-                :title="item.name" @click="choose(item.date)">
+                :title="item.name" :data-day="item.date" :aria-pressed="item.date <= currentDay && currentDay <= item.end" @click="choose(item.date)">
           <span :class="item.isOffDay ? 'rest' : 'work'">{{ item.isOffDay ? '休' : '班' }}</span>
           <span class="period-name">{{ item.name }}
             <small>{{ shortDate(item.date) }}{{ item.end === item.date ? '' : ' 至 ' + shortDate(item.end) }}</small>
@@ -71,7 +72,7 @@
       </el-scrollbar>
       <el-scrollbar v-else :key="year + agenda" v-loading="loading" class="agenda">
         <button v-for="{day, name} in festivals" :key="day" class="period" type="button"
-                :class="{active: day === currentDay}" :title="name" @click="choose(day)">
+                :class="{active: day === currentDay}" :title="name" :data-day="day" :aria-pressed="day === currentDay" @click="choose(day)">
           <span v-if="agenda === 'terms'" class="term">节气</span>
           <span v-else class="festival">节</span>
           <span class="period-name">{{ name }}<small>{{ shortDate(day) }}</small></span>
@@ -90,6 +91,8 @@ import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
 import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday'
 import {calendarDay, calendarErrors, calendarLoading, calendars, loadHolidays, loadPanelDates, syncHolidays} from '@/utils/holiday'
 
+const monthCard = ref<HTMLElement>()
+const yearCard = ref<HTMLElement>()
 const date = ref(new Date())
 const agenda = ref('schedule')
 const weekdayName = new Intl.DateTimeFormat('zh-CN', {weekday: 'long'})
@@ -141,8 +144,43 @@ function description(day: string, value: Date, status: string) {
 }
 
 function go(targetYear: number, targetMonth: number) {
-  selected.value = new Date(targetYear, targetMonth, 1)
+  const last = new Date(targetYear, targetMonth + 1, 0).getDate()
+  selected.value = new Date(targetYear, targetMonth, Math.min(date.value.getDate(), last))
 }
+
+// 一个 Tab 停靠点进入月历。移动焦点时只让日期进入视区，保留顶部工具与右侧列表的位置。
+async function moveDay(event: KeyboardEvent, from: Date) {
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const offsets: Record<string, number> = {
+    ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
+    Home: -from.getDay(), End: 6 - from.getDay()
+  }
+  if (event.key === 'PageUp' || event.key === 'PageDown') move(event.key === 'PageUp' ? -1 : 1)
+  else if (offsets[event.key] !== undefined) {
+    selected.value = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offsets[event.key])
+  } else return
+  event.preventDefault()
+  await nextTick()
+  const button = monthCard.value?.querySelector<HTMLButtonElement>('.day[aria-pressed=true]')
+  button?.focus({preventScroll: true})
+  button?.scrollIntoView({block: 'nearest', inline: 'nearest'})
+}
+
+// 日历切月、切换年度安排分类时定位对应日期，滚动仅限年表内部，避免窄屏跳页。
+function revealPeriod() {
+  const list = yearCard.value?.querySelector<HTMLElement>('.agenda .el-scrollbar__wrap')
+  if (!list) return
+  const item = list.querySelector<HTMLElement>('.period.active')
+    ?? list.querySelector<HTMLElement>('.period[data-day^="' + currentMonth.value + '"]')
+  if (!item) return
+  const frame = list.getBoundingClientRect()
+  const row = item.getBoundingClientRect()
+  if (row.top < frame.top || row.bottom > frame.bottom) {
+    list.scrollTop += row.top - frame.top - (frame.height - row.height) / 2
+  }
+}
+onMounted(revealPeriod)
+watch([currentDay, agenda, calendar], revealPeriod, {flush: 'post'})
 
 function move(offset: number) {
   go(year.value, month.value + offset)
@@ -194,10 +232,10 @@ async function synchronize() {
   :deep(.el-calendar-table .el-calendar-day) { padding: .2rem; background: transparent; }
   :deep(.el-calendar-table .is-selected .day) { @include platinum.liquid-row; }
   :deep(.el-calendar-table .is-today .number) {
-    color: var(--admin-surface);
-    background: var(--el-color-primary);
-    border-radius: 50%;
+    color: var(--btn-blue);
+    box-shadow: inset 0 0 0 1px currentColor;
   }
+  :deep(.el-calendar-table .is-selected .number) { @include platinum.liquid-selection; }
   :deep(.prev .day), :deep(.next .day) { opacity: .52; }
 }
 
@@ -234,7 +272,7 @@ async function synchronize() {
   border-radius: .7rem;
   cursor: pointer;
   &:hover { background: var(--glass-inset); }
-  &:focus-visible { outline: 2px solid var(--mac-blue); }
+  &:focus-visible { outline: 2px solid var(--mac-blue); outline-offset: -2px; }
 }
 .day {
   display: grid;
@@ -256,7 +294,15 @@ async function synchronize() {
   .festival-name { color: var(--btn-violet); }
   strong { padding: .125rem .3rem; }
 }
-.number { display: grid; place-content: center; width: 1.85rem; height: 1.85rem; font-size: 1.0625rem; }
+.number {
+  display: grid;
+  place-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: .625rem;
+}
 .label {
   grid-column: 1 / -1;
   min-width: 0;
@@ -344,7 +390,11 @@ footer {
     justify-items: center;
   }
   .day strong { padding: 0 .16rem; line-height: 1rem; font-size: .6875rem; }
-  .number { font-size: .875rem; width: 1.4rem; height: 1.4rem; }
+  .number { font-size: .875rem; width: 1.4rem; height: 1.4rem; border-radius: .5rem; }
   .label { max-width: 100%; padding: 0; font-size: .6875rem; }
+}
+@media (max-width: 382px) {
+  .label { font-size: 10px; letter-spacing: -.075em; }
+  .month-card :deep(.el-calendar-table .el-calendar-day) { padding-inline: 0; }
 }
 </style>

@@ -92,14 +92,17 @@ function addIframe(): void {
     display: inline-flex;
     align-items: center;
     gap: .5rem;
-    color: var(--mac-menu-text);
-    background: var(--mac-menu-active);
+    color: var(--admin-fg);
+    background: var(--glass-sheen), var(--glass-panel);
     border: 1px solid var(--admin-control-edge);
     box-shadow: var(--admin-control-shadow);
     padding: 0 .875rem;
-    border-radius: 2rem;
+    border-radius: .75rem;
+
     font-size: var(--admin-font-sm);
     min-height: max(var(--admin-control-height), 2.25rem);
+
+    .el-icon { color: var(--btn-blue); }
 
     &:hover {
       background: var(--admin-surface);
@@ -112,7 +115,7 @@ function addIframe(): void {
   .home-header {
     margin: .75rem .75rem 0;
     gap: .125rem .625rem;
-    a { padding-inline: .625rem; }
+    a { padding-inline: .625rem; min-height: 44px; }
   }
 }
 

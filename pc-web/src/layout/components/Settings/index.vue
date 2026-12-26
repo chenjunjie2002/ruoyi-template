@@ -143,23 +143,14 @@ function handleNavType(val: number): void {
 }
 
 /** 菜单导航设置 */
-watch(() => navType, (val: any) => {
-      if (val.value == 1) {
-        appStore.sidebar.opened = true
-        appStore.toggleSideBarHide(false)
-      }
-      if (val.value == 2) {
-        appStore.sidebar.opened = true
-      }
-      if (val.value == 3) {
-        appStore.sidebar.opened = false
-        appStore.toggleSideBarHide(true)
-      }
-      if ([1, 3].includes(val.value)) {
-        permissionStore.setSidebarRouters(permissionStore.defaultRoutes)
-      }
-    }, {immediate: true, deep: true}
-)
+watch(navType, (mode, previous) => {
+  // 首次挂载沿用已保存的侧栏状态，主动切换布局时再展开新菜单。
+  if (previous !== undefined && mode !== 3) appStore.sidebar.opened = true
+  if (mode === 1 || mode === 3) {
+    appStore.toggleSideBarHide(mode === 3)
+    permissionStore.setSidebarRouters(permissionStore.defaultRoutes)
+  }
+}, {immediate: true})
 
 function saveSetting(): void {
   modal.loading("正在保存到本地，请稍候...")

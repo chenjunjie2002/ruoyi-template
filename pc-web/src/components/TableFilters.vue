@@ -1,13 +1,14 @@
 <template>
-  <el-form ref="form" :model="model" inline class="table-filters"
-           :class="{ 'is-expanded': expanded, 'stack-actions': stacked }"
+  <el-form ref="form" :model="draft" inline class="table-filters" :aria-busy="loading"
+           :class="{ 'is-expanded': expanded, 'stack-actions': stacked, 'has-edits': hasEdits }"
            :style="{ '--filter-columns': columnCount }"
-           @submit.prevent @keydown.enter.capture="onEnter">
+           @submit.prevent @keydown.enter.capture="onEnter" @keydown.enter.stop>
     <el-scrollbar :max-height="expanded ? 'min(40dvh, 27rem, max(6rem, var(--filter-limit, 40dvh)))' : undefined" class="filter-area">
       <div class="filter-grid" :id="id">
         <div v-for="item in visible" :key="item.key" class="filter-field"
-             :class="{ 'filter-range': item.end, 'has-value': active(item) }">
-          <label :for="id + item.key">{{ item.label }}</label>
+             :class="{ 'filter-range': item.end, 'has-value': active(draft, item) }">
+          <span v-if="isRadio(item)" class="filter-label" :id="id + item.key">{{ item.label }}</span>
+          <label v-else class="filter-label" :for="id + item.key">{{ item.label }}</label>
           <holiday-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
                           :id="[id + item.key, id + item.key + '-end']"
                           :model-value="rangeValue(item)" clearable
@@ -19,14 +20,13 @@
                     :id="id + item.key" :disabled="item.kind === 'context'" clearable
                     :inputmode="item.kind === 'integer' ? 'numeric' : item.kind === 'decimal' ? 'decimal' : 'text'"
                     :pattern="item.kind === 'integer' ? '-?[0-9]{1,20}' : undefined"
-                    :aria-invalid="invalidInteger(model, item)"
-                    :model-value="filterValue(model, item)"
+                    :aria-invalid="invalidInteger(draft, item)"
+                    :model-value="filterValue(draft, item)"
                     :placeholder="'请输入' + item.label"
-                    @update:model-value="updateFilter(model, item, $event)"/>
-          <el-radio-group v-else-if="item.options.length > 0 && item.options.length <= 2 && item.kind !== 'dictTypes'"
-                          :id="id + item.key" :aria-label="item.label"
-                          :model-value="String(filterValue(model, item))"
-                          @update:model-value="updateFilter(model, item, $event)">
+                    @update:model-value="edit(item, $event)"/>
+          <el-radio-group v-else-if="isRadio(item)" :aria-labelledby="id + item.key"
+                          :model-value="filterValue(draft, item)"
+                          @update:model-value="edit(item, $event)">
             <el-radio v-for="option in item.options" :key="option.value" :value="option.value">
               {{ option.text }}
             </el-radio>
@@ -35,8 +35,8 @@
           <el-select v-else :id="id + item.key" :aria-label="item.label"
                      :clearable="item.kind !== 'dictTypes'" :filterable="item.options.length > 6"
                      :placeholder="'请选择' + item.label"
-                     :model-value="filterValue(model, item) || undefined"
-                     @update:model-value="updateFilter(model, item, $event)">
+                     :model-value="filterValue(draft, item) || undefined"
+                     @update:model-value="edit(item, $event)">
             <el-option v-for="option in item.options" :key="option.value" :value="option.value" :label="option.text"/>
           </el-select>
         </div>
@@ -49,9 +49,21 @@
                  :kind="expanded ? 'collapse' : 'filter'" @click="expanded = !expanded">
         {{ expanded ? '收起' : '更多筛选' }}<span v-if="hiddenCount && !expanded">{{ hiddenCount }}</span>
       </async-button>
-      <async-button kind="reset" :disabled="loading" @click="emit('reset')"/>
-      <async-button kind="search" :disabled="loading" @click="search"/>
+      <async-button kind="reset" :disabled="loading" @click="reset"/>
+      <async-button kind="search" :loading="loading" :title="hasEdits ? '搜索以应用修改' : undefined" @click="search"/>
     </div>
+    <el-scrollbar v-if="!expanded && summary.length" class="filter-summary" max-height="6rem">
+      <div class="filter-applied" role="group" aria-label="已应用的其他筛选条件">
+        <div v-for="{field, text} in summary" :key="field.key" class="condition">
+          <span>{{ field.label }}</span>
+          <strong v-if="text" :title="text">{{ text }}</strong>
+          <button type="button" :disabled="loading" :aria-label="'移除' + field.label + '筛选'" title="移除此条件"
+                  @click="removeCondition(field, $event)">
+            <el-icon aria-hidden="true"><Close/></el-icon>
+          </button>
+        </div>
+      </div>
+    </el-scrollbar>
   </el-form>
 </template>
 
@@ -59,7 +71,7 @@
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize} from '@vueuse/core'
-import {clearFilters, filterFields, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
+import {clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
 
 type Filter = ReturnType<typeof filterFields>[number]
 interface Props {
@@ -79,15 +91,34 @@ const width = computed<number>(previous => measuredWidth.value || previous || 0)
 const id = useId()
 const expanded = ref(false)
 
+// 表格、导出和分页继续使用上次提交的条件。草稿只保留改动项，undefined 表示主动清空。
+const edits = ref<Record<string, unknown>>({})
+const draft = computed(() => ({...props.model, ...edits.value}))
+const hasEdits = computed(() => Object.keys(edits.value).length > 0)
+function edit(field: Filter, value: unknown, end = false) {
+  const key = end ? field.end : field.param
+  const normalized: Record<string, unknown> = {}
+  updateFilter(normalized, field, value, end)
+  if (filterValue(normalized, field, end) === filterValue(props.model, field, end)) delete edits.value[key]
+  else edits.value[key] = normalized[key]
+}
+
+// 关联入口（如操作人、字典类型）可直接切换查询范围，只同步受影响的字段。
+watch(() => ({...props.model}), (next, previous) => {
+  for (const key of Object.keys(edits.value)) {
+    if (next[key] !== previous[key]) delete edits.value[key]
+  }
+})
+
 function rangeValue(field: Filter): [string, string] | null {
-  const start = filterValue(props.model, field)
-  const end = filterValue(props.model, field, true)
+  const start = filterValue(draft.value, field)
+  const end = filterValue(draft.value, field, true)
   return start && end ? [start, end] : null
 }
 
 function setRange(field: Filter, range: string[] | null) {
-  updateFilter(props.model, field, range?.[0])
-  updateFilter(props.model, field, range?.[1], true)
+  edit(field, range?.[0])
+  edit(field, range?.[1], true)
 }
 const fields = computed(() => filterFields(props.resource).filter(field => !props.exclude?.includes(field.key)).map(field => {
   if (field.kind === 'dictTypes') {
@@ -108,19 +139,49 @@ const visible = computed(() => expanded.value ? fields.value : compact.value)
 const stacked = computed(() => expanded.value || availableWidth.value < 565)
 const columnCount = computed(() => expanded.value ? Math.min(4, Math.max(1, Math.floor(width.value / 275))) : compact.value.length)
 
-function active(item: Filter) {
-  if (item.kind === 'context' || item.kind === 'dictTypes') return false
-  return filterValue(props.model, item) !== '' || (!!item.end && filterValue(props.model, item, true) !== '')
+function isRadio(item: Filter) {
+  return item.kind !== 'dictTypes' && item.options.length > 0 && item.options.length <= 2
 }
 
-const hiddenCount = computed(() => fields.value.filter((item: Filter) => !compact.value.includes(item) && active(item)).length)
+function active(model: Record<string, unknown>, item: Filter) {
+  if (item.kind === 'context' || item.kind === 'dictTypes') return false
+  return filterValue(model, item) !== '' || (!!item.end && filterValue(model, item, true) !== '')
+}
+
+const extra = computed(() => fields.value.filter((item: Filter) => !compact.value.includes(item)))
+const hiddenCount = computed(() => extra.value.filter((item: Filter) => active(draft.value, item)).length)
+// 仅概括收起的已应用条件。变更日志已有独立的操作人、操作编号标签。
+const summary = computed(() => extra.value.filter((field: Filter) => active(props.model, field)
+    && !(props.resource === 'changes' && ['actorId', 'operationId'].includes(field.key)))
+    .map((field: Filter) => ({field, text: summaryText(field)})))
+
+function summaryText(field: Filter) {
+  if (filterLabelOnly.has(field.key)) return ''
+  const value = filterValue(props.model, field)
+  if (!field.end) return field.options.find(option => option.value === value)?.text ?? value
+  const end = filterValue(props.model, field, true)
+  if (value.endsWith(' 00:00:00') && end.endsWith(' 23:59:59')) {
+    const first = value.slice(0, 10), last = end.slice(0, 10)
+    return first === last ? first : first + ' 至 ' + last
+  }
+  return [value, end].filter(Boolean).join(' 至 ')
+}
+
+function removeCondition(field: Filter, event: MouseEvent) {
+  if (props.loading) return
+  window.clearTimeout(enterTimer)
+  clearFilters(props.model, [field])
+  if (!event.detail) form.value?.$el.querySelector<HTMLElement>('.filter-more')?.focus({preventScroll: true})
+  emit('search')
+}
 
 let enterTimer: number | undefined
 onBeforeUnmount(() => window.clearTimeout(enterTimer))
+onDeactivated(() => window.clearTimeout(enterTimer))
 
 function onEnter(event: KeyboardEvent) {
-  if (event.isComposing || event.keyCode === 229 || event.repeat || (event.target as Element).closest('button, textarea')) return
-  // 日期和下拉选择器在当前键盘事件的微任务中写入值，下一轮再提交。
+  if (event.isComposing || event.keyCode === 229 || event.repeat || (event.target as Element).closest('button, textarea, .el-date-editor, .el-select')) return
+  // 日期和下拉列表的回车只确认当前选值。文本搜索不冒泡，避免同时提交外层授权弹窗。
   window.clearTimeout(enterTimer)
   enterTimer = window.setTimeout(search, 0)
 }
@@ -129,33 +190,46 @@ function search() {
   if (props.loading) return
   window.clearTimeout(enterTimer)
   for (const field of fields.value) {
-    if (invalidInteger(props.model, field)) {
+    if (invalidInteger(draft.value, field)) {
       expanded.value = true
       nextTick(() => form.value?.$el.querySelector<HTMLInputElement>('input:invalid')?.reportValidity())
       return
     }
     if (!field.end) continue
-    const start = filterValue(props.model, field)
-    const end = filterValue(props.model, field, true)
+    const start = filterValue(draft.value, field)
+    const end = filterValue(draft.value, field, true)
     if (start && end && start > end) {
-      updateFilter(props.model, field, end)
-      updateFilter(props.model, field, start, true)
+      setRange(field, [end, start])
     }
   }
+  for (const [key, value] of Object.entries(edits.value)) {
+    if (value === undefined) delete props.model[key]
+    else props.model[key] = value
+  }
+  edits.value = {}
   expanded.value = false
   emit('search')
 }
 
 function resetFields() {
   window.clearTimeout(enterTimer)
+  edits.value = {}
   clearFilters(props.model, fields.value)
   expanded.value = false
 }
 
-defineExpose({resetFields})
+function reset() {
+  if (!props.loading) emit('reset')
+}
+
+// 只有真正参与查询、且能由本表单重置的项目才提供恢复入口。
+const resetApplied = computed(() => fields.value.some((field: Filter) => active(props.model, field)) ? reset : undefined)
+defineExpose({resetFields, resetApplied})
 </script>
 
 <style scoped lang="scss">
+@use '../../../shared/platinum';
+
 .table-filters {
   --segment-padding: .625rem;
   display: grid;
@@ -185,14 +259,14 @@ defineExpose({resetFields})
     align-items: center;
     gap: .5rem;
 
-    > label {
+    > .filter-label {
       flex-shrink: 0;
       font-size: var(--admin-font-sm);
       font-weight: 520;
       color: var(--admin-body);
     }
-    &.has-value > label { color: var(--mac-blue); }
-    &:has(input:invalid) > label { color: var(--admin-danger); }
+    &.has-value > .filter-label, &:focus-within > .filter-label { color: var(--mac-blue); }
+    &:has(input:invalid) > .filter-label { color: var(--admin-danger); }
 
     :deep(.el-input), :deep(.el-select), :deep(.el-date-editor) {
       min-width: 0;
@@ -224,6 +298,63 @@ defineExpose({resetFields})
     }
   }
 
+  &.has-edits .filter-actions [data-action=search]:not(.is-loading) {
+    color: var(--btn-primary);
+    border-color: transparent;
+    background: var(--primary-face);
+    :deep(.el-icon) { color: inherit; }
+  }
+
+  .filter-summary {
+    grid-column: 1 / -1;
+    min-width: 0;
+    height: auto;
+    border-top: 1px solid var(--glass-line);
+  }
+
+  .filter-applied {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .625rem .625rem 0 .25rem;
+  }
+
+  .condition {
+    --tag-tone: var(--btn-blue);
+    display: inline-flex;
+    align-items: center;
+    max-width: min(100%, 21rem);
+    gap: .375rem;
+    padding-inline-start: .625rem;
+    @include platinum.tag;
+    > span { flex: none; }
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--admin-fg);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    button {
+      display: grid;
+      flex: none;
+      place-items: center;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      color: var(--admin-muted);
+      font-size: .875rem;
+      height: 26px;
+      width: 26px;
+      padding: 0;
+      cursor: pointer;
+      &:is(:hover, :focus-visible):enabled { color: var(--btn-blue); background: var(--accent-wash); }
+      &:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: -2px; }
+      &:disabled { cursor: wait; opacity: .5; }
+    }
+  }
+
   &.is-expanded {
     .filter-grid { padding-inline-end: .875rem; align-items: start; }
     .filter-field { flex-direction: column; align-items: stretch; }
@@ -239,5 +370,9 @@ defineExpose({resetFields})
     gap: .375rem;
     .el-button { flex: 1 1 auto; padding-inline: .45rem; }
   }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .table-filters .condition button { width: 44px; height: 44px; }
 }
 </style>

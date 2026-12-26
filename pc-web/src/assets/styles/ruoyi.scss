@@ -738,6 +738,22 @@
   color: var(--el-color-danger);
 }
 
+// 复用表单项原有的行距，长错误提示折行时让下一行随内容下移。
+.field-item.el-form-item {
+  scroll-margin-block: .75rem;
+  .el-form-item__error:not(.el-form-item__error--inline) {
+    position: static;
+    flex: 0 0 100%;
+    min-width: 0;
+    line-height: 1.4;
+    padding-top: .25rem;
+    margin-bottom: -.75rem;
+    overflow-wrap: anywhere;
+  }
+  &:focus-within .el-form-item__label { color: var(--btn-blue); }
+  &.is-error .el-form-item__label { color: var(--btn-red); }
+}
+
 .el-overlay-dialog > .el-dialog.scrollbar {
   --el-dialog-width: min(94vw, 72rem);
 }
@@ -1209,17 +1225,21 @@
   }
 }
 
-// 同一个区间输入在窄屏使用单月面板，保留跨月导航及两端时间编辑。
+// 日期格预留独立的休班角标和节日行。选择首尾不改变格宽，避免相邻周与日号错开。
 .el-popper.filter-range-panel {
+  --calendar-gutter: 14px;
+  --calendar-control: 32px;
+  --calendar-surface: var(--glass-dense);
+  --calendar-available: calc(100dvh - 20px);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-panel-radius);
-  background: var(--glass-sheen), var(--glass-dense);
+  background: var(--glass-sheen), var(--calendar-surface);
   box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+  .el-popper__arrow::before { background: var(--calendar-surface); border-color: var(--glass-edge); }
 
-  .el-popper__arrow::before { background: var(--glass-dense); border-color: var(--glass-edge); }
-  .el-date-range-picker {
-    background: transparent;
+  .el-picker-panel {
     color: var(--admin-body);
+    background: transparent;
     border-radius: inherit;
     --el-datepicker-inrange-bg-color: var(--range-fill);
     --el-datepicker-inrange-hover-bg-color: var(--accent-wash);
@@ -1228,67 +1248,218 @@
     --el-datepicker-active-color: var(--btn-blue);
     --el-datepicker-active-font-color: var(--metal-ink);
     --el-datepicker-text-color: var(--admin-body);
-    &.has-sidebar:not(.single-panel) { width: min(94vw, 45rem); }
-    &.has-sidebar .el-picker-panel__body { margin: 0; }
-    .el-date-range-picker__content { padding: .625rem .875rem; }
+    --el-datepicker-icon-color: var(--admin-fg);
+    --el-datepicker-off-text-color: var(--admin-muted);
   }
-  .el-date-table {
-    th { border: 0; color: var(--admin-muted); font-size: .75rem; }
+  .el-picker-panel__body-wrapper {
+    max-height: calc(var(--calendar-available) - var(--calendar-control) - 20px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: inherit;
+  }
+  .el-date-picker {
+    width: min(360px, 100vw - 20px);
+    .el-picker-panel__content { width: auto; margin-inline: var(--calendar-gutter); }
+    .el-picker-panel__body { min-width: 0; }
+  }
+  .el-date-range-picker {
+    &.has-sidebar:not(.single-panel) { width: min(94vw, 46rem); }
+    &.has-sidebar .el-picker-panel__body { margin: 0; min-width: 0; }
+    .el-date-range-picker__content { padding: 6px var(--calendar-gutter) 10px; vertical-align: top; }
+    &.single-panel.has-sidebar {
+      width: min(400px, 100vw - 20px);
+      .el-date-range-picker__content { width: auto; margin: 0; border: 0; }
+    }
+  }
+  .el-date-range-picker__header {
+    height: var(--calendar-control);
+    .el-date-range-picker__header-label {
+      color: var(--admin-fg);
+      font-size: 15px;
+      font-weight: 650;
+      line-height: var(--calendar-control);
+      border-radius: 8px;
+      &:hover, &:focus-visible { color: var(--btn-blue); background: var(--accent-wash); }
+    }
+  }
+  .el-picker-panel__icon-btn {
+    width: var(--calendar-control);
+    height: var(--calendar-control);
+    margin: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 9px;
+    font-size: 14px;
+    &:enabled:hover, &:focus-visible { color: var(--btn-blue); background: var(--accent-wash); }
+  }
+
+  // 两组时间编辑框与下方月份等宽。时分秒浮层向内对齐，避免“确定”溢出滚动区。
+  .el-date-range-picker__time-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr);
+    align-items: center;
+    padding: 9px var(--calendar-gutter);
+    > span:not(.el-date-range-picker__editors-wrap) {
+      display: grid;
+      place-items: center;
+      color: var(--admin-muted);
+    }
+  }
+  .el-date-range-picker__editors-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+  .el-date-range-picker__time-picker-wrap {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    .el-input__wrapper { min-height: var(--calendar-control); border-radius: 9px; }
+    .el-input__inner { font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+  }
+  .el-time-panel {
+    left: auto;
+    right: 0;
+    top: calc(100% + 4px);
+    margin-block: 0;
+    z-index: 3;
+    background: var(--glass-dense);
+    border: 1px solid var(--glass-line);
+    border-radius: 12px;
+    box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+    .el-time-panel__btn { min-width: 50px; margin-inline: 3px; border-radius: 7px; }
+    .el-time-panel__btn.confirm { color: var(--btn-blue); }
+    .el-time-spinner__wrapper {
+      mask-image: linear-gradient(transparent, #000 17%, #000 83%, transparent);
+    }
+    .el-time-spinner__item.is-active { color: var(--btn-blue); }
+  }
+
+  // 切换年、月时保持与日历等高，键盘焦点落在具体选项上。
+  :is(.el-year-table, .el-month-table) {
+    table-layout: fixed;
+    height: 306px;
     td {
-      height: 40px;
+      padding: 0;
+      vertical-align: middle;
+      .el-date-table-cell { height: auto; padding: 3px; }
+      .el-date-table-cell__text {
+        display: grid;
+        place-items: center;
+        width: min(100%, 4.5rem);
+        height: 44px;
+        margin: auto;
+        border-radius: 12px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: var(--admin-body);
+        background: var(--glass-inset);
+        box-shadow: inset 0 0 0 1px var(--glass-line);
+        outline: none;
+      }
+      &:not(.disabled):hover .el-date-table-cell__text { color: var(--btn-blue); background: var(--accent-wash); }
+      &.today .el-date-table-cell__text { color: var(--btn-blue); box-shadow: inset 0 0 0 1px currentColor; }
+      &[aria-selected=true]:not(.disabled) .el-date-table-cell__text { @include platinum.liquid-selection; }
+      &.disabled .el-date-table-cell__text { opacity: .5; }
+      &:focus-visible .el-date-table-cell__text { outline: 2px solid var(--btn-blue); outline-offset: 2px; }
+    }
+  }
+  :is(.el-year-table, .el-month-table, .el-date-table) td:focus-visible { outline: none; }
+
+  .el-date-table {
+    table-layout: fixed;
+    th { border: 0; color: var(--admin-muted); font-size: 12px; padding-block: 6px; }
+    td {
+      height: 44px;
       padding-block: 1px;
       &:not(.prev-month,.next-month,.disabled) .holiday-cell.weekend { color: var(--admin-muted); }
-      &:is(.prev-month, .next-month) { opacity: .56; }
+      &:is(.prev-month, .next-month) {
+        .holiday-cell { color: var(--admin-muted); opacity: .52; }
+        .day-mark, .festival-label { display: none; }
+      }
       &.today .el-date-table-cell__text { box-shadow: inset 0 0 0 1px var(--btn-blue); color: var(--btn-blue); }
-      &:is(.start-date, .end-date):not(.disabled) .el-date-table-cell__text {
+      &:is(.start-date,.end-date,.current):not(.disabled) .el-date-table-cell__text {
         @include platinum.liquid-selection;
       }
-      &.in-range .el-date-table-cell { background-color: var(--range-fill); }
-      &:hover:not(.disabled,.start-date,.end-date) .el-date-table-cell__text {
-        background-color: var(--accent-wash);
+      &:is(.start-date, .end-date) .el-date-table-cell { margin: 0; border-radius: 0; }
+      &.in-range .el-date-table-cell { background: var(--range-fill); }
+      &.in-range:is(.start-date,:first-child) .el-date-table-cell { border-radius: 10px 0 0 10px; }
+      &.in-range:is(.end-date,:last-child) .el-date-table-cell { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+      &:is(:hover,:focus-visible):not(.disabled,.start-date,.end-date,.current) .el-date-table-cell__text {
+        color: var(--btn-blue);
+        background: var(--accent-wash);
       }
+      &:focus-visible .el-date-table-cell__text { outline: 2px solid var(--btn-blue); outline-offset: 1px; }
     }
   }
   .el-picker-panel__footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
     background: transparent;
     border-top-color: var(--admin-border);
-    padding: .5rem .75rem;
-    .el-button { height: 32px; min-width: 68px; border-radius: 9px; font-size: .875rem; }
+    padding: 8px var(--calendar-gutter);
+    .el-button { height: var(--calendar-control); min-width: 72px; margin: 0; border-radius: 10px; font-size: 14px; }
     .el-button.is-plain:not(.is-disabled) { background: var(--primary-face); color: #fff; border-color: transparent; }
+    .el-button.is-disabled { background: var(--control-pressed); color: var(--admin-muted); border-color: transparent; }
   }
-
-  .el-date-range-picker.single-panel.has-sidebar {
-    width: min(92vw, 24rem);
-
-    .el-picker-panel__body { min-width: 0; }
+  @media (max-width: 768px) {
+    --calendar-gutter: 8px;
+    --calendar-control: 44px;
     .el-date-range-picker__time-header {
-      display: grid;
-      gap: .375rem;
-      padding: .625rem;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 5px;
+      padding-block: 6px;
       > span:not(.el-date-range-picker__editors-wrap) { display: none; }
     }
+    .el-date-range-picker__header > div { margin-inline: calc(2 * var(--calendar-control)); }
+    .el-date-range-picker__header .el-date-range-picker__header-label { padding: 0 3px; font-size: 14px; }
+    .el-date-range-picker .el-date-range-picker__content { padding-block: 2px 6px; }
+    .el-date-table td { height: 44px; padding: 0; }
+    .el-time-panel__footer { height: auto; padding-block: 0; }
+    .el-time-panel .el-time-panel__btn { height: 44px; }
+  }
+  @media (max-width: 370px) {
+    --calendar-gutter: 5px;
+  }
+  // 窄屏且高度有限时，每端的日期和时间并排放在同一行；两端的浮层分别贴齐外侧。
+  @media (max-width: 768px) and (max-height: 640px) {
+    --calendar-control: 38px;
+    .el-date-range-picker__time-header {
+      grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
+      gap: 0;
+      padding-block: 4px;
+      > span:not(.el-date-range-picker__editors-wrap) { display: grid; }
+    }
     .el-date-range-picker__editors-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-      gap: .5rem;
+      position: relative;
+      gap: 3px;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      &:first-child .el-time-panel { left: 0; right: auto; }
     }
     .el-date-range-picker__time-picker-wrap {
-      display: block;
-      min-width: 0;
-      padding: 0;
-      .el-input__wrapper { min-height: 2rem; }
+      position: static;
+      .el-input__wrapper { padding-inline: 1px; }
+      .el-input__inner { font-size: 12px; }
     }
-    .el-date-range-picker__content {
-      width: auto;
-      margin: .625rem;
-      border-inline-end: 0;
-      .el-date-table td { height: 44px; padding-block: 3px; }
-    }
+    .el-date-table th { line-height: 20px; padding-block: 2px; }
+    .el-date-range-picker .el-date-range-picker__content { padding-block: 2px; }
   }
 
-  .el-picker-panel__body-wrapper {
-    max-height: calc(92dvh - 3.75rem);
-    overflow: auto;
+  // 分屏或横屏时滚轮下方放不下确认键。以浮层为定位容器，避开日历滚动区的裁剪和底栏。
+  @media (max-height: 500px) {
+    .el-picker-panel__body-wrapper, .el-date-range-picker__time-header,
+    .el-date-range-picker__editors-wrap, .el-date-range-picker__time-picker-wrap { position: static; }
+    .el-time-panel {
+      top: auto;
+      bottom: calc(var(--calendar-control) + 20px);
+      right: var(--calendar-gutter);
+    }
+    .el-date-range-picker__editors-wrap:first-child .el-time-panel {
+      left: var(--calendar-gutter);
+      right: auto;
+    }
   }
 }
 

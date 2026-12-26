@@ -20,7 +20,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"/>
     </el-row>
 
-    <virtual-table ref="grid" table-id="monitor-changes" :failure="failure" :keywords="applied" @retry="getList" external-tools v-loading="loading"
+    <virtual-table :reset-filters="filters?.resetApplied" ref="grid" table-id="monitor-changes" :failure="failure" :keywords="applied" @retry="getList" external-tools v-loading="loading"
                    :data="rows" row-key="rowKey" :columns="columns">
       <template #actorName="{ row }">
         <el-button v-if="row.actorId" link type="primary" :title="'操作人编号 ' + row.actorId" @click="byActor(row)">
@@ -100,7 +100,7 @@ const query = reactive<ChangeLogQuery>({pageNum: 1, pageSize: 10})
 if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(route.query.operationId)) {
   query.operationId = route.query.operationId
 }
-const filters = ref<{resetFields: () => void}>()
+const filters = useTemplateRef('filters')
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const options = ref<ChangeOptions>()
 const showSearch = ref(true)

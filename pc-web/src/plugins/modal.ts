@@ -88,8 +88,8 @@ let pendingDiscard: Promise<boolean> | undefined
 
 export function allowDiscard(): Promise<boolean> {
     if (!pendingDiscard) {
-        pendingDiscard = confirmAction('当前修改尚未保存，是否放弃修改？', '系统提示', {
-            confirmButtonText: '放弃修改', cancelButtonText: '取消', type: 'warning'
+        pendingDiscard = confirmAction('放弃修改后，本次编辑的内容将丢失。', '有未保存的修改', {
+            confirmButtonText: '放弃修改', cancelButtonText: '继续编辑', type: 'warning'
         }, true).then(() => true, () => false).finally(() => { pendingDiscard = undefined })
     }
     return pendingDiscard!

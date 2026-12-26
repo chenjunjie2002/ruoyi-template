@@ -1,60 +1,17 @@
 <template>
-  <el-menu class="topbar-menu" :ellipsis="false" :default-active="activeMenu"
-           mode="horizontal">
-    <sidebar-item :key="route.path + index" v-for="(route, index) in topMenus" :item="route" :base-path="route.path"/>
-
-    <el-sub-menu index="more" class="el-sub-menu__hide-arrow" v-if="moreRoutes.length > 0">
-      <template #title>
-        <span>更多菜单</span>
-      </template>
-      <sidebar-item :key="route.path + index" v-for="(route, index) in moreRoutes" :item="route"
-                    :base-path="route.path"/>
-    </el-sub-menu>
+  <el-menu class="topbar-menu" :default-active="activeMenu" mode="horizontal">
+    <sidebar-item v-for="item in topMenus" :key="item.path" :item="item" :base-path="item.path"/>
   </el-menu>
 </template>
 
 <script setup lang="ts">
 import SidebarItem from '../Sidebar/SidebarItem.vue'
-import useAppStore from '@/store/modules/app'
 import usePermissionStore from '@/store/modules/permission'
 
 const route = useRoute()
-const appStore = useAppStore()
 const permissionStore = usePermissionStore()
-
-const sidebarRouters = computed(() => permissionStore.sidebarRouters)
-const device = computed(() => appStore.device)
-const activeMenu = computed(() => {
-  const {meta, path} = route
-  if (meta.activeMenu) {
-    return String(meta.activeMenu)
-  }
-  return path
-})
-
-const visibleNumber = ref<number>(5)
-const topMenus = computed(() => {
-  return permissionStore.sidebarRouters.filter((f: any) => !f.hidden).slice(0, visibleNumber.value)
-})
-const moreRoutes = computed(() => {
-  return permissionStore.sidebarRouters.filter((f: any) => !f.hidden).slice(visibleNumber.value)
-})
-
-function setVisibleNumber(): void {
-  const width = document.body.getBoundingClientRect().width / 3
-  visibleNumber.value = Math.max(1, parseInt(String(width / 85)))
-}
-
-onMounted(() => {
-  window.addEventListener('resize', setVisibleNumber)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', setVisibleNumber)
-})
-
-onMounted(() => {
-  setVisibleNumber()
-})
+const topMenus = computed(() => permissionStore.sidebarRouters.filter(item => !item.hidden))
+const activeMenu = computed(() => String(route.meta.activeMenu || route.path))
 </script>
 
 <style lang="scss">

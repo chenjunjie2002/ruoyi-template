@@ -12,7 +12,7 @@
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" @queryTable="getList"/>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" ref="grid" table-id="system-region" row-key="regionCode" tree-column="regionName"
+    <virtual-table :reset-filters="filters?.resetApplied" :row-actions="rowActions" ref="grid" table-id="system-region" row-key="regionCode" tree-column="regionName"
                    :expand-all="expanded" :data="tree" :columns="columns" external-tools v-loading="loading"
                    :keywords="applied" :failure="failure" @retry="getList">
       <template #regionLevel="{row}">{{ levelName.get(row.regionLevel) }}</template>
@@ -129,7 +129,7 @@ const columns = [
   {key: 'actions', title: '操作', weight: 2.28}
 ]
 const {loading, failure, loadTable} = useTableQuery()
-const filters = ref()
+const filters = useTemplateRef('filters')
 function rowActions(row: Region) {
   return {
     detail: canQuery.value && (() => viewRegion(row)),

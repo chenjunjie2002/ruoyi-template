@@ -22,7 +22,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-config" ref="grid" external-tools v-loading="loading" :data="configList" row-key="configId" :columns="tableColumns"
                    :selectable="canDelete" @update:selection="handleSelectionChange">
       <template #configType="{ row }">
@@ -112,7 +112,7 @@ const tableColumns = [
 ]
 
 const configRef = useTemplateRef<FormInstance>('configRef')
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const {sys_yes_no} = useDict("sys_yes_no")
 
 const configList = ref<SysConfig[]>([])

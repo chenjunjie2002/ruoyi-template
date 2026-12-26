@@ -126,9 +126,39 @@ button.mobile-action {
   opacity: .55;
 }
 
-.mobile-panel .uni-easyinput__content {
+.mobile-screen .uni-easyinput .uni-easyinput__content {
+  min-height: 46px;
+}
+
+.mobile-screen .uni-easyinput .content-clear-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  min-width: 44px;
   min-height: 44px;
-  border-radius: 8px;
+  color: var(--admin-muted) !important;
+}
+
+.mobile-screen .uni-easyinput .is-focused .content-clear-icon { color: var(--field-focus) !important; }
+.mobile-screen .uni-easyinput .is-input-error-border .content-clear-icon { color: var(--admin-danger) !important; }
+
+/* #ifdef H5 */
+.mobile-screen [id^="field-"] {
+  scroll-margin-block: calc(var(--mobile-status) + var(--mobile-bar) + 18px) calc(var(--bottom-inset) + 80px);
+}
+/* #endif */
+
+// 校验文本随字段占位，小屏换行也不会盖住下一项。
+.mobile-panel .uni-forms-item .uni-forms-item__error.msg--active {
+  position: static;
+  transform: none;
+  padding-top: 5px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--admin-danger);
 }
 
 .auth-page {
@@ -258,7 +288,7 @@ button.mobile-action.page-retry {
 }
 
 @each $position, $tone in (2: violet, 3: cyan, 4: green, 5: yellow, 6: slate) {
-  .work-entry:nth-child(6n + #{$position}) .module-icon, .list-cell:nth-child(6n + #{$position}) .module-icon {
+  .list-cell:nth-child(6n + #{$position}) .module-icon {
     --module-tone: var(--btn-#{$tone});
     --module-fill: var(--btn-#{$tone}-bg);
   }
@@ -319,15 +349,18 @@ button.mobile-action.page-retry {
   }
   .uni-date-x { min-height: 44px; }
   .uni-date__x-input, .range-separator { color: var(--admin-fg); font-size: 13px; }
-  .uni-calendar__mask { background: var(--modal-veil); }
+  .uni-calendar__mask { background: var(--modal-veil); transition-duration: .2s; }
   .uni-calendar--fixed {
     width: 100%;
     max-width: 520px;
     margin: auto;
     max-height: calc(96vh - var(--mobile-status));
     max-height: calc(96dvh - var(--mobile-status));
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     overscroll-behavior: contain;
+    transition-duration: .2s;
     box-sizing: border-box;
     color: var(--admin-fg);
     background: var(--modal-surface);
@@ -336,13 +369,42 @@ button.mobile-action.page-retry {
     box-shadow: 0 -12px 40px #050a2026, var(--glass-rim);
   }
   .uni-calendar--fixed:not(.uni-calendar--ani-show) { transform: translateY(100%); }
-  .uni-calendar__header-mobile { padding: 0; height: 52px; }
+  .uni-calendar__header-mobile {
+    padding: 0;
+    flex: none;
+    height: 52px;
+    picker, uni-picker { display: flex; align-items: center; min-height: 44px; padding-inline: 8px; }
+  }
   .dialog-close { margin-top: 0; padding: 0 16px; }
   .dialog-close-plus { background-color: var(--admin-muted); }
   .uni-calendar__header-text { color: var(--admin-fg); font-size: 16px; font-weight: 600; }
   .uni-calendar__header-btn-box, .dialog-close { min-width: 44px; min-height: 44px; }
   .uni-calendar__header-btn { border-color: var(--btn-blue); }
-  .uni-calendar__box { padding-bottom: 4px; }
+  // 短屏和横屏中固定月份、星期、统计及确认区，只有日期网格纵向滚动。
+  .uni-calendar__box { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; padding-bottom: 0; }
+  .calendar-weekdays { flex: none; padding-bottom: 3px; }
+  .calendar-days {
+    height: 288px;
+    flex: 0 1 auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .calendar-selection { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; }
+  .date-bounds { color: var(--admin-muted); font-variant-numeric: tabular-nums; }
+  .calendar-cancel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32%;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 550;
+    margin: 0;
+    color: var(--admin-body);
+    background: var(--control-pressed);
+    border-radius: 13px;
+    &::after { border: 0; }
+  }
   .uni-calendar__weeks-item { min-width: 0; }
   .uni-calendar__weeks-day { border-color: var(--glass-line); height: 30px; }
   .uni-calendar__weeks-day-text { color: var(--admin-muted); }
@@ -355,7 +417,7 @@ button.mobile-action.page-retry {
       height: 46px;
       display: grid;
       grid-template-rows: 26px 16px;
-      grid-template-columns: minmax(0,1fr);
+      grid-template-columns: minmax(0,1fr) 21px minmax(12px,1fr);
       padding: 2px 0;
       justify-items: center;
       border: 0;
@@ -363,23 +425,23 @@ button.mobile-action.page-retry {
       box-sizing: border-box;
     }
     .uni-calendar-item__weeks-box-text {
-      grid-area: 1 / 1;
+      grid-area: 1 / 2;
+      font-variant-numeric: tabular-nums;
       font-weight: 500;
       font-size: 14px;
       color: var(--admin-fg);
     }
     .date-mark {
-      grid-area: 1 / 1;
+      grid-area: 1 / 3;
       line-height: 12px;
       font-weight: 600;
       font-size: 10px;
-      place-self: start end;
-      margin-right: 3px;
+      place-self: start center;
       color: var(--btn-green);
       &.work { color: var(--btn-yellow); }
     }
     .date-event {
-      grid-area: 2 / 1;
+      grid-area: 2 / 1 / 3 / -1;
       line-height: 16px;
       font-size: 11px;
       max-width: 100%;
@@ -398,10 +460,18 @@ button.mobile-action.page-retry {
     }
   }
   .uni-calendar-item--multiple { background: var(--range-fill); }
+  .uni-calendar-item__weeks-box-item.uni-calendar-item--multiple { background: transparent; }
+  .uni-calendar__weeks-item:first-child .uni-calendar-item--multiple { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+  .uni-calendar__weeks-item:last-child .uni-calendar-item--multiple { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
   .uni-calendar-item--before-checked-x { border-radius: 12px 0 0 12px; }
   .uni-calendar-item--after-checked-x { border-radius: 0 12px 12px 0; }
   .uni-calendar-item--before-checked-x.uni-calendar-item--after-checked-x { border-radius: 12px; }
-  .calendar-presets { box-sizing: border-box; white-space: nowrap; padding: 0 10px 4px; }
+  .calendar-presets { flex: none; white-space: nowrap; }
+  .calendar-preset-list {
+    display: flex;
+    gap: clamp(1px, calc((100vw - 318px) / 12), 6px);
+    padding: 0 clamp(1px, calc((100vw - 318px) / 6), 10px) 5px;
+  }
   .calendar-preset, .range-notice button {
     display: inline-flex;
     flex: none;
@@ -420,11 +490,25 @@ button.mobile-action.page-retry {
     &::after { border: 0; }
     &.is-current { @include platinum.liquid-selection; }
   }
+  .calendar-preset {
+    flex: 1 0 auto;
+    margin: 0;
+    padding: 0 2px;
+    box-sizing: border-box;
+    font-size: clamp(12px, 3.35vw, 13px);
+    border-radius: 10px;
+  }
+  @media (max-width: 350px) {
+    .uni-calendar-item__weeks-box .date-event { font-size: 10px; }
+    .calendar-preset { padding: 0; }
+  }
   .calendar-feedback {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 0 14px;
+    flex: none;
+    padding: 5px 14px;
+    border-top: 1px solid var(--glass-line);
     font-size: 13px;
     line-height: 1.6;
     min-height: 45px;
@@ -439,13 +523,34 @@ button.mobile-action.page-retry {
     .work { color: var(--btn-yellow); }
     .festival { color: var(--btn-violet); }
   }
-  .range-summary { font-variant-numeric: tabular-nums; }
+  .range-summary { display: flex; flex-wrap: wrap; column-gap: 12px; font-variant-numeric: tabular-nums; }
   .day-detail { color: var(--btn-violet); }
   .range-notice { color: var(--admin-muted); display: flex; align-items: center; justify-content: space-between; }
-  .uni-date-btn--ok { border-color: var(--glass-line); padding: 10px 14px calc(12px + var(--bottom-inset)); }
+  .uni-date-btn--ok {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 10px;
+    border: 0;
+    padding: 6px 14px calc(12px + var(--bottom-inset));
+  }
+  @media (max-height: 580px) {
+    .uni-calendar__header-mobile { height: 44px; }
+    .calendar-weekdays { padding: 0; }
+    .uni-calendar__weeks-day { height: 24px; }
+    .calendar-feedback { padding-block: 3px; line-height: 1.4; }
+    .uni-date-btn--ok { padding-block: 4px calc(6px + var(--bottom-inset)); }
+  }
+  @media (max-height: 440px) {
+    .calendar-feedback { font-size: 12px; line-height: 1.3; min-height: 26px; }
+    .calendar-selection { flex-wrap: nowrap; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .uni-calendar__mask, .uni-calendar--fixed { transition-duration: 0s; }
+  }
   .uni-datetime-picker--btn {
     margin: 0;
-    width: 100%;
+    flex: 1;
     border-radius: 13px;
     font-weight: 550;
     font-size: 15px;

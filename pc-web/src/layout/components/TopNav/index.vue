@@ -1,34 +1,9 @@
 <template>
-  <el-menu
-      :default-active="activeMenu"
-      mode="horizontal"
-      @select="handleSelect"
-      :ellipsis="false"
-  >
-    <template v-for="(item, index) in topMenus">
-      <el-menu-item :index="item.path" :key="index" v-if="index < visibleNumber">
-        <svg-icon
-            v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-            :icon-class="item.meta.icon"/>
-        {{ item.meta.title }}
-      </el-menu-item>
-    </template>
-
-    <!-- 顶部菜单超出数量折叠 -->
-    <el-sub-menu index="more" v-if="topMenus.length > visibleNumber">
-      <template #title>更多菜单</template>
-      <template v-for="(item, index) in topMenus">
-        <el-menu-item
-            :index="item.path"
-            :key="index"
-            v-if="index >= visibleNumber">
-          <svg-icon
-              v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-              :icon-class="item.meta.icon"/>
-          {{ item.meta.title }}
-        </el-menu-item>
-      </template>
-    </el-sub-menu>
+  <el-menu :default-active="activeMenu" mode="horizontal" @select="handleSelect">
+    <el-menu-item v-for="item in topMenus" :key="item.path" :index="item.path">
+      <svg-icon v-if="item.meta?.icon && item.meta.icon !== '#'" class="nav-symbol" :icon-class="item.meta.icon"/>
+      {{ item.meta?.title }}
+    </el-menu-item>
   </el-menu>
 </template>
 
@@ -38,10 +13,6 @@ import {isHttp} from '@/utils/validate'
 import useAppStore from '@/store/modules/app'
 import usePermissionStore from '@/store/modules/permission'
 
-// 顶部栏初始数
-const visibleNumber = ref(0)
-// 当前激活菜单的 index
-const currentIndex = ref<string | null>(null)
 // 隐藏侧边栏路由
 const hideList = ['/index', '/user/profile']
 
@@ -50,7 +21,6 @@ const permissionStore = usePermissionStore()
 const route = useRoute()
 const router = useRouter()
 
-// 主题颜色
 // 所有的路由信息
 const routers = computed(() => permissionStore.topbarRouters)
 
@@ -109,17 +79,11 @@ const activeMenu = computed(() => {
   return activePath
 })
 
-function setVisibleNumber(): void {
-  const width = document.body.getBoundingClientRect().width / 3
-  visibleNumber.value = Math.max(1, parseInt(String(width / 85)))
-}
-
-function handleSelect(key: string, keyPath: string[]): void {
-  currentIndex.value = key
+function handleSelect(key: string): void {
   const route = routers.value.find((item: any) => item.path === key)
   if (isHttp(key)) {
     // http(s):// 路径新窗口打开
-    window.open(key, "_blank")
+    window.open(key, '_blank', 'noopener')
   } else if (!route || !route.children) {
     // 没有子路由路径内部打开
     const routeMenu = childrenMenus.value.find((item: any) => item.path === key)
@@ -154,17 +118,6 @@ function activeRoutes(key: string) {
   return routes
 }
 
-onMounted(() => {
-  window.addEventListener('resize', setVisibleNumber)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', setVisibleNumber)
-})
-
-onMounted(() => {
-  setVisibleNumber()
-})
 </script>
 
 <style lang="scss">

@@ -19,7 +19,7 @@
     </el-row>
 
     <!-- 表格数据 -->
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-role" ref="grid" external-tools v-loading="loading" :data="roleList" row-key="roleId" :columns="tableColumns"
                    :selectable="canDelete" @update:selection="handleSelectionChange">
       <template #status="{ row }">
@@ -75,12 +75,13 @@
             </el-radio>
           </el-radio-group>
         </field-item>
-        <field-item label="菜单权限">
+        <field-item label="菜单权限" class="permission-field">
           <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand(Boolean($event), 'menu')">展开/折叠</el-checkbox>
           <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'menu')">全选/全不选
           </el-checkbox>
           <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'menu')">父子联动
           </el-checkbox>
+          <tree-finder v-if="open" :tree="menuRef" :nodes="menuOptions" placeholder="查找菜单权限"/>
           <el-tree
               class="tree-border"
               :data="menuOptions"
@@ -117,12 +118,13 @@
             ></el-option>
           </el-select>
         </field-item>
-        <field-item label="数据权限" v-show="form.dataScope === '2'">
+        <field-item label="数据权限" class="permission-field" v-show="form.dataScope === '2'">
           <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand(Boolean($event), 'dept')">展开/折叠</el-checkbox>
           <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'dept')">全选/全不选
           </el-checkbox>
           <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'dept')">父子联动
           </el-checkbox>
+          <tree-finder v-if="openDataScope" :tree="deptRef" :nodes="deptOptions" placeholder="查找部门"/>
           <el-tree
               class="tree-border"
               :data="deptOptions"
@@ -141,6 +143,7 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import TreeFinder from './TreeFinder.vue'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
@@ -191,7 +194,7 @@ const tableColumns = [
 ]
 
 const router = useRouter()
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const roleRef = useTemplateRef<FormInstance>('roleRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
@@ -481,3 +484,30 @@ function cancelDataScope() {
 
 getList()
 </script>
+
+<style lang="scss" scoped>
+@use '../../../../../shared/platinum';
+
+.permission-field {
+  :deep(.el-form-item__label) { align-self: flex-start; }
+  :deep(.el-form-item__content) { min-width: 0; }
+  :deep(.el-checkbox) { margin-inline-end: .9rem; }
+  .tree-border {
+    max-height: clamp(9rem, 30dvh, 19rem);
+    overflow: auto;
+    scrollbar-width: thin;
+    padding-block: .25rem;
+    --el-tree-node-content-height: var(--admin-control-height);
+  }
+  // 连续定位时直接展开路径，避免滚动距离被展开动画中间帧截断。
+  .tree-finder.has-result + .tree-border :deep(.el-tree-node__children) {
+    max-height: none !important;
+    transition: none !important;
+    overflow-anchor: none;
+  }
+  .tree-finder.has-result + .tree-border :deep(.el-tree-node.is-current > .el-tree-node__content) {
+    @include platinum.liquid-row;
+    color: var(--btn-blue);
+  }
+}
+</style>

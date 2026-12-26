@@ -7,6 +7,7 @@ interface Prompt {
     danger: boolean
     showCancel: boolean
     confirmText: string
+    cancelText: string
     resolve: (value: boolean) => void
 }
 
@@ -34,11 +35,11 @@ function notify(title: string, type: MessageType = 'info', duration = ERROR_WIND
 }
 
 // 连续点击只允许最先发起确认的操作获得肯定结果。
-export function ask(content: string, title = '系统提示', showCancel = true, confirmText = '确定') {
+export function ask(content: string, title = '系统提示', showCancel = true, confirmText = '确定', cancelText = '取消') {
     if (prompt.value) return Promise.resolve(false)
     const danger = /删除|清空|停用|移除|注销|放弃修改/.test(content)
     return new Promise<boolean>(resolve => {
-        prompt.value = {title, content, danger, showCancel, confirmText, resolve}
+        prompt.value = {title, content, danger, showCancel, confirmText, cancelText, resolve}
     })
 }
 

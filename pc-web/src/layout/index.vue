@@ -5,11 +5,12 @@
       <el-scrollbar ref="workspace" class="workspace-scroll" wrap-class="workspace-viewport"
                     view-class="workspace-view" :tabindex="0" :aria-label="route.meta.title">
         <div class="window-toolbar" :class="{ 'fixed-header': fixedHeader }">
-          <navbar @setLayout="setLayout"/>
+          <navbar :mobile-menu-open="mobileMenuOpen" @toggle-mobile-menu="mobileMenuOpen = !mobileMenuOpen" @setLayout="setLayout"/>
           <tags-view v-if="needTagsView"/>
+          <sidebar v-if="mobileMenuOpen" ref="mobileNavigation" id="mobile-navigation"
+                   class="sidebar-container mobile-navigation" role="navigation" aria-label="主菜单"
+                   @select="mobileMenuOpen = false"/>
         </div>
-        <sidebar v-if="device === 'mobile' && sidebar.opened && !sidebar.hide"
-                 class="sidebar-container mobile-navigation"/>
         <app-main/>
       </el-scrollbar>
       <settings ref="settingRef"/>
@@ -18,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-import {useWindowSize} from '@vueuse/core'
+import {onClickOutside, onKeyStroke, useWindowSize} from '@vueuse/core'
 import type {ScrollbarInstance} from 'element-plus/es/components/scrollbar'
 import Sidebar from './components/Sidebar/index.vue'
 import {AppMain, Navbar, Settings, TagsView} from './components'
@@ -34,30 +35,37 @@ const sidebar = computed(() => useAppStore().sidebar)
 const device = computed(() => useAppStore().device)
 const needTagsView = computed(() => settingsStore.tagsView)
 const fixedHeader = computed(() => settingsStore.fixedHeader)
+const mobileMenuOpen = ref(false)
+const menuOpen = computed(() => device.value === 'mobile' ? mobileMenuOpen.value : sidebar.value.opened)
 
 const classObj = computed(() => ({
-  hideSidebar: !sidebar.value.opened,
-  openSidebar: sidebar.value.opened,
+  hideSidebar: !menuOpen.value,
+  openSidebar: menuOpen.value,
   withoutAnimation: sidebar.value.withoutAnimation,
   mobile: device.value === 'mobile'
 }))
 
+// 窄屏菜单仅在本次展开时显示，不覆盖桌面的菜单模式与收起偏好。
 const {width} = useWindowSize()
-const WIDTH = 992 // refer to Bootstrap's responsive design
+watchEffect(() => useAppStore().toggleDevice(width.value <= 992 ? 'mobile' : 'desktop'))
+watch([device, () => route.fullPath, () => settingsStore.navType], () => { mobileMenuOpen.value = false })
 
-watch(() => device.value, () => {
-  if (device.value === 'mobile' && sidebar.value.opened) {
-    useAppStore().closeSideBar({withoutAnimation: false})
-  }
+const mobileNavigation = useTemplateRef('mobileNavigation')
+watch(mobileMenuOpen, async open => {
+  if (!open) return
+  await nextTick()
+  const menu = mobileNavigation.value?.$el as HTMLElement | undefined
+  const link = menu?.querySelector<HTMLElement>('.el-menu-item.is-active')?.closest('a')
+    ?? menu?.querySelector<HTMLAnchorElement>('.el-menu a')
+  link?.focus({preventScroll: true})
+  link?.scrollIntoView({block: 'nearest', inline: 'nearest'})
 })
-
-watchEffect(() => {
-  if (width.value - 1 < WIDTH) {
-    useAppStore().toggleDevice('mobile')
-    useAppStore().closeSideBar({withoutAnimation: true})
-  } else {
-    useAppStore().toggleDevice('desktop')
-  }
+onClickOutside(() => mobileNavigation.value?.$el as HTMLElement | undefined, () => { mobileMenuOpen.value = false }, {ignore: ['#hamburger-container']})
+onKeyStroke('Escape', event => {
+  if (!mobileMenuOpen.value || event.defaultPrevented || event.isComposing) return
+  if ((event.target as Element)?.closest?.('[aria-modal="true"]')) return
+  mobileMenuOpen.value = false
+  document.getElementById('hamburger-container')?.focus({preventScroll: true})
 })
 
 const settingRef = useTemplateRef('settingRef')
@@ -105,7 +113,9 @@ function setLayout() {
 }
 
 .window-toolbar {
+  position: relative;
   flex: none;
+  &:has(.mobile-navigation) { z-index: 10; }
   background: var(--glass-sheen), var(--admin-toolbar);
   border: 1px solid var(--glass-edge);
   border-radius: var(--admin-window-radius);

@@ -41,26 +41,30 @@
         fixed
     >
       <template #empty>
-        <div class="table-empty">
-          <el-icon aria-hidden="true"><FolderOpened/></el-icon>
-          <span>{{ labels.emptyText }}</span>
+        <div class="table-empty" role="status">
+          <el-icon aria-hidden="true"><Search v-if="resetFilters"/><FolderOpened v-else/></el-icon>
+          <template v-if="resetFilters">
+            <span>没有符合条件的记录</span>
+            <el-button link type="primary" @click="resetFilters">重置筛选</el-button>
+          </template>
+          <span v-else>{{ labels.emptyText }}</span>
         </div>
       </template>
       <template #header-cell="{ column }">
         <div v-if="column.key === 'selection'" class="selection-tools">
           <template v-if="!single">
-            <el-checkbox :aria-label="labels.selectAllLabel" :model-value="allChecked"
-                         :indeterminate="someChecked && !allChecked" :disabled="!selectableRows.length"
-                         @change="togglePage(Boolean($event))">{{ cards && width >= 340 ? labels.selectAllLabel : '' }}</el-checkbox>
+            <el-checkbox aria-label="全选本页" :model-value="allChecked"
+                         :indeterminate="!!pageChecked && !allChecked" :disabled="!selectableRows.length"
+                         @change="togglePage(Boolean($event))">{{ cards && width >= 340 ? '全选本页' : '' }}</el-checkbox>
             <el-dropdown trigger="click" :disabled="!selectableRows.length" @command="selectPage">
               <button type="button" class="select-options" aria-label="选择操作" :disabled="!selectableRows.length">
                 <el-icon><ArrowDown/></el-icon>
               </button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="all">全选</el-dropdown-item>
-                  <el-dropdown-item command="invert">反选</el-dropdown-item>
-                  <el-dropdown-item command="clear">取消全选</el-dropdown-item>
+                  <el-dropdown-item command="all" :disabled="allChecked">全选本页</el-dropdown-item>
+                  <el-dropdown-item command="invert">反选本页</el-dropdown-item>
+                  <el-dropdown-item command="clear" :disabled="!pageChecked">取消本页选择</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -70,12 +74,12 @@
         <span v-else :title="column.title">{{ column.title }}</span>
       </template>
       <template #cell="{ column, rowData, rowIndex }">
-        <el-radio v-if="column.key === 'selection' && single" :aria-label="labels.selectRowLabel"
+        <el-radio v-if="column.key === 'selection' && single" :aria-label="'选择本页第 ' + (rowIndex + 1) + ' 行'"
                   :model-value="selection[0]?.[rowKey]" :value="rowData[rowKey]" :disabled="!canSelect(rowData)"
                   @click.stop @change="toggleRow(rowData)"><span/></el-radio>
         <el-checkbox
             v-else-if="column.key === 'selection'"
-            :aria-label="labels.selectRowLabel"
+            :aria-label="'选择本页第 ' + (rowIndex + 1) + ' 行'"
             :model-value="checked.has(rowData[rowKey])"
             :disabled="!canSelect(rowData)"
             @click.stop
@@ -186,6 +190,7 @@ const props = defineProps<{
   expandAll?: boolean
   failure?: 'forbidden' | 'failed'
   keywords?: Record<string, unknown>
+  resetFilters?: () => void
   single?: boolean
   reserveSelection?: boolean
   selectable?: (row: Row) => boolean
@@ -276,6 +281,9 @@ const fields = computed(() => props.columns.filter((field: Field) => {
 const columnMenu = computed<TableColumnMenu>(() => {
   const visibleData = choices.value.filter((field: Field) => field.key !== 'index' && !hiddenKeys.value.has(field.key))
   return {
+    selection: !props.single && checked.value.size && fields.value.some((field: Field) => field.key === 'selection')
+      ? {total: checked.value.size, clearable: pageChecked.value, clearPage: () => selectPage('clear')}
+      : undefined,
     items: choices.value.map((field: Field) => ({
       key: field.key, label: field.title!, visible: !hiddenKeys.value.has(field.key),
       locked: field.key === props.treeColumn || (visibleData.length === 1 && visibleData[0].key === field.key)
@@ -348,8 +356,9 @@ const current = ref<Key>()
 const checked = computed(() => new Set<Key>(selection.value.map((row: Row) => row[props.rowKey])))
 const canSelect = (row: Row) => !props.selectable || props.selectable(row)
 const selectableRows = computed(() => props.data.filter(canSelect))
-const someChecked = computed(() => selectableRows.value.some((row: Row) => checked.value.has(row[props.rowKey])))
-const allChecked = computed(() => someChecked.value && selectableRows.value.every((row: Row) => checked.value.has(row[props.rowKey])))
+const pageChecked = computed(() => selectableRows.value.reduce((count: number, row: Row) =>
+    count + Number(checked.value.has(row[props.rowKey])), 0))
+const allChecked = computed(() => !!pageChecked.value && pageChecked.value === selectableRows.value.length)
 
 function toggleRow(row: Row) {
   if (!canSelect(row)) return
@@ -432,7 +441,7 @@ const branches = computed(() => {
 const visibleCount = computed(() => props.treeColumn ? branches.value.length : props.data.length)
 
 const available = ref(0)
-const contentHeight = computed(() => headerHeight.value + (visibleCount.value * rowHeight.value || 112)
+const contentHeight = computed(() => headerHeight.value + (visibleCount.value * rowHeight.value || (props.resetFilters ? 152 : 112))
     + (props.wide && totalWidth.value > width.value ? 10 : 0))
 // 正常为列表预留 214px，短屏允许缩至表头和约两行内容，不强制显示整张长卡片。
 const preferredHeight = computed(() => Math.min(contentHeight.value, 214, screenHeight.value * .4))
@@ -771,6 +780,13 @@ function scrollByKey(event: KeyboardEvent) {
 .table-empty {
   --state-tone: var(--btn-cyan);
   &.table-error { --state-tone: var(--btn-yellow); }
+  .el-button.is-link {
+    min-height: var(--admin-control-height);
+    padding-inline: .8rem;
+    color: var(--btn-blue);
+    border-radius: .625rem;
+    &:hover, &:focus-visible { background: var(--accent-wash); }
+  }
   min-height: 7rem;
   display: grid;
   justify-items: center;

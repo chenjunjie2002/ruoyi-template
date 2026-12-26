@@ -37,6 +37,76 @@ async function organization(user: Resource) {
   console.log('  部门树展开、筛选、重置、用户高级搜索和账号查看通过')
 }
 
+async function dateRange(user: Resource) {
+  const {page, main} = user
+  const filters = main.locator('.table-filters:visible').first()
+  const range = filters.locator('.filter-range').first()
+  if (!await range.isVisible()) await action(filters, 'filter').click()
+  const start = range.locator('input').first()
+  const panel = page.locator('.filter-range-panel:visible')
+  const month = panel.locator('.el-date-table:visible').first()
+  const day = (n: number) => month.locator('td.available .el-date-table-cell__text')
+      .filter({hasText: new RegExp('^' + n + '$')})
+  await start.click()
+  await day(10).click()
+  await page.keyboard.press('Escape')
+  await panel.waitFor({state: 'hidden'})
+  assert.equal(await start.inputValue(), '')
+  await start.click()
+  await day(16).click()
+  await day(10).click()
+  assert(await panel.evaluate(el => {
+    const box = el.getBoundingClientRect()
+    if (box.x < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) return false
+    return [...el.querySelectorAll('.holiday-cell')].every(cell => {
+      const number = cell.querySelector('.el-date-table-cell__text')!.getBoundingClientRect()
+      return [...cell.querySelectorAll('.day-mark,.festival-label')].every(label => {
+        const mark = label.getBoundingClientRect()
+        return !mark.width || mark.left >= number.right || mark.right <= number.left
+            || mark.bottom <= number.top || mark.top >= number.bottom
+      })
+    })
+  }), '日期浮层越界或数字与节日标记重叠')
+  await page.keyboard.press('Enter')
+  await panel.waitFor({state: 'hidden'})
+  const viewport = page.viewportSize()
+  try {
+    for (const size of [{width: 844, height: 390}, {width: 568, height: 320}]) {
+      await page.setViewportSize(size)
+      await start.click()
+      const header = panel.locator('.el-date-range-picker__time-header input')
+      for (const i of [1, 3]) {
+        await header.nth(i).click()
+        const confirm = panel.locator('.el-time-panel:visible .el-time-panel__btn.confirm')
+        await confirm.waitFor()
+        // 点击前就能命中，不能依赖浏览器自动把隐藏在底栏下面的按钮滚进视区。
+        await page.waitForFunction(() => {
+          const buttons = [...document.querySelectorAll('.filter-range-panel .el-time-panel button')]
+              .filter(button => button.getClientRects().length)
+          return buttons.length === 2 && buttons.every(button => {
+            const box = button.getBoundingClientRect()
+            return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+          })
+        })
+        await confirm.click()
+        await confirm.waitFor({state: 'hidden'})
+      }
+      await page.keyboard.press('Escape')
+      await panel.waitFor({state: 'hidden'})
+    }
+  } finally {
+    if (viewport) await page.setViewportSize(viewport)
+  }
+  await api(page, user.list, () => action(filters, 'search').click(), {
+    inspect: body => {
+      assert.match(body.beginCreateTime, /-10 00:00:00$/)
+      assert.match(body.endCreateTime, /-16 23:59:59$/)
+    }
+  })
+  await user.reset()
+  console.log('  日期浮层、取消、反选与起止时间通过')
+}
+
 async function toolbar(resource: Resource) {
   const {main, page} = resource
   const tools = main.locator('.table-tool-actions:visible').first()
@@ -99,7 +169,10 @@ await run(async page => {
     if (!active(name)) continue
     const resource = name === 'dict' ? new Resource(page, 'dict/type', '/system/dict', 'dictId') : new Resource(page, name)
     await resource.open()
-    if (name === 'user') await organization(resource)
+    if (name === 'user') {
+      await organization(resource)
+      await dateRange(resource)
+    }
     const result = await toolbar(resource)
     if (result.total && result.pageSize) await pager(resource)
     await scope(resource, name)

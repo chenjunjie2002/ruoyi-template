@@ -1,41 +1,45 @@
 <template>
   <div>
     <el-popover ref="noticePopover" placement="bottom-end" width="min(25rem, calc(100vw - 2rem))" trigger="hover"
-                :show-after="0" :hide-after="200" popper-class="notice-popover" @before-enter="onOpen">
-      <!-- 弹出内容 -->
-      <div class="notice-header">
-        <span class="notice-title">通知公告</span>
-        <button type="button" class="notice-mark-all" :disabled="marking || noticeLoading || !unreadCount" @click="markAllRead">全部已读</button>
-      </div>
-      <div v-if="noticeLoading" class="notice-loading">
-        <el-icon class="is-loading">
-          <Loading/>
-        </el-icon>
-        加载中...
-      </div>
-      <div v-else-if="noticeList.length === 0" class="notice-empty">
-        <el-icon style="font-size:24px;display:block;margin-bottom:6px;">
-          <Postcard/>
-        </el-icon>
-        暂无公告
-      </div>
-      <el-scrollbar v-else max-height="min(58dvh, 25rem)">
-        <div v-for="item in noticeList" :key="item.noticeId" class="notice-item" :class="{ 'is-read': item.isRead }"
-             @click="previewNotice(item)">
-          <el-tag size="small" :type="item.noticeType === '1' ? 'warning' : 'success'" class="notice-tag">
-            {{ item.noticeType === '1' ? '通知' : '公告' }}
-          </el-tag>
-          <span class="notice-item-title">{{ item.noticeTitle }}</span>
-          <span class="notice-item-date">{{ item.createTime }}</span>
+                :show-after="0" :hide-after="200" popper-class="notice-popover" @before-enter="onOpen"
+                @after-enter="focusNotice" @before-leave="expanded = false">
+      <section ref="panel" tabindex="-1" aria-label="通知公告" :aria-busy="noticeLoading"
+               @keydown.esc.stop.prevent="dismissNotice" @focusout="onFocusOut">
+        <div class="notice-header">
+          <span class="notice-title">通知公告</span>
+          <button type="button" class="notice-mark-all" :disabled="marking || noticeLoading || !unreadCount" @click="markAllRead">全部已读</button>
         </div>
-      </el-scrollbar>
+        <div v-if="noticeLoading" class="notice-loading">
+          <el-icon class="is-loading">
+            <Loading/>
+          </el-icon>
+          加载中...
+        </div>
+        <div v-else-if="noticeList.length === 0" class="notice-empty">
+          <el-icon style="font-size:24px;display:block;margin-bottom:6px;">
+            <Postcard/>
+          </el-icon>
+          暂无公告
+        </div>
+        <el-scrollbar v-else max-height="min(58dvh, 25rem)">
+          <button v-for="item in noticeList" :key="item.noticeId" type="button" class="notice-item" :class="{ 'is-read': item.isRead }"
+                  @click="previewNotice(item)">
+            <el-tag size="small" :type="item.noticeType === '1' ? 'warning' : 'success'" class="notice-tag">
+              {{ item.noticeType === '1' ? '通知' : '公告' }}
+            </el-tag>
+            <span class="notice-item-title">{{ item.noticeTitle }}</span>
+            <span class="notice-item-date">{{ item.createTime }}</span>
+          </button>
+        </el-scrollbar>
+      </section>
 
       <!-- 触发器 -->
       <template #reference>
-        <div class="right-menu-item hover-effect notice-trigger" aria-label="消息通知">
+        <button ref="noticeButton" type="button" class="notice-trigger" :aria-expanded="expanded"
+                :aria-label="unreadCount ? '消息通知，' + unreadCount + ' 条未读' : '消息通知'">
           <svg-icon icon-class="bell"/>
           <span v-if="unreadCount > 0" class="notice-badge">{{ unreadCount }}</span>
-        </div>
+        </button>
       </template>
     </el-popover>
 
@@ -50,6 +54,9 @@ import NoticeDetailView from './DetailView.vue'
 import {listNoticeTop, markNoticeRead, markNoticeReadAll} from '@/api/system/notice'
 import type {SysNotice} from '@/types/api/system/notice'
 
+const panel = ref<HTMLElement>()
+const noticeButton = ref<HTMLButtonElement>()
+const expanded = ref(false)
 const noticePopover = useTemplateRef('noticePopover')
 const noticeList = ref<SysNotice[]>([])
 const unreadCount = ref<number>(0)
@@ -75,7 +82,22 @@ async function loadNoticeTop() {
 onMounted(loadNoticeTop)
 useEventBus('notice-list-changed').on(loadNoticeTop)
 function onOpen() {
+  expanded.value = true
   if (!noticeLoading.value) void loadNoticeTop()
+}
+
+// 继承 Popover 的回车和空格触发。鼠标悬停时保留页面原有焦点。
+function focusNotice() {
+  if (noticeButton.value?.matches(':focus-visible')) panel.value?.focus({preventScroll: true})
+}
+
+function dismissNotice() {
+  noticePopover.value?.hide()
+  noticeButton.value?.focus({preventScroll: true})
+}
+
+function onFocusOut(event: FocusEvent) {
+  if (event.relatedTarget instanceof Node && !panel.value?.contains(event.relatedTarget)) noticePopover.value?.hide()
 }
 
 // 写入确认后从服务端读取未读计数，失败时保持原状态。
@@ -112,6 +134,16 @@ function markAllRead() {
   display: inline-flex;
   align-items: center;
   gap: .15rem;
+  min-height: 35px;
+  min-width: 35px;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border-radius: inherit;
+  cursor: pointer;
 
   .svg-icon {
     width: 1.2em;
@@ -183,6 +215,11 @@ function markAllRead() {
 .notice-popover .notice-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   align-items: center;
   gap: .125rem .75rem;
   padding: .75rem;
@@ -191,7 +228,7 @@ function markAllRead() {
   transition: background-color .15s;
 }
 
-.notice-popover .notice-item:hover {
+.notice-popover .notice-item:is(:focus-visible, :hover) {
   background: var(--admin-hover-row);
 }
 

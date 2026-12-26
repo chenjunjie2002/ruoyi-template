@@ -1,5 +1,5 @@
 <template>
-  <div id="tags-view-container" class="tags-view-container"
+  <div ref="container" id="tags-view-container" class="tags-view-container" role="navigation" aria-label="已打开的页面"
        :class="{ 'tags-view-container--chrome': tagsViewStyle === 'chrome' }">
     <!-- 左切换箭头 -->
     <button type="button" class="tags-nav-btn tags-nav-btn--left" aria-label="向左切换" :disabled="!canScrollLeft"
@@ -10,25 +10,23 @@
     </button>
 
     <!-- 标签滚动区 -->
-    <scroll-pane ref="scrollPaneRef" class="tags-view-wrapper" @scroll="handleScroll" @update-arrows="updateArrowState">
-      <router-link
-          v-for="tag in visitedViews"
-          :key="tag.path"
-          :data-path="tag.path"
-          :class="{ 'active': isActive(tag), 'has-icon': tagsIcon }"
-          :to="{ path: tag.path, query: tag.query }"
-          class="tags-view-item"
-          :aria-current="isActive(tag) ? 'page' : undefined"
-          @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
-          @contextmenu.prevent="openMenu(tag, $event)"
-      >
-        <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon"
-                  style="margin-right: 3px;"/>
-        {{ tag.title }}
-        <span v-if="!isAffix(tag)" @click.prevent.stop="closeSelectedTag(tag)" class="tags-close-btn">
+    <scroll-pane ref="scrollPaneRef" class="tags-view-wrapper" @scroll="handleScroll" @resize="handleResize">
+      <div v-for="tag in visitedViews" :key="tag.path" :data-path="tag.path"
+           :class="{ 'active': isActive(tag), 'has-icon': tagsIcon }" class="tags-view-item"
+           @auxclick.middle.prevent="!isAffix(tag) && closeSelectedTag(tag)"
+           @contextmenu.prevent="openMenu(tag, $event)">
+        <router-link class="tag-link" :to="{ path: tag.path, query: tag.query }"
+                     :aria-current="isActive(tag) ? 'page' : undefined"
+                     :aria-keyshortcuts="!isAffix(tag) ? 'Delete' : undefined"
+                     @keydown="onTagKey(tag, $event)">
+          <svg-icon v-if="tagsIcon && tag.meta?.icon && tag.meta.icon !== '#'" class="nav-symbol" :icon-class="tag.meta.icon"/>
+          {{ tag.title }}
+        </router-link>
+        <button v-if="!isAffix(tag)" type="button" class="tags-close-btn" :aria-label="'关闭' + tag.title"
+                :title="'关闭' + tag.title" @click="closeSelectedTag(tag, $event.detail === 0)">
           <close class="el-icon-close"/>
-        </span>
-      </router-link>
+        </button>
+      </div>
     </scroll-pane>
 
     <!-- 右切换箭头 -->
@@ -92,28 +90,29 @@
 
     <!-- 右键上下文菜单 -->
     <teleport to="body">
-      <ul ref="contextMenu" v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
-        <li @click="refreshSelectedTag(selectedTag)">
+      <ul ref="contextMenu" v-show="visible" class="contextmenu" role="menu" :aria-label="selectedTag.title"
+          :style="{ left: left + 'px', top: top + 'px' }" @keydown="onMenuKey">
+        <li role="menuitem" tabindex="-1" @click="refreshSelectedTag(selectedTag)">
           <refresh-right style="width: 1em; height: 1em;"/>
           刷新页面
         </li>
-        <li v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)">
+        <li role="menuitem" tabindex="-1" v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)">
           <close style="width: 1em; height: 1em;"/>
           关闭当前
         </li>
-        <li @click="closeOthersTags">
+        <li role="menuitem" tabindex="-1" @click="closeOthersTags">
           <circle-close style="width: 1em; height: 1em;"/>
           关闭其他
         </li>
-        <li v-if="!isFirstView()" @click="closeLeftTags">
+        <li role="menuitem" tabindex="-1" v-if="!isFirstView()" @click="closeLeftTags">
           <back style="width: 1em; height: 1em;"/>
           关闭左侧
         </li>
-        <li v-if="!isLastView()" @click="closeRightTags">
+        <li role="menuitem" tabindex="-1" v-if="!isLastView()" @click="closeRightTags">
           <right style="width: 1em; height: 1em;"/>
           关闭右侧
         </li>
-        <li @click="closeAllTags(selectedTag)">
+        <li role="menuitem" tabindex="-1" @click="closeAllTags(selectedTag)">
           <circle-close style="width: 1em; height: 1em;"/>
           全部关闭
         </li>
@@ -133,10 +132,12 @@ import usePermissionStore from '@/store/modules/permission'
 const visible = ref<boolean>(false)
 const top = ref<number>(0)
 const left = ref<number>(0)
+const container = ref<HTMLElement>()
 const contextMenu = ref<HTMLElement>()
+let contextAnchor: HTMLElement | null
 const selectedTag = ref<any>({})
 const affixTags = ref<any[]>([])
-const scrollPaneRef = ref<any>(null)
+const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>()
 const canScrollLeft = ref<boolean>(false)
 const canScrollRight = ref<boolean>(false)
 const isFullscreen = ref<boolean>(false)
@@ -153,7 +154,7 @@ const tagsViewPersist = computed(() => useSettingsStore().tagsViewPersist)
 const tagsViewStyle = computed(() => useSettingsStore().tagsViewStyle)
 
 // 下拉菜单针对当前激活的 tag
-const selectedDropdownTag = computed(() => visitedViews.value.find((v: any) => isActive(v)) || {})
+const selectedDropdownTag = computed(() => visitedViews.value.find(isActive) || route)
 
 watch(route, () => {
   addTags()
@@ -168,26 +169,70 @@ watch(visible, (value: boolean) => {
   }
 })
 
-watch(visitedViews, () => {
-  nextTick(() => updateArrowState())
-})
-
 onMounted(() => {
   initTags()
   addTags()
-  window.addEventListener('resize', updateArrowState)
   window.addEventListener('keydown', handleKeyDown)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateArrowState)
+  document.body.removeEventListener('click', closeMenu)
   window.removeEventListener('keydown', handleKeyDown)
+  if (isFullscreen.value) toggleFullscreen()
 })
 
-function handleKeyDown(event: KeyboardEvent): void {
-  // 当按下Esc键且处于全屏状态时，退出全屏
-  if (event.key === 'Escape' && isFullscreen.value) {
+function handleResize() {
+  closeMenu()
+  updateArrowState()
+  moveToCurrentTag()
+}
+
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+  if (visible.value) {
+    contextAnchor?.focus({preventScroll: true})
+    closeMenu()
+    return
+  }
+  if (isFullscreen.value && !Array.from(document.querySelectorAll('[aria-modal="true"]')).some(el => el.getClientRects().length)) {
     toggleFullscreen()
+  }
+}
+
+// 方向键只移动焦点，回车沿用链接跳转，关闭仍经过页面离开守卫。
+function onTagKey(tag: View, event: KeyboardEvent) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return
+  if (event.key === 'Delete' && !isAffix(tag)) {
+    event.preventDefault()
+    if (!event.repeat) closeSelectedTag(tag, true)
+    return
+  }
+  const links = container.value?.querySelectorAll<HTMLAnchorElement>('.tag-link')
+  if (!links?.length) return
+  const index = visitedViews.value.indexOf(tag)
+  moveFocus(links, index, event, 'ArrowLeft', 'ArrowRight')
+}
+
+function moveFocus(items: NodeListOf<HTMLElement>, index: number, event: KeyboardEvent, previous: string, next: string) {
+  const count = items.length
+  const target = {[previous]: index - 1, [next]: index + 1, Home: 0, End: count - 1}[event.key]
+  if (target === undefined || !count) return
+  event.preventDefault()
+  items[(target + count) % count]?.focus()
+}
+
+function onMenuKey(event: KeyboardEvent) {
+  const item = event.target
+  if (!(item instanceof HTMLElement) || !contextMenu.value) return
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    item.click()
+  } else if (event.key === 'Tab') {
+    contextAnchor?.focus({preventScroll: true})
+    closeMenu()
+  } else {
+    const items = contextMenu.value.querySelectorAll<HTMLElement>('[role=menuitem]')
+    moveFocus(items, Array.from(items).indexOf(item), event, 'ArrowUp', 'ArrowDown')
   }
 }
 
@@ -353,8 +398,11 @@ function refreshSelectedTag(view: any): void {
   }
 }
 
-function closeSelectedTag(view: any): void {
-  tab.closePage(view)
+async function closeSelectedTag(view: View, restoreFocus = false) {
+  await tab.closePage(view)
+  if (!restoreFocus || visitedViews.value.some(item => item.path === view.path)) return
+  await nextTick()
+  container.value?.querySelector<HTMLElement>('.active .tag-link')?.focus()
 }
 
 async function closeRange(right: boolean) {
@@ -387,13 +435,15 @@ async function closeAllTags(_view: any) {
 }
 
 function openMenu(tag: any, e: MouseEvent): void {
+  contextAnchor = (e.currentTarget as HTMLElement).querySelector('.tag-link')
   left.value = e.clientX
   top.value = e.clientY
   visible.value = true
   selectedTag.value = tag
   nextTick(() => {
     const menu = contextMenu.value
-    if (!menu) return
+    if (!menu || !visible.value) return
+    menu.querySelector<HTMLElement>('[role=menuitem]')?.focus({preventScroll: true})
     left.value = Math.max(8, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8))
     top.value = Math.max(8, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8))
   })
@@ -438,9 +488,8 @@ function handleScroll(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .375rem;
+  --tag-padding: .875rem;
   min-height: calc(var(--admin-tabbar-height) - 10px);
-  padding: 0 .875rem;
   border: 1px solid transparent;
   border-radius: .5rem;
   color: var(--admin-muted);
@@ -448,7 +497,24 @@ function handleScroll(): void {
   transition: background-color .16s, color .16s;
 }
 
-.tags-view-item:hover {
+.tag-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  gap: .375rem;
+  padding-inline: var(--tag-padding);
+  border-radius: inherit;
+  color: inherit;
+
+  &:not(:last-child) { padding-right: .25rem; }
+}
+
+.tag-link:focus-visible, .tags-close-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.tags-view-item:hover, .tags-view-item:focus-within {
   background: var(--admin-accent);
   color: var(--admin-fg);
 }
@@ -467,7 +533,7 @@ function handleScroll(): void {
   border: 0;
   border-radius: 0;
   margin-top: 3px;
-  padding-inline: calc(var(--admin-space-2) + var(--tab-corner));
+  --tag-padding: calc(var(--admin-space-2) + var(--tab-corner));
   background: radial-gradient(circle at 0 0, transparent 6.5px, var(--tab-fill) 7px) left bottom / var(--tab-corner) var(--tab-corner) no-repeat,
   radial-gradient(circle at 100% 0, transparent 6.5px, var(--tab-fill) 7px) right bottom / var(--tab-corner) var(--tab-corner) no-repeat,
   radial-gradient(circle at 100% 100%, var(--tab-fill) 6.5px, transparent 7px) var(--tab-corner) 0 / var(--tab-corner) var(--tab-corner) no-repeat,
@@ -488,9 +554,17 @@ function handleScroll(): void {
 .tags-close-btn {
   display: inline-grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: calc(var(--tag-padding) - .375rem);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+
+  svg { width: 1rem; height: 1rem; }
 
   &:hover {
     background: #80808047;
@@ -523,19 +597,16 @@ function handleScroll(): void {
   display: none;
 }
 
+// 两侧箭头同时占位，切换方向时标签不会左右跳动。
+.tags-view-container:has(.tags-nav-btn:not(:disabled)) .tags-nav-btn:disabled {
+  display: inline-grid;
+  visibility: hidden;
+}
+
 @media (max-width: 480px) {
-  .tags-view-container {
-    padding-inline: .25rem;
-    &:has(.tags-nav-btn:not(:disabled)) .tags-nav-btn:disabled {
-      display: inline-grid;
-      visibility: hidden;
-    }
-  }
+  .tags-view-container { padding-inline: .25rem; }
   .tags-view-wrapper { padding-inline: .125rem; }
-  .tags-view-item {
-    gap: .25rem;
-    padding-inline: .5rem;
-  }
+  .tags-view-item { --tag-padding: .5rem; }
 }
 
 .contextmenu {
@@ -561,7 +632,7 @@ function handleScroll(): void {
     border-radius: var(--el-border-radius-small);
     cursor: pointer;
 
-    &:hover {
+    &:hover, &:focus-visible {
       background: var(--admin-accent);
     }
   }

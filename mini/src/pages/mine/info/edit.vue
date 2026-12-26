@@ -4,7 +4,7 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <mobile-navigation title="编辑资料" back :before-back="guard.leave">
+  <mobile-navigation title="编辑资料" back :before-back="guard.leave" :modified="guard.dirty.value">
     <view class="container">
       <view v-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="getUser">

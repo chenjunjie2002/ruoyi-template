@@ -27,7 +27,7 @@
           <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
 
-        <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+        <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-user" ref="grid" external-tools v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns"
                        :selectable="canDelete" @update:selection="handleSelectionChange">
           <template #userName="{ row }">
@@ -195,7 +195,7 @@ function rowActions(row: SysUser) {
 
 const grid = ref<{columnMenu: TableColumnMenu}>()
 const router = useRouter()
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const userRef = useTemplateRef<FormInstance>('userRef')
 const userViewRef = useTemplateRef('userViewRef')
 const importUserRef = useTemplateRef('importUserRef')

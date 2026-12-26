@@ -22,7 +22,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-dict-data" ref="grid" external-tools v-loading="loading" :data="dataList" row-key="dictCode" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictLabel="{ row }">
@@ -142,7 +142,7 @@ const tableColumns = [
 ]
 
 const dataRef = useTemplateRef<FormInstance>('dataRef')
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const {sys_normal_disable, sys_yes_no} = useDict("sys_normal_disable", "sys_yes_no")
 
 const dataList = ref<SysDictData[]>([])

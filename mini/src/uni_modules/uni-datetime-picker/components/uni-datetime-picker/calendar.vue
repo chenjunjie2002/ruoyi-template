@@ -2,7 +2,7 @@
   <view class="uni-calendar" @mouseleave="leaveCale">
 
     <view v-if="!insert && show" class="uni-calendar__mask" :class="{'uni-calendar--mask-show':aniMaskShow}"
-          @click="maskClick"></view>
+          @touchmove.stop.prevent @click="maskClick"></view>
 
     <view v-if="insert || show" class="uni-calendar__content"
           :class="{'uni-calendar--fixed':!insert,'uni-calendar--ani-show':aniMaskShow, 'uni-calendar__content-mobile': aniMaskShow}">
@@ -29,10 +29,13 @@
         </view>
       </view>
       <scroll-view v-if="calendarExtras && calendarExtras.periods && calendarExtras.periods.length"
-                   class="calendar-presets" scroll-x>
-        <button v-for="period in calendarExtras.periods" :key="period.date" class="calendar-preset"
-                :class="{'is-current': period.active}" :aria-label="period.title" :aria-pressed="period.active"
-                @click="selectPeriod(period)">{{ period.name }}</button>
+                   class="calendar-presets" scroll-x :show-scrollbar="false"
+                   :scroll-into-view="activePreset">
+        <view class="calendar-preset-list">
+          <button v-for="period in calendarExtras.periods" :key="period.date" class="calendar-preset" :id="'period-' + period.date"
+                  :class="{'is-current': period.active}" :aria-label="period.title" :aria-pressed="period.active"
+                  @click="selectPeriod(period)">{{ period.name }}</button>
+        </view>
       </scroll-view>
       <view class="uni-calendar__box">
 
@@ -40,7 +43,7 @@
           <text class="uni-calendar__box-bg-text">{{ nowDate.month }}</text>
         </view>
 
-        <view class="uni-calendar__weeks" style="padding-bottom: 7px;">
+        <view class="uni-calendar__weeks calendar-weekdays">
           <view class="uni-calendar__weeks-day">
             <text class="uni-calendar__weeks-day-text">{{ SUNText }}</text>
           </view>
@@ -64,14 +67,18 @@
           </view>
         </view>
 
-        <view class="uni-calendar__weeks" v-for="(item,weekIndex) in weeks" :key="weekIndex">
-          <view class="uni-calendar__weeks-item" v-for="(weeks,weeksIndex) in item" :key="weeksIndex">
-            <calendar-item class="uni-calendar-item--hook" :weeks="weeks" :calendar="calendar" :selected="selected"
-                           :mark="calendarExtras && calendarExtras.marks && calendarExtras.marks[weeks.fullDate]"
-                           :checkHover="range" @change="choiceDate" @handleMouse="handleMouse">
-            </calendar-item>
+        <scroll-view class="calendar-days" :scroll-y="!!calendarExtras" :show-scrollbar="false"
+                     :scroll-into-view="visibleWeek">
+          <view class="uni-calendar__weeks" v-for="(item,weekIndex) in weeks" :key="weekIndex"
+                :id="calendarExtras ? 'calendar-week-' + weekIndex : undefined">
+            <view class="uni-calendar__weeks-item" v-for="(weeks,weeksIndex) in item" :key="weeksIndex">
+              <calendar-item class="uni-calendar-item--hook" :weeks="weeks" :calendar="calendar" :selected="selected"
+                             :mark="calendarExtras && calendarExtras.marks && calendarExtras.marks[weeks.fullDate]"
+                             :checkHover="range" @change="choiceDate" @handleMouse="handleMouse">
+              </calendar-item>
+            </view>
           </view>
-        </view>
+        </scroll-view>
       </view>
 
       <view v-if="!insert && !range && hasTime" class="uni-date-changed uni-calendar--fixed-top"
@@ -107,15 +114,24 @@
           <text class="work">班 · 补班</text>
           <text class="festival">节日与节气</text>
         </view>
-        <text v-if="calendarExtras.summary" class="range-summary">{{ calendarExtras.summary }}</text>
-        <text v-if="calendarExtras.detail" class="day-detail">{{ calendarExtras.detail }}</text>
+        <view v-if="calendarExtras.summary" class="range-summary">
+          <text>{{ calendarExtras.summary }}</text>
+          <text v-if="calendarExtras.status && tempRange.before" class="date-bounds">{{ selectionLabel }}</text>
+        </view>
+        <view v-if="!calendarExtras.status && (calendarExtras.detail || tempRange.before)" class="calendar-selection">
+          <text v-if="tempRange.before" class="date-bounds">{{ selectionLabel }}</text>
+          <text v-if="calendarExtras.detail" class="day-detail">{{ calendarExtras.detail }}</text>
+        </view>
         <view v-if="calendarExtras.status" class="range-notice">
           <text>{{ calendarExtras.status }}</text>
           <button v-if="calendarExtras.failed.length" @click="$emit('retry')">重试</button>
         </view>
       </view>
       <view v-if="!insert" class="uni-date-changed uni-date-btn--ok">
-        <button v-if="calendarExtras" class="uni-datetime-picker--btn" :disabled="!tempRange.before" @click="confirm">{{ confirmText }}</button>
+        <button v-if="calendarExtras" class="calendar-cancel" @click="maskClick">取消</button>
+        <button v-if="calendarExtras" class="uni-datetime-picker--btn" :disabled="!tempRange.before" @click="confirm">
+          {{ tempRange.before && !tempRange.after ? '确认单日' : confirmText }}
+        </button>
         <view v-else class="uni-datetime-picker--btn" @click="confirm">{{ confirmText }}</view>
       </view>
     </view>
@@ -254,6 +270,7 @@ export default {
     return {
       show: false,
       weeks: [],
+      visibleWeek: '',
       calendar: {},
       nowDate: {},
       aniMaskShow: false,
@@ -365,6 +382,18 @@ export default {
     }
   },
   computed: {
+    activePreset() {
+      const periods = this.calendarExtras?.periods || []
+      const index = periods.findIndex(item => item.active)
+      return index < 0 ? '' : 'period-' + periods[Math.max(0, index - 1)].date
+    },
+    selectionLabel() {
+      const {before, after} = this.tempRange
+      if (!before) return ''
+      if (!after || after === before) return before
+      return before.slice(0, 4) === after.slice(0, 4)
+          ? before.slice(5) + ' 至 ' + after.slice(5) : before + ' 至 ' + after
+    },
     timepickerStartTime() {
       const activeDate = this.range ? this.tempRange.before : this.calendar.fullDate
       return activeDate === this.startDate ? this.selectableTimes.start : ''
@@ -430,7 +459,26 @@ export default {
     // 选中某一天
     this.init(this.date)
   },
+  beforeUnmount() {
+    clearTimeout(this.visibilityTimer)
+    this.stopListening()
+  },
   methods: {
+    stopListening() {
+      if (!this.calendarExtras) return
+      uni.offWindowResize(this.revealWeek)
+      // #ifdef H5
+      document.removeEventListener('keydown', this.cancelOnEscape)
+      // #endif
+    },
+    // #ifdef H5
+    cancelOnEscape(event) {
+      if (event.key !== 'Escape' || !this.aniMaskShow || event.isComposing) return
+      if ([...document.querySelectorAll('uni-picker-view')].some(el => el.getClientRects().length)) return
+      event.preventDefault()
+      this.maskClick()
+    },
+    // #endif
     leaveCale() {
       this.firstEnter = true
     },
@@ -532,30 +580,32 @@ export default {
         // 每次打开都从已确认值还原，遮罩关闭时不提交试选区间。
         const [before, after] = value || []
         this.setPeriod(before, after)
+        uni.onWindowResize(this.revealWeek)
       }
       // 弹窗模式并且清理数据
       if (this.clearDate && !this.insert) {
         this.cale.cleanMultipleStatus()
         this.init(this.date)
       }
+      clearTimeout(this.visibilityTimer)
       this.show = true
-      this.$nextTick(() => {
-        setTimeout(() => {
-          this.aniMaskShow = true
-        }, 50)
-      })
+      // #ifdef H5
+      if (this.calendarExtras) document.addEventListener('keydown', this.cancelOnEscape)
+      // #endif
+      this.visibilityTimer = setTimeout(() => { this.aniMaskShow = true }, 50)
     },
     /**
      * 关闭日历弹窗
      */
     close() {
+      if (!this.show) return
+      clearTimeout(this.visibilityTimer)
+      this.stopListening()
       this.aniMaskShow = false
-      this.$nextTick(() => {
-        setTimeout(() => {
-          this.show = false
-          this.$emit('close')
-        }, 300)
-      })
+      this.visibilityTimer = setTimeout(() => {
+        this.show = false
+        this.$emit('close')
+      }, 220)
     },
     /**
      * 确认按钮
@@ -671,6 +721,16 @@ export default {
       this.cale.setDate(date)
       this.weeks = this.cale.weeks
       this.nowDate = this.cale.getInfo(date)
+      if (this.calendarExtras) this.revealWeek()
+    },
+    revealWeek() {
+      // 横屏只容纳几周。旋转屏幕或重复点同一个假期，也要重新滚到选中周，手选时不移动日期。
+      this.visibleWeek = ''
+      this.$nextTick(() => {
+        const target = this.calendar.userChecked ? this.calendar.fullDate : this.tempRange.before
+        const row = this.weeks.findIndex(week => week.some(day => day.fullDate === target))
+        this.visibleWeek = 'calendar-week-' + Math.max(0, row)
+      })
     }
   }
 }
@@ -825,6 +885,8 @@ $uni-primary: #007aff !default;
   transform: rotate(135deg);
 }
 
+
+.calendar-weekdays { padding-bottom: 7px; }
 
 .uni-calendar__weeks {
   position: relative;

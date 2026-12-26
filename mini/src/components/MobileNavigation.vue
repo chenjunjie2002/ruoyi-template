@@ -2,16 +2,17 @@
   <view class="mobile-screen" :class="{'platinum-dark': $appearance.dark, 'has-tabs': activeTab}"
         :style="barStyle">
     <image class="mobile-reflection" mode="scaleToFill" src="/static/images/platinum-fold.webp" aria-hidden="true"/>
-    <view class="mobile-header">
+    <view class="mobile-header" :class="{'editor-header': !!beforeBack}">
       <view class="mobile-bar">
         <button v-if="back" class="nav-control mobile-back" aria-label="返回" @click="goBack">
-          <uni-icons type="back" color="inherit" size="22"/>
+          <uni-icons type="back" color="inherit" size="22" aria-hidden="true"/>
         </button>
         <image v-else-if="logo" class="mobile-logo" :src="logo" mode="aspectFit" aria-hidden="true"/>
         <text class="mobile-title">{{ title }}</text>
-        <button class="nav-control appearance-button" aria-label="主题模式" :aria-pressed="$appearance.dark"
+        <text v-if="modified" class="edit-indicator" role="status" aria-label="未保存">未保存</text>
+        <button class="nav-control appearance-button" aria-label="深色模式" :aria-pressed="$appearance.dark"
                 @click="$appearance.toggleTheme()">
-          <uni-icons type="color" color="inherit" size="21"/>
+          <uni-icons :type="$appearance.dark ? 'color-filled' : 'color'" color="inherit" size="21" aria-hidden="true"/>
         </button>
       </view>
     </view>
@@ -20,7 +21,7 @@
       <button v-for="item in tabs" :key="item.path" class="mobile-tab" hover-class="touch-wave"
               :class="{'is-current': activeTab === item.path}" :aria-current="activeTab === item.path ? 'page' : undefined"
               @click="switchPage(item.path)">
-        <uni-icons :type="item.icon" color="inherit" size="21"/>
+        <uni-icons :type="item.icon" color="inherit" size="21" aria-hidden="true"/>
         <text>{{ item.label }}</text>
       </button>
     </view>
@@ -37,6 +38,7 @@ const props = defineProps({
   logo: String,
   back: Boolean,
   beforeBack: Function,
+  modified: Boolean,
   fallbackTab: String,
   auth: Boolean
 })
@@ -63,22 +65,42 @@ uni.onWindowResize(measureBar)
 onBeforeUnmount(() => uni.offWindowResize(measureBar))
 // #endif
 
+// 跳转或等待放弃修改确认时忽略重复点击，避免连退两页。
+let navigating = false
 async function goBack() {
-  if (props.beforeBack && !await props.beforeBack()) return
-  if (getCurrentPages().length > 1) return tab.navigateBack()
-  return props.auth ? tab.reLaunch('/pages/login') : tab.switchTab(props.fallbackTab || '/pages/mine/index')
+  if (navigating) return
+  navigating = true
+  try {
+    if (props.beforeBack && !await props.beforeBack()) return
+    if (getCurrentPages().length > 1) await tab.navigateBack()
+    else if (props.auth) await tab.reLaunch('/pages/login')
+    else await tab.switchTab(props.fallbackTab || '/pages/mine/index')
+  } finally {
+    navigating = false
+  }
 }
 
-function switchPage(path: string) {
-  if (path !== props.activeTab) tab.switchTab(path)
+async function switchPage(path: string) {
+  if (navigating || path === props.activeTab) return
+  navigating = true
+  try {
+    await tab.switchTab(path)
+  } finally {
+    navigating = false
+  }
 }
 </script>
 
 <style lang="scss" scoped>
+@use '../../../shared/platinum';
+
+.edit-indicator { @include platinum.edit-indicator; }
 .mobile-screen {
   --mobile-status: env(safe-area-inset-top, 0px);
   --mobile-bar: 48px;
   --mobile-capsule: 12px;
+  --left-inset: env(safe-area-inset-left, 0px);
+  --right-inset: env(safe-area-inset-right, 0px);
   --bottom-inset: env(safe-area-inset-bottom, 0px);
   --mobile-tabs-space: 0px;
   --window-bottom: 0px;
@@ -87,6 +109,7 @@ function switchPage(path: string) {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
+  padding-inline: var(--left-inset) var(--right-inset);
   padding-bottom: calc(var(--bottom-inset) + var(--mobile-tabs-space));
   color: var(--admin-fg);
   background: var(--admin-sky);
@@ -100,7 +123,8 @@ function switchPage(path: string) {
   width: 100%;
   height: 100%;
   z-index: -1;
-  opacity: .105;
+  opacity: .10;
+  mask-image: linear-gradient(160deg, #000c, #0007 27%, #0009 56%, #000 90%);
   filter: saturate(.25);
 }
 
@@ -108,6 +132,22 @@ function switchPage(path: string) {
   padding: calc(var(--mobile-status) + 6px) 12px 0;
 }
 
+// 长表单滚动时返回入口与保存状态保持可见，顶栏下的字段不透字。
+.editor-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -8px;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--admin-sky);
+    background-size: 100vw 100vh;
+    mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
+  }
+}
 .mobile-bar {
   display: flex;
   gap: 6px;
@@ -164,8 +204,8 @@ function switchPage(path: string) {
 .mobile-back { margin-left: -12px; }
 .mobile-tabs {
   position: fixed;
-  left: 14px;
-  right: 14px;
+  left: calc(14px + var(--left-inset));
+  right: calc(14px + var(--right-inset));
   bottom: calc(10px + var(--bottom-inset));
   z-index: 90;
   display: flex;
@@ -194,10 +234,13 @@ function switchPage(path: string) {
 /* #ifdef MP-WEIXIN */
 .mobile-header {
   padding-top: var(--mobile-status);
-  padding-right: var(--mobile-capsule);
+  padding-right: max(12px, calc(var(--mobile-capsule) - var(--right-inset)));
 }
 .mobile-bar { padding-left: 10px; }
 .mobile-title { font-size: 15px; }
+@media (max-width: 375px) {
+  .edit-indicator { font-size: 0; gap: 0; }
+}
 /* #endif */
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

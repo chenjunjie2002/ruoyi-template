@@ -2,11 +2,11 @@
   <el-date-picker ref="picker" v-bind="$attrs" :type="type" :model-value="modelValue" :value-format="valueFormat"
                   popper-class="filter-range-panel" :popper-options="rangePopper" :single-panel="range && singleMonth"
                   :default-time="type === 'datetimerange' ? dayBounds : undefined"
-                  @update:model-value="commit"
+                  @update:model-value="commit" @keydown="onPickerKey"
                   @visible-change="open" @panel-change="panelChange($event)" @calendar-change="select">
     <template v-if="range" #sidebar>
-      <section class="holiday-tools" aria-label="假期与休班">
-        <div v-if="info.periods.length" class="holiday-presets">
+      <section ref="tools" class="holiday-tools" aria-label="假期与休班">
+        <div v-if="info.periods.length" class="holiday-presets" role="group" aria-label="按假期选择">
           <span>{{ info.year }} 年假期</span>
           <button v-for="period in info.periods" :key="period.date" type="button"
                   :aria-pressed="period.active" :title="period.title" :aria-label="period.title"
@@ -15,11 +15,12 @@
           </button>
         </div>
         <div class="holiday-info" aria-live="polite">
-          <span v-if="!info.summary && !info.detail && !info.status" class="calendar-key">
+          <span v-if="start && !end" class="holiday-guide">请选择结束日期</span>
+          <span v-else-if="!info.summary && !info.status" class="calendar-key">
             <b>休</b> 放假　<b>班</b> 补班
           </span>
           <span v-if="info.summary" class="holiday-summary">{{ info.summary }}</span>
-          <span v-if="info.detail" class="holiday-detail">{{ info.detail }}</span>
+          <span v-if="info.detail && !info.status" class="holiday-detail">{{ info.detail }}</span>
           <span v-if="info.status">{{ info.status }}</span>
           <button v-if="info.failed.length" type="button" @mousedown.prevent @click="retry">重试</button>
         </div>
@@ -43,7 +44,7 @@
 
 <script setup lang="ts">
 import {dayjs} from 'element-plus'
-import {useMediaQuery} from '@vueuse/core'
+import {useEventListener, useMediaQuery} from '@vueuse/core'
 import {dateKey} from '@shared/holiday'
 import {calendarDay, loadHolidays, loadPanelDates, loadRange, pickerInfo} from '@/utils/holiday'
 
@@ -76,8 +77,31 @@ function parseValue(value: string | string[] | null | undefined) {
     .filter(date => Number.isFinite(date.getTime()))
 }
 
+// 区间编辑器会在面板关闭前连续写入值。Esc 同时覆盖输入框和传送到 body 的日历面板。
+const tools = ref<HTMLElement>()
+let initialRange: string[] | null | undefined
+useEventListener(() => tools.value?.closest<HTMLElement>('.el-picker-panel'), 'keydown', onPickerKey, {capture: true})
+
+function onPickerKey(event: KeyboardEvent) {
+  if (initialRange === undefined || event.isComposing || event.repeat) return
+  // 手选第二个日期后焦点会留在日期格，此时区间已经写入草稿。月份、时间与快捷按钮仍由组件处理。
+  const confirm = event.key === 'Enter' && start.value && end.value
+      && event.target instanceof Element && event.target.matches('.el-date-table td')
+  if (!confirm && event.key !== 'Escape') return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!confirm) commit(initialRange)
+  initialRange = undefined
+  picker.value?.handleClose()
+}
+
 function open(visible: boolean) {
-  if (!visible) return
+  if (!visible) {
+    initialRange = undefined
+    hover.value = ''
+    return
+  }
+  if (range.value) initialRange = Array.isArray(props.modelValue) ? [...props.modelValue] : null
   const dates = parseValue(props.modelValue)
   panelChange(dates.length ? dates : [new Date()])
   select(dates)
@@ -122,84 +146,115 @@ function inspect(cell: Cell) {
 @use '../../../shared/platinum';
 
 .holiday-tools {
-  padding: 10px 14px;
   display: grid;
-  gap: 6px;
-  font-size: 13px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 10px var(--calendar-gutter);
   color: var(--admin-muted);
   border-bottom: 1px solid var(--glass-line);
   background: linear-gradient(112deg, var(--accent-wash), transparent 65%);
   border-radius: var(--admin-panel-radius) var(--admin-panel-radius) 0 0;
 
   button {
-    padding: 0 9px;
-    font: inherit;
+    padding-inline: 10px;
     color: var(--btn-blue);
+    font: inherit;
+    font-weight: 550;
     background: var(--glass-panel);
     border: 1px solid var(--glass-line);
-    min-height: 28px;
-    border-radius: 9px;
+    min-height: var(--calendar-control);
+    min-width: 44px;
+    border-radius: 10px;
     cursor: pointer;
-    &:hover, &:focus-visible { border-color: currentColor; }
+    flex: none;
+    &:hover, &:focus-visible { border-color: currentColor; background-color: var(--accent-wash); }
     &[aria-pressed=true] { @include platinum.liquid-selection; }
   }
 }
-
-.holiday-presets, .holiday-info {
+.holiday-presets {
   display: flex;
   align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.4;
   flex-wrap: wrap;
-  gap: 5px 6px;
-  line-height: 1.45;
+  white-space: nowrap;
+  > span { font-weight: 550; padding-right: 4px; }
 }
-.holiday-info { min-height: 20px; font-size: 12px; }
-.calendar-key b { color: var(--btn-green); font-weight: 600; }
+.holiday-info {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  line-height: 1.5;
+  min-height: 20px;
+  font-size: 12px;
+}
+.calendar-key b { color: var(--btn-green); font-weight: 650; }
 .calendar-key b + b { color: var(--btn-yellow); }
-.holiday-summary { color: var(--admin-fg); font-variant-numeric: tabular-nums; }
+.holiday-summary { color: var(--admin-fg); font-variant-numeric: tabular-nums; font-weight: 550; }
 .holiday-detail { color: var(--btn-violet); }
+.holiday-info .holiday-guide { color: var(--btn-blue); font-weight: 550; }
 
 .el-date-table-cell.holiday-cell {
   display: grid;
-  grid-template-columns: minmax(0,1fr);
-  grid-template-rows: 24px 14px;
-  height: 38px;
+  grid-template-columns: minmax(0,1fr) 24px minmax(11px,1fr);
+  grid-template-rows: 26px 15px;
+  align-content: center;
+  height: 42px;
   padding: 0;
   align-items: center;
-
   .el-date-table-cell__text {
-    grid-area: 1 / 1;
+    grid-area: 1 / 2;
     position: static;
     transform: none;
     width: 24px;
     height: 24px;
     line-height: 24px;
-    justify-self: center;
     border-radius: 9px;
     font-size: 13px;
     font-weight: 550;
     font-variant-numeric: tabular-nums;
   }
   .day-mark {
-    grid-area: 1 / 1;
-    place-self: start end;
+    grid-area: 1 / 3;
+    place-self: start center;
     font-size: 10px;
-    line-height: 1.2;
-    font-weight: 600;
+    line-height: 1.4;
+    font-weight: 650;
     color: var(--btn-green);
     &.work { color: var(--btn-yellow); }
   }
   .festival-label {
+    grid-area: 2 / 1 / 3 / -1;
+    min-width: 0;
+    text-align: center;
     color: var(--btn-violet);
     font-size: 11px;
-    line-height: 14px;
+    line-height: 15px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 @media (max-width: 768px) {
-  .holiday-tools { padding: 8px; }
-  .holiday-presets { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
-  .holiday-tools button { min-height: 44px; flex: none; }
+  .holiday-tools { gap: 4px; padding-block: 6px; }
+  .holiday-presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    > span { font-size: 12px; padding: 0; text-align: center; }
+    button { padding-inline: 3px; }
+  }
+  .holiday-info { min-height: 40px; align-content: center; }
+  .holiday-info .holiday-detail { flex-basis: 100%; }
+  .el-date-table-cell.holiday-cell { height: 44px; }
+}
+@media (max-width: 370px) {
+  .el-date-table-cell.holiday-cell .festival-label { font-size: 10px; letter-spacing: -.06em; }
+}
+@media (max-width: 768px) and (max-height: 640px) {
+  .holiday-tools { padding-block: 4px; }
+  .holiday-presets button { min-height: 34px; }
 }
 </style>

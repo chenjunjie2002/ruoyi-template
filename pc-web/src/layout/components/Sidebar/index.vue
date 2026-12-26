@@ -4,6 +4,7 @@
     <el-scrollbar wrap-class="scrollbar-wrapper">
       <el-menu
           :default-active="activeMenu"
+          @select="emit('select')"
           :collapse="isCollapse"
           :unique-opened="true"
           :collapse-transition="false"
@@ -33,10 +34,12 @@ const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
 
-const sidebarRouters = computed(() => permissionStore.sidebarRouters)
+const emit = defineEmits(['select'])
+const mobile = computed(() => appStore.device === 'mobile')
+const sidebarRouters = computed(() => mobile.value ? permissionStore.defaultRoutes : permissionStore.sidebarRouters)
 const showLogo = computed(() => settingsStore.sidebarLogo)
 const sideTheme = computed(() => settingsStore.sideTheme)
-const isCollapse = computed(() => !appStore.sidebar.opened)
+const isCollapse = computed(() => !mobile.value && !appStore.sidebar.opened)
 
 const activeMenu = computed(() => {
   const {meta, path} = route

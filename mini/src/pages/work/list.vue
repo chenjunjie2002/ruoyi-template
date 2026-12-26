@@ -9,7 +9,7 @@
       <view v-if="!authorized" class="page-state">{{ forbiddenMessage }}</view>
       <template v-else>
         <view v-if="logs.length > 1" class="log-tabs">
-          <button v-for="key in logs" :key="key" :class="{ selected: type === key }"
+          <button v-for="key in logs" :key="key" :class="{ selected: type === key }" :aria-pressed="type === key"
                   @click="switchLog(key)">{{ workPages[key].name }}
           </button>
         </view>
@@ -17,14 +17,9 @@
           <text>{{ workPages[changeSource].name }}</text>
           <text v-if="recordId">#{{ recordId }}</text>
         </view>
-        <button v-if="type === 'changes' && applied.operationId" class="change-filter" :disabled="loading"
-                aria-label="清除操作编号" @click="removeOperation">
-          <text>操作编号 {{ applied.operationId }}</text>
-          <uni-icons type="closeempty" size="16" color="inherit"/>
-        </button>
         <view class="search-line" :class="{ 'calendar-open': calendarOpen }">
           <view class="query-grid">
-            <view v-for="field in visibleFilters" :key="field.key"
+            <view v-for="field in visibleFilters" :key="field.key" :id="'field-' + field.key"
                   class="query-field" :class="{ 'query-date': field.end }">
               <text class="query-label" :class="{ 'is-active': field.active, 'is-invalid': field.invalid }">{{ field.label }}</text>
               <uni-datetime-picker v-if="field.end" type="daterange" :model-value="field.range"
@@ -34,14 +29,16 @@
                                    @calendar-click="previewRange" @month-switch="calendarMonthChanged" @retry="retryCalendar"
                                    @change="setRange(field, $event)"/>
               <uni-easyinput v-else-if="field.kind === 'text' || field.kind === 'integer' || field.kind === 'dictTypes'"
-                             :model-value="field.value" :placeholder="field.label" confirm-type="search"
+                             :name="field.key" :model-value="field.value" :placeholder="field.label" confirm-type="search"
                              :type="field.kind === 'integer' ? 'number' : 'text'"
-                             :disabled="field.kind === 'dictTypes'" @update:model-value="setField(field, $event)"
+                             :disabled="field.kind === 'dictTypes'" :error-message="field.invalid"
+                             @update:model-value="setField(field, $event)"
                              @blur="setField(field, $event.detail.value)" @confirm="confirmSearch"/>
               <uni-data-checkbox v-else-if="field.radio" class="mac-options" mode="tag" :localdata="field.options"
                                  :model-value="field.value" @update:model-value="setField(field, $event)"/>
               <uni-data-select v-else :localdata="field.options" :model-value="field.value"
                                :placeholder="field.label" @update:model-value="setField(field, $event)"/>
+              <text v-if="field.invalid" class="query-error" role="alert">请输入最多 20 位的整数</text>
             </view>
           </view>
           <view class="query-actions">
@@ -52,8 +49,16 @@
             <button class="mobile-action" :class="buttonActions.reset.tone" :disabled="loading" @click="resetSearch">
               <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>重置
             </button>
-            <button class="mobile-action action-search" :class="buttonActions.search.tone" :disabled="loading" @click="search">
-              <uni-icons :type="buttonActions.search.mobileIcon" size="18" color="var(--action-tone)"/>搜索
+            <button class="mobile-action action-search" :class="buttonActions.search.tone" :loading="loading"
+                    :disabled="loading" @click="search">
+              <uni-icons v-if="!loading" :type="buttonActions.search.mobileIcon" size="18" color="var(--action-tone)"/>搜索
+            </button>
+          </view>
+          <view v-if="!more && filterChips.length" class="filter-chips" aria-label="已应用的筛选条件">
+            <button v-for="chip in filterChips" :key="chip.field.key" :disabled="loading"
+                    :aria-label="'移除' + chip.field.label + '并搜索'" @click="removeApplied(chip.field)">
+              <text>{{ chip.caption }}</text>
+              <uni-icons type="closeempty" size="15" color="inherit" aria-hidden="true"/>
             </button>
           </view>
         </view>
@@ -80,16 +85,30 @@
             </label>
           </checkbox-group>
         </view>
-        <view v-if="loading" class="page-state">加载中</view>
-        <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
-        <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadRows">
-          <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
-        </button>
-        <view v-else-if="!rows.length" class="page-state">暂无数据</view>
-        <view v-else class="result-list">
+        <view v-if="loading && !rows.length" class="result-list" role="status" aria-label="加载中">
+          <view v-for="i in 3" :key="i" class="record placeholder" aria-hidden="true"/>
+        </view>
+        <view v-else-if="!rows.length" class="page-state list-status" role="status">
+          <uni-icons :type="failed ? 'info' : 'search'" size="30" color="inherit" aria-hidden="true"/>
+          <text v-if="failed === 'forbidden'">{{ forbiddenMessage }}</text>
+          <template v-else-if="failed">
+            <text>加载失败</text>
+            <button class="mobile-action" :class="buttonActions.refresh.tone" @click="loadRows">
+              <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
+            </button>
+          </template>
+          <template v-else-if="hasApplied">
+            <text>没有符合条件的记录</text>
+            <button class="mobile-action" :class="buttonActions.reset.tone" @click="resetSearch">
+              <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>重置筛选
+            </button>
+          </template>
+          <text v-else>暂无数据</text>
+        </view>
+        <view v-else class="result-list" :class="{refreshing: loading}" :aria-busy="loading">
           <view v-for="(row, index) in rows" :key="row.rowKey" class="record" :class="{expanded: expanded === row.rowKey, 'tree-record': row.branch}"
                 :style="row.branch ? {'--tree-depth': row.branch.lines.length} : null">
-            <tree-guides v-if="row.branch" :branch="row.branch" :active="expanded === row.rowKey" dot/>
+            <tree-guides v-if="row.branch && !loading" :branch="row.branch" :active="expanded === row.rowKey" dot/>
             <button class="summary" :aria-expanded="expanded === row.rowKey" @click="toggle(row)">
               <view class="record-info">
                 <view class="record-heading">
@@ -168,8 +187,9 @@
             </view>
           </view>
         </view>
-        <uni-pagination v-if="!loading && total > pageSize" :current="current" :total="total"
-                        :page-size="pageSize" @change="changePage"/>
+        <view v-if="total > pageSize" :class="{refreshing: loading}">
+          <uni-pagination :current="current" :total="total" :page-size="pageSize" @change="changePage"/>
+        </view>
       </template>
       <button v-if="standalone" class="page-retry mobile-action" :class="buttonActions.back.tone"
               @click="tab.switchTab('/pages/work/index')">
@@ -185,7 +205,7 @@ import TreeGuides from '@/components/TreeGuides.vue'
 import {listedTreeRows} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {loadFailure, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
+import {loadFailure, locateField, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields'
@@ -193,7 +213,7 @@ import {type ButtonAction, buttonActions, rowActionOrder} from '@shared/button-a
 import {computed, nextTick, ref, shallowReactive} from 'vue'
 import {createHolidaySource, dateKey} from '@shared/holiday'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
-import {type FilterField, filterFields, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters'
+import {type FilterField, clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters'
 import {useUserStore} from '@/store'
 import type {DictOption} from '@/store/modules/dict'
 import type {ChangeField, ChangeOptions, Filters, PageQuery, WorkRow} from '@/api/system/work'
@@ -248,7 +268,9 @@ const calendarExtras = computed(() => {
     const {kind, mark, caption, description} = holiday.calendarDay(day.date)
     if (kind) marks[day.date] = {kind, mark, caption, description}
   }
-  return {...info, marks}
+  // 单日已展示完整日期；跨日保留焦点日期，便于区分首尾的休班安排。
+  const detail = start && (!end || end === start) ? holiday.calendarDay(start).description : info.detail
+  return {...info, marks, detail}
 })
 
 function showCalendar(field: {key: string; range: string[]}) {
@@ -475,6 +497,25 @@ const quickFilters = computed(() => filters.value.filter(item => item.quick >= 0
     .slice(0, windowWidth.value >= 800 ? 3 : windowWidth.value >= 560 ? 2 : 1))
 const visibleFilters = computed(() => more.value ? filters.value : quickFilters.value)
 const hiddenFilterCount = computed(() => filters.value.filter(field => field.active && !quickFilters.value.includes(field)).length)
+// 已生效的条件与正在编辑的内容分开，避免收起面板后看不出哪些条件仍在限制结果。
+const appliedFilters = computed(() => filters.value.filter(field =>
+    field.kind !== 'dictTypes' && (filterValue(applied.value, field) || (field.end && filterValue(applied.value, field, true)))))
+const hasApplied = computed(() => appliedFilters.value.length > 0)
+const filterChips = computed(() => appliedFilters.value
+    .filter(field => !quickFilters.value.includes(field) || !matchesDraft(field))
+    .map(field => {
+      const value = filterValue(applied.value, field)
+      const text = field.end
+          ? value.slice(0, 10) + ' 至 ' + filterValue(applied.value, field, true).slice(0, 10)
+          : field.options.find(option => option.value === value)?.text || value
+      return {field, caption: filterLabelOnly.has(field.key) ? field.label : field.label + ' · ' + text}
+    }))
+
+function matchesDraft(field: FilterField) {
+  return filterValue(draft.value, field) === filterValue(applied.value, field)
+      && (!field.end || filterValue(draft.value, field, true) === filterValue(applied.value, field, true))
+}
+
 const primary = computed(() => columns.value[0])
 const summary = computed(() => columns.value.slice(1).filter(item => item.key !== 'status').slice(0, 2))
 const status = computed(() => columns.value.find(item => item.key === 'status'))
@@ -538,6 +579,8 @@ function selectPage(key: string) {
 
 function switchLog(key: WorkPage) {
   if (type.value === key || loading.value) return
+  rows.value = []
+  total.value = 0
   selectPage(key)
   resetSearch()
 }
@@ -621,6 +664,7 @@ async function loadRows() {
 }
 
 function changePage({current: number}: {current: number}) {
+  if (loading.value) return
   // #ifdef H5
   // 从操作日志进入后，清除编号时同时更新当前地址，刷新和返回不会恢复旧条件。
   if (!changeSource.value && logPages.includes(type.value) && window.location.hash.includes('operationId=')) {
@@ -654,8 +698,10 @@ function confirmSearch() {
 
 function search() {
   if (loading.value) return
-  if (filters.value.some(field => field.invalid)) {
+  const invalid = filters.value.find(field => field.invalid)
+  if (invalid) {
     more.value = true
+    void locateField(invalid.key)
     return
   }
   applied.value = {...draft.value}
@@ -663,9 +709,10 @@ function search() {
   changePage({current: 1})
 }
 
-function removeOperation() {
-  delete draft.value.operationId
-  delete applied.value.operationId
+function removeApplied(field: FilterField) {
+  if (loading.value) return
+  if (matchesDraft(field)) clearFilters(draft.value, [field])
+  clearFilters(applied.value, [field])
   changePage({current: 1})
 }
 
@@ -900,9 +947,11 @@ button::after {
   border-radius: 10px;
 }
 
-.query-label.is-invalid {
+.query-error, .query-label.is-invalid {
   color: var(--admin-danger);
 }
+
+.query-error { display: block; margin-top: 4px; font-size: 13px; }
 
 .query-actions, .list-toolbar, .column-settings-header, .column-choice {
   display: flex;
@@ -979,6 +1028,37 @@ button::after {
 
 .result-list {
   margin-bottom: 14px;
+}
+
+.list-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  .mobile-action {
+    min-width: 44px;
+    border-color: var(--glass-line);
+    background: var(--glass-panel);
+  }
+}
+
+// 再查询期间保留卡片高度，避免翻页、刷新时页面因列表临时消失而跳回顶部。
+.refreshing {
+  pointer-events: none;
+  visibility: hidden;
+  .record { visibility: visible; }
+  .summary, .detail, .record-actions, .record-menu { visibility: hidden; }
+}
+
+.record.placeholder { min-height: 134px; }
+.record.placeholder, .refreshing .record {
+  --line: linear-gradient(var(--glass-line), var(--glass-line));
+  background:
+    var(--line) 16px 18px / 30% 14px no-repeat,
+    var(--line) 16px 47px / 63% 11px no-repeat,
+    var(--line) right 16px bottom 18px / 42% 12px no-repeat,
+    var(--glass-panel);
 }
 
 .record {
@@ -1189,17 +1269,34 @@ button::after {
   }
 }
 
-button.change-filter {
-  --tag-tone: var(--btn-blue);
-  @include platinum.tag;
+.filter-chips {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 44px;
-  margin: 0 0 10px;
-  padding: 6px 12px;
-  overflow-wrap: anywhere;
+  gap: 6px 8px;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px solid var(--glass-line);
+
+  button:not(.mobile-action) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    max-width: 100%;
+    font-size: 13px;
+    color: var(--btn-blue);
+    background: var(--glass-inset);
+    border: 1px solid var(--glass-line);
+    border-radius: 12px;
+  }
+
+  text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .change-context, .audit-person, .audit-field {

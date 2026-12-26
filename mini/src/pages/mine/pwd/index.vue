@@ -4,7 +4,7 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <mobile-navigation title="修改密码" back :before-back="guard.leave">
+  <mobile-navigation title="修改密码" back :before-back="guard.leave" :modified="guard.dirty.value">
     <view class="mobile-panel">
       <uni-forms ref="form" :model="user" label-position="top">
         <uni-forms-item id="field-oldPassword" required name="oldPassword" label="旧密码">

@@ -103,7 +103,7 @@
               :selectableTimes="mobSelectableTime"
               :startPlaceholder="startPlaceholder" :endPlaceholder="endPlaceholder" :default-value="defaultValue"
               :pleStatus="endMultipleStatus" :showMonth="false" :range="isRange" :hasTime="hasTime" :insert="false"
-              :hideSecond="hideSecond" @confirm="mobileChange" @maskClose="close" @change="calendarClick"/>
+              :hideSecond="hideSecond" @confirm="mobileChange" @maskClose="$emit('maskClick', value)" @change="calendarClick"/>
   </view>
 </template>
 <script>
@@ -677,7 +677,6 @@ export default {
         }
         this.setEmit(this.displayValue)
       }
-      this.$refs.mobile.close()
     },
     rangeChange(before, after) {
       if (!(before && after)) return

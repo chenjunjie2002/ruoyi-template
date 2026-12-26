@@ -4,7 +4,7 @@
     <table-filters :loading="loading" ref="queryRef" resource="user" :model="queryParams" :dicts="{sys_normal_disable, sys_user_sex}"
                    @search="handleQuery" @reset="resetQuery"/>
     <el-row>
-      <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+      <virtual-table :reset-filters="queryRef?.resetApplied" :failure="failure" :keywords="keywords" @retry="getList"
                    v-loading="loading" table-id="system-role-selectUser" :data="userList" row-key="userId" :columns="tableColumns"
                      v-model:selection="selected" reserve-selection select-on-click>
         <template #status="{ row }">
@@ -49,7 +49,7 @@ const props = defineProps({
   }
 })
 
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
 
 const userList = ref<SysUser[]>([])

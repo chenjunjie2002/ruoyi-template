@@ -30,7 +30,7 @@
         <async-button kind="purge" v-if="can('purge')" :disabled="!canRemove || selection.length !== 1 || !selection[0].uploadTime" @click="purge(selection[0])">彻底删除</async-button>
       </template>
       <span v-if="downloading" class="library-info" role="status">{{ downloadProgress }}</span>
-      <span v-else-if="selection.length" class="library-info">已选 {{ selection.length }} 项</span>
+      <span v-else-if="view === 'grid' && selection.length" class="library-info">已选 {{ selection.length }} 项</span>
       <span v-else-if="dropping" class="library-info">松开上传</span>
       <span v-else-if="syncing" class="library-info" role="status">正在读取文件目录</span>
       <span v-else-if="!configured && can('upload')" class="library-info">文件存储配置不完整</span>
@@ -48,7 +48,7 @@
       <right-toolbar v-model:showSearch="showSearch" :columns="view === 'list' ? grid?.columnMenu : undefined"
                      @queryTable="refresh"/>
     </el-row>
-    <virtual-table v-if="view === 'list' || failure" :failure="failure" :keywords="applied" @retry="getFiles()" ref="grid" v-model:selection="selection" v-loading="loading"
+    <virtual-table :reset-filters="filters?.resetApplied" v-if="view === 'list' || failure" :failure="failure" :keywords="applied" @retry="getFiles()" ref="grid" v-model:selection="selection" v-loading="loading"
                    :data="rows" :columns="listColumns" :table-id="trash ? 'tool-files-trash' : 'tool-files'"
                    row-key="fileId" external-tools reserve-selection :sort-by="sortBy" :row-actions="rowActions"
                    :row-props="fileProps" @sort-change="sort">
@@ -87,7 +87,9 @@
           </template>
         </el-dropdown>
       </div>
-      <el-empty v-if="!rows.length" description="暂无数据"/>
+      <el-empty v-if="!rows.length" :description="filters?.resetApplied ? '没有符合条件的记录' : '暂无数据'">
+        <el-button v-if="filters?.resetApplied" link type="primary" @click="filters.resetApplied">重置筛选</el-button>
+      </el-empty>
       <el-scrollbar v-else :max-height="galleryHeight">
         <div class="thumbnail-grid" :style="{'--gallery-height': galleryHeight + 'px'}">
           <article v-for="file in rows" :key="file.fileId" :class="{selected: checked.has(file.fileId)}"
@@ -264,7 +266,7 @@ const listColumns = computed(() => {
 })
 const sortableColumns = computed(() => columns.value.filter((col: {sortable?: boolean}) => col.sortable))
 const grid = ref<{columnMenu: TableColumnMenu}>()
-const filters = ref<{resetFields: () => void}>()
+const filters = useTemplateRef('filters')
 const query = reactive<Record<string, string>>({})
 if (typeof route.query.fileName === 'string') query.fileName = route.query.fileName
 const applied = ref({...query})

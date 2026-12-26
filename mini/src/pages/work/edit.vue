@@ -4,7 +4,7 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave">
+  <mobile-navigation :title="navigationTitle" back fallback-tab="/pages/work/index" :before-back="editorGuard.leave" :modified="editorGuard.dirty.value">
     <view class="edit-page mobile-panel">
       <view v-if="!authorized" class="page-state">{{ forbiddenMessage }}</view>
       <view v-else-if="loading" class="page-state">加载中</view>
@@ -17,7 +17,7 @@
                                :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
         <uni-forms v-show="!activeTab" :model="form" label-position="top">
           <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
-                          :label="item.label" :required="!!item.required">
+                          :label="item.label" :required="!!item.required" :error-message="fieldErrors[item.key]">
             <template #label><field-label :label="item.label" :required="!!item.required" form/></template>
             <view v-if="item.multiple && options[item.key].length" class="selection-actions">
               <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
@@ -55,19 +55,23 @@
               <!-- #endif -->
             </template>
             <uni-easyinput v-else v-model="form[item.key]" :type="item.input || 'text'"
+                           :error-message="fieldErrors[item.key]" :focus="focusKey === item.key" :cursor-spacing="88"
                            @blur="finishInput(item.key, $event.detail.value)"
                            :maxlength="item.max || -1" :disabled="item.readonly || (item.key === 'userName' && !!id)"
                            :clearable="!item.readonly"/>
           </uni-forms-item>
         </uni-forms>
         <view v-if="activeTab" class="permissions">
-          <view class="selection-actions">
+          <uni-easyinput v-if="menuNodes.length" v-model="menuSearch" name="permissionSearch" class="permission-search" prefix-icon="search"
+                         confirm-type="search" placeholder="查找菜单权限" aria-label="查找菜单权限"/>
+          <view v-if="!menuSearch.trim() && menuNodes.length" class="selection-actions">
             <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
                     :class="command.tone" @click="selectMenus(command.key)">
               <uni-icons :type="command.mobileIcon" size="17" color="var(--action-tone)"/>{{ command.label }}
             </button>
           </view>
-          <label v-for="node in menuNodes" :key="node.value" class="permission"
+          <view v-if="!visibleMenus.length" class="page-state" role="status">{{ menuSearch.trim() ? '没有找到相关权限' : '暂无数据' }}</view>
+          <label v-for="node in visibleMenus" :key="node.value" class="permission" :class="{'is-disabled': node.disabled}"
                  :style="{'--tree-depth': node.branch.lines.length}" @click.prevent="toggleMenu(node)">
             <tree-guides :branch="node.branch" :active="selectedMenus.has(node.value) && !node.disabled"/>
             <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
@@ -75,7 +79,7 @@
           </label>
         </view>
         <view class="actions">
-          <button :disabled="saving" @click="cancel">取消</button>
+          <button :disabled="saving || uploading" @click="cancel">取消</button>
           <button class="primary" :loading="saving" :disabled="saving || uploading" @click="submit">确定</button>
         </view>
       </template>
@@ -95,7 +99,7 @@ import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
 import {pageSelection} from '@shared/ui-fields'
 import {buttonActions} from '@shared/button-actions'
 import {mobilePattern, emailPattern} from '@/utils/validate'
-import {computed, nextTick, ref} from 'vue'
+import {computed, nextTick, ref, shallowRef} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
 import Quill from 'quill'
@@ -157,8 +161,13 @@ const editorFocused = ref(false)
 // #endif
 const uploading = ref(false)
 const form = ref<WorkForm>({})
+const touched = ref(new Set<string>())
+const submitted = ref(false)
+const focusKey = ref('')
 const options = ref<Record<string, Choice[]>>({})
-const menuNodes = ref<MenuNode[]>([])
+const menuTree = shallowRef<TreeOption[]>([])
+const menuNodes = computed(() => flattenTree(menuTree.value))
+const menuSearch = ref('')
 const selectedMenus = ref(new Set<string>())
 const activeTab = ref(0)
 const editorGuard = protectEditor(() => JSON.stringify([
@@ -273,6 +282,20 @@ function flattenTree(nodes: TreeOption[]) {
   }))
 }
 
+const visibleMenus = computed(() => {
+  const query = menuSearch.value.trim().toLowerCase()
+  if (!query) return menuNodes.value
+  // 命中父级时展开完整子树。其余祖先只标明路径，禁止由它勾选未展示的分支。
+  function matches(nodes: TreeOption[]): TreeOption[] {
+    return nodes.flatMap(node => {
+      if (node.label.toLowerCase().includes(query)) return [node]
+      const children = node.children ? matches(node.children) : []
+      return children.length ? [{...node, children, disabled: true}] : []
+    })
+  }
+  return flattenTree(matches(menuTree.value))
+})
+
 async function loadOptions(data?: UserDetail) {
   const choices: Record<string, Choice[]> = {}
   const dictFields = fields[type.value].filter((item): item is FormField & {dict: string} => !!item.dict)
@@ -298,7 +321,7 @@ async function loadOptions(data?: UserDetail) {
   }
   if (type.value === 'role') {
     const {data: tree} = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
-    menuNodes.value = flattenTree(Array.isArray(tree) ? tree : tree.menus)
+    menuTree.value = Array.isArray(tree) ? tree : tree.menus
     const selected = new Set(Array.isArray(tree) ? [] : tree.checkedKeys)
     if (form.value.menuCheckStrictly) {
       for (const node of menuNodes.value) {
@@ -361,6 +384,7 @@ function selectOptions(key: string, action: Selection) {
 }
 
 function selectMenus(action: Selection) {
+  if (menuSearch.value.trim()) return
   const nodes = menuNodes.value.filter(node => !node.disabled)
   const keys = nodes.map(node => node.value)
   const selected = new Set(pageSelection([...selectedMenus.value], keys, action))
@@ -544,30 +568,38 @@ function initEditor() {
 
 function finishInput(key: string, value: string) {
   if (String(form.value[key] ?? '') !== value) form.value[key] = value
+  touched.value.add(key)
+  if (focusKey.value === key) focusKey.value = ''
 }
 
-function validate() {
+// 失焦后只提示已编辑项。尝试提交后，所有当前可见字段随输入同步修正。
+const fieldErrors = computed(() => {
+  const errors: Record<string, string> = {}
   for (const item of visibleFields.value) {
     const key = item.key
+    if (!submitted.value && !touched.value.has(key)) continue
     const value = String(form.value[key] ?? '')
-    if (item.required && !value.trim()) return {key, message: item.label + '不能为空'}
-    if (item.input === 'number' && !/^\d+$/.test(value)) return {key, message: item.label + '格式不正确'}
-    if (!value) continue
-    if (key === 'password' && (value.length < passwordLength.min || value.length > passwordLength.max)) {
-      return {key, message: '长度在 6 到 20 个字符'}
+    if (item.required && !value.trim()) errors[key] = item.label + '不能为空'
+    else if (item.input === 'number' && !/^\d+$/.test(value)) errors[key] = item.label + '格式不正确'
+    else if (key === 'password' && (value.length < passwordLength.min || value.length > passwordLength.max)) {
+      errors[key] = '长度在 ' + passwordLength.min + ' 到 ' + passwordLength.max + ' 个字符'
+    } else if (value && key === 'phonenumber' && !mobilePattern.test(value)) {
+      errors[key] = '请输入正确的手机号码'
+    } else if (value && key === 'email' && !emailPattern.test(value)) {
+      errors[key] = '请输入正确的邮箱地址'
     }
-    if (key === 'phonenumber' && !mobilePattern.test(value)) return {key, message: '请输入正确的手机号码'}
-    if (key === 'email' && !emailPattern.test(value)) return {key, message: '请输入正确的邮箱地址'}
   }
-}
+  return errors
+})
 
 async function submit() {
   if (saving.value || uploading.value) return
-  const error = validate()
-  if (error) {
+  submitted.value = true
+  const [invalid] = Object.keys(fieldErrors.value)
+  if (invalid) {
     activeTab.value = 0
-    await locateField(error.key)
-    modal.msgWarning(error.message)
+    await locateField(invalid)
+    focusKey.value = invalid
     return
   }
   saving.value = true
@@ -652,7 +684,7 @@ onPageScroll(scroll)
 }
 
 .edit-page :deep(.checklist-box) {
-  min-height: 34px;
+  min-height: 44px;
 }
 
 .edit-page :deep(.segmented-control) {
@@ -702,6 +734,11 @@ onPageScroll(scroll)
   line-height: 1.6;
 }
 
+.permission-search {
+  display: block;
+  margin-bottom: 8px;
+}
+
 .permission {
   --tree-step: 22px;
   --tree-start: 11px;
@@ -715,7 +752,10 @@ onPageScroll(scroll)
   align-items: center;
   min-height: 44px;
   border-bottom: 1px solid var(--admin-border);
+  overflow-wrap: anywhere;
 }
+
+.permission.is-disabled { color: var(--admin-muted); }
 
 .actions {
   display: flex;
@@ -743,8 +783,8 @@ onPageScroll(scroll)
 }
 
 .actions button.primary {
-  color: #fff;
-  background: var(--primary-fill);
+  color: var(--btn-primary);
+  background: var(--primary-face);
 }
 
 .selection-actions {

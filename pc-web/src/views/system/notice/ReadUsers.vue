@@ -4,7 +4,7 @@
                    @search="handleQuery" @reset="resetQuery">
       <span class="read-stat">共 <strong>{{ total }}</strong> 人已读</span>
     </table-filters>
-    <virtual-table :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-notice-ReadUsers" v-loading="loading" :data="userList" row-key="userId" :columns="tableColumns">
       <template #readTime="{ row }">
         <span>{{ parseTime(row.readTime) }}</span>
@@ -36,7 +36,7 @@ const tableColumns = [
   {key: 'readTime', title: '阅读时间', weight: 1.65}
 ]
 
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 
 const visible = ref(false)
 const {loading, failure, keywords, loadTable} = useTableQuery()

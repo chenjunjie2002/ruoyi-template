@@ -335,6 +335,12 @@ export const operLogSources = schema.options.logSource
 export const operLogOperators = schema.options.operatorType
 export const operLogClearable = schema.options.clearable
 
+// 收起筛选面板后，长正文及可能含敏感信息的条件只展示字段名。
+export const filterLabelOnly = new Set([
+  'operParam', 'requestHeaders', 'requestBody', 'responseHeaders', 'jsonResult',
+  'errorMsg', 'noticeContent', 'configValue', 'tokenId'
+])
+
 // 三端使用相同的字段顺序和参数名。表名、列名和操作符只由服务端的固定查询决定。
 export type FilterResource = keyof typeof schema.tables
 export type FilterField = ReturnType<typeof filterFields>[number]

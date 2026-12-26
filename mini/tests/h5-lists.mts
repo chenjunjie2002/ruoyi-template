@@ -9,9 +9,16 @@ export async function verifyFilters(page: Page) {
     await page.route('**/qa-api/system/user/list', route => route.fulfill({
         json: {code: 500, msg: '测试临时故障'}
     }), {times: 1})
-    await click('.work-entry:has-text("用户管理")')
-    await show('.page-retry').waitFor()
-    await response('/system/user/list', () => click('.page-retry'))
+    const keyword = show('.work-search input')
+    await keyword.fill('找不到的菜单')
+    await click('.work-page .page-retry')
+    // 快速替换输入后立即回车，不能用节流前的搜索词判断结果数。
+    await keyword.fill('管理')
+    await keyword.fill('用户管理')
+    await keyword.press('Enter')
+    const retry = show('.list-status uni-button:has-text("重新加载")')
+    await retry.waitFor()
+    await response('/system/user/list', () => retry.click())
     await loaded()
     await click('.column-button')
     const column = page.locator('.column-choice:visible').nth(1)
@@ -26,22 +33,55 @@ export async function verifyFilters(page: Page) {
     await click('[aria-label="上个月"]')
     await click('[aria-label="下个月"]')
     const dates = calendar.locator('.uni-calendar-item__weeks-box')
-    await dates.nth(10).click()
+    const confirmRange = show('.uni-date-btn--ok .uni-datetime-picker--btn')
+    assert(await confirmRange.evaluate(button => button.hasAttribute('disabled')))
+    // 反向选择，覆盖单日、区间和已选周在横屏的滚动定位。
+    const day = async (i: number) => (await dates.nth(i).getAttribute('aria-label'))?.slice(0, 10)
+    const start = await day(10), end = await day(16)
     await dates.nth(16).click()
-    await show('.calendar-feedback').waitFor()
-    await click('.uni-date-btn--ok .uni-datetime-picker--btn')
+    assert.equal(await confirmRange.innerText(), '确认单日')
+    await dates.nth(10).click()
+    const viewport = page.viewportSize()
+    try {
+        for (const size of [{width: 320, height: 550}, {width: 568, height: 320}]) {
+            await page.setViewportSize(size)
+            await page.waitForFunction(() => {
+                const root = document.querySelector('.uni-calendar__content')
+                const grid = root?.querySelector('.calendar-days')?.getBoundingClientRect()
+                const chosen = root?.querySelectorAll('.uni-calendar-item__weeks-box')[10]?.getBoundingClientRect()
+                if (!grid || !chosen || chosen.y < grid.y - 1 || chosen.bottom > grid.bottom + 1) return false
+                return ['.calendar-cancel', '.uni-datetime-picker--btn', '.calendar-feedback'].every(css => {
+                    const box = root?.querySelector(css)?.getBoundingClientRect()
+                    return box && box.width && box.y >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1
+                })
+            })
+            await checkWidth()
+        }
+    } finally {
+        if (viewport) await page.setViewportSize(viewport)
+    }
+    await confirmRange.click()
+    await calendar.waitFor({state: 'hidden'})
+    const committed = await picker.innerText()
+    await picker.click()
+    await dates.nth(20).click()
+    await click('.calendar-cancel')
+    await calendar.waitFor({state: 'hidden'})
+    assert.equal(await picker.innerText(), committed)
     await show('.query-date .uni-date__icon-clear').waitFor()
     await checkWidth()
     const res = await response('/system/user/list', () => click('.action-search'))
-    const values = Object.values(res.request().postDataJSON()).map(String)
-    assert(values.some(v => v.endsWith(' 00:00:00')) && values.some(v => v.endsWith(' 23:59:59')))
+    const {beginCreateTime, endCreateTime} = res.request().postDataJSON()
+    assert.equal(beginCreateTime, start + ' 00:00:00')
+    assert.equal(endCreateTime, end + ' 23:59:59')
     await loaded()
     await click('.query-actions uni-button:has-text("更多筛选")')
     await click('.uni-date__icon-clear')
     await response('/system/user/list', () => click('.query-actions uni-button:has-text("重置")'))
     await loaded()
     await back()
-    await show('.work-entry').waitFor()
+    await keyword.fill('')
+    await show('.work-entry:has-text("菜单管理")').waitFor()
 }
 
 export async function verifyLayout(page: Page) {

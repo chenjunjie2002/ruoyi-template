@@ -19,7 +19,7 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
@@ -129,7 +129,7 @@ const tableColumns = [
 ]
 
 const deptRef = useTemplateRef<FormInstance>('deptRef')
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 const {sys_normal_disable} = useDict("sys_normal_disable")
 
 const deptList = ref<any[]>([])

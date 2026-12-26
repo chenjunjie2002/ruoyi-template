@@ -20,6 +20,7 @@
       <div class="dialog-footer">
         <async-button v-if="detail" kind="close" @click="close"/>
         <template v-else>
+          <span v-if="!saving && !busy && modified" class="edit-indicator" role="status">未保存</span>
           <async-button kind="cancel" :disabled="saving" @click="requestClose"/>
           <async-button ref="confirm" v-model:busy="saving" kind="confirm" :action="submit" :loading="busy"/>
         </template>
@@ -71,16 +72,17 @@ const saving = ref(false)
 function snapshot() {
   return JSON.stringify(props.record, (_key, value) => value == null || value === '' ? undefined : value)
 }
-let original = ''
-let tree = ''
+const original = ref('')
+const tree = ref('')
+const modified = computed(() => !props.detail && open.value &&
+  (snapshot() !== original.value || !!tree.value && tree.value !== JSON.stringify(props.selection?.())))
 watch(open, (visible: boolean) => {
-  tree = ''
-  original = visible && !props.detail ? snapshot() : ''
+  tree.value = ''
+  original.value = visible && !props.detail ? snapshot() : ''
 }, {immediate: true, flush: 'pre'})
 
 function changed() {
-  return !props.detail && open.value && (!!props.busy || snapshot() !== original
-    || !!tree && tree !== JSON.stringify(props.selection?.()))
+  return modified.value || !!props.busy && !props.detail && open.value
 }
 
 function close() {
@@ -95,7 +97,7 @@ async function requestClose() {
 protectEditor(changed, () => saving.value, () => { if (open.value) close() })
 
 function focusFirst() {
-  if (props.selection) tree = JSON.stringify(props.selection())
+  if (props.selection) tree.value = JSON.stringify(props.selection())
   const fields = body.value?.querySelectorAll<HTMLElement>('input:not([disabled],[readonly],[type=hidden],[type=radio],[type=checkbox]), textarea:not([disabled],[readonly])')
   const target = fields && Array.from(fields as NodeListOf<HTMLElement>).find(el => el.offsetWidth && !el.closest('.el-select,.el-date-editor'))
   target?.focus({preventScroll: true})
@@ -115,6 +117,13 @@ function enter(event: KeyboardEvent) {
 </script>
 
 <style scoped lang="scss">
+@use '../../../shared/platinum';
+
+.edit-indicator {
+  @include platinum.edit-indicator;
+  margin-inline: .25rem auto;
+}
+
 .readonly-state {
   display: flex;
   align-items: center;

@@ -1,13 +1,5 @@
 <template>
-  <div>
-    <svg-icon icon-class="github" @click="goto"/>
-  </div>
+  <a href="https://gitee.com/y_project/RuoYi-Vue" target="_blank" rel="noopener noreferrer" aria-label="源码地址">
+    <svg-icon icon-class="github"/>
+  </a>
 </template>
-
-<script setup lang="ts">
-const url = ref<string>('https://gitee.com/y_project/RuoYi-Vue')
-
-function goto(): void {
-  window.open(url.value)
-}
-</script>

@@ -1,5 +1,19 @@
 @use '../../../../shared/platinum';
 
+// 同一功能在侧栏、页签、菜单搜索和首页使用一致的图标色。选中面使用金属前景色。
+.nav-symbol {
+  --nav-tone: var(--btn-blue);
+  &:is([data-icon="peoples"], [data-icon="tree"], [data-icon="tree-table"], [data-icon="post"],
+       [data-icon="tool"], [data-icon="build"], [data-icon="date"], [data-icon="code"]) { --nav-tone: var(--btn-violet); }
+  &:is([data-icon="monitor"], [data-icon="server"], [data-icon="online"], [data-icon="region"],
+       [data-icon="dict"], [data-icon="chart"], [data-icon="druid"]) { --nav-tone: var(--btn-teal); }
+  &:is([data-icon="log"], [data-icon="list"], [data-icon="logininfor"], [data-icon="clipboard"],
+       [data-icon="folder"], [data-icon="upload"], [data-icon="download"]) { --nav-tone: var(--btn-cyan); }
+  &:is([data-icon="edit"], [data-icon="message"], [data-icon="bell"], [data-icon="redis"],
+       [data-icon="redis-list"], [data-icon="job"]) { --nav-tone: var(--btn-yellow); }
+  color: var(--nav-tone);
+}
+
 #app {
   .app-wrapper {
     --sidebar-width: var(--admin-sidebar-width);
@@ -75,8 +89,19 @@
     }
 
     .el-sub-menu.is-active > .el-sub-menu__title {
-      color: var(--btn-blue);
-      font-weight: 550;
+      color: var(--admin-fg);
+      font-weight: 600;
+      background: var(--glass-inset);
+    }
+
+    .el-menu--collapse .el-sub-menu.is-active > .el-sub-menu__title {
+      @include platinum.liquid-selection;
+      .nav-symbol { color: inherit; }
+    }
+
+    .el-menu--vertical:not(.el-menu--collapse) .el-sub-menu.is-opened > .el-menu {
+      --branch-x: calc(var(--el-menu-base-level-padding) + .5625rem + (var(--el-menu-level, 1) - 1) * var(--el-menu-level-padding));
+      background: linear-gradient(var(--tree-line), var(--tree-line)) var(--branch-x) center / 1px calc(100% - 1rem) no-repeat;
     }
 
     .el-scrollbar__view > .el-menu > div + div {
@@ -87,8 +112,10 @@
       flex-shrink: 0;
       font-size: 1.125rem;
       margin-inline-end: .625rem;
-      color: inherit;
+      color: var(--nav-tone, inherit);
     }
+
+    .el-menu-item.is-active .nav-symbol { color: inherit; }
 
     .menu-title {
       min-width: 0;
@@ -112,11 +139,15 @@
   }
 
   .mobile .sidebar-container.mobile-navigation {
-    border-radius: var(--admin-panel-radius);
-    margin: var(--admin-gap);
+    position: absolute;
+    inset: calc(100% + .5rem) 0 auto;
     width: auto;
-    border: 1px solid var(--admin-border);
-    max-height: 45dvh;
+    max-height: min(70dvh, 100dvh - 9rem);
+    background: var(--modal-surface);
+    border-radius: var(--admin-panel-radius);
+    box-shadow: var(--glass-rim), var(--admin-popover-shadow);
+    .scrollbar-wrapper { overscroll-behavior: contain; }
+    a:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: -2px; border-radius: .625rem; }
 
     > .el-scrollbar {
       flex: auto;
@@ -162,6 +193,7 @@
     border-bottom: 0;
     border-radius: var(--admin-radius);
     color: var(--metal-ink) !important;
+    .nav-symbol { color: inherit; }
     font-weight: 600;
   }
 }

@@ -6,18 +6,28 @@
   <!-- #endif -->
   <mobile-navigation title="工作台" active-tab="/pages/work/index">
     <view class="work-page">
-      <text v-if="environment" class="environment-label">{{ environment }}</text>
+      <view v-if="environment || entries.length > 1" class="work-tools">
+        <uni-easyinput v-if="entries.length > 1" v-model="keyword" name="workSearch" class="work-search" prefix-icon="search"
+                       confirm-type="search" placeholder="查找功能" aria-label="查找工作台功能" @confirm="openMatch"/>
+        <text v-if="environment" class="environment-label">{{ environment }}</text>
+      </view>
       <view v-if="loading && !entries.length" class="page-state">加载中</view>
       <view v-else-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadMenus">
         <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
       </button>
       <view v-else-if="!entries.length" class="page-state">暂无数据</view>
+      <view v-else-if="!matches.length" class="page-state" role="status">
+        <text>没有找到相关功能</text>
+        <button class="mobile-action page-retry" :class="buttonActions.reset.tone" @click="keyword = ''">
+          <uni-icons :type="buttonActions.reset.mobileIcon" size="18" color="var(--action-tone)"/>清空搜索
+        </button>
+      </view>
       <view v-else class="work-grid">
-        <button v-for="item in entries" :key="item.type" class="work-entry"
-                hover-class="work-active" @click="openPage(item.type)">
-          <view class="module-icon">
-            <uni-icons :type="item.icon" size="28" color="inherit"/>
+        <button v-for="item in matches" :key="item.type" class="work-entry"
+                :disabled="loading || !!opening" hover-class="work-active" @click="openPage(item.type)">
+          <view class="module-icon" :class="'module-' + item.type">
+            <uni-icons :type="item.icon" size="28" color="inherit" aria-hidden="true"/>
           </view>
           <text>{{ item.title }}</text>
         </button>
@@ -33,9 +43,8 @@ import {buttonActions} from '@shared/button-actions'
 import {loadFailure, pageTop, environment} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {onPageScroll} from '@dcloudio/uni-app'
-import {ref} from 'vue'
-import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
+import {computed, ref} from 'vue'
+import {onPageScroll, onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {type MenuRoute, getRouters} from '@/api/login'
 import {type WorkPage, changePermissions, logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
@@ -43,10 +52,26 @@ import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
-type Entry = {type: WorkPage; icon?: string; title: string}
+type Entry = {type: WorkPage; icon?: string; title: string; group?: string}
 const entries = ref<Entry[]>([])
+const keyword = ref('')
+const opening = ref<WorkPage>()
 const loading = ref(false)
 const failed = ref<false | ReturnType<typeof loadFailure>>(false)
+
+// 平时只保留一个日志入口，按具体日志名称查找时直达授权的子页。
+const matches = computed(() => {
+  const query = keyword.value.trim().toLowerCase()
+  const result: Entry[] = []
+  for (const entry of entries.value) {
+    if (entry.group?.toLowerCase().includes(query)) {
+      if (!result.some(item => item.group)) result.push({...entry, title: entry.group})
+    } else if (entry.title.toLowerCase().includes(query)) {
+      result.push(entry)
+    }
+  }
+  return result
+})
 
 async function loadMenus() {
   if (loading.value || !getToken()) return
@@ -67,10 +92,11 @@ async function loadMenus() {
         if (!type || !route.component || !auth.hasPermi(workPages[type].permission + ':list')) continue
         if (type === 'changes' && !auth.hasPermiOr(changePermissions)) continue
         const isLog = logPages.includes(type)
-        if (result.some(item => isLog ? logPages.includes(item.type) : item.type === type)) continue
+        if (result.some(item => item.type === type)) continue
         result.push({
           type,
-          title: isLog ? (parentTitle || '日志管理') : route.meta.title,
+          title: route.meta.title,
+          group: isLog ? (parentTitle || '日志管理') : undefined,
           icon: isLog ? 'calendar' : workPages[type].icon
         })
       }
@@ -78,6 +104,7 @@ async function loadMenus() {
 
     visit(data)
     entries.value = result
+    if (result.length <= 1) keyword.value = ''
   } catch (error) {
     entries.value = []
     failed.value = loadFailure(error)
@@ -86,8 +113,18 @@ async function loadMenus() {
   }
 }
 
-function openPage(type: WorkPage) {
-  tab.navigateTo('/pages/work/list?type=' + type)
+function openMatch() {
+  if (keyword.value.trim() && matches.value.length === 1) openPage(matches.value[0].type)
+}
+
+async function openPage(type: WorkPage) {
+  if (loading.value || opening.value) return
+  opening.value = type
+  try {
+    await tab.navigateTo('/pages/work/list?type=' + type)
+  } finally {
+    opening.value = undefined
+  }
 }
 
 onShow(loadMenus)
@@ -100,13 +137,23 @@ const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .work-page {
   box-sizing: border-box;
   padding: clamp(12px, 4vw, 28px);
   max-width: 960px;
   margin: auto;
 }
+
+.work-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.work-search { min-width: 0; flex: 1; }
+.work-tools .environment-label { flex: none; margin-bottom: 0; }
 
 .work-grid {
   display: grid;
@@ -156,6 +203,15 @@ onPageScroll(scroll)
   height: clamp(44px, 13.5vw, 60px);
   border-radius: 27%;
   box-shadow: var(--glass-rim), 0 4px 10px rgba(20,20,22,.12);
+}
+
+// 图标色跟随功能，搜索和权限变化不会改变同一入口的颜色。
+@each $module, $tone in (role: violet, menu: cyan, dept: green, post: yellow, dict: slate,
+                        config: violet, notice: yellow, logininfor: cyan, operlog: cyan, changes: cyan) {
+  .module-icon.module-#{$module} {
+    --module-tone: var(--btn-#{$tone});
+    --module-fill: var(--btn-#{$tone}-bg);
+  }
 }
 
 @media (min-width: 700px) {

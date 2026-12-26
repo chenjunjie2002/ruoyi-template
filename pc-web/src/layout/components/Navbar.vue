@@ -1,19 +1,23 @@
 <template>
   <header class="navbar" :class="'nav' + settingsStore.navType">
-    <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container"
+    <hamburger v-if="mobile || !appStore.sidebar.hide" id="hamburger-container"
+               :is-active="mobile ? mobileMenuOpen : appStore.sidebar.opened"
+               :aria-controls="mobileMenuOpen ? 'mobile-navigation' : undefined" class="hamburger-container"
                @toggleClick="toggleSideBar"/>
-    <breadcrumb v-if="settingsStore.navType == 1" id="breadcrumb-container" class="breadcrumb-container"/>
-    <top-nav v-if="settingsStore.navType == 2" id="topmenu-container" class="topmenu-container"/>
-    <template v-if="settingsStore.navType == 3">
-      <logo v-show="settingsStore.sidebarLogo" :collapse="false"></logo>
+    <breadcrumb v-if="mobile || settingsStore.navType === 1" id="breadcrumb-container" class="breadcrumb-container"/>
+    <top-nav v-else-if="settingsStore.navType === 2" id="topmenu-container" class="topmenu-container"/>
+    <template v-else>
+      <logo v-show="settingsStore.sidebarLogo" :collapse="false"/>
       <top-bar id="topbar-container" class="topbar-container"/>
     </template>
 
-    <span v-if="environment" class="build-label">{{ environment }}</span>
+    <span v-if="environment" class="build-label" :title="environment">
+      <span>{{ environment.slice(0, 2) }}<span class="build-suffix">环境</span></span>
+    </span>
     <div class="right-menu">
-      <template v-if="appStore.device !== 'mobile'">
-        <header-search id="header-search" class="right-menu-item"/>
+      <header-search id="header-search" class="right-menu-item"/>
 
+      <template v-if="!mobile">
         <el-tooltip content="源码地址" effect="dark" placement="bottom">
           <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect"/>
         </el-tooltip>
@@ -59,7 +63,7 @@
         </section>
       </el-popover>
 
-      <el-tooltip content="主题模式" effect="dark" placement="bottom">
+      <el-tooltip :content="settingsStore.isDark ? '切换至浅色' : '切换至深色'" effect="dark" placement="bottom">
         <button type="button" class="right-menu-item hover-effect theme-switch-wrapper" aria-label="主题模式"
                 :aria-pressed="settingsStore.isDark" @click="toggleTheme">
           <svg-icon v-if="settingsStore.isDark" icon-class="sunny"/>
@@ -70,23 +74,21 @@
       <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="click">
         <button type="button" class="avatar-wrapper" :aria-label="userStore.nickName" :title="userStore.nickName">
           <img :src="userStore.avatar" class="user-avatar" alt=""/>
-          <span v-if="appStore.device !== 'mobile'" class="account-name">{{ userStore.nickName }}</span>
+          <span v-if="!mobile" class="account-name">{{ userStore.nickName }}</span>
           <el-icon>
             <ArrowDown/>
           </el-icon>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
-            <router-link to="/user/profile">
-              <el-dropdown-item>个人中心</el-dropdown-item>
-            </router-link>
-            <el-dropdown-item command="setLayout" v-if="settingsStore.showSettings">
+            <el-dropdown-item command="profile" icon="User">个人中心</el-dropdown-item>
+            <el-dropdown-item command="setLayout" icon="Setting" v-if="settingsStore.showSettings">
               <span>布局设置</span>
             </el-dropdown-item>
-            <el-dropdown-item command="lockScreen">
+            <el-dropdown-item command="lockScreen" icon="Lock">
               <span>锁定屏幕</span>
             </el-dropdown-item>
-            <el-dropdown-item divided command="logout">
+            <el-dropdown-item divided command="logout" icon="SwitchButton" class="account-logout">
               <span>退出登录</span>
             </el-dropdown-item>
           </el-dropdown-menu>
@@ -119,9 +121,12 @@ import useLockStore from '@/store/modules/lock'
 import useSettingsStore from '@/store/modules/settings'
 import HeaderNotice from './HeaderNotice/index.vue'
 
+defineProps<{mobileMenuOpen: boolean}>()
+
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
+const mobile = computed(() => appStore.device === 'mobile')
 const userStore = useUserStore()
 const lockStore = useLockStore()
 const settingsStore = useSettingsStore()
@@ -138,11 +143,15 @@ function goTransfers() {
 }
 
 function toggleSideBar(): void {
-  appStore.toggleSideBar()
+  if (mobile.value) emits('toggleMobileMenu')
+  else appStore.toggleSideBar()
 }
 
 function handleCommand(command: string): void {
   switch (command) {
+    case "profile":
+      router.push('/user/profile')
+      break
     case "setLayout":
       setLayout()
       break
@@ -168,7 +177,7 @@ function logout(): void {
   })
 }
 
-const emits = defineEmits(['setLayout'])
+const emits = defineEmits(['setLayout', 'toggleMobileMenu'])
 
 function setLayout(): void {
   emits('setLayout')
@@ -243,8 +252,26 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   background: transparent;
 }
 
-.nav3 .hamburger-container {
-  display: none;
+.account-logout { color: var(--btn-red); }
+
+#header-search { margin-inline-end: .375rem; }
+
+#header-notice {
+  position: relative;
+  margin-inline-start: .5rem;
+  color: var(--btn-violet);
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -.375rem;
+    height: 1.125rem;
+    border-left: 1px solid var(--glass-line);
+  }
+}
+
+.right-menu .theme-switch-wrapper {
+  color: var(--btn-violet);
+  &[aria-pressed=true] { color: var(--btn-yellow); }
 }
 
 .hamburger-container {
@@ -255,7 +282,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   cursor: pointer;
 
   &:hover {
-    background: var(--admin-accent);
+    background: var(--admin-control-hover);
     color: var(--admin-active-fg);
   }
 }
@@ -302,7 +329,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 
 .upload-indicator {
   gap: .28rem;
-  color: var(--mac-blue);
+  color: var(--btn-cyan);
 
   span {
     padding-inline: .34rem;
@@ -370,6 +397,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
+  outline: 1px solid var(--glass-edge);
 }
 
 @container navigation (width < 58rem) {
@@ -386,15 +414,41 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   }
 }
 
-@media (max-width: 560px) {
-  .navbar {
-    gap: var(--admin-space-1);
+@container navigation (width < 44rem) {
+  .right-menu :deep(.search-trigger) {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+    span { display: none; }
+    &:hover { background: var(--admin-control-hover); }
+    .svg-icon { font-size: 1.125rem; }
   }
-  .breadcrumb-container {
-    display: none;
+  #header-search { margin: 0; }
+}
+
+@container navigation (width < 24rem) {
+  .build-label {
+    margin: 0;
+    padding-inline: .375rem;
+    .build-suffix, &::before { display: none; }
   }
-  .right-menu-item {
-    min-width: 44px;
-  }
+  .avatar-wrapper .el-icon { display: none; }
+  .avatar-wrapper { justify-content: center; min-width: 44px; padding: 0; }
+}
+
+@media (max-width: 768px) {
+  .navbar { gap: var(--admin-space-1); padding-inline: .25rem; }
+  .right-menu-item { min-width: 44px; min-height: 44px; }
+  .breadcrumb-container { display: none; }
+}
+
+@media (max-width: 310px) {
+  .navbar { padding-inline: 0; }
+  .navbar, .right-menu { gap: 0; }
+  .build-label { padding-inline: .125rem; }
 }
 </style>

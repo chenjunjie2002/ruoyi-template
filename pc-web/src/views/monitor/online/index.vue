@@ -2,7 +2,7 @@
   <div class="app-container">
     <table-filters :loading="loading" ref="queryRef" resource="online" :model="queryParams"
                    @search="handleQuery" @reset="resetQuery"/>
-    <virtual-table :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
                    table-id="monitor-online" v-loading="loading" :data="onlineList"
                    row-key="tokenId" :columns="tableColumns">
       <template #index="{ index }">
@@ -49,7 +49,7 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 0.85}
 ]
 
-const queryRef = useTemplateRef<{resetFields: () => void}>('queryRef')
+const queryRef = useTemplateRef('queryRef')
 
 const onlineList = ref<SysUserOnline[]>([])
 const {loading, failure, keywords, loadTable} = useTableQuery()

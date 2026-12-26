@@ -15,8 +15,8 @@
   --prism-rose: rgba(255, 138, 180, .13);
   --accent-wash: rgba(82, 96, 246, .10);
   --range-fill: #dedffc;
-  --modal-paper: rgba(245, 247, 253, .93);
-  --primary-face: linear-gradient(115deg, #355bcf, #6347d5);
+  --modal-paper: rgba(245, 247, 253, .97);
+  --primary-face: linear-gradient(175deg, #ffffff26, transparent 45%), linear-gradient(115deg, #3157c6, #5d40cd);
   --danger-face: linear-gradient(115deg, #bb234c, #c92844);
   --admin-fg: #171b27;
   --admin-body: #303748;
@@ -62,8 +62,8 @@
   --prism-rose: rgba(218, 84, 145, .13);
   --accent-wash: rgba(132, 141, 255, .18);
   --range-fill: #363960;
-  --modal-paper: rgba(31, 34, 45, .93);
-  --primary-face: linear-gradient(115deg, #3c5ad8, #7042d2);
+  --modal-paper: rgba(31, 34, 45, .97);
+  --primary-face: linear-gradient(175deg, #ffffff26, transparent 45%), linear-gradient(115deg, #3955cc, #6a3ecb);
   --danger-face: linear-gradient(115deg, #bc244a, #d02952);
   --admin-fg: #f6f7ff;
   --admin-body: #e5e8f3;
@@ -105,7 +105,8 @@
   --admin-sky: radial-gradient(ellipse at 4% 5%, var(--prism-mint), transparent 34%),
     radial-gradient(ellipse at 92% 8%, var(--prism-iris), transparent 46%),
     radial-gradient(ellipse at 72% 92%, var(--prism-rose), transparent 40%), var(--admin-canvas);
-  --glass-sheen: linear-gradient(116deg, rgba(255,255,255,.06), transparent 32%, transparent 78%, rgba(155,153,255,.045));
+  --glass-sheen: radial-gradient(ellipse 75% 22px at 18% 0%, rgba(255,255,255,.13), transparent),
+    linear-gradient(116deg, rgba(255,255,255,.065), transparent 30%, transparent 75%, rgba(155,153,255,.06));
   --modal-surface: linear-gradient(var(--glass-panel),var(--glass-panel)),
     radial-gradient(ellipse at 0 0, var(--prism-mint), transparent 46%),
     radial-gradient(ellipse at 100% 0, var(--prism-iris), transparent 45%), var(--modal-paper);
@@ -152,6 +153,19 @@
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent);
+}
+
+@mixin edit-indicator {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--btn-yellow);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+  white-space: nowrap;
+  &::before { @include status-dot; }
 }
 
 @mixin environment {

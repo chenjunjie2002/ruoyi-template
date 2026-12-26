@@ -120,7 +120,8 @@ export function controls(page: Page) {
     const tab = (label: string) => click('.mobile-tab:has-text("' + label + '")')
     const back = () => click('.mobile-back')
     const confirm = () => click('.confirm-buttons .primary')
-    const loaded = () => page.locator('.summary:visible, .work-list .page-state:has-text("暂无数据"):visible').first().waitFor()
+    const loaded = () => show('.summary').or(page.locator('.work-list .list-status:visible')
+        .filter({hasText: /暂无数据|没有符合条件的记录/})).first().waitFor()
     const checkWidth = async () => assert(await page.evaluate(() =>
         document.documentElement.scrollWidth <= innerWidth + 1), '水平溢出')
 

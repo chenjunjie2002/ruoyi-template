@@ -26,6 +26,12 @@ await run(async page=>{
   await select('month',2)
   await panel.locator('.day[aria-label^="2024-02-29"]').press('Enter')
   assert((await selected.innerText()).includes('2024-02-29'))
+  for (const [key, date] of [['ArrowRight','2024-03-01'], ['ArrowLeft','2024-02-29'],
+    ['PageDown','2024-03-29'], ['PageUp','2024-02-29']]) {
+    await page.keyboard.press(key)
+    await panel.locator('.day[aria-label^="' + date + '"][aria-pressed=true]:focus').waitFor()
+    assert((await selected.innerText()).includes(date))
+  }
   await step('上个月').click()
   assert((await selected.innerText()).includes('2024-01'))
   await step('下个月').click()

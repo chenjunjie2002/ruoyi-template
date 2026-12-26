@@ -54,6 +54,7 @@ export interface TableColumnMenu {
     items: { key: string, label: string, visible: boolean, locked: boolean }[]
     toggle: (key: string) => void
     reset: () => void
+    selection?: { total: number, clearable: number, clearPage: () => void }
 }
 
 /** 文件上传响应数据 */

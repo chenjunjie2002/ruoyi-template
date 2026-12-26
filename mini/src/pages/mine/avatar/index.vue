@@ -4,7 +4,7 @@
     <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
-  <mobile-navigation title="修改头像" back :before-back="guard.leave">
+  <mobile-navigation title="修改头像" back :before-back="guard.leave" :modified="guard.dirty.value">
     <view class="avatar-page">
       <image-cropper ref="cropper" :disabled="busy" :ratio="[1, 1]" @change="selection = $event">
         <button class="mobile-action" :class="buttonActions.upload.tone" :disabled="busy" @click="choose">
