@@ -4,7 +4,8 @@
       <div class="trace-header">
         <field-label class="trace-key" label="Trace ID"/>
         <code>{{ row.traceId }}</code>
-        <async-button kind="copy" v-if="row.traceId" title="复制 Trace ID" aria-label="复制 Trace ID" @click="copyText(row.traceId)" icon-only/>
+        <async-button kind="copy" v-if="row.traceId" title="复制 Trace ID" aria-label="复制 Trace ID"
+                      @click="copyText(row.traceId)" icon-only/>
       </div>
       <el-tabs v-model="tab">
         <el-tab-pane label="基本信息" name="overview"/>
@@ -56,7 +57,9 @@
         </el-scrollbar>
         <el-empty v-else-if="!traceLoading" description="暂无数据"/>
         <div v-if="selected" class="node-detail">
-          <el-tag class="status-tag" :type="selected.status === 0 ? 'success' : 'danger'">{{ selected.status === 0 ? '正常' : '异常' }}</el-tag>
+          <el-tag class="status-tag" :type="selected.status === 0 ? 'success' : 'danger'">
+            {{ selected.status === 0 ? '正常' : '异常' }}
+          </el-tag>
           <span>{{ selected.serviceName }} · {{ selected.method }}</span>
           <async-button kind="detail" @click="tab = 'overview'">详情</async-button>
         </div>
@@ -65,7 +68,9 @@
         <async-button kind="refresh" v-if="!loading && !form.operId" @click="loadDetail">刷新</async-button>
         <template v-else-if="form.operId">
           <div class="node-detail">
-            <el-tag class="status-tag" :type="form.status === 0 ? 'success' : 'danger'">{{ form.status === 0 ? '正常' : '异常' }}</el-tag>
+            <el-tag class="status-tag" :type="form.status === 0 ? 'success' : 'danger'">
+              {{ form.status === 0 ? '正常' : '异常' }}
+            </el-tag>
             <strong>{{ form.title }}</strong>
             <span>{{ source(form) }} · {{ form.serviceName }}</span>
             <span>{{ duration(form) }}</span>
@@ -73,11 +78,15 @@
           </div>
           <dl v-if="tab === 'overview'" class="overview">
             <div v-for="item in fields" :key="item[0]" :class="{wide: item[2]}">
-              <dt><field-label :label="item[0]"/></dt>
+              <dt>
+                <field-label :label="item[0]"/>
+              </dt>
               <dd>{{ item[1] ?? '—' }}</dd>
             </div>
             <div v-if="form.changeEventId" class="wide">
-              <dt><field-label label="变更操作编号"/></dt>
+              <dt>
+                <field-label label="变更操作编号"/>
+              </dt>
               <dd>
                 <async-button kind="history" v-if="canOpenChanges" @click="openChanges">
                   {{ form.changeEventId }}
@@ -88,7 +97,8 @@
           </dl>
           <template v-else>
             <div class="payload-tools">
-              <el-radio-group v-if="tab !== 'error' && !isJob" v-model="part" :aria-label="tab === 'request' ? '请求信息' : '响应信息'">
+              <el-radio-group v-if="tab !== 'error' && !isJob" v-model="part"
+                              :aria-label="tab === 'request' ? '请求信息' : '响应信息'">
                 <el-radio-button v-for="[key, label] in options" :key="key" :value="key">{{ label }}</el-radio-button>
               </el-radio-group>
               <async-button kind="copy" :disabled="!content" @click="copyText(content)">复制</async-button>
@@ -100,13 +110,15 @@
         </template>
       </section>
     </div>
-    <template #footer><async-button kind="close" @click="dialogVisible = false"/></template>
+    <template #footer>
+      <async-button kind="close" @click="dialogVisible = false"/>
+    </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
 import modal from '@/plugins/modal'
-import {operLogSources, operLogClearable, operLogOperators} from '@shared/table-filters'
+import {operLogClearable, operLogOperators, operLogSources} from '@shared/table-filters'
 import {formatLogJson} from '@shared/ui-fields'
 import {useClipboard} from '@vueuse/core'
 import {getOperlog, getTrace} from '@/api/monitor/operlog'
@@ -114,7 +126,7 @@ import {changePermissions} from '@/router'
 import type {SysOperLog} from '@/types/api/monitor/operlog'
 import {checkPermi} from '@/utils/permission'
 
-const props = defineProps<{visible: boolean, row: SysOperLog, initialTab: 'overview' | 'topology'}>()
+const props = defineProps<{ visible: boolean, row: SysOperLog, initialTab: 'overview' | 'topology' }>()
 const emit = defineEmits<{ (e: 'update:visible', val: boolean): void }>()
 const dialogVisible = computed({
   get: () => props.visible,
@@ -241,13 +253,16 @@ interface Vertex {
   x: number
   y: number
 }
+
 const box = {width: 172, height: 80, gap: 46, rowGap: 22, padding: 17}
 const graph = computed(() => {
   const vertices = new Map<string, Vertex>()
+
   function ensure(id: string): Vertex {
     if (!vertices.has(id)) vertices.set(id, {id, children: [], x: 0, y: 0})
     return vertices.get(id)!
   }
+
   const children = new Set<string>()
   for (const entry of nodes.value) {
     if (!entry.operId) continue
@@ -279,7 +294,7 @@ const graph = computed(() => {
       stack.push(child)
     }
   }
-  const edges: {id: string, d: string}[] = []
+  const edges: { id: string, d: string }[] = []
   for (let i = order.length - 1; i >= 0; i--) {
     const node = order[i]
     if (!node.children.length) continue
@@ -298,6 +313,7 @@ const graph = computed(() => {
 const source = (item: SysOperLog) => item.logSource ? operLogSources[item.logSource] : '—'
 const duration = (item: SysOperLog) => item.costTime == null ? '—' : item.costTime + ' ms'
 const methodName = (item: SysOperLog) => item.method?.split('.').pop()
+
 function compact(value = '') {
   let result = ''
   let units = 0
@@ -308,12 +324,14 @@ function compact(value = '') {
   }
   return result
 }
+
 function nodeLabel(node: Vertex) {
   const item = node.log
   if (!item) return '上游日志缺失 ' + node.id
   return [source(item), item.serviceName, item.title, item.method, duration(item),
     item.status === 0 ? '正常' : '异常', node.id].join(' ')
 }
+
 function choose(node: Vertex) {
   if (!node.log) return
   selectedId.value = node.id
@@ -333,26 +351,47 @@ function choose(node: Vertex) {
 
 .trace-header {
   padding-block-end: .4rem;
-  code { color: var(--mac-blue); }
+
+  code {
+    color: var(--mac-blue);
+  }
 }
-.trace-key, .trace-tools, .overview dt { color: var(--admin-muted); }
-.trace-tools, .payload-tools { justify-content: space-between; margin-block-end: .75rem; }
+
+.trace-key, .trace-tools, .overview dt {
+  color: var(--admin-muted);
+}
+
+.trace-tools, .payload-tools {
+  justify-content: space-between;
+  margin-block-end: .75rem;
+}
+
 .node-detail {
   padding-block: .75rem;
-  span:first-of-type:not(.el-tag), span:nth-child(2) { flex: 1; min-width: 0; }
+
+  span:first-of-type:not(.el-tag), span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
 }
-.log-detail, .topology { min-block-size: 9rem; }
+
+.log-detail, .topology {
+  min-block-size: 9rem;
+}
+
 .overview, .payload, .graph {
   border: 1px solid var(--admin-border);
   border-radius: 1rem;
   background: var(--glass-inset);
 }
+
 .overview {
   margin: .25rem 0 0;
   padding-inline: 1rem;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
   column-gap: 1.25rem;
+
   > div {
     display: grid;
     align-items: baseline;
@@ -361,11 +400,22 @@ function choose(node: Vertex) {
     padding-block: .72rem;
     overflow-wrap: anywhere;
     border-bottom: 1px solid var(--admin-border);
-    &:last-child { border: none; }
+
+    &:last-child {
+      border: none;
+    }
   }
-  .wide { grid-column: 1 / -1; }
-  dd { margin: 0; color: var(--admin-fg); }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--admin-fg);
+  }
 }
+
 .payload pre {
   margin: 0;
   padding: 1rem;
@@ -375,38 +425,98 @@ function choose(node: Vertex) {
   line-height: 1.72;
   color: var(--admin-fg);
 }
+
 .graph {
   background-image: radial-gradient(var(--admin-border) .8px, transparent 1px);
   background-size: 1rem 1rem;
-  svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-  .edge { fill: none; stroke: var(--mac-blue); stroke-width: 1.7; }
-  .arrow { fill: var(--mac-blue); }
+
+  svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  .edge {
+    fill: none;
+    stroke: var(--mac-blue);
+    stroke-width: 1.7;
+  }
+
+  .arrow {
+    fill: var(--mac-blue);
+  }
+
   .node {
     --tone: var(--mac-blue);
     outline: none;
     cursor: pointer;
-    rect { fill: var(--glass-dense); stroke: var(--admin-control-edge); stroke-width: 1.4; }
-    circle { fill: var(--admin-success); }
-    text { fill: var(--admin-muted); font-size: 12px; }
-    .source { fill: var(--tone); font-weight: 600; }
-    .node-name { fill: var(--admin-fg); font-size: 14px; font-weight: 600; }
-    &.feign { --tone: var(--mac-violet); }
-    &.job { --tone: var(--mac-teal); }
+
+    rect {
+      fill: var(--glass-dense);
+      stroke: var(--admin-control-edge);
+      stroke-width: 1.4;
+    }
+
+    circle {
+      fill: var(--admin-success);
+    }
+
+    text {
+      fill: var(--admin-muted);
+      font-size: 12px;
+    }
+
+    .source {
+      fill: var(--tone);
+      font-weight: 600;
+    }
+
+    .node-name {
+      fill: var(--admin-fg);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    &.feign {
+      --tone: var(--mac-violet);
+    }
+
+    &.job {
+      --tone: var(--mac-teal);
+    }
+
     &.failed {
       --tone: var(--admin-danger);
-      .duration { fill: var(--tone); }
-      .error-mark { stroke: var(--tone); stroke-width: 2.4; stroke-linecap: round; }
+
+      .duration {
+        fill: var(--tone);
+      }
+
+      .error-mark {
+        stroke: var(--tone);
+        stroke-width: 2.4;
+        stroke-linecap: round;
+      }
     }
+
     &.missing {
       cursor: default;
-      rect { stroke-dasharray: 4 3; }
+
+      rect {
+        stroke-dasharray: 4 3;
+      }
     }
+
     &.selected rect, &:focus-visible rect, &:not(.missing):hover rect {
       stroke: var(--tone);
       stroke-width: 2;
       fill: color-mix(in srgb, var(--tone) 8%, var(--glass-dense));
     }
-    &:focus-visible rect { stroke-width: 4; }
+
+    &:focus-visible rect {
+      stroke-width: 4;
+    }
   }
 }
 </style>

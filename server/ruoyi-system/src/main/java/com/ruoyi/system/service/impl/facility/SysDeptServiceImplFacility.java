@@ -9,13 +9,7 @@ import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.exception.ServiceException;
 import lombok.experimental.UtilityClass;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @UtilityClass
@@ -93,7 +87,9 @@ public class SysDeptServiceImplFacility {
         return changes;
     }
 
-    /** 一次按父节点建索引，保留列表中的原始顺序。 */
+    /**
+     * 一次按父节点建索引，保留列表中的原始顺序。
+     */
     public List<SysDept> attachChildren(List<SysDept> items, List<SysDept> roots) {
         Map<String, List<SysDept>> children = new HashMap<>();
         for (SysDept item : items) {

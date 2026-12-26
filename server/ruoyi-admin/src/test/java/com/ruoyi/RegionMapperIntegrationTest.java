@@ -21,7 +21,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 在隔离库验证生成的单条和批量映射，结束时自动回滚。 */
+/**
+ * 在隔离库验证生成的单条和批量映射，结束时自动回滚。
+ */
 @EnabledIfEnvironmentVariable(named = "RUOYI_REGION_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")

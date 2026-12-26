@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="operlog" :model="queryParams" :dicts="{sys_oper_type, sys_common_status}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="operlog" :model="queryParams"
+                   :dicts="{sys_oper_type, sys_common_status}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -16,8 +17,10 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList" row-key="operId" :selectable="canDelete" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="monitor-operlog" ref="grid" external-tools v-loading="loading" :data="operlogList"
+                   row-key="operId" :selectable="canDelete" :columns="tableColumns"
                    :sort-by="{key: queryParams.orderByColumn || defaultSort.prop, order: queryParams.isAsc === 'ascending' ? 'asc' : 'desc'}"
                    @sort-change="handleSortChange" @update:selection="handleSelectionChange">
       <template #operId="{ row }">
@@ -27,7 +30,8 @@
         <dict-tag :options="sys_oper_type" :value="row.businessType"/>
       </template>
       <template #logSource="{ row }">
-        <span class="log-source" :class="{ feign: row.logSource === 'FEIGN', job: row.logSource === 'XXL_JOB' }" :title="row.serviceName">
+        <span class="log-source" :class="{ feign: row.logSource === 'FEIGN', job: row.logSource === 'XXL_JOB' }"
+              :title="row.serviceName">
           {{ operLogSources[row.logSource as keyof typeof operLogSources] }}
           <el-icon v-if="!row.clearable" title="不可清除" aria-label="不可清除"><Lock/></el-icon>
         </span>
@@ -58,9 +62,8 @@
 <script setup lang="ts" name="Operlog">
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
-import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {operLogSources} from '@shared/table-filters'
 import type {R, TableColumnMenu} from '@/types/api/common'
 import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
@@ -74,7 +77,7 @@ function rowActions(row: SysOperLog) {
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   ...(checkPermi(['monitor:operlog:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'operId', title: '日志编号', weight: 1.3},
@@ -202,6 +205,7 @@ getList()
   text-overflow: ellipsis;
   overflow: hidden;
 }
+
 .log-source {
   display: inline-flex;
   align-items: center;
@@ -210,7 +214,16 @@ getList()
   font-weight: 600;
   color: var(--mac-blue);
 }
-.log-source.feign { color: var(--mac-violet); }
-.log-source.job { color: var(--mac-teal); }
-.log-source .el-icon { color: var(--mac-orange); }
+
+.log-source.feign {
+  color: var(--mac-violet);
+}
+
+.log-source.job {
+  color: var(--mac-teal);
+}
+
+.log-source .el-icon {
+  color: var(--mac-orange);
+}
 </style>

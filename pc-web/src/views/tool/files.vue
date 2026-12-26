@@ -8,26 +8,48 @@
       <nav v-else aria-label="文件分类">
         <button v-for="category in categories" :key="category.id" type="button" :aria-pressed="scope === category.id"
                 @click="openCategory(category.id)">
-          <el-icon><component :is="category.icon"/></el-icon>{{ category.title }}
+          <el-icon>
+            <component :is="category.icon"/>
+          </el-icon>
+          {{ category.title }}
         </button>
       </nav>
       <el-radio-group v-model="view" aria-label="显示方式" class="library-view">
-        <el-radio-button value="list" title="列表" aria-label="列表"><el-icon><List/></el-icon></el-radio-button>
-        <el-radio-button value="grid" title="缩略图" aria-label="缩略图"><el-icon><Grid/></el-icon></el-radio-button>
+        <el-radio-button value="list" title="列表" aria-label="列表">
+          <el-icon>
+            <List/>
+          </el-icon>
+        </el-radio-button>
+        <el-radio-button value="grid" title="缩略图" aria-label="缩略图">
+          <el-icon>
+            <Grid/>
+          </el-icon>
+        </el-radio-button>
       </el-radio-group>
     </header>
     <table-filters :loading="loading" ref="filters" v-show="showSearch" resource="files" :model="query"
                    :exclude="trash ? [] : ['trashTime']" @search="search" @reset="reset"/>
     <el-row class="mb8 library-tools">
       <template v-if="!trash">
-        <async-button kind="upload" v-if="can('upload')" :disabled="!configured" @click="picker?.click()">上传文件</async-button>
-        <async-button kind="download" v-if="can('download') && (!compact || selection.length)" :disabled="!selection.length || downloading" @click="download(selection)">下载</async-button>
-        <async-button kind="archive" v-if="can('download') && (!compact || selection.length)" :disabled="!selection.length || downloading" @click="download(selection, true)">打包下载</async-button>
-        <async-button kind="trash" v-if="can('remove') && (!compact || selection.length)" :disabled="!canRemove" @click="move(selection)">移入回收站</async-button>
+        <async-button kind="upload" v-if="can('upload')" :disabled="!configured" @click="picker?.click()">上传文件
+        </async-button>
+        <async-button kind="download" v-if="can('download') && (!compact || selection.length)"
+                      :disabled="!selection.length || downloading" @click="download(selection)">下载
+        </async-button>
+        <async-button kind="archive" v-if="can('download') && (!compact || selection.length)"
+                      :disabled="!selection.length || downloading" @click="download(selection, true)">打包下载
+        </async-button>
+        <async-button kind="trash" v-if="can('remove') && (!compact || selection.length)" :disabled="!canRemove"
+                      @click="move(selection)">移入回收站
+        </async-button>
       </template>
       <template v-else>
-        <async-button kind="restore" v-if="can('restore')" :disabled="!canRemove" @click="move(selection, true)">恢复</async-button>
-        <async-button kind="purge" v-if="can('purge')" :disabled="!canRemove || selection.length !== 1 || !selection[0].uploadTime" @click="purge(selection[0])">彻底删除</async-button>
+        <async-button kind="restore" v-if="can('restore')" :disabled="!canRemove" @click="move(selection, true)">恢复
+        </async-button>
+        <async-button kind="purge" v-if="can('purge')"
+                      :disabled="!canRemove || selection.length !== 1 || !selection[0].uploadTime"
+                      @click="purge(selection[0])">彻底删除
+        </async-button>
       </template>
       <span v-if="downloading" class="library-info" role="status">{{ downloadProgress }}</span>
       <span v-else-if="view === 'grid' && selection.length" class="library-info">已选 {{ selection.length }} 项</span>
@@ -40,7 +62,9 @@
           <el-dropdown-menu>
             <el-dropdown-item v-for="item in sortableColumns" :key="item.key" :command="item.key">
               {{ item.title }}
-              <el-icon v-if="sortBy.key === item.key"><component :is="sortBy.order === 'desc' ? 'Bottom' : 'Top'"/></el-icon>
+              <el-icon v-if="sortBy.key === item.key">
+                <component :is="sortBy.order === 'desc' ? 'Bottom' : 'Top'"/>
+              </el-icon>
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -48,7 +72,8 @@
       <right-toolbar v-model:showSearch="showSearch" :columns="view === 'list' ? grid?.columnMenu : undefined"
                      @queryTable="refresh"/>
     </el-row>
-    <virtual-table :reset-filters="filters?.resetApplied" v-if="view === 'list' || failure" :failure="failure" :keywords="applied" @retry="getFiles()" ref="grid" v-model:selection="selection" v-loading="loading"
+    <virtual-table :reset-filters="filters?.resetApplied" v-if="view === 'list' || failure" :failure="failure"
+                   :keywords="applied" @retry="getFiles()" ref="grid" v-model:selection="selection" v-loading="loading"
                    :data="rows" :columns="listColumns" :table-id="trash ? 'tool-files-trash' : 'tool-files'"
                    row-key="fileId" external-tools reserve-selection :sort-by="sortBy" :row-actions="rowActions"
                    :row-props="fileProps" @sort-change="sort">
@@ -66,22 +91,32 @@
           {{ uploadSources[row.sourceKey as UploadSource] }}</span>
       </template>
       <template #referenceCount="{row}">
-        <el-button v-if="row.referenceCount" type="primary" link icon="Link" @click="details(row, true)">{{ row.referenceCount }} 处</el-button>
+        <el-button v-if="row.referenceCount" type="primary" link icon="Link" @click="details(row, true)">
+          {{ row.referenceCount }} 处
+        </el-button>
         <span v-else class="library-info">未引用</span>
       </template>
       <template #uploadTime="{row}">{{ row.uploadTime || '—' }}</template>
     </virtual-table>
     <section v-else ref="gallery" v-loading="loading" class="file-gallery" aria-label="文件缩略图">
       <div class="gallery-bar">
-        <el-checkbox :model-value="allSelected" :disabled="!rows.length" :indeterminate="selection.length > 0 && !allSelected"
-                     @change="selection = $event ? [...rows] : []">全选</el-checkbox>
+        <el-checkbox :model-value="allSelected" :disabled="!rows.length"
+                     :indeterminate="selection.length > 0 && !allSelected"
+                     @change="selection = $event ? [...rows] : []">全选
+        </el-checkbox>
         <el-dropdown trigger="click" @command="gallerySort">
-          <async-button kind="sort">{{ sortLabel }}<el-icon><ArrowDown/></el-icon></async-button>
+          <async-button kind="sort">{{ sortLabel }}
+            <el-icon>
+              <ArrowDown/>
+            </el-icon>
+          </async-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item v-for="item in sortableColumns" :key="item.key" :command="item.key">
                 {{ item.title }}
-                <el-icon v-if="sortBy.key === item.key"><component :is="sortBy.order === 'desc' ? 'Bottom' : 'Top'"/></el-icon>
+                <el-icon v-if="sortBy.key === item.key">
+                  <component :is="sortBy.order === 'desc' ? 'Bottom' : 'Top'"/>
+                </el-icon>
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -103,9 +138,13 @@
               <img v-if="thumbs[file.fileId]" :src="thumbs[file.fileId]" alt="" referrerpolicy="no-referrer"
                    @error="delete thumbs[file.fileId]"/>
               <span v-else class="format-tile" :data-ext="file.extension">{{ file.extension }}</span>
-              <strong><match-text :text="file.fileName" :keyword="applied.fileName"/></strong>
+              <strong>
+                <match-text :text="file.fileName" :keyword="applied.fileName"/>
+              </strong>
             </button>
-            <span class="library-info">{{ fileSizeLabel(file.fileSize) }} · {{ file.referenceCount ? file.referenceCount + ' 处引用' : '未引用' }}</span>
+            <span class="library-info">{{
+                fileSizeLabel(file.fileSize)
+              }} · {{ file.referenceCount ? file.referenceCount + ' 处引用' : '未引用' }}</span>
           </article>
         </div>
       </el-scrollbar>
@@ -119,19 +158,26 @@
       <template #dropdown>
         <el-dropdown-menu>
           <el-dropdown-item v-if="!trash && can('download') && previewKind(context.file)"
-                            class="tone-blue" command="preview" icon="View">预览</el-dropdown-item>
+                            class="tone-blue" command="preview" icon="View">预览
+          </el-dropdown-item>
           <el-dropdown-item v-if="!trash && can('download')" class="tone-cyan" command="download" icon="Download"
-                            :disabled="downloading">下载</el-dropdown-item>
+                            :disabled="downloading">下载
+          </el-dropdown-item>
           <el-dropdown-item class="tone-blue" command="details" icon="View">文件详情</el-dropdown-item>
           <el-dropdown-item v-if="context.file.manageable && !trash && can('rename')"
-                            class="tone-yellow" command="rename" icon="Edit">重命名</el-dropdown-item>
-          <el-dropdown-item v-if="context.file.manageable && !trash && can('remove')" class="tone-red" command="trash" icon="Delete"
-                            :disabled="!!context.file.referenceCount" divided>移入回收站</el-dropdown-item>
+                            class="tone-yellow" command="rename" icon="Edit">重命名
+          </el-dropdown-item>
+          <el-dropdown-item v-if="context.file.manageable && !trash && can('remove')" class="tone-red" command="trash"
+                            icon="Delete"
+                            :disabled="!!context.file.referenceCount" divided>移入回收站
+          </el-dropdown-item>
           <el-dropdown-item v-if="context.file.manageable && trash && can('restore')"
-                            class="tone-green" command="restore" icon="RefreshLeft">恢复</el-dropdown-item>
+                            class="tone-green" command="restore" icon="RefreshLeft">恢复
+          </el-dropdown-item>
           <el-dropdown-item v-if="context.file.manageable && trash && can('purge')" class="tone-red" command="purge"
                             :disabled="!context.file.uploadTime || !!context.file.referenceCount"
-                            icon="DeleteFilled" divided>彻底删除</el-dropdown-item>
+                            icon="DeleteFilled" divided>彻底删除
+          </el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
@@ -148,15 +194,44 @@
       <el-tabs v-if="selectedFile" v-model="detailTab">
         <el-tab-pane label="基本信息" name="info">
           <dl class="file-description">
-            <dt><field-label label="文件名称"/></dt><dd>{{ selectedFile.fileName }}</dd>
-            <dt><field-label label="文件编号"/></dt><dd>{{ selectedFile.fileId }}</dd>
-            <dt><field-label label="文件格式"/></dt><dd>{{ selectedFile.extension.toUpperCase() }}</dd>
-            <dt><field-label label="大小"/></dt><dd>{{ fileSizeLabel(selectedFile.fileSize) }}</dd>
-            <dt><field-label label="上传人"/></dt><dd>{{ selectedFile.ownerName || selectedFile.ownerId }}</dd>
-            <dt><field-label label="来源"/></dt><dd>{{ uploadSources[selectedFile.sourceKey as UploadSource] }}</dd>
-            <dt><field-label label="状态"/></dt><dd>{{ trash ? '回收站' : selectedFile.referenceCount ? '已引用' : '未引用' }}</dd>
-            <dt><field-label label="上传时间"/></dt><dd>{{ selectedFile.uploadTime || '—' }}</dd>
-            <template v-if="trash"><dt><field-label label="回收时间"/></dt><dd>{{ selectedFile.trashTime }}</dd></template>
+            <dt>
+              <field-label label="文件名称"/>
+            </dt>
+            <dd>{{ selectedFile.fileName }}</dd>
+            <dt>
+              <field-label label="文件编号"/>
+            </dt>
+            <dd>{{ selectedFile.fileId }}</dd>
+            <dt>
+              <field-label label="文件格式"/>
+            </dt>
+            <dd>{{ selectedFile.extension.toUpperCase() }}</dd>
+            <dt>
+              <field-label label="大小"/>
+            </dt>
+            <dd>{{ fileSizeLabel(selectedFile.fileSize) }}</dd>
+            <dt>
+              <field-label label="上传人"/>
+            </dt>
+            <dd>{{ selectedFile.ownerName || selectedFile.ownerId }}</dd>
+            <dt>
+              <field-label label="来源"/>
+            </dt>
+            <dd>{{ uploadSources[selectedFile.sourceKey as UploadSource] }}</dd>
+            <dt>
+              <field-label label="状态"/>
+            </dt>
+            <dd>{{ trash ? '回收站' : selectedFile.referenceCount ? '已引用' : '未引用' }}</dd>
+            <dt>
+              <field-label label="上传时间"/>
+            </dt>
+            <dd>{{ selectedFile.uploadTime || '—' }}</dd>
+            <template v-if="trash">
+              <dt>
+                <field-label label="回收时间"/>
+              </dt>
+              <dd>{{ selectedFile.trashTime }}</dd>
+            </template>
           </dl>
         </el-tab-pane>
         <el-tab-pane v-if="!trash" :label="'业务引用 (' + selectedFile.referenceCount + ')'" name="references">
@@ -165,13 +240,18 @@
             <ul v-else class="reference-list">
               <li v-for="link in links" :key="link.businessType + link.businessId">
                 <span>{{ uploadSources[link.businessType as UploadSource] }}</span>
-                <el-button type="primary" link @click="openBusiness(link)">{{ link.businessName }} · {{ link.businessId }}</el-button>
+                <el-button type="primary" link @click="openBusiness(link)">{{ link.businessName }} · {{
+                    link.businessId
+                  }}
+                </el-button>
               </li>
             </ul>
           </div>
         </el-tab-pane>
       </el-tabs>
-      <template #footer><async-button kind="close" @click="detailsOpen = false"/></template>
+      <template #footer>
+        <async-button kind="close" @click="detailsOpen = false"/>
+      </template>
     </el-dialog>
 
     <user-detail ref="userDetail"/>
@@ -181,7 +261,8 @@
       <div v-loading="previewLoading" class="preview-stage">
         <el-empty v-if="previewError" :description="previewError"/>
         <template v-else-if="previewUrl">
-          <img v-if="kind === 'image'" :src="previewUrl" :alt="selectedFile?.fileName" referrerpolicy="no-referrer" @error="previewFailed"/>
+          <img v-if="kind === 'image'" :src="previewUrl" :alt="selectedFile?.fileName" referrerpolicy="no-referrer"
+               @error="previewFailed"/>
           <iframe v-if="kind === 'pdf'" :src="previewUrl" title="PDF 预览" referrerpolicy="no-referrer"/>
           <video v-if="kind === 'video'" :src="previewUrl" controls preload="metadata" @error="previewFailed"/>
         </template>
@@ -206,9 +287,19 @@ import {ElMessage, ElMessageBox} from 'element-plus'
 import axios from 'axios'
 import {saveAs} from 'file-saver'
 import {checkPermi} from '@/utils/permission'
-import useAppStore, {allowedExtensions, fileSizeLabel, uploadSources} from '@/store/modules/app'
+import useAppStore, {allowedExtensions} from '@/store/modules/app'
 import {uploadFile} from '@/api/common'
-import {changeFileTrash, fileLinks, fileReferences, listFiles, previewLink, readObject, purgeFile, renameFile, syncFiles} from '@/api/system/file'
+import {
+  changeFileTrash,
+  fileLinks,
+  fileReferences,
+  listFiles,
+  previewLink,
+  purgeFile,
+  readObject,
+  renameFile,
+  syncFiles
+} from '@/api/system/file'
 import type {FileReference, FileResource, TableColumnMenu, UploadSource} from '@/types/api/common'
 import UserDetail from '@/views/system/user/view.vue'
 import NoticeDetail from '@/layout/components/HeaderNotice/DetailView.vue'
@@ -240,6 +331,7 @@ function measureGallery() {
   const space = viewport.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom - viewport.scrollTop
   galleryHeight.value = Math.max(Math.min(225, windowHeight.value * .5), space - footer - 42)
 }
+
 useResizeObserver(() => gallery.value?.parentElement, measureGallery)
 watch(windowHeight, measureGallery, {flush: 'post'})
 const scope = ref('all')
@@ -261,18 +353,18 @@ const columns = computed(() => [
 const listColumns = computed(() => {
   // 文件名旁已有格式徽标，窄屏合并该列，保留大小、上传人和完整时间。
   const narrow = libraryWidth.value < (trash.value ? 1120 : 960)
-  const fields = narrow ? columns.value.filter((col: {key: string}) => col.key !== 'extension') : columns.value
-  return compact.value ? fields.map((col: {key: string}) => ({...col, sortable: false})) : fields
+  const fields = narrow ? columns.value.filter((col: { key: string }) => col.key !== 'extension') : columns.value
+  return compact.value ? fields.map((col: { key: string }) => ({...col, sortable: false})) : fields
 })
-const sortableColumns = computed(() => columns.value.filter((col: {sortable?: boolean}) => col.sortable))
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const sortableColumns = computed(() => columns.value.filter((col: { sortable?: boolean }) => col.sortable))
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const filters = useTemplateRef('filters')
 const query = reactive<Record<string, string>>({})
 if (typeof route.query.fileName === 'string') query.fileName = route.query.fileName
 const applied = ref({...query})
 const showSearch = ref(!compact.value)
 const sortBy = ref({key: 'uploadTime', order: 'desc'})
-const sortLabel = computed(() => columns.value.find((item: {key: string}) => item.key === sortBy.value.key)?.title)
+const sortLabel = computed(() => columns.value.find((item: { key: string }) => item.key === sortBy.value.key)?.title)
 const page = ref(1)
 const limit = ref(20)
 const total = ref(0)
@@ -303,8 +395,10 @@ async function getFiles(keepSelection = false): Promise<void> {
   failure.value = undefined
   loading.value = true
   try {
-    const result = await listFiles({...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
-      sort: sortBy.value.key, order: sortBy.value.order})
+    const result = await listFiles({
+      ...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
+      sort: sortBy.value.key, order: sortBy.value.order
+    })
     if (revision !== requestId) return
     if (!result.data.length && result.total && page.value > 1) {
       page.value = Math.ceil(result.total / limit.value)
@@ -372,17 +466,19 @@ function openCategory(next: string) {
   reset()
 }
 
-function sort({prop, order}: {prop: string, order: string}) {
+function sort({prop, order}: { prop: string, order: string }) {
   sortBy.value = {key: prop, order: order === 'ascending' ? 'asc' : 'desc'}
   page.value = 1
   void getFiles()
 }
+
 function gallerySort(prop: string) {
   sort({prop, order: sortBy.value.key === prop && sortBy.value.order === 'desc' ? 'ascending' : 'descending'})
 }
 
 const picker = ref<HTMLInputElement>()
 const dropping = ref(false)
+
 function enqueue(files: File[]) {
   dropping.value = false
   if (!files.length || trash.value || !configured.value || !can('upload')) return
@@ -392,23 +488,28 @@ function enqueue(files: File[]) {
     })
   }
 }
+
 function choose(event: Event) {
   const input = event.target as HTMLInputElement
   enqueue(Array.from(input.files || []))
   input.value = ''
 }
+
 function dragOver(event: DragEvent) {
   if (event.dataTransfer?.types.includes('Files') && !trash.value && configured.value && can('upload')) {
     dropping.value = true
     event.dataTransfer.dropEffect = 'copy'
   }
 }
+
 function dragLeave(event: DragEvent) {
   if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) dropping.value = false
 }
+
 function drop(event: DragEvent) {
   enqueue(Array.from(event.dataTransfer?.files || []))
 }
+
 function paste(event: ClipboardEvent) {
   if (!active || trash.value || document.querySelector('.el-overlay:not([style*="display: none"])')
       || (event.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
@@ -423,6 +524,7 @@ watch(() => app.uploadVersion, () => {
   window.clearTimeout(refreshTimer)
   refreshTimer = window.setTimeout(refresh, 450)
 })
+
 function enter() {
   if (active) return
   active = true
@@ -431,6 +533,7 @@ function enter() {
   void getFiles()
   void refresh()
 }
+
 function leave() {
   active = false
   ++revision
@@ -442,16 +545,19 @@ function leave() {
   closePreview()
   clearThumbs()
 }
+
 onMounted(enter)
 onActivated(enter)
 onDeactivated(leave)
 onBeforeUnmount(leave)
 
-const context = ref<{file: FileResource, anchor: {getBoundingClientRect: () => DOMRect}}>()
-const menu = ref<{handleClose: () => void, handleOpen: () => void}>()
-function fileProps({rowData}: {rowData: FileResource}) {
+const context = ref<{ file: FileResource, anchor: { getBoundingClientRect: () => DOMRect } }>()
+const menu = ref<{ handleClose: () => void, handleOpen: () => void }>()
+
+function fileProps({rowData}: { rowData: FileResource }) {
   return {onContextmenuCapture: (event: MouseEvent) => showMenu(event, rowData)}
 }
+
 async function showMenu(event: MouseEvent, file: FileResource) {
   if (event.shiftKey) return
   event.preventDefault()
@@ -468,6 +574,7 @@ async function showMenu(event: MouseEvent, file: FileResource) {
 const selectedFile = ref<FileResource>()
 const renameOpen = ref(false)
 const newName = ref('')
+
 function rowActions(file: FileResource) {
   const active = !trash.value
   const downloadable = active && can('download')
@@ -481,11 +588,13 @@ function rowActions(file: FileResource) {
     purge: !active && file.manageable && can('purge') && (!file.uploadTime || file.referenceCount ? null : () => purge(file))
   }
 }
+
 function startRename(file: FileResource) {
   selectedFile.value = file
   newName.value = file.fileName
   renameOpen.value = true
 }
+
 function command(action: string) {
   const file = context.value?.file
   if (!file) return
@@ -496,6 +605,7 @@ function command(action: string) {
   if (action === 'purge') void purge(file)
   if (action === 'download') void download([file])
 }
+
 async function rename() {
   const file = selectedFile.value
   if (!file) return
@@ -507,12 +617,14 @@ async function rename() {
   renameOpen.value = false
   await getFiles()
 }
+
 async function move(files: FileResource[], restore = false) {
   if (!restore && !await confirmAction('将选中的 ' + files.length + ' 个文件移入回收站？', '移入回收站', {
     confirmButtonText: '移入回收站', cancelButtonText: '取消', type: 'warning'
   }).catch(() => false)) return
   await changeFileTrash(files.map(file => file.fileId), restore).finally(getFiles).catch(() => undefined)
 }
+
 async function purge(file: FileResource) {
   if (!await confirmAction('彻底删除“' + file.fileName + '”？删除后无法恢复。', '彻底删除', {
     confirmButtonText: '彻底删除', cancelButtonText: '取消', type: 'warning', confirmButtonClass: 'el-button--danger'
@@ -524,8 +636,9 @@ const detailTab = ref('info')
 const detailsOpen = ref(false)
 const loadingReferences = ref(false)
 const links = ref<FileReference[]>([])
-const userDetail = ref<{open: (id: string) => void}>()
-const noticeDetail = ref<{open: (id: string) => void}>()
+const userDetail = ref<{ open: (id: string) => void }>()
+const noticeDetail = ref<{ open: (id: string) => void }>()
+
 async function details(file: FileResource, showReferences = false) {
   selectedFile.value = file
   links.value = []
@@ -542,6 +655,7 @@ async function details(file: FileResource, showReferences = false) {
     if (selectedFile.value?.fileId === file.fileId) loadingReferences.value = false
   }
 }
+
 function openBusiness(link: FileReference) {
   if (link.businessType === 'avatar') userDetail.value?.open(link.businessId)
   else noticeDetail.value?.open(link.businessId)
@@ -554,12 +668,13 @@ const previewError = ref('')
 const kind = ref('')
 const sheetName = ref('')
 const sheetRows = ref<Record<string, string | number>[]>([])
-const sheetColumns = ref<{key: string, title: string}[]>([])
+const sheetColumns = ref<{ key: string, title: string }[]>([])
 let previewRequest: AbortController | undefined
 let worker: Worker | undefined
 let previewTimer: number | undefined
 const excelLimit = 5 * 1024 * 1024
 const excelTimeout = 12_000
+
 function previewKind(file: FileResource) {
   if (['png', 'jpg', 'jpeg', 'gif', 'bmp'].includes(file.extension)) return 'image'
   if (['mp4', 'avi', 'rmvb'].includes(file.extension)) return 'video'
@@ -568,6 +683,7 @@ function previewKind(file: FileResource) {
 }
 
 let thumbnailRequest: AbortController | undefined
+
 function clearThumbs() {
   thumbnailRequest?.abort()
   thumbnailRequest = undefined
@@ -608,6 +724,7 @@ function closePreview() {
   sheetRows.value = []
   previewLoading.value = false
 }
+
 function previewFailed() {
   closePreview()
   previewError.value = '无法预览，请下载后查看'
@@ -646,7 +763,7 @@ async function openFile(file: FileResource) {
     worker = new Worker(new URL('./sheetPreview.worker.ts', import.meta.url), {type: 'module'})
     worker.onerror = previewFailed
     previewTimer = window.setTimeout(previewFailed, excelTimeout)
-    worker.onmessage = ({data}: MessageEvent<{sheet: string, values: string[][]} | null>) => {
+    worker.onmessage = ({data}: MessageEvent<{ sheet: string, values: string[][] } | null>) => {
       if (current.signal.aborted) return
       if (!data?.values.length) return previewFailed()
       sheetName.value = data.sheet
@@ -742,6 +859,7 @@ async function download(files: FileResource[], archive = false) {
 
 .file-library {
   min-height: 65dvh;
+
   &.is-dropping {
     outline: 2px dashed var(--admin-primary);
     outline-offset: -.4rem;
@@ -749,10 +867,12 @@ async function download(files: FileResource[], archive = false) {
     border-radius: var(--admin-panel-radius);
   }
 }
+
 .library-navigation, .library-navigation nav, .gallery-bar, .thumbnail-actions, .file-source {
   display: flex;
   align-items: center;
 }
+
 .library-navigation {
   justify-content: space-between;
   margin-bottom: var(--admin-space-3);
@@ -784,15 +904,21 @@ async function download(files: FileResource[], archive = false) {
     font-weight: 500;
     cursor: pointer;
 
-    &:hover { background: var(--admin-accent); color: var(--admin-fg); }
+    &:hover {
+      background: var(--admin-accent);
+      color: var(--admin-fg);
+    }
+
     &[aria-pressed=true] {
       @include platinum.liquid-selection;
     }
   }
 }
+
 .library-view {
   --segment-padding: .78rem;
 }
+
 .library-view :deep(.el-radio-button__inner) {
   display: inline-flex;
   justify-content: center;
@@ -800,18 +926,27 @@ async function download(files: FileResource[], archive = false) {
   font-size: 1rem;
   padding: 0;
 }
+
 .library-info {
   color: var(--admin-muted);
   font-size: .82rem;
 }
+
 .file-source {
   justify-content: center;
   gap: .3rem;
-  .el-icon { color: var(--mac-blue); }
+
+  .el-icon {
+    color: var(--mac-blue);
+  }
 }
+
 .library-tools {
-  .el-button + .el-button { margin: 0; }
+  .el-button + .el-button {
+    margin: 0;
+  }
 }
+
 .is-grid {
   .library-tools, .file-gallery, :deep(.pagination-container) {
     padding: var(--admin-space-3) var(--admin-space-4);
@@ -820,6 +955,7 @@ async function download(files: FileResource[], archive = false) {
     background: var(--glass-sheen), var(--glass-panel);
     box-shadow: var(--glass-rim);
   }
+
   .library-tools {
     gap: .5rem;
     align-items: center;
@@ -828,11 +964,13 @@ async function download(files: FileResource[], archive = false) {
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
+
   .file-gallery {
     border-radius: 0;
     min-width: 0;
     padding-top: .5rem;
   }
+
   :deep(.pagination-container) {
     margin: 0;
     border-start-start-radius: 0;
@@ -840,7 +978,11 @@ async function download(files: FileResource[], archive = false) {
     border-top-width: 0;
   }
 }
-.gallery-bar, .thumbnail-actions { justify-content: space-between; }
+
+.gallery-bar, .thumbnail-actions {
+  justify-content: space-between;
+}
+
 .thumbnail-grid {
   --thumb-height: clamp(4.5rem, calc(var(--gallery-height) / 2 - 7.9rem), 6.5rem);
   display: grid;
@@ -859,10 +1001,21 @@ async function download(files: FileResource[], archive = false) {
     background: var(--glass-panel);
     box-shadow: var(--glass-rim);
     transition: transform .2s ease .5s, box-shadow .2s ease .5s;
-    &:hover { box-shadow: var(--glass-shadow); transform: translateY(-4px); }
-    &.selected { @include platinum.liquid-row; }
+
+    &:hover {
+      box-shadow: var(--glass-shadow);
+      transform: translateY(-4px);
+    }
+
+    &.selected {
+      @include platinum.liquid-row;
+    }
   }
-  .thumbnail-actions { width: 100%; }
+
+  .thumbnail-actions {
+    width: 100%;
+  }
+
   .thumbnail {
     display: grid;
     grid-template-rows: var(--thumb-height) auto;
@@ -876,8 +1029,23 @@ async function download(files: FileResource[], archive = false) {
     border: none;
     background: none;
     color: var(--admin-fg);
-    img { max-width: 100%; max-height: var(--thumb-height); object-fit: contain; border-radius: var(--admin-radius); }
-    strong { font-weight: 550; font-size: .88rem; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    img {
+      max-width: 100%;
+      max-height: var(--thumb-height);
+      object-fit: contain;
+      border-radius: var(--admin-radius);
+    }
+
+    strong {
+      font-weight: 550;
+      font-size: .88rem;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
     .format-tile {
       font-size: .91rem;
       height: min(5.15rem, var(--thumb-height));
@@ -885,52 +1053,113 @@ async function download(files: FileResource[], archive = false) {
       aspect-ratio: .825;
       border-radius: .64rem;
       padding-top: .7rem;
-      background:
-          linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--format-color) 30%, var(--admin-surface)) 51%) top right / 1.16rem 1.16rem no-repeat,
-          linear-gradient(145deg, var(--admin-surface), color-mix(in srgb, var(--format-color) 16%, var(--admin-surface)));
+      background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--format-color) 30%, var(--admin-surface)) 51%) top right / 1.16rem 1.16rem no-repeat,
+      linear-gradient(145deg, var(--admin-surface), color-mix(in srgb, var(--format-color) 16%, var(--admin-surface)));
       clip-path: polygon(0 0, calc(100% - 1.16rem) 0, 100% 1.16rem, 100% 100%, 0 100%);
       box-shadow: inset 0 -4px 10px color-mix(in srgb, var(--format-color) 6%, transparent);
     }
   }
 }
+
 .file-description {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 1.5rem;
   row-gap: 1rem;
-  dt { color: var(--admin-muted); }
-  dd { margin: 0; color: var(--admin-fg); overflow-wrap: anywhere; }
+
+  dt {
+    color: var(--admin-muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--admin-fg);
+    overflow-wrap: anywhere;
+  }
 }
+
 .reference-list {
   padding: 0;
   list-style: none;
-  li { display: flex; align-items: baseline; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--admin-border); }
-  .el-button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: .9rem 0;
+    border-bottom: 1px solid var(--admin-border);
+  }
+
+  .el-button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
+
 .preview-stage {
   display: grid;
-  grid-template-columns: minmax(0,1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
   min-height: 28dvh;
-  img, video { max-width: 100%; max-height: 65dvh; border-radius: var(--admin-radius); }
-  iframe { width: 100%; height: 61dvh; border: none; }
-  .sheet-sample { width: 100%; }
+
+  img, video {
+    max-width: 100%;
+    max-height: 65dvh;
+    border-radius: var(--admin-radius);
+  }
+
+  iframe {
+    width: 100%;
+    height: 61dvh;
+    border: none;
+  }
+
+  .sheet-sample {
+    width: 100%;
+  }
 }
+
 @media (min-width: 769px) and (max-width: 1100px) {
-  .file-source .el-icon, :deep(.el-table-v2__row-cell.referenceCount .el-icon) { display: none; }
-  .file-source, :deep(.el-table-v2__row-cell:is(.fileSize, .ownerName)) { font-size: .8rem; }
-  :deep(.el-table-v2__row-cell.referenceCount .el-button > span) { margin-left: 0; }
+  .file-source .el-icon, :deep(.el-table-v2__row-cell.referenceCount .el-icon) {
+    display: none;
+  }
+  .file-source, :deep(.el-table-v2__row-cell:is(.fileSize, .ownerName)) {
+    font-size: .8rem;
+  }
+  :deep(.el-table-v2__row-cell.referenceCount .el-button > span) {
+    margin-left: 0;
+  }
 }
+
 @media (max-width: 768px) {
-  .library-navigation .el-select { flex: 1; min-width: 0; }
-  .library-navigation :deep(.el-select__wrapper) { min-height: 44px; }
-  .thumbnail-grid .library-info { text-align: center; font-size: .75rem; }
-  .thumbnail-grid article { padding-inline: .4rem; }
-  .library-view { margin-inline-start: auto; }
-  .thumbnail-grid { grid-template-columns: repeat(auto-fill,minmax(min(8rem,100%),1fr)); }
+  .library-navigation .el-select {
+    flex: 1;
+    min-width: 0;
+  }
+  .library-navigation :deep(.el-select__wrapper) {
+    min-height: 44px;
+  }
+  .thumbnail-grid .library-info {
+    text-align: center;
+    font-size: .75rem;
+  }
+  .thumbnail-grid article {
+    padding-inline: .4rem;
+  }
+  .library-view {
+    margin-inline-start: auto;
+  }
+  .thumbnail-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .thumbnail-grid article:hover { transform: none; transition: none; }
+  .thumbnail-grid article:hover {
+    transform: none;
+    transition: none;
+  }
 }
 </style>

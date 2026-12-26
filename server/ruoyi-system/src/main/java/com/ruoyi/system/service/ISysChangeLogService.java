@@ -32,5 +32,5 @@ public interface ISysChangeLogService extends IService<SysChangeLog> {
     SysChangeOptionsVo changeOptions();
 
     PageRes<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
-                                       DataScopePojo userScope, DataScopePojo roleScope, DataScopePojo deptScope);
+                                          DataScopePojo userScope, DataScopePojo roleScope, DataScopePojo deptScope);
 }

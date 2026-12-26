@@ -2,8 +2,9 @@ package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
-import java.util.List;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 public interface SysHolidayMapper extends BaseMapper<SysHoliday> {
     List<SysHoliday> lockSchedule(@Param("year") int year);

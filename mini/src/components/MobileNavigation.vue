@@ -19,7 +19,8 @@
     <slot/>
     <view v-if="activeTab" class="mobile-tabs" role="navigation">
       <button v-for="item in tabs" :key="item.path" class="mobile-tab" hover-class="touch-wave"
-              :class="{'is-current': activeTab === item.path}" :aria-current="activeTab === item.path ? 'page' : undefined"
+              :class="{'is-current': activeTab === item.path}"
+              :aria-current="activeTab === item.path ? 'page' : undefined"
               @click="switchPage(item.path)">
         <uni-icons :type="item.icon" color="inherit" size="21" aria-hidden="true"/>
         <text>{{ item.label }}</text>
@@ -60,6 +61,7 @@ function measureBar() {
     '--mobile-capsule': (rect?.left ? windowWidth - rect.left + 8 : 104) + 'px'
   }
 }
+
 measureBar()
 uni.onWindowResize(measureBar)
 onBeforeUnmount(() => uni.offWindowResize(measureBar))
@@ -67,6 +69,7 @@ onBeforeUnmount(() => uni.offWindowResize(measureBar))
 
 // 跳转或等待放弃修改确认时忽略重复点击，避免连退两页。
 let navigating = false
+
 async function goBack() {
   if (navigating) return
   navigating = true
@@ -94,7 +97,10 @@ async function switchPage(path: string) {
 <style lang="scss" scoped>
 @use '../../../shared/platinum';
 
-.edit-indicator { @include platinum.edit-indicator; }
+.edit-indicator {
+  @include platinum.edit-indicator;
+}
+
 .mobile-screen {
   --mobile-status: env(safe-area-inset-top, 0px);
   --mobile-bar: 48px;
@@ -113,7 +119,10 @@ async function switchPage(path: string) {
   padding-bottom: calc(var(--bottom-inset) + var(--mobile-tabs-space));
   color: var(--admin-fg);
   background: var(--admin-sky);
-  &.has-tabs { --mobile-tabs-space: 84px; }
+
+  &.has-tabs {
+    --mobile-tabs-space: 84px;
+  }
 }
 
 .mobile-reflection {
@@ -137,6 +146,7 @@ async function switchPage(path: string) {
   position: sticky;
   top: 0;
   z-index: 5;
+
   &::before {
     content: '';
     position: absolute;
@@ -148,6 +158,7 @@ async function switchPage(path: string) {
     mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
   }
 }
+
 .mobile-bar {
   display: flex;
   gap: 6px;
@@ -190,7 +201,10 @@ async function switchPage(path: string) {
   margin: 0;
   background: transparent;
   line-height: 1.25;
-  &::after { border: 0; }
+
+  &::after {
+    border: 0;
+  }
 }
 
 .nav-control {
@@ -200,8 +214,14 @@ async function switchPage(path: string) {
   border-radius: 14px;
 }
 
-.appearance-button { color: var(--btn-violet); }
-.mobile-back { margin-left: -12px; }
+.appearance-button {
+  color: var(--btn-violet);
+}
+
+.mobile-back {
+  margin-left: -12px;
+}
+
 .mobile-tabs {
   position: fixed;
   left: calc(14px + var(--left-inset));
@@ -236,14 +256,27 @@ async function switchPage(path: string) {
   padding-top: var(--mobile-status);
   padding-right: max(12px, calc(var(--mobile-capsule) - var(--right-inset)));
 }
-.mobile-bar { padding-left: 10px; }
-.mobile-title { font-size: 15px; }
-@media (max-width: 375px) {
-  .edit-indicator { font-size: 0; gap: 0; }
+
+.mobile-bar {
+  padding-left: 10px;
 }
+
+.mobile-title {
+  font-size: 15px;
+}
+
+@media (max-width: 375px) {
+  .edit-indicator {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
 /* #endif */
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .mobile-reflection { display: none; }
+  .mobile-reflection {
+    display: none;
+  }
 }
 </style>

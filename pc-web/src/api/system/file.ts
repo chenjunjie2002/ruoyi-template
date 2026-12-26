@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {FileLink, FileReference, FileResource, BasePageDto, R, PageRes} from '@/types/api/common'
+import type {BasePageDto, FileLink, FileReference, FileResource, PageRes, R} from '@/types/api/common'
 
 const root = '/system/file'
 
@@ -28,7 +28,7 @@ export function listFiles(params: FileQuery): Promise<PageRes<FileResource>> {
 export async function syncFiles(signal: AbortSignal) {
     let cursor: string | null = null
     do {
-        const {data}: R<{configured: boolean, continuationToken: string | null}> = await post(
+        const {data}: R<{ configured: boolean, continuationToken: string | null }> = await post(
             root + '/sync', {continuationToken: cursor}, {signal, timeout: 30_000, repeatable: true})
         if (!data.configured) return false
         if (cursor && cursor === data.continuationToken) throw new Error('文件目录分页异常')

@@ -1,7 +1,9 @@
 <template>
   <div class="app-container">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra><async-button kind="refresh" @click="getList">重新加载</async-button></template>
+      <template #extra>
+        <async-button kind="refresh" @click="getList">重新加载</async-button>
+      </template>
     </el-result>
     <el-tabs v-show="!failure">
       <el-tab-pane label="CPU">
@@ -18,13 +20,15 @@
         </virtual-table>
       </el-tab-pane>
       <el-tab-pane label="服务器信息">
-        <virtual-table table-id="monitor-server-serverRows" :data="serverRows" row-key="name" :columns="propertyColumns"/>
+        <virtual-table table-id="monitor-server-serverRows" :data="serverRows" row-key="name"
+                       :columns="propertyColumns"/>
       </el-tab-pane>
       <el-tab-pane label="Java虚拟机信息">
         <virtual-table table-id="monitor-server-javaRows" :data="javaRows" row-key="name" :columns="propertyColumns"/>
       </el-tab-pane>
       <el-tab-pane label="磁盘状态">
-        <virtual-table table-id="monitor-server-server-sysFiles" :data="server.sysFiles || []" row-key="dirName" :columns="diskColumns">
+        <virtual-table table-id="monitor-server-server-sysFiles" :data="server.sysFiles || []" row-key="dirName"
+                       :columns="diskColumns">
           <template #usage="{ row }">
             <span :class="{'text-danger': row.usage > 80}">{{ row.usage }}%</span>
           </template>
@@ -107,6 +111,7 @@ const javaRows = computed(() => {
 
 
 const failure = ref<'forbidden' | 'failed'>()
+
 function getList() {
   failure.value = undefined
   modal.loading("正在加载服务监控数据，请稍候！")

@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import {computed, watch} from 'vue'
 
-const emit = defineEmits<{click: []}>()
+const emit = defineEmits<{ click: [] }>()
 const props = withDefaults(defineProps<{
   title: string
   type?: 'line' | 'circle' | 'square'

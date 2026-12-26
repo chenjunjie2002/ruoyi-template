@@ -1,7 +1,8 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor"
+                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="我的" active-tab="/pages/mine/index">
@@ -9,15 +10,19 @@
       <text v-if="environment" class="environment-label">{{ environment }}</text>
       <view class="menu-list">
         <view class="profile">
-          <image-preview class="profile-avatar" :src="user.avatar" alt="修改头像" :preview="false" @activate="open('avatar/index')"/>
+          <image-preview class="profile-avatar" :src="user.avatar" alt="修改头像" :preview="false"
+                         @activate="open('avatar/index')"/>
           <view class="profile-info" hover-class="touch-wave" @click="open('info/index')">
             <text class="user-name">{{ user.name }}</text>
             <text>个人信息</text>
           </view>
           <uni-icons type="right" size="18" color="var(--admin-primary)" @click="open('info/index')"/>
         </view>
-        <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" hover-class="touch-wave" @click="open(item.path)">
-          <view class="module-icon"><uni-icons :type="item.icon" color="inherit" size="19"/></view>
+        <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" hover-class="touch-wave"
+              @click="open(item.path)">
+          <view class="module-icon">
+            <uni-icons :type="item.icon" color="inherit" size="19"/>
+          </view>
           <text>{{ item.title }}</text>
         </view>
       </view>
@@ -49,6 +54,7 @@ const items = [
 function open(path: string) {
   tab.navigateTo('/pages/mine/' + path)
 }
+
 // #ifdef MP-WEIXIN
 onShow(() => uni.hideTabBar({animation: false}))
 // #endif

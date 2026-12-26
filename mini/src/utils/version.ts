@@ -16,6 +16,7 @@ let refreshConfig: () => void
 let manager: ReturnType<typeof uni.getUpdateManager>
 let packageReady = false
 let packageFailed = false
+
 // #endif
 
 export async function guardRequest<T>(send: () => Promise<T>) {
@@ -36,7 +37,7 @@ async function readVersion(url: string, server = false) {
             url, timeout: 10000, dataType: 'json',
             ...(server ? {method: 'POST' as const, data: {}} : {})
         })
-        if (statusCode === 200) return data as {code?: number; data?: {serverVersion?: string}; version?: string}
+        if (statusCode === 200) return data as { code?: number; data?: { serverVersion?: string }; version?: string }
     } catch {
         // 部署中断网时留待下一次前台检查。
     }
@@ -96,7 +97,11 @@ async function requireUpdate() {
             wx.disableAlertBeforeUnload?.()
             if (packageReady) return manager.applyUpdate()
             if (packageFailed) {
-                return wx.exitMiniProgram({fail: retry, success: () => { prompting = false }})
+                return wx.exitMiniProgram({
+                    fail: retry, success: () => {
+                        prompting = false
+                    }
+                })
             }
             refreshConfig()
             baseline = ''

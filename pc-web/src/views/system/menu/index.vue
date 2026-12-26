@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="menu" :model="queryParams" :dicts="{sys_normal_disable, sys_show_hide}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="menu" :model="queryParams"
+                   :dicts="{sys_normal_disable, sys_show_hide}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -19,8 +20,10 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-menu" ref="grid" external-tools v-loading="loading" :data="menuList" row-key="menuId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="system-menu" ref="grid" external-tools v-loading="loading" :data="menuList"
+                   row-key="menuId" :columns="tableColumns"
                    tree-column="menuName" :expand-all="isExpandAll">
       <template #menuName="{ row }">
         <svg-icon :icon-class="row.icon"/>
@@ -36,7 +39,8 @@
         <el-tag v-else-if="row.menuType === 'F'" type="warning" size="small">按钮</el-tag>
       </template>
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:menu:edit'])" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:menu:edit'])"
+                         controls-position="right" :min="0"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -44,7 +48,8 @@
     </virtual-table>
 
     <edit-dialog v-if="detailId" :model-value="true" title="菜单详情" detail="menu"
-                 :detail-id="detailId" :load-detail="getMenu" :dicts="{sys_normal_disable, sys_show_hide}" @cancel="detailId = undefined"/>
+                 :detail-id="detailId" :load-detail="getMenu" :dicts="{sys_normal_disable, sys_show_hide}"
+                 @cancel="detailId = undefined"/>
 
     <!-- 添加或修改菜单对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -203,9 +208,12 @@ import type {MenuQueryParams, SysMenu} from '@/types/api/system/menu'
 const router = useRouter()
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:menu:query']))
+
 function rowActions(row: SysMenu) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.menuId }),
+    detail: canQuery.value && (() => {
+      detailId.value = row.menuId
+    }),
     edit: canQuery.value && checkPermi(['system:menu:edit']) && (() => handleUpdate(row)),
     add: checkPermi(['system:menu:add']) && (() => handleAdd(row)),
     history: canQuery.value && (() => router.push('/system/menu-changes/index/' + row.menuId)),
@@ -213,7 +221,7 @@ function rowActions(row: SysMenu) {
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   {key: 'menuName', title: '菜单名称', weight: 2.4, align: 'left'},
   {key: 'menuType', title: '类型', weight: 0.88},

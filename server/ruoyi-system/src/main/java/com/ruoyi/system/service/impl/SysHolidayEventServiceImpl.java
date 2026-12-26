@@ -20,8 +20,9 @@ import java.util.stream.Collectors;
 
 import static com.ruoyi.common.enums.ErrorCodeEnums.HOLIDAY_SYNC_CONFLICT;
 import static com.ruoyi.common.enums.HolidayEventType.*;
-import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplFacility.*;
-import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.*;
+import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplFacility.calendarEvents;
+import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplFacility.event;
+import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.eventNames;
 
 @Service
 public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMapper, SysHolidayEvent> implements ISysHolidayEventService {
@@ -41,7 +42,9 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
                 .orderByAsc(SysHolidayEvent::getEventType, SysHolidayEvent::getEventName).list();
     }
 
-    /** 与日期一起提交。只修改变化的明细，已撤回的事件恢复时继续使用原主键。 */
+    /**
+     * 与日期一起提交。只修改变化的明细，已撤回的事件恢复时继续使用原主键。
+     */
     @Override
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public void syncEvents(List<SysHoliday> days, HolidaySchedulePojo announcement) {

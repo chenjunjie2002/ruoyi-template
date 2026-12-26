@@ -11,7 +11,8 @@ import java.time.Year;
 import java.util.HashMap;
 
 import static com.ruoyi.common.constant.HolidayConstants.*;
-import static com.ruoyi.common.enums.ErrorCodeEnums.*;
+import static com.ruoyi.common.enums.ErrorCodeEnums.HOLIDAY_INVALID;
+import static com.ruoyi.common.enums.ErrorCodeEnums.HOLIDAY_YEAR_INVALID;
 
 @UtilityClass
 public class SysHolidayServiceImplFacility {

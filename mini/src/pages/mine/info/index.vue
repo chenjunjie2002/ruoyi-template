@@ -1,14 +1,16 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor"
+                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="个人信息" back>
     <view class="mobile-panel menu-list profile-details">
       <view v-if="failed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
       <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="getUser">
-        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
+        <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>
+        重新加载
       </button>
       <view v-else-if="loading" class="page-state">加载中</view>
       <view v-else>
@@ -25,11 +27,9 @@
 <script setup lang="ts">
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {buttonActions} from '@shared/button-actions'
-import {formatPhone, parseTime, loadFailure} from '@/utils/common'
-import {forbiddenMessage} from '@shared/error-code'
+import {formatPhone, loadFailure, parseTime} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {type ProfileUser, getUserProfile} from "@/api/system/user"
+import {getUserProfile, type ProfileUser} from "@/api/system/user"
 import {computed, ref} from 'vue'
 import {onShow} from "@dcloudio/uni-app"
 
@@ -68,7 +68,10 @@ onShow(getUser)
 </script>
 
 <style scoped>
-.profile-details { padding: 0; }
+.profile-details {
+  padding: 0;
+}
+
 .profile-value {
   flex: 1;
   min-width: 0;

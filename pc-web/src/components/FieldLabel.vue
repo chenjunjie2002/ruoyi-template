@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import {fieldIcon} from '@shared/field-icons'
 
-const props = defineProps<{label: string}>()
+const props = defineProps<{ label: string }>()
 const icon = computed(() => fieldIcon(props.label))
 </script>
 
@@ -22,6 +22,9 @@ const icon = computed(() => fieldIcon(props.label))
   line-height: 1.45;
   overflow-wrap: anywhere;
 
-  .el-icon { flex: none; font-size: 1rem; }
+  .el-icon {
+    flex: none;
+    font-size: 1rem;
+  }
 }
 </style>

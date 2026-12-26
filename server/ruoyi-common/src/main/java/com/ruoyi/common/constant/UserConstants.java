@@ -104,7 +104,9 @@ public class UserConstants {
      */
     public static final String TYPE_BUTTON = "F";
 
-    /** 后台未启用的表单构建组件和系统工具目录。 */
+    /**
+     * 后台未启用的表单构建组件和系统工具目录。
+     */
     public static final String FORM_BUILDER_COMPONENT = "tool/build/";
     public static final String TOOL_DIRECTORY = "tool";
 
@@ -141,10 +143,14 @@ public class UserConstants {
     public static final int PASSWORD_MIN_LENGTH = 5;
     public static final int PASSWORD_MAX_LENGTH = 20;
 
-    /** 导航栏展示的最新公告数。 */
+    /**
+     * 导航栏展示的最新公告数。
+     */
     public static final int NOTICE_TOP_LIMIT = 5;
 
-    /** 账号和口令相关系统参数。 */
+    /**
+     * 账号和口令相关系统参数。
+     */
     public static final String INIT_PASSWORD_MODIFY = "sys.account.initPasswordModify";
     public static final String INIT_PASSWORD = "sys.user.initPassword";
     public static final int IMPORT_BATCH_SIZE = 500;

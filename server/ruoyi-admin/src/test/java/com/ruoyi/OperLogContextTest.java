@@ -126,7 +126,9 @@ class OperLogContextTest {
         assertThat(records.getLast().getErrorMsg()).isEqualTo("显式失败");
         XxlJobContext.setXxlJobContext(new XxlJobContext(4, "", 100, 0, null, 0, 1));
         var error = new IllegalStateException("执行异常");
-        assertThatThrownBy(() -> task.execute(() -> { throw error; })).isSameAs(error);
+        assertThatThrownBy(() -> task.execute(() -> {
+            throw error;
+        })).isSameAs(error);
         assertThat(records.getLast().getStatus()).isOne();
         assertThat(records.getLast().getBusinessCode()).isEqualTo(XxlJobContext.HANDLE_CODE_FAIL);
         assertThat(records.getLast().getErrorMsg()).contains(error.getMessage());
@@ -226,7 +228,8 @@ class OperLogContextTest {
     @Test
     void doesNotStartAnotherTraceOnServletRedispatch() throws Exception {
         var aspect = new LogAspect(null, new ObjectMapper(), null);
-        var handler = new HandlerMethod((Runnable) () -> {}, Runnable.class.getMethod("run"));
+        var handler = new HandlerMethod((Runnable) () -> {
+        }, Runnable.class.getMethod("run"));
         for (var type : List.of(DispatcherType.ASYNC, DispatcherType.ERROR)) {
             var request = new MockHttpServletRequest();
             request.setDispatcherType(type);

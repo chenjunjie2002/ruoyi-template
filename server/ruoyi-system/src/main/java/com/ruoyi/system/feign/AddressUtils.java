@@ -15,7 +15,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 
-/** 地址接口的 GBK 解码仅注册在该 Feign 客户端的子上下文。 */
+/**
+ * 地址接口的 GBK 解码仅注册在该 Feign 客户端的子上下文。
+ */
 @Log4j2
 public class AddressUtils implements Decoder {
     private static final String UNKNOWN = "XX XX";

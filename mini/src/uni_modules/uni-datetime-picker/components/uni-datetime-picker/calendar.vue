@@ -32,9 +32,11 @@
                    class="calendar-presets" scroll-x :show-scrollbar="false"
                    :scroll-into-view="activePreset">
         <view class="calendar-preset-list">
-          <button v-for="period in calendarExtras.periods" :key="period.date" class="calendar-preset" :id="'period-' + period.date"
+          <button v-for="period in calendarExtras.periods" :key="period.date" class="calendar-preset"
+                  :id="'period-' + period.date"
                   :class="{'is-current': period.active}" :aria-label="period.title" :aria-pressed="period.active"
-                  @click="selectPeriod(period)">{{ period.name }}</button>
+                  @click="selectPeriod(period)">{{ period.name }}
+          </button>
         </view>
       </scroll-view>
       <view class="uni-calendar__box">
@@ -109,7 +111,8 @@
       </view>
 
       <view v-if="calendarExtras" class="calendar-feedback" aria-live="polite">
-        <view v-if="!calendarExtras.summary && !calendarExtras.status && !calendarExtras.detail" class="calendar-legend">
+        <view v-if="!calendarExtras.summary && !calendarExtras.status && !calendarExtras.detail"
+              class="calendar-legend">
           <text class="rest">休 · 放假</text>
           <text class="work">班 · 补班</text>
           <text class="festival">节日与节气</text>
@@ -592,7 +595,9 @@ export default {
       // #ifdef H5
       if (this.calendarExtras) document.addEventListener('keydown', this.cancelOnEscape)
       // #endif
-      this.visibilityTimer = setTimeout(() => { this.aniMaskShow = true }, 50)
+      this.visibilityTimer = setTimeout(() => {
+        this.aniMaskShow = true
+      }, 50)
     },
     /**
      * 关闭日历弹窗
@@ -886,7 +891,9 @@ $uni-primary: #007aff !default;
 }
 
 
-.calendar-weekdays { padding-bottom: 7px; }
+.calendar-weekdays {
+  padding-bottom: 7px;
+}
 
 .uni-calendar__weeks {
   position: relative;

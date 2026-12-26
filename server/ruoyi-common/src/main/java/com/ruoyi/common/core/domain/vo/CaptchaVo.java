@@ -6,7 +6,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 图形验证码。 */
+/**
+ * 图形验证码。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

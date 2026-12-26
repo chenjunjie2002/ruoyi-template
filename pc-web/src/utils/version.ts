@@ -28,9 +28,11 @@ async function checkVersion() {
     checking = true
     const [server, resource] = await Promise.all([
         client.post('/system/version', {}, {baseURL: import.meta.env.VITE_APP_BASE_API})
-            .then(({data}: {data: {code: number, data?: {serverVersion?: string}}}) => data?.code === 200 && data.data?.serverVersion).catch(() => null),
+            .then(({data}: {
+                data: { code: number, data?: { serverVersion?: string } }
+            }) => data?.code === 200 && data.data?.serverVersion).catch(() => null),
         client.get(import.meta.env.BASE_URL + 'version.json', {params: {t: Date.now()}})
-            .then(({data}: {data: {version?: string}}) => data?.version).catch(() => null)
+            .then(({data}: { data: { version?: string } }) => data?.version).catch(() => null)
     ])
     checking = false
     const valid = typeof server === 'string' && server
@@ -55,7 +57,8 @@ async function checkVersion() {
 
 export function watchVersion(hasUploads = () => false) {
     uploading = hasUploads
-    if (!version) return () => {}
+    if (!version) return () => {
+    }
     const resume = () => {
         window.clearInterval(timer)
         if (document.hidden || locked) return

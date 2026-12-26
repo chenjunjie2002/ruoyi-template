@@ -77,7 +77,7 @@ try {
     assert.deepEqual(app.errors, [])
     if (!selected.length) {
         const manifest = readFileSync(new URL('../src/pages.json', import.meta.url), 'utf8')
-        const {pages} = JSON.parse(manifest.replace(/^\s*\/\/.*$/gm, '')) as {pages: {path: string}[]}
+        const {pages} = JSON.parse(manifest.replace(/^\s*\/\/.*$/gm, '')) as { pages: { path: string }[] }
         const enabled = pages.map(item => item.path).filter(path => path !== 'pages/register')
         assert.deepEqual([...app.routes].sort(), enabled.sort())
     }

@@ -49,7 +49,11 @@ export async function launch() {
         }
     })
     const {chromium} = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core')
-    const browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--disable-background-networking', '--disable-gpu']})
+    const browser = await chromium.launch({
+        channel: 'chrome',
+        headless: true,
+        args: ['--disable-background-networking', '--disable-gpu']
+    })
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
     const address = server.address()
     assert(address && typeof address === 'object')
@@ -67,7 +71,10 @@ export async function launch() {
             const url = new URL(route.request().url())
             if (url.origin === host || url.origin === backend.origin) return route.continue()
             // 协议和官网只验证跳转，不把隔离会话或统计事件发往外网。
-            if (route.request().isNavigationRequest()) return route.fulfill({contentType: 'text/html', body: '<p>External</p>'})
+            if (route.request().isNavigationRequest()) return route.fulfill({
+                contentType: 'text/html',
+                body: '<p>External</p>'
+            })
             return route.fulfill({status: 204, headers: {'Access-Control-Allow-Origin': '*'}})
         })
         const page = await context.newPage()
@@ -108,6 +115,7 @@ export async function launch() {
         server.close()
         server.closeAllConnections()
     }
+
     return {open, close, host, routes, paths, errors}
 }
 
@@ -167,5 +175,20 @@ export function controls(page: Page) {
         await picker.setFiles(resolve(root, 'static/logo.png'))
     }
 
-    return {show, click, text, field, fill, tab, back, confirm, loaded, checkWidth, response, login, logout, chooseImage}
+    return {
+        show,
+        click,
+        text,
+        field,
+        fill,
+        tab,
+        back,
+        confirm,
+        loaded,
+        checkWidth,
+        response,
+        login,
+        logout,
+        chooseImage
+    }
 }

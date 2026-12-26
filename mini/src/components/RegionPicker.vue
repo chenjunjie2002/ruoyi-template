@@ -17,9 +17,11 @@
       <view v-if="!keyword" class="region-path">
         <button :class="{selected: !path.length}" @click="browse(rootRegion)">省级</button>
         <button v-for="part in path" :key="part.regionCode" :class="{selected: parent === part.regionCode}"
-                @click="browse(part.regionCode)">{{ part.regionName }}</button>
+                @click="browse(part.regionCode)">{{ part.regionName }}
+        </button>
       </view>
-      <scroll-view v-if="options.length" :key="parent + keyword" class="region-list" :class="{long: options.length > 4}" scroll-y>
+      <scroll-view v-if="options.length" :key="parent + keyword" class="region-list" :class="{long: options.length > 4}"
+                   scroll-y>
         <button v-for="item in options" :key="item.regionCode" :class="{selected: modelValue === item.regionCode}"
                 @click="select(item)">
           <text>{{ keyword ? index.label(item.regionCode) : item.regionName }}</text>
@@ -32,11 +34,10 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, shallowRef, onMounted} from 'vue'
+import {computed, onMounted, ref, shallowRef} from 'vue'
 import {regionOptions} from '@/api/common'
 import {loadFailure} from '@/utils/common'
-import {forbiddenMessage} from '@shared/error-code'
-import {type RegionOption, regionIndex, rootRegion} from '@shared/ui-fields'
+import {regionIndex, type RegionOption, rootRegion} from '@shared/ui-fields'
 
 const props = defineProps({
   modelValue: {type: String, default: ''},
@@ -88,10 +89,12 @@ function browse(code: string) {
   parent.value = code
   keyword.value = ''
 }
+
 function select(item: RegionOption) {
   if (index.value.children.has(item.regionCode)) browse(item.regionCode)
   else choose(item.regionCode)
 }
+
 function choose(code: string) {
   emit('update:modelValue', code)
   emit('change', index.value.byCode.get(code) ?? null)
@@ -103,12 +106,17 @@ defineExpose({refresh: load})
 </script>
 
 <style scoped>
-.region-picker { width: 100%; min-width: 0; }
+.region-picker {
+  width: 100%;
+  min-width: 0;
+}
+
 .region-line, .region-path, .chosen, .region-list button {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+
 .region-picker button {
   margin: 0;
   padding: 8px 10px;
@@ -121,16 +129,44 @@ defineExpose({refresh: load})
   text-align: left;
   overflow-wrap: anywhere;
 }
-.region-picker button::after { border: none; }
+
+.region-picker button::after {
+  border: none;
+}
+
 .region-line, .region-options {
   border: 1px solid var(--admin-border);
   border-radius: 12px;
   background: var(--glass-panel);
 }
-.region-options { padding: 10px; margin-top: 8px; }
-.chosen { flex: 1; min-width: 0; justify-content: space-between; }
-.region-path { flex-wrap: wrap; padding: 8px 0; }
-.region-list.long { height: min(36vh, 22rem); }
-.region-list button { width: 100%; justify-content: space-between; border-top: 1px solid var(--glass-line); }
-.hint { color: var(--admin-muted); }
+
+.region-options {
+  padding: 10px;
+  margin-top: 8px;
+}
+
+.chosen {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+}
+
+.region-path {
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+
+.region-list.long {
+  height: min(36vh, 22rem);
+}
+
+.region-list button {
+  width: 100%;
+  justify-content: space-between;
+  border-top: 1px solid var(--glass-line);
+}
+
+.hint {
+  color: var(--admin-muted);
+}
 </style>

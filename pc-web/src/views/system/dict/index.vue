@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="dict" :model="queryParams" :dicts="{sys_normal_disable}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="dict" :model="queryParams"
+                   :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -22,11 +23,15 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-dict" ref="grid" external-tools v-loading="loading" :data="typeList" row-key="dictId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="system-dict" ref="grid" external-tools v-loading="loading" :data="typeList"
+                   row-key="dictId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #dictType="{ row }">
-        <el-button link type="primary" @click="handleViewData(row)"><match-text :text="row.dictType" :keyword="keywords.dictType"/></el-button>
+        <el-button link type="primary" @click="handleViewData(row)">
+          <match-text :text="row.dictType" :keyword="keywords.dictType"/>
+        </el-button>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -45,7 +50,8 @@
     />
 
     <edit-dialog v-if="detailId" :model-value="true" title="字典类型详情" detail="dict"
-                 :detail-id="detailId" :load-detail="getType" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
+                 :detail-id="detailId" :load-detail="getType" :dicts="{sys_normal_disable}"
+                 @cancel="detailId = undefined"/>
 
     <!-- 添加或修改参数配置对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -81,7 +87,7 @@
 import tab from '@/plugins/tab'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
-import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -93,9 +99,12 @@ import type {DictTypeQueryParams, SysDictType} from '@/types/api/system/dict'
 const router = useRouter()
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:dict:query']))
+
 function rowActions(row: SysDictType) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.dictId }),
+    detail: canQuery.value && (() => {
+      detailId.value = row.dictId
+    }),
     edit: canQuery.value && checkPermi(['system:dict:edit']) && (() => handleUpdate(row)),
     dictData: canQuery.value && (() => handleDataList(row)),
     history: canQuery.value && (() => router.push('/system/dict-changes/index/' + row.dictId)),
@@ -103,7 +112,7 @@ function rowActions(row: SysDictType) {
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   ...(checkPermi(['system:dict:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'dictId', title: '字典编号'},

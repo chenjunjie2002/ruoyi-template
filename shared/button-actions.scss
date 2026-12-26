@@ -2,17 +2,17 @@
 
 // 顺序为浅色图标、反馈色、深色图标、反馈色。主操作直接使用实色。
 $tones: (
-  "green": (#006b4b, #cdefe1, #64edbf, #134435),
-  "yellow": (#965000, #ffe8bf, #ffc16b, #50321c),
-  "blue": (#314bc0, #e1e7ff, #acbaff, #303565),
-  "violet": (#7333b9, #efe0ff, #d0a4ff, #442a61),
-  "cyan": (#00637e, #d0f0fb, #65def8, #133f55),
-  "teal": (#006963, #cbf3ec, #68e6d7, #10443f),
-  "slate": (#365576, #dce8f7, #abcdff, #283e57),
-  "gray": (#43485a, #e3e6ef, #c9cfdf, #343a48),
-  "red": (#b01f49, #ffe0eb, #ff91ad, #532436),
-  "primary": (#fff, #4354d6, #fff, #4e5ad6),
-  "destructive": (#fff, #be244d, #fff, #c22b51)
+        "green": (#006b4b, #cdefe1, #64edbf, #134435),
+        "yellow": (#965000, #ffe8bf, #ffc16b, #50321c),
+        "blue": (#314bc0, #e1e7ff, #acbaff, #303565),
+        "violet": (#7333b9, #efe0ff, #d0a4ff, #442a61),
+        "cyan": (#00637e, #d0f0fb, #65def8, #133f55),
+        "teal": (#006963, #cbf3ec, #68e6d7, #10443f),
+        "slate": (#365576, #dce8f7, #abcdff, #283e57),
+        "gray": (#43485a, #e3e6ef, #c9cfdf, #343a48),
+        "red": (#b01f49, #ffe0eb, #ff91ad, #532436),
+        "primary": (#fff, #4354d6, #fff, #4e5ad6),
+        "destructive": (#fff, #be244d, #fff, #c22b51)
 );
 
 @mixin palette($offset: 0) {

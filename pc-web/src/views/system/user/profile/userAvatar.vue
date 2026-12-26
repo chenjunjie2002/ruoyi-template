@@ -2,7 +2,8 @@
   <div class="user-info-head">
     <img :src="userStore.avatar" role="button" tabindex="0" @click="editCropper" @keydown.enter="editCropper"
          @keydown.space.prevent="editCropper" alt="点击上传头像" title="点击上传头像" class="img-circle img-lg"/>
-    <el-dialog :title="title" v-model="open" append-to-body :before-close="requestClose" @opened="modalOpened" @close="closeDialog">
+    <el-dialog :title="title" v-model="open" append-to-body :before-close="requestClose" @opened="modalOpened"
+               @close="closeDialog">
       <el-row :inert="uploading || undefined">
         <el-col :xs="24" :md="12" :style="{ height: 'clamp(14rem, 40dvh, 24rem)' }">
           <image-cropper v-if="visible" ref="cropper" :src="options.img" :ratio="[1, 1]" fixed-box
@@ -100,13 +101,20 @@ function beforeUpload(file: File) {
 
 const ready = ref(false)
 const dirty = ref(false)
+
 function changed() {
   return open.value && dirty.value
 }
+
 async function requestClose(done: () => void) {
   if (!uploading.value && (!changed() || await allowDiscard())) done()
 }
-defineExpose({saving: uploading, changed, reset: () => { open.value = false }})
+
+defineExpose({
+  saving: uploading, changed, reset: () => {
+    open.value = false
+  }
+})
 
 async function uploadImg() {
   if (uploading.value || !ready.value || !cropper.value) return

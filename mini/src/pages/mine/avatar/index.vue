@@ -1,14 +1,16 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor"
+                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="修改头像" back :before-back="guard.leave" :modified="guard.dirty.value">
     <view class="avatar-page">
       <image-cropper ref="cropper" :disabled="busy" :ratio="[1, 1]" @change="selection = $event">
         <button class="mobile-action" :class="buttonActions.upload.tone" :disabled="busy" @click="choose">
-          <uni-icons :type="buttonActions.upload.mobileIcon" size="18" color="var(--action-tone)"/>选择头像
+          <uni-icons :type="buttonActions.upload.mobileIcon" size="18" color="var(--action-tone)"/>
+          选择头像
         </button>
         <button class="primary" :disabled="busy || !ready" :loading="busy" @click="submit">提交</button>
       </image-cropper>
@@ -19,7 +21,6 @@
 
 <script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {buttonActions} from '@shared/button-actions'
 import {ref} from 'vue'
 import {onReady, onResize} from '@dcloudio/uni-app'
 import {useUserStore} from '@/store'
@@ -51,11 +52,14 @@ async function load(src: string, initial = false) {
     if (initial) guard.begin()
   }
 }
+
 onReady(() => {
   guard.begin()
   load(user.avatar, true)
 })
-onResize(({size}) => { if (size) cropper.value?.resize(size) })
+onResize(({size}) => {
+  if (size) cropper.value?.resize(size)
+})
 
 function choose() {
   if (busy.value) return
@@ -76,7 +80,7 @@ async function submit() {
     modal.msgSuccess('修改成功')
     uni.navigateBack()
   } catch (error) {
-    if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
+    if (!(error as { notified?: boolean })?.notified) modal.msgError('上传图片失败')
   } finally {
     busy.value = false
   }

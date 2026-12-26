@@ -6,7 +6,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 账号登录。 */
+/**
+ * 账号登录。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

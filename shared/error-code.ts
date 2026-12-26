@@ -7,12 +7,12 @@ export const VERSION_CONFLICT_CODE = 100002
 export const forbiddenMessage = '当前操作没有权限'
 
 export function isVersionConflict(error: unknown) {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === VERSION_CONFLICT_CODE
+    return typeof error === 'object' && error !== null && 'code' in error && error.code === VERSION_CONFLICT_CODE
 }
 
 export function errorMessage(code: unknown, message?: unknown) {
-  if (code === UNAUTHORIZED_CODE) return '认证失败，无法访问系统资源'
-  if (code === FORBIDDEN_CODE) return forbiddenMessage
-  if (code === 404) return '访问资源不存在'
-  return typeof message === 'string' && message.trim() ? message : '系统未知错误，请反馈给管理员'
+    if (code === UNAUTHORIZED_CODE) return '认证失败，无法访问系统资源'
+    if (code === FORBIDDEN_CODE) return forbiddenMessage
+    if (code === 404) return '访问资源不存在'
+    return typeof message === 'string' && message.trim() ? message : '系统未知错误，请反馈给管理员'
 }

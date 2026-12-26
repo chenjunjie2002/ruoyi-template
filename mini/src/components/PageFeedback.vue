@@ -13,20 +13,26 @@
         <text>{{ prompt.content }}</text>
       </scroll-view>
       <view class="confirm-buttons">
-        <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">{{ prompt.cancelText }}</button>
-        <button class="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">{{ prompt.confirmText }}</button>
+        <button v-if="prompt.showCancel" class="confirm-cancel" tabindex="0" @click="decide(false)">{{
+            prompt.cancelText
+          }}
+        </button>
+        <button class="primary" :class="{destructive: prompt.danger}" tabindex="0" @click="decide(true)">
+          {{ prompt.confirmText }}
+        </button>
       </view>
     </view>
   </view>
-  <button v-if="showTop && !prompt" class="feedback-glass page-top" :class="{'above-actions': aboveActions}" aria-label="返回顶部" @click="toTop">
+  <button v-if="showTop && !prompt" class="feedback-glass page-top" :class="{'above-actions': aboveActions}"
+          aria-label="返回顶部" @click="toTop">
     <uni-icons type="arrow-up" color="var(--admin-primary)" size="22" aria-hidden="true"/>
   </button>
 </template>
 
 <script setup lang="ts">
-import {messages, prompt, decide} from '@/plugins/modal'
+import {decide, messages, prompt} from '@/plugins/modal'
 // #ifdef H5
-import {nextTick, watch, onBeforeUnmount, ref, type ComponentPublicInstance} from 'vue'
+import {type ComponentPublicInstance, nextTick, onBeforeUnmount, ref, watch} from 'vue'
 // #endif
 defineProps({showTop: Boolean, aboveActions: Boolean})
 const icons = {info: 'info-filled', success: 'checkbox-filled', error: 'clear', warning: 'info-filled'}
@@ -38,9 +44,11 @@ function toTop() {
   // #endif
   uni.pageScrollTo({scrollTop: 0, duration})
 }
+
 function cancel() {
   if (prompt.value?.showCancel) decide(false)
 }
+
 // #ifdef H5
 const dialog = ref<HTMLElement | ComponentPublicInstance>()
 let trigger: HTMLElement | null = null
@@ -103,10 +111,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   padding-inline: calc(16px + var(--left-inset)) calc(16px + var(--right-inset));
   box-sizing: border-box;
 }
+
 .message-stack {
   top: calc(var(--mobile-status) + var(--mobile-bar) + 16px);
   pointer-events: none;
 }
+
 .feedback-glass {
   color: var(--admin-fg);
   background: var(--glass-sheen), var(--glass-dense);
@@ -114,6 +124,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   box-shadow: var(--glass-shadow);
   box-sizing: border-box;
 }
+
 .feedback-toast {
   --tone: var(--btn-blue);
   border-left: 3px solid var(--tone);
@@ -127,9 +138,19 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   border-radius: 18px;
   overflow-wrap: anywhere;
 }
-.feedback-toast.success { --tone: var(--admin-success); }
-.feedback-toast.error { --tone: var(--admin-danger); }
-.feedback-toast.warning { --tone: var(--admin-warning); }
+
+.feedback-toast.success {
+  --tone: var(--admin-success);
+}
+
+.feedback-toast.error {
+  --tone: var(--admin-danger);
+}
+
+.feedback-toast.warning {
+  --tone: var(--admin-warning);
+}
+
 .confirm-mask {
   z-index: 10000;
   top: 0;
@@ -137,6 +158,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   align-items: center;
   background: var(--modal-veil);
 }
+
 .confirm-dialog {
   background: var(--modal-surface);
   box-shadow: var(--glass-rim), 0 24px 70px #05082138;
@@ -150,7 +172,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   text-align: center;
   border-radius: 22px;
 }
-.confirm-title { font-weight: 600; font-size: 18px; }
+
+.confirm-title {
+  font-weight: 600;
+  font-size: 18px;
+}
+
 .confirm-message {
   max-height: 45vh;
   max-height: 45dvh;
@@ -158,7 +185,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.confirm-buttons { display: flex; gap: 10px; }
+
+.confirm-buttons {
+  display: flex;
+  gap: 10px;
+}
+
 .confirm-buttons button {
   margin: 0;
   flex: 1;
@@ -169,10 +201,27 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   color: var(--admin-fg);
   background: var(--control-fill);
 }
-.confirm-buttons .confirm-cancel { background: var(--btn-gray-bg); color: var(--btn-gray); }
-.confirm-buttons button.primary { color: var(--btn-primary); background: var(--primary-face); }
-.confirm-buttons button.destructive { background: var(--danger-face); color: var(--btn-destructive); }
-.confirm-buttons button:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: 2px; }
+
+.confirm-buttons .confirm-cancel {
+  background: var(--btn-gray-bg);
+  color: var(--btn-gray);
+}
+
+.confirm-buttons button.primary {
+  color: var(--btn-primary);
+  background: var(--primary-face);
+}
+
+.confirm-buttons button.destructive {
+  background: var(--danger-face);
+  color: var(--btn-destructive);
+}
+
+.confirm-buttons button:focus-visible {
+  outline: 2px solid var(--btn-blue);
+  outline-offset: 2px;
+}
+
 .page-top {
   position: fixed;
   z-index: 41;
@@ -186,6 +235,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
   height: 46px;
   border-radius: 50%;
 }
+
 .page-top.above-actions {
   bottom: calc(var(--bottom-inset) + 82px);
 }

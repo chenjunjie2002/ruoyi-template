@@ -9,7 +9,9 @@
     ],
     "baseUrl": "./",
     "paths": {
-      "@shared/*": ["../shared/*"],
+      "@shared/*": [
+        "../shared/*"
+      ],
       "@/*": [
         "src/*"
       ]

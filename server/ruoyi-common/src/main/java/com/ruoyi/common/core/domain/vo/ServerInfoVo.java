@@ -2,13 +2,13 @@ package com.ruoyi.common.core.domain.vo;
 
 import com.ruoyi.common.utils.Arith;
 import com.ruoyi.common.utils.DateUtils;
-import java.lang.management.ManagementFactory;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+import java.lang.management.ManagementFactory;
 import java.util.List;
 
 @Data

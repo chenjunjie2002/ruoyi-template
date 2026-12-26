@@ -1,7 +1,8 @@
 <template>
   <!-- #ifdef MP-WEIXIN -->
   <page-meta :page-style="$appearance.pageStyle" :background-color="$appearance.navigationColor">
-    <navigation-bar :background-color="$appearance.navigationColor" :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
+    <navigation-bar :background-color="$appearance.navigationColor"
+                    :front-color="$appearance.dark ? '#ffffff' : '#000000'"/>
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="若依移动端注册" back auth :logo="globalConfig.appInfo.logo">
@@ -22,14 +23,17 @@
             <input v-model="registerForm.password" @focus="focusedField = 'password'" @blur="focusedField = ''"
                    :password="true" class="input" placeholder="请输入密码" maxlength="20"/>
           </view>
-          <view id="field-confirmPassword" class="input-item" :class="{'is-focused': focusedField === 'confirmPassword'}">
+          <view id="field-confirmPassword" class="input-item"
+                :class="{'is-focused': focusedField === 'confirmPassword'}">
             <text class="required">*</text>
             <view class="iconfont icon-password icon"></view>
-            <input v-model="registerForm.confirmPassword" @focus="focusedField = 'confirmPassword'" @blur="focusedField = ''"
+            <input v-model="registerForm.confirmPassword" @focus="focusedField = 'confirmPassword'"
+                   @blur="focusedField = ''"
                    :password="true" class="input" placeholder="请输入重复密码"
                    maxlength="20"/>
           </view>
-          <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
+          <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}"
+                v-if="captchaEnabled">
             <text class="required">*</text>
             <view class="iconfont icon-code icon"></view>
             <input v-model="registerForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
@@ -65,6 +69,7 @@ import {useConfigStore} from '@/store'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
+
 const globalConfig = useConfigStore().config
 const focusedField = ref("")
 const codeUrl = ref("")

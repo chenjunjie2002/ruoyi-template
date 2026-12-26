@@ -7,7 +7,7 @@ export interface UploadToken {
     key: string
     ticket?: string
     successActionStatus: number
-    fields: {name: string; value: string}[]
+    fields: { name: string; value: string }[]
 }
 
 const uploadTimeout = 120_000

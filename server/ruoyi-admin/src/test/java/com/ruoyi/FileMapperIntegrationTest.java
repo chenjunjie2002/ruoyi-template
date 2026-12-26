@@ -31,11 +31,11 @@ import java.util.UUID;
 
 import static com.ruoyi.common.constant.FileConstants.*;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
-/** 仅登记隔离测试的文件元数据，不读写对象存储。 */
+/**
+ * 仅登记隔离测试的文件元数据，不读写对象存储。
+ */
 @EnabledIfEnvironmentVariable(named = "RUOYI_FILE_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")

@@ -102,7 +102,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
     /**
      * 修改所在部门正常状态
      *
-     * @param deptIds 部门ID组
+     * @param deptIds  部门ID组
      * @param operator 操作人
      */
     public void updateDeptStatusNormal(@Param("deptIds") String[] deptIds, @Param("operator") String operator);

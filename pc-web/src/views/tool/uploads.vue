@@ -3,17 +3,21 @@
     <table-filters ref="filters" v-show="showSearch" resource="uploads" :model="query" @search="search" @reset="reset"/>
     <el-row class="mb8">
       <div class="transfer-counts">
-        <el-icon><UploadFilled/></el-icon>
+        <el-icon>
+          <UploadFilled/>
+        </el-icon>
         <span>上传中 <count-value :value="app.activeUploads.length - waiting"/></span>
         <span v-if="waiting">等待 <count-value :value="waiting"/></span>
         <span>已完成 <count-value :value="completed"/></span>
       </div>
-      <async-button kind="cancelUpload" :disabled="!selected.some(isUploading)" @click="cancelSelected">取消上传</async-button>
+      <async-button kind="cancelUpload" :disabled="!selected.some(isUploading)" @click="cancelSelected">取消上传
+      </async-button>
       <async-button kind="clear" :disabled="!completed" @click="clearCompleted">清空已完成</async-button>
       <right-toolbar v-model:showSearch="showSearch" :columns="grid?.columnMenu" :refresh="false"/>
     </el-row>
 
-    <virtual-table :reset-filters="filters?.resetApplied" ref="grid" table-id="tool-uploads" :keywords="applied" row-key="id" external-tools :data="paged"
+    <virtual-table :reset-filters="filters?.resetApplied" ref="grid" table-id="tool-uploads" :keywords="applied"
+                   row-key="id" external-tools :data="paged"
                    :columns="columns" v-model:selection="selected" :selectable="isUploading">
       <template #name="{row}">
         <div class="file-identity">
@@ -29,7 +33,12 @@
           <span>{{ uploadStatuses[row.status as UploadStatus] }} · {{ formatPercent(uploadPercent(row)) }}</span>
         </div>
         <el-tooltip v-else-if="row.error" :content="row.error" placement="top">
-          <el-tag type="danger"><el-icon><WarningFilled/></el-icon> {{ uploadStatuses.failed }}</el-tag>
+          <el-tag type="danger">
+            <el-icon>
+              <WarningFilled/>
+            </el-icon>
+            {{ uploadStatuses.failed }}
+          </el-tag>
         </el-tooltip>
         <el-tag v-else :type="row.status === 'done' ? 'success' : row.status === 'interrupted' ? 'warning' : 'info'">
           {{ uploadStatuses[row.status as UploadStatus] }}
@@ -43,7 +52,9 @@
         <async-button kind="retry" v-else-if="row.status !== 'done'" @click="retry(row)">
           {{ app.needsUploadFile(row) ? '重选文件' : '重试' }}
         </async-button>
-        <async-button kind="detail" v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']" @click="router.push({path:'/tool/files',query:{fileName:row.name}})">查看</async-button>
+        <async-button kind="detail" v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']"
+                      @click="router.push({path:'/tool/files',query:{fileName:row.name}})">查看
+        </async-button>
         <span v-else>—</span>
       </template>
     </virtual-table>
@@ -55,11 +66,11 @@
 
 <script setup lang="ts" name="UploadTasks">
 import {confirmAction} from '@/plugins/modal'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
 import axios from 'axios'
 import CountValue from '@/components/CountValue.vue'
-import {formatPercent, parseTime} from '@/utils/ruoyi'
-import useAppStore, {fileSizeLabel, isUploading, uploadPercent, uploadSources, uploadStatuses, uploadTimeLeft} from '@/store/modules/app'
+import {parseTime} from '@/utils/ruoyi'
+import useAppStore, {isUploading, uploadPercent, uploadTimeLeft} from '@/store/modules/app'
 import type {TableColumnMenu, UploadSource, UploadStatus, UploadTask} from '@/types/api/common'
 
 const app = useAppStore()
@@ -75,7 +86,7 @@ const columns = [
   {key: 'createdAt', title: '创建时间', weight: 2.0},
   {key: 'actions', title: '操作', weight: 1.08}
 ]
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const showSearch = ref(true)
 const filters = useTemplateRef('filters')
 const query = reactive<Record<string, string>>({})
@@ -112,6 +123,7 @@ function search() {
   applied.value = {...query}
   page.value = 1
 }
+
 function reset() {
   filters.value?.resetFields()
   search()
@@ -150,7 +162,10 @@ function reselect(event: Event) {
 </script>
 
 <style scoped lang="scss">
-.upload-center > .el-row .el-button + .el-button { margin: 0; }
+.upload-center > .el-row .el-button + .el-button {
+  margin: 0;
+}
+
 .transfer-counts {
   display: inline-flex;
   align-items: center;
@@ -158,9 +173,19 @@ function reselect(event: Event) {
   margin-inline-end: .5rem;
   font-size: .86rem;
   color: var(--admin-muted);
-  strong { margin-left: .25rem; color: var(--admin-fg); font-variant-numeric: tabular-nums; }
-  .el-icon { color: var(--admin-primary); font-size: 1.22rem; }
+
+  strong {
+    margin-left: .25rem;
+    color: var(--admin-fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .el-icon {
+    color: var(--admin-primary);
+    font-size: 1.22rem;
+  }
 }
+
 .transfer-progress {
   width: 100%;
   display: grid;

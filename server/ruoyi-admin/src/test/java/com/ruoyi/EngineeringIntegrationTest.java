@@ -7,36 +7,14 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.BaseEntity;
 import com.ruoyi.common.core.domain.dto.SysUserImportDto;
-import com.ruoyi.common.core.domain.entity.SysDept;
-import com.ruoyi.common.core.domain.entity.SysDictData;
-import com.ruoyi.common.core.domain.entity.SysDictType;
-import com.ruoyi.common.core.domain.entity.SysMenu;
-import com.ruoyi.common.core.domain.entity.SysPost;
-import com.ruoyi.common.core.domain.entity.SysRole;
-import com.ruoyi.common.core.domain.entity.SysUser;
-import com.ruoyi.common.core.domain.entity.SysUserRole;
+import com.ruoyi.common.core.domain.entity.*;
 import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.core.domain.pojo.DataScopePojo;
-import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysDictDataQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysDictTypeQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
-import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
+import com.ruoyi.common.core.domain.pojo.*;
 import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
-import com.ruoyi.system.mapper.SysDictDataMapper;
-import com.ruoyi.system.mapper.SysDictTypeMapper;
-import com.ruoyi.system.mapper.SysMenuMapper;
-import com.ruoyi.system.mapper.SysUserMapper;
-import com.ruoyi.system.mapper.SysUserRoleMapper;
-import com.ruoyi.system.service.ISysDeptService;
-import com.ruoyi.system.service.ISysMenuService;
-import com.ruoyi.system.service.ISysPostService;
-import com.ruoyi.system.service.ISysRoleService;
-import com.ruoyi.system.service.ISysUserService;
+import com.ruoyi.system.mapper.*;
+import com.ruoyi.system.service.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -56,23 +34,35 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 对 doc/sql/init.sql 和工程改造增量脚本初始化的隔离库检查映射、权限及写入行为。 */
+/**
+ * 对 doc/sql/init.sql 和工程改造增量脚本初始化的隔离库检查映射、权限及写入行为。
+ */
 @EnabledIfEnvironmentVariable(named = "RUOYI_ENGINEERING_IT", matches = "isolated")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATASOURCE_DRUID_MASTER_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:(?!3306/)[0-9]+/.*")
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 @Transactional
 class EngineeringIntegrationTest {
-    @Autowired private JdbcTemplate jdbc;
-    @Autowired private ISysUserService users;
-    @Autowired private ISysRoleService roles;
-    @Autowired private ISysDeptService depts;
-    @Autowired private ISysMenuService menus;
-    @Autowired private SysMenuMapper menuMapper;
-    @Autowired private SysDictTypeMapper dictTypes;
-    @Autowired private SysDictDataMapper dictData;
-    @Autowired private SysUserMapper userMapper;
-    @Autowired private SysUserRoleMapper links;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private ISysUserService users;
+    @Autowired
+    private ISysRoleService roles;
+    @Autowired
+    private ISysDeptService depts;
+    @Autowired
+    private ISysMenuService menus;
+    @Autowired
+    private SysMenuMapper menuMapper;
+    @Autowired
+    private SysDictTypeMapper dictTypes;
+    @Autowired
+    private SysDictDataMapper dictData;
+    @Autowired
+    private SysUserMapper userMapper;
+    @Autowired
+    private SysUserRoleMapper links;
 
     @AfterEach
     void clearUser() {

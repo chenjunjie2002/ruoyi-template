@@ -94,7 +94,7 @@ const props = defineProps({
   }
 })
 
-const imageUpload = useTemplateRef<{$el: HTMLElement}>('imageUpload')
+const imageUpload = useTemplateRef<{ $el: HTMLElement }>('imageUpload')
 const emit = defineEmits()
 // 只接受当前表单发起的上传回调，切换记录后旧文件仍可在任务列表完成。
 const pending = reactive(new Set<number>())

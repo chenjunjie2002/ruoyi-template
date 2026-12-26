@@ -42,7 +42,9 @@ public class SysPermissionService {
     @Autowired
     private ISysUserService userService;
 
-    /** 会话刷新必须从账号和角色关系开始，不能沿用登录时的角色列表。 */
+    /**
+     * 会话刷新必须从账号和角色关系开始，不能沿用登录时的角色列表。
+     */
     public boolean refreshPermissions(LoginUser loginUser) {
         SysUser current = userService.selectUserById(loginUser.getUserId());
         if (current == null || !UserConstants.NORMAL.equals(current.getStatus())) {

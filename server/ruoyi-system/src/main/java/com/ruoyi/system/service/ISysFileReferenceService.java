@@ -8,7 +8,7 @@ import com.ruoyi.common.core.domain.vo.FileReferenceVo;
 
 import java.util.List;
 
-public interface ISysFileReferenceService extends IService<SysFileReference>{
+public interface ISysFileReferenceService extends IService<SysFileReference> {
 
 
     int batchInsertOrUpdate(List<SysFileReference> list);

@@ -10,7 +10,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 新增用户。 */
+/**
+ * 新增用户。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -1,10 +1,10 @@
 package com.ruoyi.common.filter;
 
-import org.springframework.http.HttpMethod;
 import com.ruoyi.common.utils.StringUtils;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpMethod;
 
 import java.io.IOException;
 import java.util.ArrayList;

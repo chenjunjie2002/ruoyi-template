@@ -39,26 +39,39 @@
                   v-model:visible="showTransfers" trigger="click" placement="bottom-end"
                   :show-arrow="false" :width="'min(24rem, 92vw)'" popper-class="transfer-popover">
         <template #reference>
-          <button type="button" class="right-menu-item hover-effect upload-indicator" aria-label="上传任务" title="上传任务">
-            <el-icon><UploadFilled/></el-icon>
+          <button type="button" class="right-menu-item hover-effect upload-indicator" aria-label="上传任务"
+                  title="上传任务">
+            <el-icon>
+              <UploadFilled/>
+            </el-icon>
             <span v-if="appStore.activeUploads.length">{{ appStore.activeUploads.length }}</span>
           </button>
         </template>
         <section class="transfer-summary">
           <header>
             <strong>上传任务</strong>
-            <el-button v-if="canOpenTasks" link type="primary" @click="goTransfers">查看全部<el-icon><ArrowRight/></el-icon></el-button>
+            <el-button v-if="canOpenTasks" link type="primary" @click="goTransfers">查看全部
+              <el-icon>
+                <ArrowRight/>
+              </el-icon>
+            </el-button>
           </header>
           <el-empty v-if="!recentUploads.length" :image-size="54" description="暂无上传任务"/>
           <div v-for="item in recentUploads" :key="item.id" class="recent-upload">
-            <el-icon><Document/></el-icon>
+            <el-icon>
+              <Document/>
+            </el-icon>
             <div>
               <span :title="item.name">{{ item.name }}</span>
-              <el-progress v-if="isUploading(item)" :percentage="uploadPercent(item)" :show-text="false" :stroke-width="4"/>
+              <el-progress v-if="isUploading(item)" :percentage="uploadPercent(item)" :show-text="false"
+                           :stroke-width="4"/>
               <small v-else>{{ fileSizeLabel(item.size) }}</small>
             </div>
-            <span :class="item.status">{{ isUploading(item) ? uploadPercent(item) + '%' : uploadStatuses[item.status as UploadStatus] }}</span>
-            <async-button kind="cancelUpload" v-if="isUploading(item)" aria-label="取消上传" @click="appStore.cancelUpload(item)" icon-only/>
+            <span :class="item.status">{{
+                isUploading(item) ? uploadPercent(item) + '%' : uploadStatuses[item.status as UploadStatus]
+              }}</span>
+            <async-button kind="cancelUpload" v-if="isUploading(item)" aria-label="取消上传"
+                          @click="appStore.cancelUpload(item)" icon-only/>
           </div>
         </section>
       </el-popover>
@@ -100,7 +113,7 @@
 
 <script setup lang="ts">
 const environment = import.meta.env.VITE_APP_ENV === 'staging' ? '测试环境'
-  : import.meta.env.VITE_APP_ENV === 'development' ? '开发环境' : ''
+    : import.meta.env.VITE_APP_ENV === 'development' ? '开发环境' : ''
 
 import {ElMessageBox} from 'element-plus'
 import Breadcrumb from '@/components/Breadcrumb/index.vue'
@@ -113,7 +126,7 @@ import SizeSelect from '@/components/SizeSelect/index.vue'
 import HeaderSearch from '@/components/HeaderSearch/index.vue'
 import RuoYiGit from '@/components/RuoYi/Git/index.vue'
 import RuoYiDoc from '@/components/RuoYi/Doc/index.vue'
-import useAppStore, {fileSizeLabel, isUploading, uploadPercent, uploadStatuses} from '@/store/modules/app'
+import useAppStore, {isUploading, uploadPercent} from '@/store/modules/app'
 import {checkPermi} from '@/utils/permission'
 import type {UploadStatus, UploadTask} from '@/types/api/common'
 import useUserStore from '@/store/modules/user'
@@ -121,7 +134,7 @@ import useLockStore from '@/store/modules/lock'
 import useSettingsStore from '@/store/modules/settings'
 import HeaderNotice from './HeaderNotice/index.vue'
 
-defineProps<{mobileMenuOpen: boolean}>()
+defineProps<{ mobileMenuOpen: boolean }>()
 
 const route = useRoute()
 const router = useRouter()
@@ -252,14 +265,19 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   background: transparent;
 }
 
-.account-logout { color: var(--btn-red); }
+.account-logout {
+  color: var(--btn-red);
+}
 
-#header-search { margin-inline-end: .375rem; }
+#header-search {
+  margin-inline-end: .375rem;
+}
 
 #header-notice {
   position: relative;
   margin-inline-start: .5rem;
   color: var(--btn-violet);
+
   &::before {
     content: '';
     position: absolute;
@@ -271,7 +289,10 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 
 .right-menu .theme-switch-wrapper {
   color: var(--btn-violet);
-  &[aria-pressed=true] { color: var(--btn-yellow); }
+
+  &[aria-pressed=true] {
+    color: var(--btn-yellow);
+  }
 }
 
 .hamburger-container {
@@ -360,13 +381,39 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
     font-size: .83rem;
     border-top: 1px solid var(--admin-border);
 
-    > .el-icon { color: var(--admin-primary); font-size: 1.2rem; }
-    > div { flex: 1; min-width: 0; display: grid; gap: .25rem; }
-    > div span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    small, > span { color: var(--admin-muted); }
-    .done { color: var(--el-color-success); }
-    .failed { color: var(--el-color-danger); }
-    .uploading { color: var(--admin-primary); }
+    > .el-icon {
+      color: var(--admin-primary);
+      font-size: 1.2rem;
+    }
+
+    > div {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: .25rem;
+    }
+
+    > div span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    small, > span {
+      color: var(--admin-muted);
+    }
+
+    .done {
+      color: var(--el-color-success);
+    }
+
+    .failed {
+      color: var(--el-color-danger);
+    }
+
+    .uploading {
+      color: var(--admin-primary);
+    }
   }
 }
 
@@ -403,12 +450,18 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
 @container navigation (width < 58rem) {
   .right-menu :deep(.search-trigger) {
     min-width: 0;
-    kbd { display: none; }
+
+    kbd {
+      display: none;
+    }
   }
 }
 
 @container navigation (width < 51rem) {
-  .account-name { display: none; }
+  .account-name {
+    display: none;
+  }
+
   .breadcrumb-container :deep(.el-breadcrumb__item:not(:last-child):not(:nth-last-child(2))) {
     display: none;
   }
@@ -423,32 +476,69 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
     padding: 0;
     box-shadow: none;
     background: transparent;
-    span { display: none; }
-    &:hover { background: var(--admin-control-hover); }
-    .svg-icon { font-size: 1.125rem; }
+
+    span {
+      display: none;
+    }
+
+    &:hover {
+      background: var(--admin-control-hover);
+    }
+
+    .svg-icon {
+      font-size: 1.125rem;
+    }
   }
-  #header-search { margin: 0; }
+
+  #header-search {
+    margin: 0;
+  }
 }
 
 @container navigation (width < 24rem) {
   .build-label {
     margin: 0;
     padding-inline: .375rem;
-    .build-suffix, &::before { display: none; }
+
+    .build-suffix, &::before {
+      display: none;
+    }
   }
-  .avatar-wrapper .el-icon { display: none; }
-  .avatar-wrapper { justify-content: center; min-width: 44px; padding: 0; }
+
+  .avatar-wrapper .el-icon {
+    display: none;
+  }
+
+  .avatar-wrapper {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+  }
 }
 
 @media (max-width: 768px) {
-  .navbar { gap: var(--admin-space-1); padding-inline: .25rem; }
-  .right-menu-item { min-width: 44px; min-height: 44px; }
-  .breadcrumb-container { display: none; }
+  .navbar {
+    gap: var(--admin-space-1);
+    padding-inline: .25rem;
+  }
+  .right-menu-item {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .breadcrumb-container {
+    display: none;
+  }
 }
 
 @media (max-width: 310px) {
-  .navbar { padding-inline: 0; }
-  .navbar, .right-menu { gap: 0; }
-  .build-label { padding-inline: .125rem; }
+  .navbar {
+    padding-inline: 0;
+  }
+  .navbar, .right-menu {
+    gap: 0;
+  }
+  .build-label {
+    padding-inline: .125rem;
+  }
 }
 </style>

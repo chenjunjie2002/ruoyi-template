@@ -12,7 +12,9 @@ import lombok.experimental.FieldNameConstants;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** 受限删除事件仅返回操作人、时间和动作。 */
+/**
+ * 受限删除事件仅返回操作人、时间和动作。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

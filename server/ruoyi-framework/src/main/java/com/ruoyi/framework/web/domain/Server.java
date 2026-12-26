@@ -1,13 +1,9 @@
 package com.ruoyi.framework.web.domain;
 
+import com.ruoyi.common.core.domain.vo.ServerInfoVo;
+import com.ruoyi.common.core.domain.vo.ServerInfoVo.*;
 import com.ruoyi.common.utils.Arith;
 import com.ruoyi.common.utils.ip.IpUtils;
-import com.ruoyi.common.core.domain.vo.ServerInfoVo;
-import com.ruoyi.common.core.domain.vo.ServerInfoVo.Cpu;
-import com.ruoyi.common.core.domain.vo.ServerInfoVo.Mem;
-import com.ruoyi.common.core.domain.vo.ServerInfoVo.Jvm;
-import com.ruoyi.common.core.domain.vo.ServerInfoVo.Sys;
-import com.ruoyi.common.core.domain.vo.ServerInfoVo.SysFile;
 import oshi.SystemInfo;
 import oshi.hardware.CentralProcessor;
 import oshi.hardware.CentralProcessor.TickType;

@@ -26,6 +26,7 @@ const item = computed(() => {
 const busy = defineModel<boolean>('busy', {default: false})
 
 let pending = false
+
 async function run() {
   if (!props.action || pending || busy.value || props.loading || props.disabled) return
   pending = true
@@ -40,5 +41,6 @@ async function run() {
     busy.value = false
   }
 }
+
 defineExpose({run})
 </script>

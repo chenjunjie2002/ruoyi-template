@@ -37,7 +37,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** 使用测试密钥离线生成各家 SDK 的签名，不请求云端。 */
+/**
+ * 使用测试密钥离线生成各家 SDK 的签名，不请求云端。
+ */
 class FileStorageTest {
     private static final String BUCKET = "sample-1234567890";
     private static final String KEY = "resources/1/1234567890abcdef1234567890abcdef/示例 + 1.png";

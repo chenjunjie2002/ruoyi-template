@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {R, CaptchaInfoResult, LoginInfoResult, RegisterForm, UserInfoResult} from '@/types'
+import type {CaptchaInfoResult, LoginInfoResult, R, RegisterForm, UserInfoResult} from '@/types'
 
 // 登录方法
 export function login(username: string, password: string, code: string, uuid: string): Promise<R<LoginInfoResult>> {

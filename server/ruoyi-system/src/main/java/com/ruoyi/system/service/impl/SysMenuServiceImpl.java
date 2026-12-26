@@ -30,7 +30,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.List;
 import java.util.stream.Collectors;
 
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
@@ -192,7 +191,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 children.setComponent(menu.getComponent());
                 children.setName(SysMenuServiceImplFacility.getRouteName(menu.getRouteName(), menu.getPath()));
                 children.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), UserConstants.NO_CACHE.equals(menu.getIsCache()),
-                    StringUtils.ishttp(menu.getPath()) ? menu.getPath() : null));
+                        StringUtils.ishttp(menu.getPath()) ? menu.getPath() : null));
                 children.setQuery(menu.getQuery());
                 childrenList.add(children);
                 router.setChildren(childrenList);

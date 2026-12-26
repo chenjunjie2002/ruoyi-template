@@ -1,6 +1,7 @@
 import {ref, shallowRef} from 'vue'
 
 type MessageType = 'success' | 'info' | 'warning' | 'error'
+
 interface Prompt {
     title: string
     content: string
@@ -11,7 +12,7 @@ interface Prompt {
     resolve: (value: boolean) => void
 }
 
-export const messages = ref<{id: number; title: string; type: MessageType}[]>([])
+export const messages = ref<{ id: number; title: string; type: MessageType }[]>([])
 export const prompt = shallowRef<Prompt | null>(null)
 const ERROR_WINDOW = 2500
 const recentErrors = new Map<string, number>()
@@ -59,7 +60,7 @@ export default {
     },
     alert: (content: string, title?: string) => ask(content, title, false),
     confirm: (content: string, title?: string) => ask(content, title),
-    showToast(option: string | {title: string; icon: 'none' | MessageType; duration?: number}) {
+    showToast(option: string | { title: string; icon: 'none' | MessageType; duration?: number }) {
         if (typeof option === 'string') return notify(option)
         notify(option.title, option.icon === 'none' ? 'info' : option.icon, option.duration)
     },

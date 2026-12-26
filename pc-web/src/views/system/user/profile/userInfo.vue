@@ -1,5 +1,6 @@
 <template>
-  <el-form ref="userRef" :model="form" :rules="rules" label-width="80px" :inert="saving || undefined" @keydown.enter="enter" @submit.prevent>
+  <el-form ref="userRef" :model="form" :rules="rules" label-width="80px" :inert="saving || undefined"
+           @keydown.enter="enter" @submit.prevent>
     <field-item label="用户昵称" prop="nickName">
       <el-input v-model="form.nickName" prefix-icon="User" maxlength="30"/>
     </field-item>
@@ -27,13 +28,14 @@ import tab from '@/plugins/tab'
 import type {FormInstance} from 'element-plus'
 import modal, {submitOnEnter, validForm} from '@/plugins/modal'
 
-import {mobilePattern, emailPattern} from '@shared/ui-fields'
+import {emailPattern, mobilePattern} from '@shared/ui-fields'
 import {updateUserProfile} from "@/api/system/user"
 import useUserStore from '@/store/modules/user'
 import type {SysUser} from '@/types/api/system/user'
 
-const confirm = ref<{run: () => Promise<void>}>()
+const confirm = ref<{ run: () => Promise<void> }>()
 const saving = ref(false)
+
 function enter(event: KeyboardEvent) {
   if (submitOnEnter(event)) confirm.value?.run()
 }
@@ -63,9 +65,11 @@ const rules = {
 }
 
 let original = ''
+
 function changed() {
   return JSON.stringify(form.value) !== original
 }
+
 function reset() {
   const user = props.user
   if (!user) return
@@ -73,6 +77,7 @@ function reset() {
   original = JSON.stringify(form.value)
   userRef.value?.clearValidate()
 }
+
 async function submit() {
   if (!await validForm(userRef.value)) return
   await updateUserProfile(form.value)
@@ -81,9 +86,11 @@ async function submit() {
   original = JSON.stringify(form.value)
   modal.msgSuccess("修改成功")
 }
+
 function close() {
   tab.closePage()
 }
+
 watch(() => props.user, reset, {immediate: true})
 defineExpose({saving, changed, reset})
 </script>

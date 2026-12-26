@@ -7,7 +7,9 @@ import org.springframework.boot.logging.logback.ColorConverter;
 
 import static com.ruoyi.common.constant.OperLogConstants.*;
 
-/** 只用于控制台。消息按 Feign 标记着色，其余消息保留原样。 */
+/**
+ * 只用于控制台。消息按 Feign 标记着色，其余消息保留原样。
+ */
 public class ConsoleColorConverter extends ColorConverter {
 
     @Override

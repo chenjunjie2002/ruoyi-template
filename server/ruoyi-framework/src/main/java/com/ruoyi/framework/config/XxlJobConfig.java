@@ -39,7 +39,9 @@ public class XxlJobConfig {
         return executor;
     }
 
-    /** 由原生调度中心每日触发。下一年度尚未发布时仍保留当年更新。 */
+    /**
+     * 由原生调度中心每日触发。下一年度尚未发布时仍保留当年更新。
+     */
     @XxlJob(SYNC_JOB)
     @Description("节假日同步")
     public void syncHolidays() {

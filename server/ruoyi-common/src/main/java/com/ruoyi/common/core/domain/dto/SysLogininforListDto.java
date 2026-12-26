@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 登录日志列表筛选条件。 */
+/**
+ * 登录日志列表筛选条件。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

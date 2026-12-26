@@ -23,10 +23,15 @@ const icon = computed(() => fieldIcon(props.label))
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
 .form-caption {
   color: var(--admin-fg);
   font-weight: 550;
   padding-bottom: 8px;
 }
-.field-required { color: var(--btn-red); margin-left: -3px; }
+
+.field-required {
+  color: var(--btn-red);
+  margin-left: -3px;
+}
 </style>

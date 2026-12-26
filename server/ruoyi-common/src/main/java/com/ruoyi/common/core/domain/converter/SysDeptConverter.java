@@ -7,16 +7,7 @@ import com.ruoyi.common.core.domain.dto.SysDeptListDto;
 import com.ruoyi.common.core.domain.dto.SysUserDeptTreeDto;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
-import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
-import com.ruoyi.common.core.domain.vo.SysDeptListVo;
-import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
-import com.ruoyi.common.core.domain.vo.SysLoginInfoVo;
-import com.ruoyi.common.core.domain.vo.SysProfileVo;
-import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
-import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
-import com.ruoyi.common.core.domain.vo.SysUserDeptTreeVo;
-import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
-import com.ruoyi.common.core.domain.vo.SysUserListVo;
+import com.ruoyi.common.core.domain.vo.*;
 import lombok.experimental.UtilityClass;
 
 import java.util.List;

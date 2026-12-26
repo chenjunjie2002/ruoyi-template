@@ -6,7 +6,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 菜单树筛选条件。 */
+/**
+ * 菜单树筛选条件。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

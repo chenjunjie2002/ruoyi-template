@@ -19,7 +19,8 @@
                      :aria-current="isActive(tag) ? 'page' : undefined"
                      :aria-keyshortcuts="!isAffix(tag) ? 'Delete' : undefined"
                      @keydown="onTagKey(tag, $event)">
-          <svg-icon v-if="tagsIcon && tag.meta?.icon && tag.meta.icon !== '#'" class="nav-symbol" :icon-class="tag.meta.icon"/>
+          <svg-icon v-if="tagsIcon && tag.meta?.icon && tag.meta.icon !== '#'" class="nav-symbol"
+                    :icon-class="tag.meta.icon"/>
           {{ tag.title }}
         </router-link>
         <button v-if="!isAffix(tag)" type="button" class="tags-close-btn" :aria-label="'关闭' + tag.title"
@@ -506,7 +507,9 @@ function handleScroll(): void {
   border-radius: inherit;
   color: inherit;
 
-  &:not(:last-child) { padding-right: .25rem; }
+  &:not(:last-child) {
+    padding-right: .25rem;
+  }
 }
 
 .tag-link:focus-visible, .tags-close-btn:focus-visible {
@@ -523,7 +526,10 @@ function handleScroll(): void {
   @include platinum.liquid-selection;
   font-weight: 600;
   border-color: transparent;
-  .svg-icon { color: inherit; }
+
+  .svg-icon {
+    color: inherit;
+  }
 }
 
 .tags-view-container--chrome .tags-view-item {
@@ -564,7 +570,10 @@ function handleScroll(): void {
   background: transparent;
   cursor: pointer;
 
-  svg { width: 1rem; height: 1rem; }
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
 
   &:hover {
     background: #80808047;
@@ -604,9 +613,15 @@ function handleScroll(): void {
 }
 
 @media (max-width: 480px) {
-  .tags-view-container { padding-inline: .25rem; }
-  .tags-view-wrapper { padding-inline: .125rem; }
-  .tags-view-item { --tag-padding: .5rem; }
+  .tags-view-container {
+    padding-inline: .25rem;
+  }
+  .tags-view-wrapper {
+    padding-inline: .125rem;
+  }
+  .tags-view-item {
+    --tag-padding: .5rem;
+  }
 }
 
 .contextmenu {

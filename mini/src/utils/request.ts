@@ -1,7 +1,7 @@
 import {guardRequest} from './version'
 import config from '@/config'
 import {getToken} from '@/utils/auth'
-import {SUCCESS_CODE, UNAUTHORIZED_CODE, errorMessage} from '@shared/error-code'
+import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE} from '@shared/error-code'
 import {toast} from '@/utils/common'
 
 let clearSession: () => void
@@ -61,7 +61,7 @@ async function send<T extends R<unknown> | PageRes<unknown>>(options: RequestOpt
             dataType: 'json'
         })
     } catch (error) {
-        const message = (error as {errMsg?: string})?.errMsg || (error instanceof Error ? error.message : '')
+        const message = (error as { errMsg?: string })?.errMsg || (error instanceof Error ? error.message : '')
         if (!options.silentError) toast(message.includes('timeout') ? '系统接口请求超时' : '后端接口连接异常')
         throw Object.assign(new Error(message), {notified: !options.silentError})
     }

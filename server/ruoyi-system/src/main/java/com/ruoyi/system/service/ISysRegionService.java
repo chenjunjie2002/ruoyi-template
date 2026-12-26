@@ -11,7 +11,7 @@ import com.ruoyi.common.core.domain.vo.RegionOptionVo;
 
 import java.util.List;
 
-public interface ISysRegionService extends IService<SysRegion>{
+public interface ISysRegionService extends IService<SysRegion> {
 
 
     int updateBatch(List<SysRegion> list);

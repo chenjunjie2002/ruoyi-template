@@ -1,20 +1,11 @@
 package com.ruoyi.common.core.domain.converter;
 
 import com.ruoyi.common.constant.ChangeLogConstants;
-import com.ruoyi.common.core.domain.dto.SysRoleCreateDto;
-import com.ruoyi.common.core.domain.dto.SysRoleEditDto;
-import com.ruoyi.common.core.domain.dto.SysRoleExportDto;
-import com.ruoyi.common.core.domain.dto.SysRoleListDto;
-import com.ruoyi.common.core.domain.dto.SysRoleScopeDto;
-import com.ruoyi.common.core.domain.dto.SysRoleStatusDto;
+import com.ruoyi.common.core.domain.dto.*;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.pojo.SysRoleExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
-import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
-import com.ruoyi.common.core.domain.vo.SysRoleListVo;
-import com.ruoyi.common.core.domain.vo.SysRoleOptionVo;
-import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
-import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
+import com.ruoyi.common.core.domain.vo.*;
 import lombok.experimental.UtilityClass;
 
 @UtilityClass

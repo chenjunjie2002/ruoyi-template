@@ -4,7 +4,9 @@ import cn.hutool.core.convert.Convert;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
-/** 请求内的鉴权标识随请求结束销毁，异步任务只传递标识本身。 */
+/**
+ * 请求内的鉴权标识随请求结束销毁，异步任务只传递标识本身。
+ */
 public class PermissionContextHolder {
     private static final String PERMISSION_CONTEXT_ATTRIBUTES = "PERMISSION_CONTEXT";
     private static final ThreadLocal<String> ASYNC_PERMISSION = new ThreadLocal<>();

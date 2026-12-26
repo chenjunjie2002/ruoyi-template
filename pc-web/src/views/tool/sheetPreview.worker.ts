@@ -13,11 +13,13 @@ self.onmessage = (event: MessageEvent<ArrayBuffer>) => {
         if (buffer[0] === 0x50 && buffer[1] === 0x4b) {
             let total = 0
             let entries = 0
-            unzipSync(buffer, {filter(entry) {
-                total += entry.originalSize
-                if (++entries > maxEntries || total > maxArchiveBytes) throw new Error()
-                return false
-            }})
+            unzipSync(buffer, {
+                filter(entry) {
+                    total += entry.originalSize
+                    if (++entries > maxEntries || total > maxArchiveBytes) throw new Error()
+                    return false
+                }
+            })
         }
         const workbook = XLSX.read(event.data, {
             type: 'array', sheets: 0, sheetRows: maxRows, cellHTML: false, cellFormula: false, bookVBA: false

@@ -7,7 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldNameConstants;
 
-/** EasyExcel 使用标准 JavaBean 访问器，表格列与持久化字段独立。 */
+/**
+ * EasyExcel 使用标准 JavaBean 访问器，表格列与持久化字段独立。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

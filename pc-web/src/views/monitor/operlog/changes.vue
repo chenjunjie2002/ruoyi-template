@@ -8,7 +8,9 @@
         <async-button kind="back" v-if="source" @click="router.push(backPath)">返回</async-button>
         <strong>{{ objectId ? '变更历史' : '变更日志' }}</strong>
         <el-tag v-if="source && options" round effect="light">
-          {{ objectId ? optionLabel('objects', source) + ' #' + objectId : source === 'data' ? optionLabel('objects', 'data') : optionLabel('sources', source) }}
+          {{
+            objectId ? optionLabel('objects', source) + ' #' + objectId : source === 'data' ? optionLabel('objects', 'data') : optionLabel('sources', source)
+          }}
         </el-tag>
         <el-tag v-if="applied.actorId" round closable @close="removeFilter('actorId')">
           操作人编号 {{ applied.actorId }}
@@ -20,7 +22,8 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"/>
     </el-row>
 
-    <virtual-table :reset-filters="filters?.resetApplied" ref="grid" table-id="monitor-changes" :failure="failure" :keywords="applied" @retry="getList" external-tools v-loading="loading"
+    <virtual-table :reset-filters="filters?.resetApplied" ref="grid" table-id="monitor-changes" :failure="failure"
+                   :keywords="applied" @retry="getList" external-tools v-loading="loading"
                    :data="rows" row-key="rowKey" :columns="columns">
       <template #actorName="{ row }">
         <el-button v-if="row.actorId" link type="primary" :title="'操作人编号 ' + row.actorId" @click="byActor(row)">
@@ -67,7 +70,12 @@
           <el-scrollbar v-if="detail.fields?.length" max-height="min(48dvh, 32rem)">
             <dl class="changes">
               <div v-for="(field, index) in detail.fields" :key="index" class="field-change">
-                <dt><field-label :label="field.label"/><el-icon v-if="field.masked" aria-label="已脱敏"><Lock/></el-icon></dt>
+                <dt>
+                  <field-label :label="field.label"/>
+                  <el-icon v-if="field.masked" aria-label="已脱敏">
+                    <Lock/>
+                  </el-icon>
+                </dt>
                 <dd class="value-before"><span>原值</span>{{ display(field.beforeValue) }}</dd>
                 <dd class="value-after"><span>新值</span>{{ display(field.afterValue) }}</dd>
               </div>
@@ -77,7 +85,9 @@
         </template>
         <el-empty v-else-if="!detailLoading" description="暂无数据"/>
       </div>
-      <template #footer><async-button kind="close" @click="visible = false"/></template>
+      <template #footer>
+        <async-button kind="close" @click="visible = false"/>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -101,12 +111,12 @@ if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(
   query.operationId = route.query.operationId
 }
 const filters = useTemplateRef('filters')
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const options = ref<ChangeOptions>()
 const showSearch = ref(true)
 const loading = ref(false)
 const failure = ref<'forbidden' | 'failed'>()
-const rows = ref<(ChangeLog & {rowKey: string})[]>([])
+const rows = ref<(ChangeLog & { rowKey: string })[]>([])
 const total = ref(0)
 const columns = [
   {key: 'actorName', title: '操作人员', weight: 1.08},
@@ -249,8 +259,15 @@ onMounted(search)
   flex: 1;
   gap: .7rem;
   font-size: var(--admin-font-md);
-  strong { color: var(--admin-fg); }
-  .el-tag { max-width: 100%; }
+
+  strong {
+    color: var(--admin-fg);
+  }
+
+  .el-tag {
+    max-width: 100%;
+  }
+
   :deep(.el-tag__content) {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -263,24 +280,38 @@ onMounted(search)
   font-size: var(--admin-font-size);
   overflow-wrap: anywhere;
 
-  strong { font-weight: 600; }
+  strong {
+    font-weight: 600;
+  }
+
   footer, .event-summary, .record-heading span {
     color: var(--admin-muted);
     font-size: var(--admin-font-sm);
     font-variant-numeric: tabular-nums;
   }
-  footer { margin-top: .8rem; }
+
+  footer {
+    margin-top: .8rem;
+  }
 }
 
 .event-summary {
-  strong { color: var(--admin-fg); }
-  time { margin-inline-start: auto; }
+  strong {
+    color: var(--admin-fg);
+  }
+
+  time {
+    margin-inline-start: auto;
+  }
 }
 
 .record-heading {
   margin-block: 1rem .8rem;
   justify-content: space-between;
-  strong { font-size: var(--admin-font-lg); }
+
+  strong {
+    font-size: var(--admin-font-lg);
+  }
 }
 
 .changes {
@@ -298,8 +329,13 @@ onMounted(search)
   padding: .64rem .8rem;
   line-height: 1.55;
 
-  & + & { border-top: 1px solid var(--glass-edge); }
-  &:nth-child(even) { background: var(--admin-stripe); }
+  & + & {
+    border-top: 1px solid var(--glass-edge);
+  }
+
+  &:nth-child(even) {
+    background: var(--admin-stripe);
+  }
 
   dt {
     display: flex;
@@ -307,26 +343,41 @@ onMounted(search)
     align-items: center;
     font-weight: 550;
   }
-  dd { margin: 0; white-space: pre-wrap; }
+
+  dd {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
   dd span {
     display: block;
     color: var(--admin-muted);
     font-size: var(--admin-font-sm);
   }
-  .value-after span { color: var(--mac-blue); }
+
+  .value-after span {
+    color: var(--mac-blue);
+  }
 }
 
 @container (width < 30rem) {
   .changes-page :deep(.el-pagination) {
-    .el-pager li, .btn-prev, .btn-next { min-width: clamp(28px, 7.5cqi, 38px); }
+    .el-pager li, .btn-prev, .btn-next {
+      min-width: clamp(28px, 7.5cqi, 38px);
+    }
   }
 }
 
 @media (max-width: 640px) {
   .field-change {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    dt { grid-column: 1 / -1; }
+
+    dt {
+      grid-column: 1 / -1;
+    }
   }
-  .event-summary time { margin-inline-start: 0; }
+  .event-summary time {
+    margin-inline-start: 0;
+  }
 }
 </style>

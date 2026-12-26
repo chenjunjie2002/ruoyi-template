@@ -36,9 +36,13 @@ URL，两端不再拼接本地上传前缀。Excel 导入仍由后端解析。
 
 <!-- 2026-12-25 文件存储抽象 -->
 
-`FILE_STORAGE_TYPE=oss` 是默认值。`OssFileStorage` 实现 `IFileStorage`，复用 `OssProperties` 和现有 V4 客户端。`POST /common/uploadToken` 统一返回 `R<FileUploadVo>`。客户端遍历 `data.fields` 的 `name`、`value` 生成表单，再追加 `file`。返回的 `data.successActionStatus` 用于检查上传结果。各端无需了解提供方的字段名。
+`FILE_STORAGE_TYPE=oss` 是默认值。`OssFileStorage` 实现 `IFileStorage`，复用 `OssProperties` 和现有 V4 客户端。
+`POST /common/uploadToken` 统一返回 `R<FileUploadVo>`。客户端遍历 `data.fields` 的 `name`、`value` 生成表单，再追加 `file`
+。返回的 `data.successActionStatus` 用于检查上传结果。各端无需了解提供方的字段名。
 
-OSS 表单包含 `key`、`x-oss-signature-version`、`x-oss-credential`、`x-oss-date`、`success_action_status`、`x-oss-content-type`、`x-oss-forbid-overwrite`、`policy`、`x-oss-signature`。资源中心文件额外限定 `x-oss-object-acl=private`。切换配置和发布顺序见[文件资源中心与前端上传](文件资源中心与前端上传业务计划和实施.md)。
+OSS 表单包含 `key`、`x-oss-signature-version`、`x-oss-credential`、`x-oss-date`、`success_action_status`、
+`x-oss-content-type`、`x-oss-forbid-overwrite`、`policy`、`x-oss-signature`。资源中心文件额外限定 `x-oss-object-acl=private`
+。切换配置和发布顺序见[文件资源中心与前端上传](文件资源中心与前端上传业务计划和实施.md)。
 
 ## 部署
 
@@ -48,16 +52,15 @@ OSS 表单包含 `key`、`x-oss-signature-version`、`x-oss-credential`、`x-oss
 `@ConfigurationProperties(prefix = "oss")` 绑定以下六项。所有上传共用同一桶及直传域名，SDK 从地域生成端点。
 文件中心的目录、授权、下载和清理规则见[文件资源中心与前端上传](文件资源中心与前端上传业务计划和实施.md)。
 
-
 先执行 [头像字段增量 SQL](../sql/change/阿里云OSS业务变更.sql)，将 sys_user.avatar 扩至 512 字符。
 
-| 后端环境变量                             | 配置要求                                                                                                                                                                                                  |
-|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| OSS_REGION                               | 地域 ID，例如 cn-hangzhou                                                                                                                                                                                 |
-| OSS_BUCKET                               | 目标 Bucket 名称                                                                                                                                                                                          |
+| 后端环境变量                             | 配置要求                                                                                                                                                   |
+|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| OSS_REGION                               | 地域 ID，例如 cn-hangzhou                                                                                                                                  |
+| OSS_BUCKET                               | 目标 Bucket 名称                                                                                                                                           |
 | OSS_ACCESS_KEY_ID、OSS_ACCESS_KEY_SECRET | 仅在服务端注入。按实际目录授权上传、[读取元数据](https://help.aliyun.com/zh/oss/developer-reference/head-object)、下载与清理，仅 `resources/` 需要列举权限 |
-| OSS_UPLOAD_DOMAIN                        | 上传用 HTTPS 域名，只填主机名。留空时使用 Bucket 地域域名。需使用自定义域名时绑定直连 OSS 的 CNAME 和证书                                                                                                 |
-| OSS_DOMAIN                               | 资源 HTTPS 域名，只填主机名。留空时使用上传域名                                                                                                                                                           |
+| OSS_UPLOAD_DOMAIN                        | 上传用 HTTPS 域名，只填主机名。留空时使用 Bucket 地域域名。需使用自定义域名时绑定直连 OSS 的 CNAME 和证书                                                  |
+| OSS_DOMAIN                               | 资源 HTTPS 域名，只填主机名。留空时使用上传域名                                                                                                            |
 
 - 上传端按实际 Web 来源配置 CORS POST、GET 和 HEAD，资源端允许图片读取及跨域裁剪。小程序分别配置 uploadFile、downloadFile
   合法域名。保持服务器时钟同步。

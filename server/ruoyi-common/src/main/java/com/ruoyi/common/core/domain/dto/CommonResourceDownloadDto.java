@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 本地资源下载。 */
+/**
+ * 本地资源下载。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -20,6 +20,7 @@ function systemIsDark() {
 
 export const useConfigStore = defineStore('config', () => {
     const config = ref(initialConfig)
+
     function setConfig(value: typeof initialConfig) {
         config.value = value
     }
@@ -37,12 +38,16 @@ export const useConfigStore = defineStore('config', () => {
     function followSystem() {
         // #ifdef H5
         const media = window.matchMedia('(prefers-color-scheme: dark)')
-        const sync = (event: MediaQueryListEvent) => { systemDark.value = event.matches }
+        const sync = (event: MediaQueryListEvent) => {
+            systemDark.value = event.matches
+        }
         media.addEventListener('change', sync)
         return () => media.removeEventListener('change', sync)
         // #endif
         // #ifdef MP-WEIXIN
-        const syncTheme = (event: {theme: string}) => { systemDark.value = event.theme === 'dark' }
+        const syncTheme = (event: { theme: string }) => {
+            systemDark.value = event.theme === 'dark'
+        }
         uni.onThemeChange?.(syncTheme)
         return () => uni.offThemeChange?.(syncTheme)
         // #endif
@@ -54,6 +59,7 @@ export const useConfigStore = defineStore('config', () => {
         document.body.classList.toggle('platinum-dark', value)
         document.body.style.colorScheme = value ? 'dark' : 'light'
     }, {immediate: true})
+
     // #endif
 
     function toggleTheme(value?: string) {

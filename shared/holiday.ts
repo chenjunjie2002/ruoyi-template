@@ -24,7 +24,13 @@ export interface HolidayCalendar {
     syncedAt: string | null
 }
 
-export interface HolidayPeriod {date: string, end: string, count: number, isOffDay: boolean, name: string}
+export interface HolidayPeriod {
+    date: string,
+    end: string,
+    count: number,
+    isOffDay: boolean,
+    name: string
+}
 
 const dayMs = 86400000
 const yearOf = (date: string) => Number(date.slice(0, 4))
@@ -65,7 +71,7 @@ function presentDay(day: HolidayDay | null) {
     const holiday = day?.dayType === dayType.rest
     const makeup = day?.dayType === dayType.makeup
     const weekend = day?.dayType === dayType.weekend
-    const kind: 'rest'|'work'|'weekend'|'festival'|'' = holiday ? 'rest' : makeup ? 'work' : weekend ? 'weekend' : regular.length ? 'festival' : ''
+    const kind: 'rest' | 'work' | 'weekend' | 'festival' | '' = holiday ? 'rest' : makeup ? 'work' : weekend ? 'weekend' : regular.length ? 'festival' : ''
     const mark = holiday || weekend ? '休' : makeup ? '班' : regular.length ? '节' : ''
     const status = holiday ? '放假' : makeup ? '补班' : weekend ? '周末休息' : ''
     const labels = [...new Set([...regular, ...announced])]
@@ -141,7 +147,7 @@ function yearsIn(start: string, end: string) {
 }
 
 // PC 和 uni-app 各自提供请求封装和 Vue 的 shallowReactive。
-export function createHolidaySource(request: (year: number) => Promise<{data: HolidayCalendar}>,
+export function createHolidaySource(request: (year: number) => Promise<{ data: HolidayCalendar }>,
                                     observe: <V>(value: Map<number, V>) => Map<number, V>) {
     const calendars = observe(new Map<number, HolidayCalendar>())
     const calendarErrors = observe(new Map<number, string>())
@@ -209,7 +215,7 @@ export function createHolidaySource(request: (year: number) => Promise<{data: Ho
         const stats = rangeStats(calendars, start, end)
         const status = failed.length ? '部分年度日历读取失败' : loading ? '正在读取节假日…'
             : year < firstHolidayYear || year > lastHolidayYear ? '该年度暂无安排'
-            : !current?.syncedAt || (stats && !stats.complete) ? '调休安排尚未同步' : ''
+                : !current?.syncedAt || (stats && !stats.complete) ? '调休安排尚未同步' : ''
         const detail = focus && calendarDay(focus).description
         // 元旦的连续休假可能从上年十二月开始，避免在一月一日截断。
         const previous = calendars.get(year - 1)?.days ?? []

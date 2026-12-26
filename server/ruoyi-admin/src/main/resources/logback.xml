@@ -5,12 +5,16 @@
     <!-- 日志存放路径 -->
     <property name="log.path" value="/home/ruoyi/logs"/>
     <!-- 日志输出格式 -->
-    <property name="log.pattern" value="%d{yyyy/MM/dd HH:mm:ss.SSS} [%thread] %-5level %logger{20} - [%method,%line] - %msg%n"/>
+    <property name="log.pattern"
+              value="%d{yyyy/MM/dd HH:mm:ss.SSS} [%thread] %-5level %logger{20} - [%method,%line] - %msg%n"/>
 
     <!-- 控制台输出 -->
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%clr(%d{yyyy/MM/dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %consoleClr(%-5level) %clr(%logger{20}){cyan} %clr(-){faint} %clr([%method,%line]){faint} %clr(-){faint} %consoleClr(%msg){message}%n</pattern>
+            <pattern>%clr(%d{yyyy/MM/dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %consoleClr(%-5level)
+                %clr(%logger{20}){cyan} %clr(-){faint} %clr([%method,%line]){faint} %clr(-){faint}
+                %consoleClr(%msg){message}%n
+            </pattern>
         </encoder>
     </appender>
 

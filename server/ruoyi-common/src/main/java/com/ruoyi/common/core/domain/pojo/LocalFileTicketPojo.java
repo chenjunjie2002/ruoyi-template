@@ -6,7 +6,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 仅存入 Redis，客户端只接收随机票据。 */
+/**
+ * 仅存入 Redis，客户端只接收随机票据。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

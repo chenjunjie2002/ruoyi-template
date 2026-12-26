@@ -2,13 +2,7 @@ package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.dto.FileLinkDto;
-import com.ruoyi.common.core.domain.dto.FileQueryDto;
-import com.ruoyi.common.core.domain.dto.FileRenameDto;
-import com.ruoyi.common.core.domain.dto.FileRestoreDto;
-import com.ruoyi.common.core.domain.dto.FileSyncDto;
-import com.ruoyi.common.core.domain.dto.FileTrashDto;
-import com.ruoyi.common.core.domain.dto.SysFileResourcePurgeDto;
+import com.ruoyi.common.core.domain.dto.*;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileSyncVo;

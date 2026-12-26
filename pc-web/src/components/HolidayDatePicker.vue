@@ -59,7 +59,7 @@ const rangePopper = {modifiers: [{name: 'preventOverflow', options: {altAxis: tr
 const dayBounds: [Date, Date] = [new Date(2000, 0, 1), new Date(2000, 0, 1, 23, 59, 59)]
 const range = computed(() => props.type === 'daterange' || props.type === 'datetimerange')
 const emit = defineEmits(['update:modelValue'])
-const picker = ref<{handleClose(): void}>()
+const picker = ref<{ handleClose(): void }>()
 const year = ref(new Date().getFullYear())
 const start = ref('')
 const end = ref('')
@@ -74,7 +74,7 @@ function panelChange(dates: Date[] | Date) {
 
 function parseValue(value: string | string[] | null | undefined) {
   return [value || []].flat().map(item => dayjs(item, props.valueFormat).toDate())
-    .filter(date => Number.isFinite(date.getTime()))
+      .filter(date => Number.isFinite(date.getTime()))
 }
 
 // 区间编辑器会在面板关闭前连续写入值。Esc 同时覆盖输入框和传送到 body 的日历面板。
@@ -133,10 +133,12 @@ function retry() {
   void loadPanelDates(new Date(year.value, 0, 1))
 }
 
-type Cell = {dayjs?: {format(pattern: string): string}}
+type Cell = { dayjs?: { format(pattern: string): string } }
+
 function mark(cell: Cell) {
   return calendarDay(cell.dayjs?.format('YYYY-MM-DD') ?? '')
 }
+
 function inspect(cell: Cell) {
   hover.value = cell.dayjs?.format('YYYY-MM-DD') ?? ''
 }
@@ -167,10 +169,18 @@ function inspect(cell: Cell) {
     border-radius: 10px;
     cursor: pointer;
     flex: none;
-    &:hover, &:focus-visible { border-color: currentColor; background-color: var(--accent-wash); }
-    &[aria-pressed=true] { @include platinum.liquid-selection; }
+
+    &:hover, &:focus-visible {
+      border-color: currentColor;
+      background-color: var(--accent-wash);
+    }
+
+    &[aria-pressed=true] {
+      @include platinum.liquid-selection;
+    }
   }
 }
+
 .holiday-presets {
   display: flex;
   align-items: center;
@@ -179,8 +189,13 @@ function inspect(cell: Cell) {
   line-height: 1.4;
   flex-wrap: wrap;
   white-space: nowrap;
-  > span { font-weight: 550; padding-right: 4px; }
+
+  > span {
+    font-weight: 550;
+    padding-right: 4px;
+  }
 }
+
 .holiday-info {
   display: flex;
   gap: 4px 12px;
@@ -190,20 +205,40 @@ function inspect(cell: Cell) {
   min-height: 20px;
   font-size: 12px;
 }
-.calendar-key b { color: var(--btn-green); font-weight: 650; }
-.calendar-key b + b { color: var(--btn-yellow); }
-.holiday-summary { color: var(--admin-fg); font-variant-numeric: tabular-nums; font-weight: 550; }
-.holiday-detail { color: var(--btn-violet); }
-.holiday-info .holiday-guide { color: var(--btn-blue); font-weight: 550; }
+
+.calendar-key b {
+  color: var(--btn-green);
+  font-weight: 650;
+}
+
+.calendar-key b + b {
+  color: var(--btn-yellow);
+}
+
+.holiday-summary {
+  color: var(--admin-fg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.holiday-detail {
+  color: var(--btn-violet);
+}
+
+.holiday-info .holiday-guide {
+  color: var(--btn-blue);
+  font-weight: 550;
+}
 
 .el-date-table-cell.holiday-cell {
   display: grid;
-  grid-template-columns: minmax(0,1fr) 24px minmax(11px,1fr);
+  grid-template-columns: minmax(0, 1fr) 24px minmax(11px, 1fr);
   grid-template-rows: 26px 15px;
   align-content: center;
   height: 42px;
   padding: 0;
   align-items: center;
+
   .el-date-table-cell__text {
     grid-area: 1 / 2;
     position: static;
@@ -216,6 +251,7 @@ function inspect(cell: Cell) {
     font-weight: 550;
     font-variant-numeric: tabular-nums;
   }
+
   .day-mark {
     grid-area: 1 / 3;
     place-self: start center;
@@ -223,8 +259,12 @@ function inspect(cell: Cell) {
     line-height: 1.4;
     font-weight: 650;
     color: var(--btn-green);
-    &.work { color: var(--btn-yellow); }
+
+    &.work {
+      color: var(--btn-yellow);
+    }
   }
+
   .festival-label {
     grid-area: 2 / 1 / 3 / -1;
     min-width: 0;
@@ -237,24 +277,52 @@ function inspect(cell: Cell) {
     text-overflow: ellipsis;
   }
 }
+
 @media (max-width: 768px) {
-  .holiday-tools { gap: 4px; padding-block: 6px; }
+  .holiday-tools {
+    gap: 4px;
+    padding-block: 6px;
+  }
   .holiday-presets {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
-    > span { font-size: 12px; padding: 0; text-align: center; }
-    button { padding-inline: 3px; }
+
+    > span {
+      font-size: 12px;
+      padding: 0;
+      text-align: center;
+    }
+
+    button {
+      padding-inline: 3px;
+    }
   }
-  .holiday-info { min-height: 40px; align-content: center; }
-  .holiday-info .holiday-detail { flex-basis: 100%; }
-  .el-date-table-cell.holiday-cell { height: 44px; }
+  .holiday-info {
+    min-height: 40px;
+    align-content: center;
+  }
+  .holiday-info .holiday-detail {
+    flex-basis: 100%;
+  }
+  .el-date-table-cell.holiday-cell {
+    height: 44px;
+  }
 }
+
 @media (max-width: 370px) {
-  .el-date-table-cell.holiday-cell .festival-label { font-size: 10px; letter-spacing: -.06em; }
+  .el-date-table-cell.holiday-cell .festival-label {
+    font-size: 10px;
+    letter-spacing: -.06em;
+  }
 }
+
 @media (max-width: 768px) and (max-height: 640px) {
-  .holiday-tools { padding-block: 4px; }
-  .holiday-presets button { min-height: 34px; }
+  .holiday-tools {
+    padding-block: 4px;
+  }
+  .holiday-presets button {
+    min-height: 34px;
+  }
 }
 </style>

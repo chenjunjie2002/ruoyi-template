@@ -487,6 +487,7 @@ $uni-border-3: #e5e5e5;
   padding-left: calc(26px + var(--tree-depth) * var(--tree-step));
   text-align: left;
   align-items: center;
+
   &.uni-select__branch--active {
     background: var(--glass-selected);
     font-weight: 600;

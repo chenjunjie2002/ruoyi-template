@@ -40,7 +40,7 @@ const props = defineProps<{
   index: number
   drawingList: FormField[]
   activeId: number
-  formConf: {span: number, unFocusedComponentBorder?: boolean}
+  formConf: { span: number, unFocusedComponentBorder?: boolean }
 }>()
 const draggableItemRef = ref(null)
 const emits = defineEmits(['activeItem', 'copyItem', 'deleteItem'])
@@ -67,6 +67,9 @@ function getComponentData(): Record<string, any> {
 
 const className = computed(() => [
   props.element.layout === 'rowFormItem' ? 'drawing-row-item' : 'drawing-item',
-  {'active-from-item': props.activeId === props.element.formId, 'unfocus-bordered': props.formConf.unFocusedComponentBorder}
+  {
+    'active-from-item': props.activeId === props.element.formId,
+    'unfocus-bordered': props.formConf.unFocusedComponentBorder
+  }
 ])
 </script>

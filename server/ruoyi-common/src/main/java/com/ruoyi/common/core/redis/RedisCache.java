@@ -1,17 +1,12 @@
 package com.ruoyi.common.core.redis;
 
+import cn.hutool.core.util.StrUtil;
+import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.core.domain.vo.CacheInfoVo;
 import com.ruoyi.common.core.domain.vo.CacheNameVo;
 import com.ruoyi.common.core.domain.vo.CacheValueVo;
-import cn.hutool.core.util.StrUtil;
-import org.springframework.data.redis.core.RedisCallback;
-import com.ruoyi.common.constant.CacheConstants;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.BoundSetOperations;
-import org.springframework.data.redis.core.HashOperations;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -53,7 +48,9 @@ public class RedisCache {
         redisTemplate.opsForValue().set(key, value, timeout, timeUnit);
     }
 
-    /** 仅更新仍有效的缓存，防止并发注销、强退或过期后重新写入。 */
+    /**
+     * 仅更新仍有效的缓存，防止并发注销、强退或过期后重新写入。
+     */
     public <T> boolean updateCacheObjectIfPresent(String key, T value, long timeout, TimeUnit unit) {
         return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfPresent(key, value, timeout, unit));
     }

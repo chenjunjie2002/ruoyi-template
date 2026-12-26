@@ -4,7 +4,9 @@ import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/** 业务操作类型。 */
+/**
+ * 业务操作类型。
+ */
 @Getter
 @AllArgsConstructor
 public enum BusinessType implements IEnums<String, Integer> {

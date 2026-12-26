@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {R, OnlineQueryParams, SysUserOnline, PageRes} from '@/types'
+import type {OnlineQueryParams, PageRes, R, SysUserOnline} from '@/types'
 
 // 查询在线用户列表
 export function list(filters: OnlineQueryParams): Promise<PageRes<SysUserOnline>> {

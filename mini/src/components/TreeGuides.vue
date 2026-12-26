@@ -17,9 +17,11 @@ defineProps({branch: {type: Object, required: true}, active: Boolean, dot: Boole
   top: var(--tree-top, 0);
   bottom: var(--tree-bottom, 0);
   @include platinum.tree-guides;
+
   &.dot {
     --tree-tip: 0px;
     --tree-icon-gap: 2px;
+
     &::before {
       content: '';
       position: absolute;
@@ -30,7 +32,10 @@ defineProps({branch: {type: Object, required: true}, active: Boolean, dot: Boole
       border-radius: 50%;
       background: var(--btn-slate);
     }
-    &.open::before, &.active::before { background: var(--tree-active); }
+
+    &.open::before, &.active::before {
+      background: var(--tree-active);
+    }
   }
 }
 </style>

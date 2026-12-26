@@ -90,7 +90,9 @@ export function allowDiscard(): Promise<boolean> {
     if (!pendingDiscard) {
         pendingDiscard = confirmAction('放弃修改后，本次编辑的内容将丢失。', '有未保存的修改', {
             confirmButtonText: '放弃修改', cancelButtonText: '继续编辑', type: 'warning'
-        }, true).then(() => true, () => false).finally(() => { pendingDiscard = undefined })
+        }, true).then(() => true, () => false).finally(() => {
+            pendingDiscard = undefined
+        })
     }
     return pendingDiscard!
 }
@@ -109,7 +111,7 @@ export function confirmAction(content: string, title: string, options: Record<st
 
 // 一个编辑会话只有一处离开检查。保持登录失效和强制版本重载的原路径。
 export function protectEditor(changed: () => boolean, busy: () => boolean, discard: () => void) {
-    const guard = async (to: {path: string}) => {
+    const guard = async (to: { path: string }) => {
         if (to.path === '/login') return true
         if (busy()) return false
         if (changed() && !await allowDiscard()) return false
@@ -130,7 +132,7 @@ export function submitOnEnter(event: KeyboardEvent) {
     return true
 }
 
-export async function validForm(form: {validate: () => Promise<boolean>, $el: HTMLElement} | null) {
+export async function validForm(form: { validate: () => Promise<boolean>, $el: HTMLElement } | null) {
     if (!form) return false
     try {
         return await form.validate()
@@ -153,6 +155,7 @@ export async function validForm(form: {validate: () => Promise<boolean>, $el: HT
 
 const recentErrors = new Map<string, number>()
 const ERROR_WINDOW = 2500
+
 export function reportError(message: string) {
     const now = Date.now()
     for (const [text, time] of recentErrors) if (now - time >= ERROR_WINDOW) recentErrors.delete(text)

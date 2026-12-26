@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 修改当前用户密码。 */
+/**
+ * 修改当前用户密码。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

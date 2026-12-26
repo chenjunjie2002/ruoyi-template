@@ -6,7 +6,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 列表与导出使用相同的筛选条件。 */
+/**
+ * 列表与导出使用相同的筛选条件。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

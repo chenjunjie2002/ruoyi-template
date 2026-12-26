@@ -23,7 +23,9 @@ import static com.ruoyi.common.constant.HolidayConstants.SYNC_PERMISSION;
 public class SysHolidayController {
     private final ISysHolidayService holidayService;
 
-    /** 各业务页的日期选择器也需要读取节假日。 */
+    /**
+     * 各业务页的日期选择器也需要读取节假日。
+     */
     @PostMapping("/detail")
     public R<HolidayCalendarVo> getYear(@Valid @RequestBody SysHolidayYearDto request) {
         return R.ok(holidayService.getYear(request.getYear()));

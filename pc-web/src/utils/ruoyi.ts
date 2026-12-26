@@ -5,10 +5,11 @@
 
 import {parseTime} from '@shared/ui-fields'
 import {FORBIDDEN_CODE} from '@shared/error-code'
+
 export {parseTime, formatAmount, formatPhone, formatPercent, fileSizeLabel} from '@shared/ui-fields'
 
 // 根据字典值显示标签。无匹配时保留原值。
-export function selectDictLabel(options: {label?: string, value?: string}[], value: unknown): string {
+export function selectDictLabel(options: { label?: string, value?: string }[], value: unknown): string {
     if (value == null) return ''
     return options.find(item => item.value === String(value))?.label ?? String(value)
 }
@@ -44,7 +45,7 @@ export function mergeRecursive(source: any, target: any): any {
 }
 
 // 按字符串主键构造部门或菜单树。筛选后缺少可见父节点的记录单独展示。
-export function handleTree<T extends {parentId?: string, children?: T[]}>(data: T[], key: keyof T): T[] {
+export function handleTree<T extends { parentId?: string, children?: T[] }>(data: T[], key: keyof T): T[] {
     const items = data.map(row => ({...row, children: [] as T[]}))
     const index = new Map(items.map(row => [String(row[key]), row]))
     const roots: T[] = []

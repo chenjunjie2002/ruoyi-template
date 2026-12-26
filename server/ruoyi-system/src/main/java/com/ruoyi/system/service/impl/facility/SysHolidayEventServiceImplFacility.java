@@ -14,7 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 import static com.ruoyi.common.enums.HolidayEventType.*;
-import static java.time.DayOfWeek.*;
+import static java.time.DayOfWeek.SUNDAY;
+import static java.time.DayOfWeek.THURSDAY;
 import static java.time.Month.*;
 import static java.time.temporal.TemporalAdjusters.dayOfWeekInMonth;
 import static java.util.Map.entry;

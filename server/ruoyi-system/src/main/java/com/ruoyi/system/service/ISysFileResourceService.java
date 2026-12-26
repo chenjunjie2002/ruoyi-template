@@ -1,12 +1,7 @@
 package com.ruoyi.system.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.ruoyi.common.core.domain.dto.CommonDownloadDto;
-import com.ruoyi.common.core.domain.dto.CommonResourceDownloadDto;
-import com.ruoyi.common.core.domain.dto.FileLinkDto;
-import com.ruoyi.common.core.domain.dto.FileQueryDto;
-import com.ruoyi.common.core.domain.dto.FileRenameDto;
-import com.ruoyi.common.core.domain.dto.FileUploadDto;
+import com.ruoyi.common.core.domain.dto.*;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
@@ -17,7 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.List;
 
-public interface ISysFileResourceService extends IService<SysFileResource>{
+public interface ISysFileResourceService extends IService<SysFileResource> {
 
     int batchInsertOrUpdate(List<SysFileResource> list);
 

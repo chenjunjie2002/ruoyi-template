@@ -1,14 +1,14 @@
 import {post, query} from '@/utils/request'
 import type {
-    R,
     AuthUserQueryParams,
     AuthUserSelectParams,
+    PageRes,
+    R,
     RoleDeptTreeResult,
     RoleQueryParams,
     SysRole,
     SysUser,
-    SysUserRole,
-    PageRes
+    SysUserRole
 } from '@/types'
 
 // 查询角色列表

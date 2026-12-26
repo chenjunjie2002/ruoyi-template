@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="config" :model="queryParams" :dicts="{sys_yes_no}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="config" :model="queryParams"
+                   :dicts="{sys_yes_no}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -22,8 +23,10 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-config" ref="grid" external-tools v-loading="loading" :data="configList" row-key="configId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="system-config" ref="grid" external-tools v-loading="loading" :data="configList"
+                   row-key="configId" :columns="tableColumns"
                    :selectable="canDelete" @update:selection="handleSelectionChange">
       <template #configType="{ row }">
         <dict-tag :options="sys_yes_no" :value="row.configType"/>
@@ -77,7 +80,7 @@
 <script setup lang="ts" name="Config">
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
-import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {yesNo} from '@shared/ui-fields'
 import modal, {validForm} from '@/plugins/modal'
@@ -89,16 +92,19 @@ const router = useRouter()
 const canDelete = (row: SysConfig) => row.configType !== yesNo.yes
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:config:query']))
+
 function rowActions(row: SysConfig) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.configId }),
+    detail: canQuery.value && (() => {
+      detailId.value = row.configId
+    }),
     edit: canQuery.value && checkPermi(['system:config:edit']) && (() => handleUpdate(row)),
     history: canQuery.value && (() => router.push('/system/config-changes/index/' + row.configId)),
     remove: canDelete(row) && checkPermi(['system:config:remove']) && (() => handleDelete([row.configId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   ...(checkPermi(['system:config:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'configId', title: '参数主键'},

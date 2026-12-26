@@ -29,7 +29,8 @@
     <template #footer>
       <div class="dialog-footer">
         <async-button kind="cancel" :disabled="isUploading" @click="visible = false">取消</async-button>
-        <async-button kind="confirm" :loading="isUploading" :disabled="isUploading" @click="handleSubmit">确定</async-button>
+        <async-button kind="confirm" :loading="isUploading" :disabled="isUploading" @click="handleSubmit">确定
+        </async-button>
       </div>
     </template>
   </el-dialog>
@@ -106,7 +107,7 @@ async function handleDownloadTemplate() {
   await download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
 }
 
-async function uploadExcel({file}: {file: File}) {
+async function uploadExcel({file}: { file: File }) {
   try {
     return await importExcel(props.action, file, updateSupport.value, message => showResult(message, 'error'))
   } finally {
@@ -114,7 +115,7 @@ async function uploadExcel({file}: {file: File}) {
   }
 }
 
-function handleError(error: Error & {notified?: boolean, code?: string}) {
+function handleError(error: Error & { notified?: boolean, code?: string }) {
   if (error?.code === 'ERR_CANCELED') return
   if (!error?.notified) modal.msgError('文件导入失败')
   // 部分记录可能已经导入，失败后仍需刷新。
@@ -133,9 +134,17 @@ const handleFileRemove = () => {
 
 function showResult(message: string, type: 'success' | 'error') {
   // 导入结果包含账号等用户输入，仅保留换行格式。
-  const content = h('div', {style: {overflow: 'auto', maxHeight: '65vh', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}},
-    (message || '').replace(/<br\s*\/?>/gi, '\n'))
-  ElMessageBox.alert(content, '导入结果', {type}).catch(() => {})
+  const content = h('div', {
+        style: {
+          overflow: 'auto',
+          maxHeight: '65vh',
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'anywhere'
+        }
+      },
+      (message || '').replace(/<br\s*\/?>/gi, '\n'))
+  ElMessageBox.alert(content, '导入结果', {type}).catch(() => {
+  })
 }
 
 function handleResult(response: R) {

@@ -2,6 +2,7 @@ package com.ruoyi.common.utils.sign;
 
 
 import lombok.extern.log4j.Log4j2;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 

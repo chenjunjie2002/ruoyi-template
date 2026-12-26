@@ -14,14 +14,12 @@ import store from './store'
 import router from './router'
 import directive from './directive' // directive
 // 注册指令
-
 // svg图标
 import 'virtual:svg-icons-register'
 import SvgIcon from '@/components/SvgIcon/index.vue'
 import elementIcons from '@/components/SvgIcon/svgicon'
 
 import './permission' // permission control
-
 // 分页组件
 import Pagination from '@/components/Pagination/index.vue'
 import EditDialog from '@/components/EditDialog.vue'

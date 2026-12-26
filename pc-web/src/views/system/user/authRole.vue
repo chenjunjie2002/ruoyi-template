@@ -1,6 +1,11 @@
 <template>
   <div class="app-container auth-role">
-    <h4 class="form-header"><el-icon aria-hidden="true"><User/></el-icon>基本信息</h4>
+    <h4 class="form-header">
+      <el-icon aria-hidden="true">
+        <User/>
+      </el-icon>
+      基本信息
+    </h4>
     <el-form :model="form" label-width="80px">
       <el-row :gutter="16">
         <el-col :xs="24" :sm="12">
@@ -16,8 +21,14 @@
       </el-row>
     </el-form>
 
-    <h4 class="form-header"><el-icon aria-hidden="true"><UserFilled/></el-icon>角色信息</h4>
-    <virtual-table table-id="system-user-authRole" v-loading="loading || saving" :failure="failure" @retry="getList" :data="pageRoles"
+    <h4 class="form-header">
+      <el-icon aria-hidden="true">
+        <UserFilled/>
+      </el-icon>
+      角色信息
+    </h4>
+    <virtual-table table-id="system-user-authRole" v-loading="loading || saving" :failure="failure" @retry="getList"
+                   :data="pageRoles"
                    row-key="roleId" :columns="tableColumns" v-model:selection="selectedRoles" reserve-selection
                    :selectable="checkSelectable" select-on-click>
       <template #index="{ index }">
@@ -32,7 +43,8 @@
 
     <el-row class="table-footer" justify="center">
       <async-button kind="back" @click="close()" :disabled="saving">返回</async-button>
-      <async-button kind="confirm" v-model:busy="saving" :disabled="loading || !!failure" :action="submitForm">提交</async-button>
+      <async-button kind="confirm" v-model:busy="saving" :disabled="loading || !!failure" :action="submitForm">提交
+      </async-button>
     </el-row>
   </div>
 </template>
@@ -41,7 +53,7 @@
 import tab from '@/plugins/tab'
 import {useEventBus} from '@vueuse/core'
 import {isVersionConflict} from '@shared/error-code'
-import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {useTableQuery} from '@/utils/ruoyi'
 import modal, {protectEditor} from '@/plugins/modal'
 import {getAuthRole, updateAuthRole} from "@/api/system/user"
 import type {SysRole} from '@/types/api/system/role'
@@ -126,6 +138,7 @@ function getList() {
     original = ''
   })
 }
+
 getList()
 </script>
 
@@ -138,10 +151,17 @@ getList()
   border-radius: var(--admin-panel-radius);
   box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
 
-  .el-row { row-gap: var(--admin-space-3); }
-  .el-form-item { margin: 0; }
+  .el-row {
+    row-gap: var(--admin-space-3);
+  }
+
+  .el-form-item {
+    margin: 0;
+  }
+
   :deep(.el-input.is-disabled .el-input__wrapper) {
     background: var(--glass-inset);
+
     .el-input__inner {
       color: var(--admin-body);
       -webkit-text-fill-color: var(--admin-body);

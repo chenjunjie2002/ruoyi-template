@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="dept" :model="queryParams" :dicts="{sys_normal_disable}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="dept" :model="queryParams"
+                   :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -19,11 +20,14 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList" row-key="deptId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="system-dept" ref="grid" external-tools v-loading="loading" :data="deptList"
+                   row-key="deptId" :columns="tableColumns"
                    tree-column="deptName" :expand-all="isExpandAll">
       <template #orderNum="{ row }">
-        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:dept:edit'])" controls-position="right" :min="0"/>
+        <el-input-number v-model="row.orderNum" :disabled="savingSort || !checkPermi(['system:dept:edit'])"
+                         controls-position="right" :min="0"/>
       </template>
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -34,7 +38,8 @@
     </virtual-table>
 
     <edit-dialog v-if="detailId" :model-value="true" title="部门详情" detail="dept"
-                 :detail-id="detailId" :load-detail="getDept" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
+                 :detail-id="detailId" :load-detail="getDept" :dicts="{sys_normal_disable}"
+                 @cancel="detailId = undefined"/>
 
     <!-- 添加或修改部门对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -96,11 +101,11 @@
 </template>
 
 <script setup lang="ts" name="Dept">
-import {handleTree, parseTime, useTableQuery} from '@/utils/ruoyi'
+import {handleTree, useTableQuery} from '@/utils/ruoyi'
 import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
-import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
+import {emailPattern, mobilePattern, rootId} from '@shared/ui-fields'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
@@ -109,9 +114,12 @@ import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 const router = useRouter()
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:dept:query']))
+
 function rowActions(row: SysDept) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.deptId }),
+    detail: canQuery.value && (() => {
+      detailId.value = row.deptId
+    }),
     edit: canQuery.value && checkPermi(['system:dept:edit']) && (() => handleUpdate(row)),
     add: checkPermi(['system:dept:add']) && (() => handleAdd(row)),
     history: canQuery.value && (() => router.push('/system/dept-changes/index/' + row.deptId)),
@@ -119,7 +127,7 @@ function rowActions(row: SysDept) {
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
   {key: 'orderNum', title: '排序', weight: 1.24},

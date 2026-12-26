@@ -110,5 +110,5 @@ export interface UserAuthRoleResult {
     /** 用户信息 */
     user: SysUser
     /** 角色列表 */
-    roles: (SysRole & {flag: boolean})[]
+    roles: (SysRole & { flag: boolean })[]
 }

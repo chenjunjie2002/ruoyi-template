@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 通知公告列表筛选条件。 */
+/**
+ * 通知公告列表筛选条件。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

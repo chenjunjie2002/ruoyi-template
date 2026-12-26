@@ -14,11 +14,11 @@
 import frames from '@/platinum-flow.webp'
 // #endif
 // #ifdef H5
-import {onMounted, onBeforeUnmount, ref} from 'vue'
-import {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes} from '@paper-design/shaders'
+import {onBeforeUnmount, onMounted, ref} from 'vue'
+import {liquidMetalFragmentShader, LiquidMetalShapes, ShaderMount} from '@paper-design/shaders'
 import {attachLiquidMetal} from '@shared/liquid-metal'
 
-const surface = ref<{$el: HTMLElement}>()
+const surface = ref<{ $el: HTMLElement }>()
 let release: ReturnType<typeof attachLiquidMetal>
 onMounted(() => {
   release = attachLiquidMetal(surface.value!.$el, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 240000)
@@ -36,9 +36,12 @@ onBeforeUnmount(() => release?.())
   width: min(82vw, 400px);
   height: clamp(80px, 26vh, 260px);
   pointer-events: none;
-  filter: saturate(.46) drop-shadow(0 12px 14px rgba(15,15,16,.16));
+  filter: saturate(.46) drop-shadow(0 12px 14px rgba(15, 15, 16, .16));
   /* #ifdef H5 */
-  &:empty { background: url('@shared/platinum-orb.webp') center / contain no-repeat; }
+  &:empty {
+    background: url('@shared/platinum-orb.webp') center / contain no-repeat;
+  }
+
   /* #endif */
 }
 
@@ -64,11 +67,16 @@ onBeforeUnmount(() => release?.())
       transform: translate(($frame % 8) * -12.5%, math.floor(math.div($frame, 8)) * -12.5%);
     }
   }
-  to { transform: translate(-87.5%, -87.5%); }
+  to {
+    transform: translate(-87.5%, -87.5%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .metal-frames { animation: none; }
+  .metal-frames {
+    animation: none;
+  }
 }
+
 /* #endif */
 </style>

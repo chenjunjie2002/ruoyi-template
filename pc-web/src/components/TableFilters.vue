@@ -3,19 +3,20 @@
            :class="{ 'is-expanded': expanded, 'stack-actions': stacked, 'has-edits': hasEdits }"
            :style="{ '--filter-columns': columnCount }"
            @submit.prevent @keydown.enter.capture="onEnter" @keydown.enter.stop>
-    <el-scrollbar :max-height="expanded ? 'min(40dvh, 27rem, max(6rem, var(--filter-limit, 40dvh)))' : undefined" class="filter-area">
+    <el-scrollbar :max-height="expanded ? 'min(40dvh, 27rem, max(6rem, var(--filter-limit, 40dvh)))' : undefined"
+                  class="filter-area">
       <div class="filter-grid" :id="id">
         <div v-for="item in visible" :key="item.key" class="filter-field"
              :class="{ 'filter-range': item.end, 'has-value': active(draft, item) }">
           <span v-if="isRadio(item)" class="filter-label" :id="id + item.key">{{ item.label }}</span>
           <label v-else class="filter-label" :for="id + item.key">{{ item.label }}</label>
           <holiday-date-picker v-if="item.end" type="datetimerange" popper-class="filter-range-panel"
-                          :id="[id + item.key, id + item.key + '-end']"
-                          :model-value="rangeValue(item)" clearable
-                          start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
-                          :format="width < 550 ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
-                          value-format="YYYY-MM-DD HH:mm:ss"
-                          @update:model-value="setRange(item, $event)"/>
+                               :id="[id + item.key, id + item.key + '-end']"
+                               :model-value="rangeValue(item)" clearable
+                               start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
+                               :format="width < 550 ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
+                               value-format="YYYY-MM-DD HH:mm:ss"
+                               @update:model-value="setRange(item, $event)"/>
           <el-input v-else-if="['text', 'integer', 'decimal', 'context'].includes(item.kind)"
                     :id="id + item.key" :disabled="item.kind === 'context'" clearable
                     :inputmode="item.kind === 'integer' ? 'numeric' : item.kind === 'decimal' ? 'decimal' : 'text'"
@@ -45,8 +46,8 @@
     <div class="filter-actions">
       <slot/>
       <async-button v-if="fields.length > compact.length" :aria-controls="id" :aria-expanded="expanded"
-                 class="filter-more" :class="{'is-active': hiddenCount || expanded}"
-                 :kind="expanded ? 'collapse' : 'filter'" @click="expanded = !expanded">
+                    class="filter-more" :class="{'is-active': hiddenCount || expanded}"
+                    :kind="expanded ? 'collapse' : 'filter'" @click="expanded = !expanded">
         {{ expanded ? '收起' : '更多筛选' }}<span v-if="hiddenCount && !expanded">{{ hiddenCount }}</span>
       </async-button>
       <async-button kind="reset" :disabled="loading" @click="reset"/>
@@ -59,7 +60,9 @@
           <strong v-if="text" :title="text">{{ text }}</strong>
           <button type="button" :disabled="loading" :aria-label="'移除' + field.label + '筛选'" title="移除此条件"
                   @click="removeCondition(field, $event)">
-            <el-icon aria-hidden="true"><Close/></el-icon>
+            <el-icon aria-hidden="true">
+              <Close/>
+            </el-icon>
           </button>
         </div>
       </div>
@@ -71,19 +74,28 @@
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize} from '@vueuse/core'
-import {clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
+import {
+  clearFilters,
+  filterFields,
+  filterLabelOnly,
+  filterValue,
+  invalidInteger,
+  updateFilter
+} from '@shared/table-filters'
 
 type Filter = ReturnType<typeof filterFields>[number]
+
 interface Props {
   loading?: boolean
   resource: Parameters<typeof filterFields>[0]
   model: Record<string, any>
-  dicts?: Record<string, {value: string, label: string}[]>
-  types?: {dictName?: string, dictType?: string}[]
+  dicts?: Record<string, { value: string, label: string }[]>
+  types?: { dictName?: string, dictType?: string }[]
   exclude?: string[]
 }
+
 const props: Props = defineProps<Props>()
-const emit = defineEmits<{search: [], reset: []}>()
+const emit = defineEmits<{ search: [], reset: [] }>()
 const form = ref<{ $el: HTMLElement }>()
 const {width: measuredWidth} = useElementSize(() => form.value?.$el)
 // v-show 隐藏时宽度是 0，保留原列数，避免重新显示时先切成单列再撑高列表。
@@ -95,6 +107,7 @@ const expanded = ref(false)
 const edits = ref<Record<string, unknown>>({})
 const draft = computed(() => ({...props.model, ...edits.value}))
 const hasEdits = computed(() => Object.keys(edits.value).length > 0)
+
 function edit(field: Filter, value: unknown, end = false) {
   const key = end ? field.end : field.param
   const normalized: Record<string, unknown> = {}
@@ -120,6 +133,7 @@ function setRange(field: Filter, range: string[] | null) {
   edit(field, range?.[0])
   edit(field, range?.[1], true)
 }
+
 const fields = computed(() => filterFields(props.resource).filter(field => !props.exclude?.includes(field.key)).map(field => {
   if (field.kind === 'dictTypes') {
     field.options = (props.types ?? []).map(type => ({value: type.dictType!, text: type.dictName!}))
@@ -244,8 +258,15 @@ defineExpose({resetFields, resetApplied})
   box-shadow: var(--glass-shadow);
   container-type: inline-size;
 
-  &.stack-actions { grid-template-columns: minmax(0, 1fr); }
-  .filter-area { min-width: 0; height: auto; }
+  &.stack-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-area {
+    min-width: 0;
+    height: auto;
+  }
+
   .filter-grid {
     display: grid;
     grid-template-columns: repeat(var(--filter-columns), minmax(0, 1fr));
@@ -265,8 +286,14 @@ defineExpose({resetFields, resetApplied})
       font-weight: 520;
       color: var(--admin-body);
     }
-    &.has-value > .filter-label, &:focus-within > .filter-label { color: var(--mac-blue); }
-    &:has(input:invalid) > .filter-label { color: var(--admin-danger); }
+
+    &.has-value > .filter-label, &:focus-within > .filter-label {
+      color: var(--mac-blue);
+    }
+
+    &:has(input:invalid) > .filter-label {
+      color: var(--admin-danger);
+    }
 
     :deep(.el-input), :deep(.el-select), :deep(.el-date-editor) {
       min-width: 0;
@@ -276,7 +303,10 @@ defineExpose({resetFields, resetApplied})
 
   .filter-range :deep(.el-range-editor) {
     flex: 1 1 auto;
-    .el-range-separator { color: var(--admin-muted); }
+
+    .el-range-separator {
+      color: var(--admin-muted);
+    }
   }
 
   .filter-actions {
@@ -285,9 +315,16 @@ defineExpose({resetFields, resetApplied})
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    .el-button { margin: 0; }
+
+    .el-button {
+      margin: 0;
+    }
+
     .filter-more {
-      &.is-active { border-color: var(--action-tone); }
+      &.is-active {
+        border-color: var(--action-tone);
+      }
+
       span {
         padding-inline: .3rem;
         margin-inline-start: .35rem;
@@ -302,7 +339,10 @@ defineExpose({resetFields, resetApplied})
     color: var(--btn-primary);
     border-color: transparent;
     background: var(--primary-face);
-    :deep(.el-icon) { color: inherit; }
+
+    :deep(.el-icon) {
+      color: inherit;
+    }
   }
 
   .filter-summary {
@@ -327,7 +367,11 @@ defineExpose({resetFields, resetApplied})
     gap: .375rem;
     padding-inline-start: .625rem;
     @include platinum.tag;
-    > span { flex: none; }
+
+    > span {
+      flex: none;
+    }
+
     strong {
       overflow: hidden;
       text-overflow: ellipsis;
@@ -336,6 +380,7 @@ defineExpose({resetFields, resetApplied})
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
+
     button {
       display: grid;
       flex: none;
@@ -349,18 +394,44 @@ defineExpose({resetFields, resetApplied})
       width: 26px;
       padding: 0;
       cursor: pointer;
-      &:is(:hover, :focus-visible):enabled { color: var(--btn-blue); background: var(--accent-wash); }
-      &:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: -2px; }
-      &:disabled { cursor: wait; opacity: .5; }
+
+      &:is(:hover, :focus-visible):enabled {
+        color: var(--btn-blue);
+        background: var(--accent-wash);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--btn-blue);
+        outline-offset: -2px;
+      }
+
+      &:disabled {
+        cursor: wait;
+        opacity: .5;
+      }
     }
   }
 
   &.is-expanded {
-    .filter-grid { padding-inline-end: .875rem; align-items: start; }
-    .filter-field { flex-direction: column; align-items: stretch; }
-    .filter-actions { border-top: 1px solid var(--admin-border); padding-top: .75rem; }
+    .filter-grid {
+      padding-inline-end: .875rem;
+      align-items: start;
+    }
+
+    .filter-field {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .filter-actions {
+      border-top: 1px solid var(--admin-border);
+      padding-top: .75rem;
+    }
+
     @container (min-width: 550px) {
-      .filter-range { grid-column: span 2; }
+      .filter-range {
+        grid-column: span 2;
+      }
     }
   }
 }
@@ -368,11 +439,18 @@ defineExpose({resetFields, resetApplied})
 @container (width < 440px) {
   .table-filters .filter-actions {
     gap: .375rem;
-    .el-button { flex: 1 1 auto; padding-inline: .45rem; }
+
+    .el-button {
+      flex: 1 1 auto;
+      padding-inline: .45rem;
+    }
   }
 }
 
 @media (max-width: 768px), (pointer: coarse) {
-  .table-filters .condition button { width: 44px; height: 44px; }
+  .table-filters .condition button {
+    width: 44px;
+    height: 44px;
+  }
 }
 </style>

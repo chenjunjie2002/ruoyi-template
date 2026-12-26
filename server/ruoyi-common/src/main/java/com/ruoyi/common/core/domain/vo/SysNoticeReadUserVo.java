@@ -9,7 +9,9 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.Date;
 
-/** 公告已读人员。 */
+/**
+ * 公告已读人员。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

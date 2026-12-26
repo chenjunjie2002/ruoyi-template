@@ -32,33 +32,39 @@ import static com.ruoyi.common.constant.ChangeLogConstants.*;
 public class SysChangeLogServiceImpl extends ServiceImpl<SysChangeLogMapper, SysChangeLog> implements ISysChangeLogService {
 
     @Override
-public int batchInsertOrUpdate(List<SysChangeLog> list) {
-return baseMapper.batchInsertOrUpdate(list);
-}
+    public int batchInsertOrUpdate(List<SysChangeLog> list) {
+        return baseMapper.batchInsertOrUpdate(list);
+    }
+
     @Override
-public int deleteByPrimaryKeyIn(List<String> list) {
-return baseMapper.deleteByPrimaryKeyIn(list);
-}
+    public int deleteByPrimaryKeyIn(List<String> list) {
+        return baseMapper.deleteByPrimaryKeyIn(list);
+    }
+
     @Override
-public int updateBatch(List<SysChangeLog> list) {
-return baseMapper.updateBatch(list);
-}
+    public int updateBatch(List<SysChangeLog> list) {
+        return baseMapper.updateBatch(list);
+    }
+
     @Override
-public int batchInsertSelectiveUseDefaultForNull(List<SysChangeLog> list) {
-return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
-}
+    public int batchInsertSelectiveUseDefaultForNull(List<SysChangeLog> list) {
+        return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
+    }
+
     @Override
-public int insertOnDuplicateUpdate(SysChangeLog record) {
-return baseMapper.insertOnDuplicateUpdate(record);
-}
+    public int insertOnDuplicateUpdate(SysChangeLog record) {
+        return baseMapper.insertOnDuplicateUpdate(record);
+    }
+
     @Override
-public int insertOnDuplicateUpdateSelective(SysChangeLog record) {
-return baseMapper.insertOnDuplicateUpdateSelective(record);
-}
+    public int insertOnDuplicateUpdateSelective(SysChangeLog record) {
+        return baseMapper.insertOnDuplicateUpdateSelective(record);
+    }
+
     @Override
-public int insertOrUpdateWithBLOBs(SysChangeLog record) {
-return baseMapper.insertOrUpdateWithBLOBs(record);
-}
+    public int insertOrUpdateWithBLOBs(SysChangeLog record) {
+        return baseMapper.insertOrUpdateWithBLOBs(record);
+    }
 
     @Autowired
     private SysUserMapper userMapper;
@@ -98,7 +104,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
 
     @Override
     public PageRes<SysChangeLogVo> selectChanges(SysChangeLogQueryDto changeLogQueryDto, LoginUser viewer,
-                                              DataScopePojo userScope, DataScopePojo roleScope, DataScopePojo deptScope) {
+                                                 DataScopePojo userScope, DataScopePojo roleScope, DataScopePojo deptScope) {
         boolean admin = viewer.getUser().isAdmin();
         Set<String> allowed = SysChangeLogServiceImplFacility.visibleObjects(viewer).keySet();
         SysChangeLogServiceImplFacility.checkQuery(changeLogQueryDto, allowed);

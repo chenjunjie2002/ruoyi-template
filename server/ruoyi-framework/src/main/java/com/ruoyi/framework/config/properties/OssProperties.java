@@ -7,7 +7,9 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-/** 阿里云 OSS 配置。 */
+/**
+ * 阿里云 OSS 配置。
+ */
 @Getter
 @Setter
 @Component

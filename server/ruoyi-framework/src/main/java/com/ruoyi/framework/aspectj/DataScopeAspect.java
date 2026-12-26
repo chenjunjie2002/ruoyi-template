@@ -6,11 +6,7 @@ import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
-import com.ruoyi.common.core.domain.pojo.DataScopePojo;
-import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
-import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
-import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
+import com.ruoyi.common.core.domain.pojo.*;
 import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -22,7 +18,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 
-/** 权限范围只由当前登录主体生成。SQL 与列名留在 Mapper，所有值使用预编译参数。 */
+/**
+ * 权限范围只由当前登录主体生成。SQL 与列名留在 Mapper，所有值使用预编译参数。
+ */
 @Aspect
 @Component
 public class DataScopeAspect {

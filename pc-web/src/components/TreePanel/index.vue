@@ -13,12 +13,17 @@
         <el-tooltip :content="isExpandedAll ? '收起全部' : '展开全部'" placement="right">
           <button type="button" class="tree-action-icon" :aria-label="isExpandedAll ? '收起全部' : '展开全部'"
                   :aria-expanded="isExpandedAll" @click="toggleExpandAll">
-            <el-icon><ArrowDown v-if="isExpandedAll"/><ArrowUp v-else/></el-icon>
+            <el-icon>
+              <ArrowDown v-if="isExpandedAll"/>
+              <ArrowUp v-else/>
+            </el-icon>
           </button>
         </el-tooltip>
         <el-tooltip content="刷新" placement="right">
           <button type="button" class="tree-action-icon" aria-label="刷新" @click="handleRefresh">
-            <el-icon><Refresh/></el-icon>
+            <el-icon>
+              <Refresh/>
+            </el-icon>
           </button>
         </el-tooltip>
         <slot name="actions"></slot>
@@ -593,8 +598,14 @@ onBeforeUnmount(() => {
 
   @media (min-width: 769px) {
     &.collapsed {
-      .tree-header { padding-inline: 0; justify-content: center; }
-      .collapse-button-container { margin-inline: 0; }
+      .tree-header {
+        padding-inline: 0;
+        justify-content: center;
+      }
+
+      .collapse-button-container {
+        margin-inline: 0;
+      }
     }
   }
 
@@ -634,7 +645,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
 
-  .tree-sidebar.resizing & { pointer-events: none; }
+  .tree-sidebar.resizing & {
+    pointer-events: none;
+  }
 }
 
 .tree-header {
@@ -689,8 +702,13 @@ onBeforeUnmount(() => {
     }
   }
 
-  .tree-action-icon:last-of-type { color: var(--mac-teal); }
-  .collapse-button { color: var(--mac-violet); }
+  .tree-action-icon:last-of-type {
+    color: var(--mac-teal);
+  }
+
+  .collapse-button {
+    color: var(--mac-violet);
+  }
 }
 
 .tree-search {
@@ -756,7 +774,10 @@ onBeforeUnmount(() => {
     font-size: 15px;
     color: var(--mac-cyan);
     flex-shrink: 0;
-    &.branch { color: var(--mac-blue); }
+
+    &.branch {
+      color: var(--mac-blue);
+    }
   }
 
   .node-label {
@@ -781,7 +802,9 @@ onBeforeUnmount(() => {
     width: 44px;
   }
 
-  .tree-wrap :deep(.el-tree-node__content) { min-height: 44px; }
+  .tree-wrap :deep(.el-tree-node__content) {
+    min-height: 44px;
+  }
 
   .tree-wrap {
     max-height: 30dvh;

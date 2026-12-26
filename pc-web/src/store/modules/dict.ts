@@ -39,6 +39,7 @@ const useDictStore = defineStore('dict', () => {
     // 已缓存的字典数据页也需按字典 ID 更新改名后的编码和选项。
     const typeOptions = shallowRef<SysDictType[]>()
     let pendingOptions: ReturnType<typeof optionselect> | undefined
+
     async function loadTypes(refresh = false) {
         if (!refresh && (typeOptions.value || pendingOptions)) return
         const request = optionselect()

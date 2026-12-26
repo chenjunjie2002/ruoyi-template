@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface SysDictTypeMapper extends BaseMapper<SysDictType> {
     List<SysDictType> selectDictTypeList(@Param("query") SysDictTypeQueryPojo query,
-                                          @Param("page") IPage<SysDictType> page);
+                                         @Param("page") IPage<SysDictType> page);
 
     SysDictType lockByType(@Param("dictType") String dictType);
 

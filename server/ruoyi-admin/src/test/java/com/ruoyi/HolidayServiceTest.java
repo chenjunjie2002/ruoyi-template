@@ -15,9 +15,10 @@ import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.ErrorCodeEnums.HOLIDAY_INVALID;
 import static com.ruoyi.common.enums.HolidayDayType.*;
 import static com.ruoyi.common.enums.HolidayEventType.SOLAR_TERM;
-import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplFacility.*;
-import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.*;
-import static org.assertj.core.api.Assertions.*;
+import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplFacility.calendarEvents;
+import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.checkCalendar;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HolidayServiceTest {
     @Test

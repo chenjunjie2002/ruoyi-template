@@ -48,13 +48,17 @@ public class RedisConfig extends CachingConfigurerSupport {
         return template;
     }
 
-    /** 缓存读写失败只记录告警，查询仍能读库，已提交的同步不会误报失败。 */
+    /**
+     * 缓存读写失败只记录告警，查询仍能读库，已提交的同步不会误报失败。
+     */
     @Override
     public CacheErrorHandler errorHandler() {
         return new LoggingCacheErrorHandler();
     }
 
-    /** 缓存通知在事务外层执行。调用方已有事务时也要等到提交后再写缓存。 */
+    /**
+     * 缓存通知在事务外层执行。调用方已有事务时也要等到提交后再写缓存。
+     */
     @Bean
     public RedisCacheManagerBuilderCustomizer holidayCache(ObjectMapper mapper) {
         var serializer = new Jackson2JsonRedisSerializer<>(mapper, HolidayCalendarVo.class);

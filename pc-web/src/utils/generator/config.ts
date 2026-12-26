@@ -14,6 +14,7 @@ export const formConf = {
 export interface FormField {
     // 不同 Element Plus 控件的属性由对应模板处理。
     [attribute: string]: unknown
+
     layout: 'rowFormItem' | 'colFormItem'
     tag: string
     formId: number
@@ -24,18 +25,18 @@ export interface FormField {
     label?: string
     vModel?: string
     type?: string
-    style?: {width?: string}
+    style?: { width?: string }
     placeholder?: string
-    autosize?: {minRows: number, maxRows: number}
+    autosize?: { minRows: number, maxRows: number }
     children?: FormField[]
-    regList?: {pattern: string, message: string}[]
-    options?: {value: string | number, label: string, disabled?: boolean}[]
-    props?: {props: Record<string, unknown>}
+    regList?: { pattern: string, message: string }[]
+    options?: { value: string | number, label: string, disabled?: boolean }[]
+    props?: { props: Record<string, unknown> }
     action?: string
     sizeUnit?: 'KB' | 'MB' | 'GB'
 }
 
-export type FormConfig = typeof formConf & {fields: FormField[]}
+export type FormConfig = typeof formConf & { fields: FormField[] }
 export type OutputType = 'file' | 'dialog'
 
 export const inputComponents = [

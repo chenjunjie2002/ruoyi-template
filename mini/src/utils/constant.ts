@@ -11,7 +11,13 @@ export default constant
 export type EditablePage = 'user' | 'role' | 'menu' | 'dept' | 'post' | 'dict' | 'data' | 'config' | 'notice'
 export type WorkPage = EditablePage | 'operlog' | 'logininfor' | 'changes'
 
-export const workPages: Record<WorkPage, {name: string; permission: string; id: string; icon?: string; component?: string}> = {
+export const workPages: Record<WorkPage, {
+    name: string;
+    permission: string;
+    id: string;
+    icon?: string;
+    component?: string
+}> = {
     user: {name: '用户管理', icon: 'person', component: 'system/user/index', permission: 'system:user', id: 'userId'},
     role: {name: '角色管理', icon: 'auth', component: 'system/role/index', permission: 'system:role', id: 'roleId'},
     menu: {name: '菜单管理', icon: 'bars', component: 'system/menu/index', permission: 'system:menu', id: 'menuId'},

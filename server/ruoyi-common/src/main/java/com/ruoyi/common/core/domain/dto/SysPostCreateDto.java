@@ -9,7 +9,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 新增岗位。 */
+/**
+ * 新增岗位。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

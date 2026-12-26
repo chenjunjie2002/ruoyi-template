@@ -47,29 +47,33 @@ body {
     pointer-events: none;
     background: url('../images/platinum-fold.webp') center / 100% 100% no-repeat;
     filter: saturate(.23);
-    mask-image: linear-gradient(165deg, #0003, rgba(0,0,0,.044) 21%, rgba(0,0,0,.048) 60%, #0008 100%),
-                radial-gradient(ellipse 33% 110% at -4% 29%, #0003, transparent 80%);
+    mask-image: linear-gradient(165deg, #0003, rgba(0, 0, 0, .044) 21%, rgba(0, 0, 0, .048) 60%, #0008 100%),
+    radial-gradient(ellipse 33% 110% at -4% 29%, #0003, transparent 80%);
   }
 }
 
 .dark body::before {
   filter: saturate(.26) brightness(.85);
-  mask-image: linear-gradient(158deg, #0002, rgba(0,0,0,.047) 27%, rgba(0,0,0,.05) 62%, #0009 100%),
-              radial-gradient(ellipse 35% 125% at 0% 50%, #0002, transparent 80%);
+  mask-image: linear-gradient(158deg, #0002, rgba(0, 0, 0, .047) 27%, rgba(0, 0, 0, .05) 62%, #0009 100%),
+  radial-gradient(ellipse 35% 125% at 0% 50%, #0002, transparent 80%);
 }
 
 // 数据进入下半屏时收敛反光，让状态、长编号与辅助文字保持可读。
 body:has(.is-card-list, .table-filters.is-expanded, .el-table-v2__row:nth-child(n+4))::before,
 body:has(.app-main > .app-container):not(:has(.virtual-table))::before {
-  mask-image: linear-gradient(110deg,#0002,rgba(0,0,0,.044) 32%,rgba(0,0,0,.06));
+  mask-image: linear-gradient(110deg, #0002, rgba(0, 0, 0, .044) 32%, rgba(0, 0, 0, .06));
 }
 
 @media (max-height: 760px), (max-width: 1200px) {
-  body::before, .dark body::before { mask-image: linear-gradient(110deg,#0002,rgba(0,0,0,.044) 32%,rgba(0,0,0,.06)); }
+  body::before, .dark body::before {
+    mask-image: linear-gradient(110deg, #0002, rgba(0, 0, 0, .044) 32%, rgba(0, 0, 0, .06));
+  }
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  body::before { display: none; }
+  body::before {
+    display: none;
+  }
 }
 
 html {
@@ -101,7 +105,9 @@ code, kbd, pre, .el-input-number input {
   --thumb-angle: 165deg;
   border-radius: 1rem;
 
-  &.is-vertical, &.el-vl__vertical { width: 12px !important; }
+  &.is-vertical, &.el-vl__vertical {
+    width: 12px !important;
+  }
 
   &.is-horizontal, &.el-vl__horizontal {
     --thumb-angle: 105deg;
@@ -117,7 +123,9 @@ code, kbd, pre, .el-input-number input {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--admin-fg) 6%, transparent);
     cursor: grab;
 
-    &:active { cursor: grabbing; }
+    &:active {
+      cursor: grabbing;
+    }
   }
 
   &:hover > .el-scrollbar__thumb,
@@ -127,11 +135,15 @@ code, kbd, pre, .el-input-number input {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    > .el-scrollbar__thumb { transition: border-width .16s ease; }
+    > .el-scrollbar__thumb {
+      transition: border-width .16s ease;
+    }
   }
 
   @media (forced-colors: active) {
-    > .el-scrollbar__thumb { background: ButtonText padding-box; }
+    > .el-scrollbar__thumb {
+      background: ButtonText padding-box;
+    }
   }
 }
 
@@ -157,9 +169,13 @@ code, kbd, pre, .el-input-number input {
       background: linear-gradient(140deg, var(--mac-blue), var(--mac-violet)) padding-box;
     }
 
-    &::-webkit-scrollbar-button { display: none; }
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
 
-    &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner { background: transparent; }
+    &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
   }
 }
 
@@ -314,7 +330,10 @@ a:hover {
   grid-template-columns: minmax(0, 1.5fr) minmax(23rem, 1fr);
   align-content: center;
   column-gap: clamp(1rem, 4vw, 4rem);
-  .auth-title img { filter: grayscale(1) contrast(1.25); }
+
+  .auth-title img {
+    filter: grayscale(1) contrast(1.25);
+  }
 }
 
 body:has(.auth-page, .error-page, .lock-container)::before {
@@ -396,8 +415,14 @@ body:has(.auth-page, .error-page, .lock-container)::before {
     color: var(--mac-menu-text);
     box-shadow: var(--admin-control-shadow);
 
-    &:hover { color: var(--admin-fg); background: var(--admin-control-hover); }
-    &:focus-visible { outline: 2px solid var(--mac-blue); }
+    &:hover {
+      color: var(--admin-fg);
+      background: var(--admin-control-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mac-blue);
+    }
   }
 }
 
@@ -475,9 +500,17 @@ body:has(.auth-page, .error-page, .lock-container)::before {
   font-size: 1.125rem;
   color: var(--admin-fg);
 
-  .svg-icon { color: var(--icon-color); }
-  &:hover { background: var(--admin-control-hover); }
-  &:active { background: var(--admin-control-pressed); }
+  .svg-icon {
+    color: var(--icon-color);
+  }
+
+  &:hover {
+    background: var(--admin-control-hover);
+  }
+
+  &:active {
+    background: var(--admin-control-pressed);
+  }
 }
 
 .auth-title {
@@ -517,9 +550,16 @@ body:has(.auth-page, .error-page, .lock-container)::before {
 .el-loading-mask {
   background-color: color-mix(in srgb, var(--admin-surface) 68%, transparent);
   border-radius: inherit;
-  .el-loading-spinner .path { stroke: var(--btn-blue); }
-  .el-loading-text { color: var(--admin-body); }
+
+  .el-loading-spinner .path {
+    stroke: var(--btn-blue);
+  }
+
+  .el-loading-text {
+    color: var(--admin-body);
+  }
 }
+
 .el-loading-mask.admin-loading-mask {
   display: grid;
   place-items: center;
@@ -554,7 +594,7 @@ body:has(.auth-page, .error-page, .lock-container)::before {
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   :is(a[href], .el-button, .el-dropdown-menu__item, .el-menu-item, .el-sub-menu__title, .el-radio,
       .el-checkbox, .el-tabs__item, .el-pager > li, .el-tree-node__content, .tags-view-item)
-      :is(.el-radio__inner, .el-checkbox__inner) {
+  :is(.el-radio__inner, .el-checkbox__inner) {
     cursor: inherit;
   }
 

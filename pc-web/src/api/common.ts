@@ -11,13 +11,13 @@ interface FileUploadToken {
     probeTicket?: string
     probeUrl: string
     successActionStatus: number
-    fields: {name: string, value: string}[]
+    fields: { name: string, value: string }[]
 }
 
 // 存储服务仅接收签名凭据，不携带应用的登录令牌。
 const storage = axios.create({timeout: 120_000, withCredentials: false, withXSRFToken: false})
 
-export function uploadFile({file}: {file: File}, source: UploadSource = 'attachment'): Promise<UploadFileResult> {
+export function uploadFile({file}: { file: File }, source: UploadSource = 'attachment'): Promise<UploadFileResult> {
     return useAppStore().enqueueUpload(file, source)
 }
 
@@ -39,7 +39,11 @@ function fileContent(file: File, signal?: AbortSignal) {
 }
 
 export async function importExcel(url: string, file: File, updateSupport: boolean, onBusinessError: (msg: string) => void): Promise<R> {
-    return post(url, {file: await fileContent(file), updateSupport}, {timeout: 120000, repeatable: true, onBusinessError})
+    return post(url, {file: await fileContent(file), updateSupport}, {
+        timeout: 120000,
+        repeatable: true,
+        onBusinessError
+    })
 }
 
 export async function transferFile(task: UploadTask, file: File, retry: boolean, signal: AbortSignal,
@@ -48,6 +52,7 @@ export async function transferFile(task: UploadTask, file: File, retry: boolean,
         fileName: file.name, fileSize: file.size, sourceKey: task.source, uploadId: task.id
     }, {signal, repeatable: true})
     const result = {url: token.url || '', key: token.key}
+
     // 上次请求可能已成功而浏览器没有收到响应。只在明确不存在时才补传。
     async function alreadyUploaded() {
         const options = {signal, validateStatus: (status: number) => status === 200 || status === 404}
@@ -59,10 +64,11 @@ export async function transferFile(task: UploadTask, file: File, retry: boolean,
         if (size !== task.size) throw new Error('已上传文件大小不一致')
         return true
     }
+
     if (retry && await alreadyUploaded()) return result
 
     // 本地存储使用 JSON，云存储直传遵循厂商签名表单协议。
-    let body: FormData | {ticket: string, file: string}
+    let body: FormData | { ticket: string, file: string }
     if (token.ticket) {
         body = {ticket: token.ticket, file: await fileContent(file, signal)}
     } else {
@@ -72,7 +78,7 @@ export async function transferFile(task: UploadTask, file: File, retry: boolean,
     }
     const response = await storage.post(token.host, body, {
         signal,
-        onUploadProgress: (event: {loaded: number, total?: number}) => {
+        onUploadProgress: (event: { loaded: number, total?: number }) => {
             // 请求包含签名字段或 Base64 编码，换算到文件字节数。存储服务返回成功前不显示完成。
             if (event.total) progress(Math.min(task.size, Math.round(task.size * event.loaded / event.total)))
         },

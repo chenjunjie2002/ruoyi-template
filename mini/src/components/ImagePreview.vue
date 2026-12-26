@@ -21,7 +21,9 @@ const emit = defineEmits(['activate'])
 const failed = ref(false)
 let saving = false
 let longPress = false
-watch(() => props.src, () => { failed.value = false })
+watch(() => props.src, () => {
+  failed.value = false
+})
 
 function open() {
   if (longPress || saving) {
@@ -73,5 +75,10 @@ async function save() {
   background: var(--glass-panel);
   overflow: hidden;
 }
-.picture-frame image { display: block; width: 100%; height: 100%; }
+
+.picture-frame image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 </style>

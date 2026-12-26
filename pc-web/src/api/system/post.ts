@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {R, PostQueryParams, SysPost, PageRes} from '@/types'
+import type {PageRes, PostQueryParams, R, SysPost} from '@/types'
 
 // 查询岗位列表
 export function listPost(filters: PostQueryParams): Promise<PageRes<SysPost>> {

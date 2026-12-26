@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {R, ChangeLog, ChangeLogQuery, ChangeOptions, OperlogQueryParams, SysOperLog, PageRes} from '@/types'
+import type {ChangeLog, ChangeLogQuery, ChangeOptions, OperlogQueryParams, PageRes, R, SysOperLog} from '@/types'
 
 // 查询操作日志列表
 export function list(filters: OperlogQueryParams): Promise<PageRes<SysOperLog>> {

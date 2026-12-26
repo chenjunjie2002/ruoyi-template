@@ -1,5 +1,5 @@
 import {post, query} from '@/utils/request'
-import type {R, DictDataQueryParams, SysDictData, PageRes} from '@/types'
+import type {DictDataQueryParams, PageRes, R, SysDictData} from '@/types'
 
 // 查询字典数据列表
 export function listData(filters: DictDataQueryParams): Promise<PageRes<SysDictData>> {
@@ -19,7 +19,17 @@ export function getDicts(dictType: string): Promise<R<SysDictData[]>> {
 // 新增字典数据
 export function addData(data: SysDictData): Promise<R> {
     const {dictSort, dictLabel, dictValue, dictType, cssClass, listClass, isDefault, status, remark} = data
-    return post('/system/dict/data/add', {dictSort, dictLabel, dictValue, dictType, cssClass, listClass, isDefault, status, remark})
+    return post('/system/dict/data/add', {
+        dictSort,
+        dictLabel,
+        dictValue,
+        dictType,
+        cssClass,
+        listClass,
+        isDefault,
+        status,
+        remark
+    })
 }
 
 // 修改字典数据

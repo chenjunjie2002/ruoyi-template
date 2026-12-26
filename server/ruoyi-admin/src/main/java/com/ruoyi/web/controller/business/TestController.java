@@ -1,11 +1,7 @@
 package com.ruoyi.web.controller.business;
 
 import com.ruoyi.common.core.domain.R;
-import com.ruoyi.common.core.domain.dto.TestUserCreateDto;
-import com.ruoyi.common.core.domain.dto.TestUserDeleteDto;
-import com.ruoyi.common.core.domain.dto.TestUserDetailDto;
-import com.ruoyi.common.core.domain.dto.TestUserListDto;
-import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
+import com.ruoyi.common.core.domain.dto.*;
 import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
 import com.ruoyi.common.core.domain.vo.TestUserListVo;
 import com.ruoyi.system.service.ISysUserService;

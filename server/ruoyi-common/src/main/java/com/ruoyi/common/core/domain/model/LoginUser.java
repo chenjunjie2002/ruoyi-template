@@ -66,7 +66,9 @@ public class LoginUser implements UserDetails {
      */
     private Set<String> permissions;
 
-    /** 本次会话已核对的权限版本。 */
+    /**
+     * 本次会话已核对的权限版本。
+     */
     private String authorizationVersion;
 
     /**

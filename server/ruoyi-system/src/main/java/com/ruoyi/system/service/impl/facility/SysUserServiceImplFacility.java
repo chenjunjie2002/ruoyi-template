@@ -68,7 +68,9 @@ public class SysUserServiceImplFacility {
         return user;
     }
 
-    /** 旧口令和新口令仅与存储的密码摘要比较。 */
+    /**
+     * 旧口令和新口令仅与存储的密码摘要比较。
+     */
     public void checkPassword(UpdatePasswordDto updatePasswordDto, String password) {
         if (!SecurityUtils.matchesPassword(updatePasswordDto.getOldPassword(), password)) {
             throw new ServiceException("修改密码失败，旧密码错误");

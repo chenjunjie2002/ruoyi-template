@@ -16,7 +16,9 @@
                   :aria-activedescendant="activeIndex >= 0 ? listId + '-' + activeIndex : undefined"
                   prefix-icon="Search" placeholder="搜索菜单名称或路径" @keydown="onInputKey"/>
         <button type="button" class="close-search" aria-label="关闭菜单搜索" @click="show = false">
-          <el-icon><Close/></el-icon>
+          <el-icon>
+            <Close/>
+          </el-icon>
         </button>
       </div>
 
@@ -29,22 +31,29 @@
             <svg-icon class="menu-icon nav-symbol" :icon-class="item.icon"/>
             <div class="search-info">
               <div class="menu-title">
-                <span v-for="(part, i) in textParts(item.title, keyword)" :key="i" :class="{highlight: i % 2}">{{ part }}</span>
+                <span v-for="(part, i) in textParts(item.title, keyword)" :key="i" :class="{highlight: i % 2}">{{
+                    part
+                  }}</span>
               </div>
               <div class="menu-path" :title="item.path">
-                <span v-for="(part, i) in textParts(item.subtitle, keyword)" :key="i" :class="{highlight: i % 2}">{{ part }}</span>
+                <span v-for="(part, i) in textParts(item.subtitle, keyword)" :key="i"
+                      :class="{highlight: i % 2}">{{ part }}</span>
               </div>
             </div>
             <span v-if="item.path === route.path" class="open-state">当前页</span>
             <span v-else-if="openedPaths.has(item.path)" class="open-state">已打开</span>
-            <el-icon v-if="isExternal(item.path)" aria-label="在新窗口打开"><TopRight/></el-icon>
+            <el-icon v-if="isExternal(item.path)" aria-label="在新窗口打开">
+              <TopRight/>
+            </el-icon>
             <svg-icon v-else-if="index === activeIndex" icon-class="enter"/>
           </div>
         </el-scrollbar>
       </div>
 
       <div v-if="!options.length" class="empty-state">
-        <el-icon aria-hidden="true"><Search/></el-icon>
+        <el-icon aria-hidden="true">
+          <Search/>
+        </el-icon>
         <strong>{{ keyword ? '未找到相关菜单' : '暂无可用菜单' }}</strong>
         <button v-if="keyword" type="button" @click="resetSearch">清空搜索</button>
       </div>
@@ -64,7 +73,6 @@ import Fuse from 'fuse.js'
 import type {InputInstance, ScrollbarInstance} from 'element-plus'
 import type {LocationQueryRaw} from 'vue-router'
 import type {RouterVo} from '@/types/api/menu'
-import {textParts} from '@shared/ui-fields'
 import {getNormalPath} from '@/utils/ruoyi'
 import {isExternal} from '@/utils/validate'
 import usePermissionStore from '@/store/modules/permission'
@@ -184,7 +192,7 @@ function onInputKey(event: Event) {
     event.preventDefault()
     const down = event.key === 'ArrowDown'
     activeIndex.value = activeIndex.value < 0 ? (down ? 0 : count - 1)
-      : (activeIndex.value + (down ? 1 : -1) + count) % count
+        : (activeIndex.value + (down ? 1 : -1) + count) % count
     nextTick(() => document.getElementById(listId + '-' + activeIndex.value)?.scrollIntoView({block: 'nearest'}))
   }
 }
@@ -236,14 +244,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   font-size: .8125rem;
   cursor: pointer;
 
-  .svg-icon { color: var(--btn-blue); font-size: 1rem; }
+  .svg-icon {
+    color: var(--btn-blue);
+    font-size: 1rem;
+  }
 
   &:hover, &:focus-visible {
     background: var(--admin-control-hover);
     color: var(--admin-fg);
   }
 
-  kbd { margin-inline-start: auto; }
+  kbd {
+    margin-inline-start: auto;
+  }
 }
 
 kbd {
@@ -269,7 +282,10 @@ kbd {
   min-height: 2.875rem;
   border-radius: .875rem;
   font-size: var(--admin-font-md);
-  .el-input__prefix { color: var(--btn-blue); }
+
+  .el-input__prefix {
+    color: var(--btn-blue);
+  }
 }
 
 .close-search, .empty-state button {
@@ -283,7 +299,11 @@ kbd {
   cursor: pointer;
   min-height: 2.25rem;
   min-width: 2.25rem;
-  &:hover, &:focus-visible { background: var(--admin-control-hover); color: var(--admin-fg); }
+
+  &:hover, &:focus-visible {
+    background: var(--admin-control-hover);
+    color: var(--admin-fg);
+  }
 }
 
 .close-search {
@@ -314,7 +334,9 @@ kbd {
   cursor: pointer;
   transition: background-color .15s, box-shadow .15s;
 
-  > .svg-icon, > .el-icon { flex: none; }
+  > .svg-icon, > .el-icon {
+    flex: none;
+  }
 
   .menu-icon {
     width: 2.25rem;
@@ -337,20 +359,36 @@ kbd {
     text-overflow: ellipsis;
   }
 
-  .menu-title { font-weight: 600; }
+  .menu-title {
+    font-weight: 600;
+  }
 
   .menu-path, .open-state {
     color: var(--admin-muted);
     font-size: .75rem;
   }
 
-  .highlight { color: var(--btn-blue); font-weight: 600; }
+  .highlight {
+    color: var(--btn-blue);
+    font-weight: 600;
+  }
 
   &.is-active {
     @include platinum.liquid-selection;
-    .menu-icon { color: var(--admin-fg); background: var(--admin-surface); }
-    .highlight, .menu-path, .open-state { color: inherit; }
-    .highlight { text-decoration: underline; text-underline-offset: .2em; }
+
+    .menu-icon {
+      color: var(--admin-fg);
+      background: var(--admin-surface);
+    }
+
+    .highlight, .menu-path, .open-state {
+      color: inherit;
+    }
+
+    .highlight {
+      text-decoration: underline;
+      text-underline-offset: .2em;
+    }
   }
 }
 
@@ -363,8 +401,14 @@ kbd {
   gap: .55rem;
   color: var(--admin-muted);
 
-  .el-icon { font-size: 2rem; }
-  button { padding-inline: .8rem; color: var(--btn-blue); }
+  .el-icon {
+    font-size: 2rem;
+  }
+
+  button {
+    padding-inline: .8rem;
+    color: var(--btn-blue);
+  }
 }
 
 .search-footer {
@@ -377,16 +421,31 @@ kbd {
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
 
-  [role=status] { margin-right: auto; }
-  .shortcut-item { display: flex; align-items: center; gap: .25rem; }
+  [role=status] {
+    margin-right: auto;
+  }
+
+  .shortcut-item {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+  }
 }
 
 @media (max-width: 768px) {
-  .close-search, .empty-state button { min-height: 44px; min-width: 44px; }
-  .search-item { padding-inline: .5rem; gap: .5rem; }
+  .close-search, .empty-state button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .search-item {
+    padding-inline: .5rem;
+    gap: .5rem;
+  }
 }
 
 @media (max-width: 480px), (max-height: 420px) {
-  .search-footer .shortcut-item { display: none; }
+  .search-footer .shortcut-item {
+    display: none;
+  }
 }
 </style>

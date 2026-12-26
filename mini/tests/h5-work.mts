@@ -19,7 +19,12 @@ export function workspace(page: Page, id: string, password: string) {
         post: {module: 'post', title: '岗位管理', field: 'postCode', values: {postName: id, postCode: id}},
         dict: {module: 'dict/type', title: '字典管理', field: 'dictName', values: {dictName: id, dictType: id}},
         data: {module: 'dict/data', title: '字典数据', field: 'dictLabel', values: {dictLabel: id, dictValue: id}},
-        config: {module: 'config', title: '参数设置', field: 'configName', values: {configName: id, configKey: id, configValue: id}},
+        config: {
+            module: 'config',
+            title: '参数设置',
+            field: 'configName',
+            values: {configName: id, configKey: id, configValue: id}
+        },
         notice: {module: 'notice', title: '通知公告', field: 'noticeTitle', values: {noticeTitle: id}}
     } satisfies Record<string, Resource>
     type Key = keyof typeof resources
@@ -120,7 +125,7 @@ export function workspace(page: Page, id: string, password: string) {
         const edited = id + 'x'
         const update = key === 'user' ? 'nickName' : key === 'dept' ? 'leader' : key === 'menu' ? 'path' :
             key === 'notice' ? 'noticeTitle' : key === 'post' ? 'postName' : key === 'data' ? 'dictValue' :
-            key === 'config' ? 'configValue' : 'remark'
+                key === 'config' ? 'configValue' : 'remark'
         await response(path(key, 'detail'), () => action('修改'))
         await show('.actions .primary').waitFor()
         if (update === 'remark') await show('#field-remark textarea').fill(edited)

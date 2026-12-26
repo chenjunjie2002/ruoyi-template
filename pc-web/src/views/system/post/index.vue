@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="post" :model="queryParams" :dicts="{sys_normal_disable}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="post" :model="queryParams"
+                   :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
 
     <el-row :gutter="10" class="mb8">
@@ -19,8 +20,10 @@
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-post" ref="grid" external-tools v-loading="loading" :data="postList" row-key="postId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="system-post" ref="grid" external-tools v-loading="loading" :data="postList"
+                   row-key="postId" :columns="tableColumns"
                    @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <dict-tag :options="sys_normal_disable" :value="row.status"/>
@@ -39,7 +42,8 @@
     />
 
     <edit-dialog v-if="detailId" :model-value="true" title="岗位详情" detail="post"
-                 :detail-id="detailId" :load-detail="getPost" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
+                 :detail-id="detailId" :load-detail="getPost" :dicts="{sys_normal_disable}"
+                 @cancel="detailId = undefined"/>
 
     <!-- 添加或修改岗位对话框 -->
     <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" @cancel="cancel">
@@ -74,7 +78,7 @@
 <script setup lang="ts" name="Post">
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
-import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -84,16 +88,19 @@ import type {PostQueryParams, SysPost} from '@/types/api/system/post'
 const router = useRouter()
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:post:query']))
+
 function rowActions(row: SysPost) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.postId }),
+    detail: canQuery.value && (() => {
+      detailId.value = row.postId
+    }),
     edit: canQuery.value && checkPermi(['system:post:edit']) && (() => handleUpdate(row)),
     history: canQuery.value && (() => router.push('/system/post-changes/index/' + row.postId)),
     remove: checkPermi(['system:post:remove']) && (() => handleDelete([row.postId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   ...(checkPermi(['system:post:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'postId', title: '岗位编号'},

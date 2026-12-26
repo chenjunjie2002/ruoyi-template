@@ -69,7 +69,8 @@
           </div>
         </el-form-item>
         <el-form-item style="width:100%;">
-          <async-button kind="confirm" :loading="loading" size="large" style="width:100%;" @click.prevent="handleRegister">
+          <async-button kind="confirm" :loading="loading" size="large" style="width:100%;"
+                        @click.prevent="handleRegister">
             <span v-if="!loading">注 册</span>
             <span v-else>注 册 中...</span>
           </async-button>
@@ -88,11 +89,11 @@
 
 <script setup lang="ts">
 import type {FormInstance} from 'element-plus'
+import {ElMessageBox} from "element-plus"
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
 import {accountLength} from '@shared/ui-fields'
-import {ElMessageBox} from "element-plus"
 import {getCodeImg, register} from "@/api/login"
 import useSettingsStore from '@/store/modules/settings'
 import defaultSettings from '@/settings'

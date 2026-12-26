@@ -32,7 +32,9 @@
           <span class="el-icon-document"> {{ getFileName(file.name) }} </span>
         </el-link>
         <div class="ele-upload-list__item-content-action">
-          <el-link underline="never"  :disabled="uploading" @click="handleDelete(index)" type="danger" v-if="!disabled">&nbsp;删除</el-link>
+          <el-link underline="never" :disabled="uploading" @click="handleDelete(index)" type="danger" v-if="!disabled">
+            &nbsp;删除
+          </el-link>
         </div>
       </li>
     </transition-group>
@@ -87,7 +89,7 @@ const props = defineProps({
   }
 })
 
-const uploadFileList = useTemplateRef<{$el: HTMLElement}>('uploadFileList')
+const uploadFileList = useTemplateRef<{ $el: HTMLElement }>('uploadFileList')
 const emit = defineEmits()
 // 只接受当前表单发起的上传回调，切换记录后旧文件仍可在任务列表完成。
 const pending = reactive(new Set<number>())

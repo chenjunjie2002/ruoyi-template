@@ -1,4 +1,4 @@
-import request, {requestPage, type BasePageDto} from '@/utils/request'
+import request, {type BasePageDto, requestPage} from '@/utils/request'
 import type {TreeRow} from '@shared/tree-branches'
 import type {HolidayCalendar} from '@shared/holiday'
 import {addType, delType, getType, listType, updateType} from './dict/type'
@@ -9,6 +9,7 @@ export type PageQuery = Filters & BasePageDto
 
 export interface WorkForm {
     [key: string]: string | number | boolean | string[] | undefined
+
     version?: number
     postIds?: string[]
     roleIds?: string[]
@@ -21,9 +22,10 @@ export interface WorkEdit extends WorkForm {
 
 export interface WorkRow {
     [key: string]: unknown
+
     version?: number
     admin?: boolean
-    dept?: {deptName: string}
+    dept?: { deptName: string }
     parentId?: string
     parentName?: string
     errorMsg?: string | null
@@ -55,8 +57,8 @@ export interface TreeOption {
 
 export interface UserDetail {
     user?: WorkRow
-    roles: {roleId: string; roleName: string; status: string}[]
-    posts: {postId: string; postName: string; status: string}[]
+    roles: { roleId: string; roleName: string; status: string }[]
+    posts: { postId: string; postName: string; status: string }[]
     postIds?: string[]
     roleIds?: string[]
 }
@@ -89,7 +91,7 @@ export interface ChangeRow extends WorkRow {
     fields: ChangeField[]
 }
 
-export type ChangeOptions = Record<string, {label: string; value: string}[]>
+export type ChangeOptions = Record<string, { label: string; value: string }[]>
 
 // 工作台只访问已注册的管理接口。菜单、部门保留完整树，其余列表服务端分页。
 export const workApi = {
@@ -144,7 +146,7 @@ export const workApi = {
     },
     operlog: {
         list: (data: PageQuery) => requestPage<WorkRow>('/monitor/operlog/list', data),
-        detail: (operId: string) => request<{errorMsg?: string}>({url: '/monitor/operlog/detail', data: {operId}}),
+        detail: (operId: string) => request<{ errorMsg?: string }>({url: '/monitor/operlog/detail', data: {operId}}),
         remove: (operId: string) => request<number>({url: '/monitor/operlog/remove', data: {operIds: [operId]}})
     },
     logininfor: {
@@ -176,11 +178,14 @@ export function getMenuTree() {
 }
 
 export function getRoleMenuTree(roleId: string) {
-    return request<{menus: TreeOption[]; checkedKeys: string[]}>({url: '/system/menu/roleMenuTreeselect', data: {roleId}})
+    return request<{ menus: TreeOption[]; checkedKeys: string[] }>({
+        url: '/system/menu/roleMenuTreeselect',
+        data: {roleId}
+    })
 }
 
 export function listNoticeTop() {
-    return request<{notices: NoticeItem[]; unreadCount: number}>({url: '/system/notice/listTop'})
+    return request<{ notices: NoticeItem[]; unreadCount: number }>({url: '/system/notice/listTop'})
 }
 
 export function markNoticeRead(noticeId: string) {

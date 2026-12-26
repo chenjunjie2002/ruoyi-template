@@ -1,9 +1,5 @@
 package com.ruoyi.system.service.impl.facility;
 
-import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
-import java.util.Map;
-import java.util.LinkedHashMap;
-import com.ruoyi.common.core.domain.model.LoginUser;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
@@ -11,14 +7,15 @@ import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
 import com.ruoyi.common.exception.ServiceException;
 import lombok.experimental.UtilityClass;
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+
+import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 @UtilityClass
 public class SysChangeLogServiceImplFacility {

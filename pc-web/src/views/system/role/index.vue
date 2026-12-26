@@ -1,6 +1,7 @@
 <template>
   <div class="app-container">
-    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="role" :model="queryParams" :dicts="{sys_normal_disable}"
+    <table-filters :loading="loading" ref="queryRef" v-show="showSearch" resource="role" :model="queryParams"
+                   :dicts="{sys_normal_disable}"
                    @search="handleQuery" @reset="resetQuery"/>
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5" v-hasPermi="['system:role:add']">
@@ -19,8 +20,10 @@
     </el-row>
 
     <!-- 表格数据 -->
-    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure" :keywords="keywords" @retry="getList"
-                   table-id="system-role" ref="grid" external-tools v-loading="loading" :data="roleList" row-key="roleId" :columns="tableColumns"
+    <virtual-table :reset-filters="queryRef?.resetApplied" :row-actions="rowActions" :failure="failure"
+                   :keywords="keywords" @retry="getList"
+                   table-id="system-role" ref="grid" external-tools v-loading="loading" :data="roleList"
+                   row-key="roleId" :columns="tableColumns"
                    :selectable="canDelete" @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <el-radio-group
@@ -50,10 +53,12 @@
     />
 
     <edit-dialog v-if="detailId" :model-value="true" title="角色详情" detail="role"
-                 :detail-id="detailId" :load-detail="getRole" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
+                 :detail-id="detailId" :load-detail="getRole" :dicts="{sys_normal_disable}"
+                 @cancel="detailId = undefined"/>
 
     <!-- 添加或修改角色配置对话框 -->
-    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" :selection="() => menuRef?.getCheckedKeys() ?? []" @cancel="cancel">
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm"
+                 :selection="() => menuRef?.getCheckedKeys() ?? []" @cancel="cancel">
       <el-form ref="roleRef" :model="form" :rules="rules" label-width="100px">
         <field-item label="角色名称" prop="roleName">
           <el-input v-model="form.roleName" placeholder="请输入角色名称"/>
@@ -76,7 +81,8 @@
           </el-radio-group>
         </field-item>
         <field-item label="菜单权限" class="permission-field">
-          <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand(Boolean($event), 'menu')">展开/折叠</el-checkbox>
+          <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand(Boolean($event), 'menu')">展开/折叠
+          </el-checkbox>
           <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'menu')">全选/全不选
           </el-checkbox>
           <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'menu')">父子联动
@@ -100,7 +106,8 @@
     </edit-dialog>
 
     <!-- 分配角色数据权限对话框 -->
-    <edit-dialog :title="title" v-model="openDataScope" :record="form" :submit="submitDataScope" :selection="() => deptRef?.getCheckedKeys() ?? []" @cancel="cancelDataScope">
+    <edit-dialog :title="title" v-model="openDataScope" :record="form" :submit="submitDataScope"
+                 :selection="() => deptRef?.getCheckedKeys() ?? []" @cancel="cancelDataScope">
       <el-form :model="form" label-width="80px">
         <field-item label="角色名称">
           <el-input v-model="form.roleName" :disabled="true"/>
@@ -119,7 +126,8 @@
           </el-select>
         </field-item>
         <field-item label="数据权限" class="permission-field" v-show="form.dataScope === '2'">
-          <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand(Boolean($event), 'dept')">展开/折叠</el-checkbox>
+          <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand(Boolean($event), 'dept')">展开/折叠
+          </el-checkbox>
           <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll(Boolean($event), 'dept')">全选/全不选
           </el-checkbox>
           <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect(Boolean($event), 'dept')">父子联动
@@ -146,12 +154,12 @@
 import TreeFinder from './TreeFinder.vue'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
-import {parseTime, useTableQuery} from '@/utils/ruoyi'
+import {useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {adminRoleId} from '@shared/ui-fields'
 import {isVersionConflict} from '@shared/error-code'
 import modal, {validForm} from '@/plugins/modal'
-import type {TableColumnMenu} from '@/types/api/common'
+import type {TableColumnMenu, TreeSelect} from '@/types/api/common'
 import {
   addRole,
   changeRoleStatus,
@@ -164,15 +172,17 @@ import {
 } from "@/api/system/role"
 import {roleMenuTreeselect, treeselect as menuTreeselect} from "@/api/system/menu"
 import type {RoleDeptTreeResult, RoleQueryParams, SysRole} from '@/types/api/system/role'
-import type {TreeSelect} from '@/types/api/common'
 import type {RoleMenuTreeselectResult} from '@/types/api/system/menu'
 
 const canDelete = (row: SysRole) => row.roleId !== adminRoleId
 const detailId = ref<string>()
 const canQuery = computed(() => checkPermi(['system:role:query']))
+
 function rowActions(row: SysRole) {
   return {
-    detail: canQuery.value && (() => { detailId.value = row.roleId }),
+    detail: canQuery.value && (() => {
+      detailId.value = row.roleId
+    }),
     edit: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleUpdate(row)),
     scope: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleDataScope(row)),
     assignUser: row.roleId !== adminRoleId && checkPermi(['system:role:edit']) && (() => handleAuthUser(row)),
@@ -181,7 +191,7 @@ function rowActions(row: SysRole) {
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
+const grid = ref<{ columnMenu: TableColumnMenu }>()
 const tableColumns = [
   ...(checkPermi(['system:role:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'roleId', title: '角色编号', align: 'left'},
@@ -489,9 +499,18 @@ getList()
 @use '../../../../../shared/platinum';
 
 .permission-field {
-  :deep(.el-form-item__label) { align-self: flex-start; }
-  :deep(.el-form-item__content) { min-width: 0; }
-  :deep(.el-checkbox) { margin-inline-end: .9rem; }
+  :deep(.el-form-item__label) {
+    align-self: flex-start;
+  }
+
+  :deep(.el-form-item__content) {
+    min-width: 0;
+  }
+
+  :deep(.el-checkbox) {
+    margin-inline-end: .9rem;
+  }
+
   .tree-border {
     max-height: clamp(9rem, 30dvh, 19rem);
     overflow: auto;
@@ -499,12 +518,14 @@ getList()
     padding-block: .25rem;
     --el-tree-node-content-height: var(--admin-control-height);
   }
+
   // 连续定位时直接展开路径，避免滚动距离被展开动画中间帧截断。
   .tree-finder.has-result + .tree-border :deep(.el-tree-node__children) {
     max-height: none !important;
     transition: none !important;
     overflow-anchor: none;
   }
+
   .tree-finder.has-result + .tree-border :deep(.el-tree-node.is-current > .el-tree-node__content) {
     @include platinum.liquid-row;
     color: var(--btn-blue);

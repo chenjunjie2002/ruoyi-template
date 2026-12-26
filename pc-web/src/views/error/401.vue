@@ -1,13 +1,20 @@
 <template>
   <main class="error-page">
     <section class="error-panel">
-      <el-icon class="error-symbol is-permission" aria-hidden="true"><Lock/></el-icon>
+      <el-icon class="error-symbol is-permission" aria-hidden="true">
+        <Lock/>
+      </el-icon>
       <p class="error-code">401错误!</p>
       <h1>您没有访问权限！</h1>
       <p class="error-info">对不起，您没有访问权限，请不要进行非法操作！您可以返回主页面</p>
       <nav>
         <async-button kind="back" @click="back">返回</async-button>
-        <router-link to="/"><el-icon aria-hidden="true"><House/></el-icon>回首页</router-link>
+        <router-link to="/">
+          <el-icon aria-hidden="true">
+            <House/>
+          </el-icon>
+          回首页
+        </router-link>
       </nav>
     </section>
   </main>

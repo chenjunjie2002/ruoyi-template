@@ -8,7 +8,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 新增系统参数。 */
+/**
+ * 新增系统参数。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

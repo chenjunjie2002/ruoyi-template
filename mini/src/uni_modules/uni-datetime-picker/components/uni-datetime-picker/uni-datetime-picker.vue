@@ -98,12 +98,14 @@
     </view>
 
     <Calendar v-if="isPhone" ref="mobile" :calendar-extras="calendarExtras"
-              @monthSwitch="$emit('monthSwitch', $event)" @retry="$emit('retry')" :clearDate="false" :date="calendarDate" :defTime="mobileCalendarTime"
+              @monthSwitch="$emit('monthSwitch', $event)" @retry="$emit('retry')" :clearDate="false"
+              :date="calendarDate" :defTime="mobileCalendarTime"
               :start-date="calendarRange.startDate" :end-date="calendarRange.endDate"
               :selectableTimes="mobSelectableTime"
               :startPlaceholder="startPlaceholder" :endPlaceholder="endPlaceholder" :default-value="defaultValue"
               :pleStatus="endMultipleStatus" :showMonth="false" :range="isRange" :hasTime="hasTime" :insert="false"
-              :hideSecond="hideSecond" @confirm="mobileChange" @maskClose="$emit('maskClick', value)" @change="calendarClick"/>
+              :hideSecond="hideSecond" @confirm="mobileChange" @maskClose="$emit('maskClick', value)"
+              @change="calendarClick"/>
   </view>
 </template>
 <script>

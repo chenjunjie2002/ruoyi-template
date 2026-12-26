@@ -1,10 +1,10 @@
 import {uploadFile} from '@/api/common'
 import {post, query} from '@/utils/request'
 import type {
+    PageRes,
     R,
     SysUser,
     SysUserRoles,
-    PageRes,
     TreeSelect,
     UserAuthRoleResult,
     UserFormDataResult,
@@ -32,7 +32,20 @@ export function addUser(data: SysUser): Promise<R> {
 
 // 修改用户
 export function updateUser(data: SysUser): Promise<R> {
-    const {version, userId, deptId, userName, nickName, email, phonenumber, sex, status, roleIds, postIds, remark} = data
+    const {
+        version,
+        userId,
+        deptId,
+        userName,
+        nickName,
+        email,
+        phonenumber,
+        sex,
+        status,
+        roleIds,
+        postIds,
+        remark
+    } = data
     return post('/system/user/edit', {
         version, userId, deptId, userName, nickName, email, phonenumber, sex, status, roleIds, postIds,
         remark
@@ -83,7 +96,7 @@ export function updateUserPwd(oldPassword: string, newPassword: string): Promise
 }
 
 // 用户头像上传
-export async function uploadAvatar(blob: Blob): Promise<R<{url: string}>> {
+export async function uploadAvatar(blob: Blob): Promise<R<{ url: string }>> {
     const file = new File([blob], 'avatar.png', {type: 'image/png'})
     const {key} = await uploadFile({file}, 'avatar')
     return post('/system/user/profile/avatar', {key})

@@ -8,7 +8,9 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 已读用户列表筛选条件。 */
+/**
+ * 已读用户列表筛选条件。
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

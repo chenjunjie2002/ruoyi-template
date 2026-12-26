@@ -5,7 +5,9 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-/** 操作日志投递配置。仅 MQ 模式需要 NameServer。 */
+/**
+ * 操作日志投递配置。仅 MQ 模式需要 NameServer。
+ */
 @Data
 @Component
 @ConfigurationProperties(prefix = "ruoyi.oper-log")
