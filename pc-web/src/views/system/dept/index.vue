@@ -105,7 +105,7 @@ import {statusTone} from '@shared/button-actions'
 import {handleTree, parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
-import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
+import {normalStatus, rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
 import {sortOrderRule, validSortOrder} from '@/utils/validate'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -115,7 +115,6 @@ import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:dept:query']))
-const normalStatus: '0' = '0'
 const deptDisabled: (row: SysDept) => boolean = (row: SysDept): boolean => row.status !== normalStatus
 function rowActions(row: SysDept): RowActions {
   return {
@@ -173,7 +172,7 @@ const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询部门列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<R<SysDept[]>> => listDept(queryParams.value), (response: R<SysDept[]>): void => {
+  return loadTable<R<SysDept[]>>(queryParams.value, (): Promise<R<SysDept[]>> => listDept(queryParams.value), (response: R<SysDept[]>): void => {
     deptList.value = handleTree(response.data, "deptId")
     recordOriginalOrders(deptList.value)
   }, (): void => {

@@ -69,6 +69,7 @@
 
 <script setup lang="ts">
 import type {Ref, ComputedRef} from 'vue'
+import {activeFilter as active, quickFilters, radioFilter} from '@shared/utils/query'
 import {statusTone} from '@shared/button-actions'
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
@@ -130,7 +131,7 @@ const fields: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => filterF
   }
   return field
 }))
-const quick: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => fields.value.filter((field: Filter): boolean => field.quick >= 0).sort((a: Filter, b: Filter): number => a.quick - b.quick))
+const quick: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => quickFilters<Filter>(fields.value))
 // 已读统计与较长的组合标签也占用行内宽度。
 const availableWidth: ComputedRef<number> = computed<number>((): number => width.value - (props.resource === 'read' ? 175 : 0))
 const compact: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => {
@@ -142,12 +143,7 @@ const stacked: ComputedRef<boolean> = computed<boolean>((): boolean => expanded.
 const columnCount: ComputedRef<number> = computed<number>((): number => expanded.value ? Math.min(4, Math.max(1, Math.floor(width.value / 275))) : compact.value.length)
 
 function isRadio(item: Filter): boolean {
-  return item.kind !== 'dictTypes' && item.options.length > 0 && item.options.length <= 2
-}
-
-function active(model: Record<string, unknown>, item: Filter): boolean {
-  if (item.kind === 'context' || item.kind === 'dictTypes') return false
-  return filterValue(model, item) !== '' || (!!item.end && filterValue(model, item, true) !== '')
+  return radioFilter(item.kind, item.options.length)
 }
 
 const extra: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => fields.value.filter((item: Filter): boolean => !compact.value.includes(item)))

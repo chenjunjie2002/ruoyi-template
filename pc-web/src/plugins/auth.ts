@@ -1,60 +1,6 @@
 import useUserStore from '@/store/modules/user'
+import {usePermission, type PermissionState, type PermissionChecks} from '@shared/hooks/usePermission'
 
-function authPermission(permission: string): boolean {
-    const all_permission: string = "*:*:*"
-    const permissions: string[] = useUserStore().permissions
-    if (permission && permission.length > 0) {
-        return permissions.some((v: string): boolean => {
-            return all_permission === v || v === permission
-        })
-    } else {
-        return false
-    }
-}
+const auth: PermissionChecks = usePermission((): PermissionState => useUserStore(), {allowEmptyAnd: true})
 
-function authRole(role: string): boolean {
-    const super_admin: string = "admin"
-    const roles: string[] = useUserStore().roles
-    if (role && role.length > 0) {
-        return roles.some((v: string): boolean => {
-            return super_admin === v || v === role
-        })
-    } else {
-        return false
-    }
-}
-
-export default {
-    // 验证用户是否具备某权限
-    hasPermi(permission: string): boolean {
-        return authPermission(permission)
-    },
-    // 验证用户是否含有指定权限，只需包含其中一个
-    hasPermiOr(permissions: string[]): boolean {
-        return permissions.some((item: string): boolean => {
-            return authPermission(item)
-        })
-    },
-    // 验证用户是否含有指定权限，必须全部拥有
-    hasPermiAnd(permissions: string[]): boolean {
-        return permissions.every((item: string): boolean => {
-            return authPermission(item)
-        })
-    },
-    // 验证用户是否具备某角色
-    hasRole(role: string): boolean {
-        return authRole(role)
-    },
-    // 验证用户是否含有指定角色，只需包含其中一个
-    hasRoleOr(roles: string[]): boolean {
-        return roles.some((item: string): boolean => {
-            return authRole(item)
-        })
-    },
-    // 验证用户是否含有指定角色，必须全部拥有
-    hasRoleAnd(roles: string[]): boolean {
-        return roles.every((item: string): boolean => {
-            return authRole(item)
-        })
-    }
-}
+export default auth

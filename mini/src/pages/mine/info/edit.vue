@@ -46,6 +46,7 @@ import {protectEditor, locateField, loadFailure} from '@/utils/common'
 import {forbiddenMessage, isVersionConflict} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {mobilePattern, emailPattern} from '@/utils/validate'
+import type {ProfileUser} from '@shared/types/system/user'
 import {getUserProfile, updateUserProfile, type UserProfile} from "@/api/system/user"
 import type {DictOption} from '@/store/modules/dict'
 import {useDict} from '@/utils/dict'
@@ -55,7 +56,8 @@ import tab from '@/plugins/tab'
 import modal, {ask} from '@/plugins/modal'
 const form: Ref<{validate(): Promise<unknown>; setRules(rules: object): void} | undefined> = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
 let version: number | undefined
-const user: Ref<{ nickName: string; phonenumber: string; email: string; sex: string }> = ref<{ nickName: string; phonenumber: string; email: string; sex: string }>({
+type ProfileForm = Pick<ProfileUser, 'nickName' | 'phonenumber' | 'email'> & {sex: ProfileUser['sex'] | ''}
+const user: Ref<ProfileForm> = ref<ProfileForm>({
   nickName: "",
   phonenumber: "",
   email: "",
@@ -120,7 +122,8 @@ async function submit(): Promise<void> {
   try {
     await nextTick()
     await form.value!.validate()
-    await updateUserProfile({...user.value, version})
+    const {nickName, phonenumber, email, sex}: ProfileForm = user.value
+    await updateUserProfile({nickName, phonenumber, email, sex, version})
     guard.finish()
     modal.msgSuccess('修改成功')
     tab.navigateBack('/pages/mine/index')

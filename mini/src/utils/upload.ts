@@ -1,17 +1,8 @@
+import type {PublicUploadToken as UploadToken} from '@shared/types/upload'
+import {MAX_UPLOAD_BYTES, UPLOAD_TIMEOUT as uploadTimeout} from '@shared/constants/request'
 import {guardRequest} from './version'
 import {toast} from './common'
 
-export interface UploadToken {
-    host: string
-    url: string
-    key: string
-    ticket?: string
-    successActionStatus: number
-    fields: {name: string; value: string}[]
-}
-
-const uploadTimeout: number = 120_000
-const MAX_UPLOAD_BYTES: number = 10 * 1024 * 1024
 
 function checkSize(bytes: number): void {
     if (bytes > 0 && bytes <= MAX_UPLOAD_BYTES) return

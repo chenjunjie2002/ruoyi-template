@@ -1,57 +1,50 @@
-import type {AxiosInstance} from 'axios'
+import type {AxiosInstance, AxiosResponse} from 'axios'
 import axios from 'axios'
 import {ElMessageBox} from 'element-plus'
+import {reloadUrl, useVersion, type VersionInfo, type VersionWatch} from '@shared/hooks/useVersion'
+import {
+    FORCE_UPDATE, RELOAD_LABEL, RESOURCE_UPDATE, RESOURCE_VERSION_FILE,
+    SERVER_VERSION_PATH, VERSION_INTERVAL, VERSION_TIMEOUT
+} from '@shared/constants/version'
 
 const version: string = import.meta.env.VITE_RESOURCE_VERSION
-const interval: number = 60_000
-const client: AxiosInstance = axios.create({timeout: 10000})
-const writes: Set<Promise<unknown>> = new Set<Promise<unknown>>()
-let baseline: string = ''
-let locked: boolean = false
-let checking: boolean = false
+const client: AxiosInstance = axios.create({timeout: VERSION_TIMEOUT})
 let uploading: () => boolean = (): boolean => false
 let timer: number | undefined
 
-export async function guardRequest<T>(send: () => Promise<T>, write: boolean = true): Promise<T> {
-    if (locked) throw new axios.CanceledError('强制更新')
-    const pending: Promise<T> = send()
-    if (!write) return pending
-    writes.add(pending)
-    try {
-        return await pending
-    } finally {
-        writes.delete(pending)
-    }
-}
+const monitor: VersionWatch = useVersion({
+    version,
+    visible: (): boolean => !document.hidden,
+    server: async (): Promise<VersionInfo> => {
+        const response: AxiosResponse<VersionInfo> = await client.post<VersionInfo>(SERVER_VERSION_PATH, {}, {
+            baseURL: import.meta.env.VITE_APP_BASE_API
+        })
+        return response.data
+    },
+    resource: async (): Promise<VersionInfo> => {
+        const response: AxiosResponse<VersionInfo> = await client.get<VersionInfo>(import.meta.env.BASE_URL + RESOURCE_VERSION_FILE, {
+            params: {t: Date.now()}
+        })
+        return response.data
+    },
+    lockedError: (): Error => new axios.CanceledError(FORCE_UPDATE),
+    update: requireUpdate
+})
 
-async function checkVersion(): Promise<void> {
-    if (checking || locked || document.hidden) return
-    checking = true
-    const [server, resource]: [string | false | null | undefined, string | null | undefined] = await Promise.all([
-        client.post('/system/version', {}, {baseURL: import.meta.env.VITE_APP_BASE_API})
-            .then(({data}: {data: {code: number, data?: {serverVersion?: string}}}): string | false | undefined => data?.code === 200 && data.data?.serverVersion).catch((): null => null),
-        client.get(import.meta.env.BASE_URL + 'version.json', {params: {t: Date.now()}})
-            .then(({data}: {data: {version?: string}}): string | undefined => data?.version).catch((): null => null)
-    ])
-    checking = false
-    const valid: string | false = typeof server === 'string' && server
-    if (valid && !baseline) baseline = valid
-    const changed: boolean | "" = typeof resource === 'string' && resource && resource !== version
-    if (!changed && !(valid && baseline !== server)) return
+export const guardRequest: VersionWatch['guardRequest'] = monitor.guardRequest
 
+async function requireUpdate(changed: boolean): Promise<void> {
     // 等待整个上传队列结束，防止版本锁打断后续签名或业务保存。
     if (uploading()) return
-    locked = true
+    monitor.lock()
     window.clearInterval(timer)
-    await Promise.allSettled(writes)
-    await ElMessageBox.alert(changed ? '更新资源' : '强制更新', '系统提示', {
-        customClass: 'version-prompt', confirmButtonText: '重新加载', showClose: false, closeOnClickModal: false,
+    await monitor.waitForWrites()
+    await ElMessageBox.alert(changed ? RESOURCE_UPDATE : FORCE_UPDATE, '系统提示', {
+        customClass: 'version-prompt', confirmButtonText: RELOAD_LABEL, showClose: false, closeOnClickModal: false,
         closeOnPressEscape: false, closeOnHashChange: false
     })
     // 每次重新加载均需要确认，CDN 未同步时也不会自动循环。
-    const url: URL = new URL(location.href)
-    url.searchParams.set('_reload', String(Date.now()))
-    location.replace(url.href)
+    location.replace(reloadUrl(new URL(location.href)))
 }
 
 export function watchVersion(hasUploads: () => boolean = (): boolean => false): () => void {
@@ -59,9 +52,9 @@ export function watchVersion(hasUploads: () => boolean = (): boolean => false): 
     if (!version) return (): void => {}
     const resume: () => void = (): void => {
         window.clearInterval(timer)
-        if (document.hidden || locked) return
-        void checkVersion()
-        timer = window.setInterval(checkVersion, interval)
+        if (document.hidden || monitor.locked) return
+        void monitor.check()
+        timer = window.setInterval(monitor.check, VERSION_INTERVAL)
     }
     document.addEventListener('visibilitychange', resume)
     window.addEventListener('online', resume)

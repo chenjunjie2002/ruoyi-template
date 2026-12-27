@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import {normalStatus} from '@shared/ui-fields'
 import type {UserFormDataResult, R} from '@/types'
 import type {Ref, ComputedRef} from 'vue'
 import type {DictOption} from '@/store/modules/dict'
@@ -50,7 +51,6 @@ const roleNames: ComputedRef<string> = computed<string>((): string => {
   return roleOptions.value.filter((r: SysRole): boolean | undefined => info.value.roleIds?.includes(r.roleId!)).map((r: SysRole): string | undefined => r.roleName).join('、') || ''
 })
 
-const normalStatus: '0' = '0'
 type UserSection = {title: string, fields: {label: string, value?: string, status?: boolean}[]}
 const sections: ComputedRef<UserSection[]> = computed<UserSection[]>((): UserSection[] => [
   {

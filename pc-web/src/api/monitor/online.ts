@@ -7,6 +7,6 @@ export function list(filters: OnlineQueryParams): Promise<PageRes<SysUserOnline>
 }
 
 // 强退用户
-export function forceLogout(tokenId: string): Promise<R> {
-    return post<R>('/monitor/online/remove', {tokenId})
+export function forceLogout(tokenId: string): Promise<R<void>> {
+    return post<R<void>>('/monitor/online/remove', {tokenId})
 }

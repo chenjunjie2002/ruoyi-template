@@ -30,6 +30,7 @@ import type {PageRes, R, TableColumn, FilterControls} from '@/types'
 import type {Ref, ComputedRef, TemplateRef} from 'vue'
 import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 
 const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
@@ -62,8 +63,7 @@ const selected: Ref<SysUser[]> = ref<SysUser[]>([])
 const userIds: ComputedRef<string[]> = computed<string[]>((): string[] => selected.value.map((item: SysUser): string => item.userId!))
 
 const queryParams: AuthUserQueryParams = reactive<AuthUserQueryParams>({
-  pageNum: 1,
-  pageSize: 10,
+  ...DEFAULT_PAGINATION,
   roleId: undefined,
   userName: undefined,
   phonenumber: undefined
@@ -79,7 +79,7 @@ function show(): void {
 
 // 查询表数据
 function getList(): Promise<void> {
-  return loadTable(queryParams, (): Promise<PageRes<SysUser>> => unallocatedUserList(queryParams), (res: PageRes<SysUser>): void => {
+  return loadTable<PageRes<SysUser>>(queryParams, (): Promise<PageRes<SysUser>> => unallocatedUserList(queryParams), (res: PageRes<SysUser>): void => {
     userList.value = res.data
     total.value = res.total
   }, (): void => {
@@ -90,7 +90,7 @@ function getList(): Promise<void> {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.pageNum = 1
+  queryParams.pageNum = FIRST_PAGE
   getList()
 }
 

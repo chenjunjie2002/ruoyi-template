@@ -118,7 +118,7 @@ function resetValue(): void {
 
 /** 查询缓存名称列表 */
 function getCacheNames(): Promise<void> {
-  return loadTable({}, listCacheName, (response: R<SysCache[]>): void => {
+  return loadTable<R<SysCache[]>>({}, listCacheName, (response: R<SysCache[]>): void => {
     cacheNames.value = (response.data || []).map((item: SysCache, index: number): { id: string | number; cacheName?: string; cacheKey?: string; cacheValue?: string; remark?: string } => ({...item, id: item.cacheName || index}))
   }, (): void => { cacheNames.value = [] })
 }
@@ -157,7 +157,7 @@ function getCacheKeys(row?: SysCache): Promise<void> | undefined {
     resetValue()
   }
   nowCacheName.value = cacheName
-  return loadKeys({}, (): Promise<R<string[]>> => listCacheKey(cacheName), (response: R<string[]>): void => {
+  return loadKeys<R<string[]>>({}, (): Promise<R<string[]>> => listCacheKey(cacheName), (response: R<string[]>): void => {
     if (cacheName !== nowCacheName.value) return
     cacheKeys.value = response.data ?? []
     if (cacheForm.value.cacheKey && !cacheKeys.value.includes(cacheName + cacheForm.value.cacheKey)) resetValue()

@@ -1,22 +1,14 @@
 import type {AxiosResponse, AxiosInstance} from 'axios'
-import {post} from '@/utils/request'
+import {getUploadToken} from '@shared/api/upload'
+import {UPLOAD_TIMEOUT} from '@shared/constants/request'
+import type {TaskUploadToken} from '@shared/types/upload'
+import {apiClient, post} from '@/utils/request'
 import axios from 'axios'
 import useAppStore from '@/store/modules/app'
 import type {R, UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
-interface FileUploadToken {
-    host: string
-    url: string | null
-    key: string
-    ticket?: string
-    probeTicket?: string
-    probeUrl: string
-    successActionStatus: number
-    fields: {name: string, value: string}[]
-}
-
 // 存储服务仅接收签名凭据，不携带应用的登录令牌。
-const storage: AxiosInstance = axios.create({timeout: 120_000, withCredentials: false, withXSRFToken: false})
+const storage: AxiosInstance = axios.create({timeout: UPLOAD_TIMEOUT, withCredentials: false, withXSRFToken: false})
 
 export function uploadFile({file}: {file: File}, source: UploadSource = 'attachment'): Promise<UploadFileResult> {
     return useAppStore().enqueueUpload(file, source)
@@ -39,15 +31,16 @@ function fileContent(file: File, signal?: AbortSignal): Promise<string> {
     })
 }
 
-export async function importExcel(url: string, file: File, updateSupport: boolean, onBusinessError: (msg: string) => void): Promise<R> {
-    return post<R>(url, {file: await fileContent(file), updateSupport}, {timeout: 120000, repeatable: true, onBusinessError})
+export async function importExcel(url: string, file: File, updateSupport: boolean, onBusinessError: (msg: string) => void): Promise<R<void>> {
+    return post<R<void>>(url, {file: await fileContent(file), updateSupport}, {timeout: UPLOAD_TIMEOUT, repeatable: true, onBusinessError})
 }
 
 export async function transferFile(task: UploadTask, file: File, retry: boolean, signal: AbortSignal,
                                    progress: (loaded: number) => void): Promise<UploadFileResult> {
-    const {data: token}: R<FileUploadToken> = await post<R<FileUploadToken>>('/common/uploadToken', {
+    const options: {signal: AbortSignal, repeatable: boolean} = {signal, repeatable: true}
+    const {data: token}: R<TaskUploadToken> = await getUploadToken(apiClient(), {
         fileName: file.name, fileSize: file.size, sourceKey: task.source, uploadId: task.id
-    }, {signal, repeatable: true})
+    }, options)
     const result: { url: string; key: string } = {url: token.url || '', key: token.key}
     // 上次请求可能已成功而浏览器没有收到响应。只在明确不存在时才补传。
     async function alreadyUploaded(): Promise<boolean> {

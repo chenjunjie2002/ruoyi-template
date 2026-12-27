@@ -1,10 +1,12 @@
 import type {SetupStoreDefinition} from 'pinia'
-import type {R, SysDictData} from '@/types'
+import type {R} from '@/types'
 import type {Ref, ShallowRef, ShallowReactive} from 'vue'
 import {getDicts} from '@/api/system/dict/data'
 import {optionselect} from '@/api/system/dict/type'
 import {queryFailure} from '@/utils/ruoyi'
 import type {SysDictType} from '@/types/api/system/dict'
+import {createDictStore, type DictStore} from '@shared/stores/dict'
+import type {DictItem} from '@shared/types/system/dict'
 
 export interface DictOption {
     label?: string
@@ -13,11 +15,11 @@ export interface DictOption {
     elTagClass?: string
 }
 
-type DictSetup = {
-    dict: Map<string, DictOption[]>
-    load(type: string, refresh?: boolean): Promise<void>
-    refreshDict(type: string): Promise<void> | undefined
-    refreshAll(): Promise<void[]>
+function formatOption({dictLabel, dictValue, listClass, cssClass}: DictItem): DictOption {
+    return {label: dictLabel, value: dictValue, elTagType: listClass, elTagClass: cssClass}
+}
+
+type DictSetup = DictStore<DictOption> & {
     typeOptions: ShallowRef<SysDictType[] | undefined>
     typesLoading: Ref<boolean>
     typesFailure: Ref<ReturnType<typeof queryFailure> | undefined>
@@ -26,30 +28,7 @@ type DictSetup = {
 
 const useDictStore: SetupStoreDefinition<'dict', DictSetup> = defineStore<'dict', DictSetup>('dict', (): DictSetup => {
     const dict: ShallowReactive<Map<string, DictOption[]>> = shallowReactive<Map<string, DictOption[]>>(new Map<string, DictOption[]>())
-    const pending: Map<string, Promise<unknown>> = new Map<string, Promise<unknown>>()
-
-    // 多个已打开的页面共享同一份选项。刷新后晚到的旧响应不能覆盖新值。
-    async function load(type: string, refresh: boolean = false): Promise<void> {
-        if (!type || (!refresh && (dict.has(type) || pending.has(type)))) return
-        const request: Promise<R<SysDictData[]>> = getDicts(type)
-        pending.set(type, request)
-        try {
-            const {data}: R<SysDictData[]> = await request
-            if (pending.get(type) !== request) return
-            dict.set(type, data.map(({dictLabel, dictValue, listClass, cssClass}: SysDictData): DictOption => ({
-                label: dictLabel, value: dictValue, elTagType: listClass, elTagClass: cssClass
-            })))
-        } catch {
-            // 统一请求层已提示错误，稍后打开页面允许重试。
-            if (pending.get(type) === request) dict.delete(type)
-        } finally {
-            if (pending.get(type) === request) pending.delete(type)
-        }
-    }
-
-    function refreshDict(type: string): Promise<void> | undefined {
-        if (dict.has(type) || pending.has(type)) return load(type, true)
-    }
+    const store: DictStore<DictOption> = createDictStore<DictOption>(dict, getDicts, formatOption, {throwOnError: false})
 
     // 已缓存的字典数据页也需按字典 ID 更新改名后的编码和选项。
     const typeOptions: ShallowRef<SysDictType[] | undefined> = shallowRef<SysDictType[]>()
@@ -79,11 +58,18 @@ const useDictStore: SetupStoreDefinition<'dict', DictSetup> = defineStore<'dict'
 
     function refreshAll(): Promise<void[]> {
         if (typeOptions.value || pendingOptions) void loadTypes(true)
-        const types: Set<string> = new Set<string>([...dict.keys(), ...pending.keys()])
-        return Promise.all(Array.from(types, (type: string): Promise<void> => load(type, true)))
+        return store.refreshAll()
     }
 
-    return {dict, load, refreshDict, refreshAll, typeOptions, typesLoading, typesFailure, loadTypes}
+    function cleanDict(): void {
+        pendingOptions = undefined
+        typeOptions.value = undefined
+        typesLoading.value = false
+        typesFailure.value = undefined
+        store.cleanDict()
+    }
+
+    return {...store, cleanDict, refreshAll, typeOptions, typesLoading, typesFailure, loadTypes}
 })
 
 export default useDictStore

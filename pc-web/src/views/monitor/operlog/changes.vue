@@ -89,7 +89,9 @@
 import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
 import type {PageRes, R, FilterControls, ChangeLog, ChangeLogQuery, ChangeOption, ChangeOptions, TableColumnMenu} from '@/types'
 import type {Ref, TemplateRef} from 'vue'
-import {queryFailure} from '@/utils/ruoyi'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
+import {queryFailure, type QueryFailure} from '@shared/utils/query'
+import {useTableQuery, type TableQuery} from '@shared/hooks/useTableQuery'
 import {Lock} from '@element-plus/icons-vue'
 import {changeOptions, listChanges} from '@/api/monitor/operlog'
 
@@ -101,7 +103,7 @@ const backPath: string = source === 'data' && typeof route.query.dictId === 'str
     ? '/system/dict-data/index/' + route.query.dictId : String(route.meta.activeMenu || '/system/dict')
 const context: Partial<ChangeLogQuery> = objectId ? {objectType: source, objectId}
     : source === 'data' ? {sourceKey: 'dict', objectType: 'data'} : source ? {sourceKey: source} : {}
-const query: ChangeLogQuery = reactive<ChangeLogQuery>({pageNum: 1, pageSize: 10})
+const query: ChangeLogQuery = reactive<ChangeLogQuery>({...DEFAULT_PAGINATION})
 if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(route.query.operationId)) {
   query.operationId = route.query.operationId
 }
@@ -110,7 +112,7 @@ const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: Ta
 const options: Ref<ChangeOptions | undefined> = ref<ChangeOptions>()
 const showSearch: Ref<boolean> = ref<boolean>(true)
 const loading: Ref<boolean> = ref<boolean>(false)
-const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+const failure: Ref<QueryFailure | undefined> = ref<QueryFailure>()
 const rows: Ref<(ChangeLog & {rowKey: string})[]> = ref<(ChangeLog & {rowKey: string})[]>([])
 const total: Ref<number> = ref<number>(0)
 const columns: ({ key: string; title: string; weight: number } | { key: string; title: string; weight?: undefined })[] = [
@@ -126,9 +128,9 @@ const columns: ({ key: string; title: string; weight: number } | { key: string; 
 
 const visible: Ref<boolean> = ref<boolean>(false)
 const detailLoading: Ref<boolean> = ref<boolean>(false)
-const detailFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+const detailFailure: Ref<QueryFailure | undefined> = ref<QueryFailure>()
 const detail: Ref<ChangeLog | undefined> = ref<ChangeLog>()
-const detailPage: Ref<number> = ref<number>(1)
+const detailPage: Ref<number> = ref<number>(FIRST_PAGE)
 const detailTotal: Ref<number> = ref<number>(0)
 const applied: Ref<ChangeLogQuery> = ref<ChangeLogQuery>({...query})
 // 从操作日志进入时，清除或更换操作编号也同步到地址和页签，刷新后沿用当前条件。
@@ -140,7 +142,7 @@ watch((): string | undefined => applied.value.operationId, (operationId?: string
 
 let selectedId: string | undefined
 let listRequest: number = 0
-let detailRequest: number = 0
+const detailQuery: TableQuery = useTableQuery({loading: detailLoading, failure: detailFailure})
 
 function optionLabel(kind: 'objects' | 'sources', key?: string): string | undefined {
   return options.value?.[kind].find((item: ChangeOption): boolean => item.value === key)?.label
@@ -167,7 +169,7 @@ function byActor(row: ChangeLog): void {
 }
 
 function search(): void {
-  query.pageNum = 1
+  query.pageNum = FIRST_PAGE
   applied.value = {...query, ...context}
   getList()
 }
@@ -175,7 +177,7 @@ function search(): void {
 function removeFilter(key: 'actorId' | 'operationId'): void {
   delete query[key]
   delete applied.value[key]
-  query.pageNum = 1
+  query.pageNum = FIRST_PAGE
   getList()
 }
 
@@ -212,35 +214,28 @@ function openEvent(row: ChangeLog): void {
   if (!row.eventId) return
   selectedId = row.eventId
   visible.value = true
-  loadDetail(1)
+  loadDetail(FIRST_PAGE)
 }
 
 function clearDetail(): void {
-  ++detailRequest
+  detailQuery.cancel()
   selectedId = undefined
   detail.value = undefined
-  detailLoading.value = false
 }
 
 async function loadDetail(page: number): Promise<void> {
   if (!selectedId) return
-  const request: number = ++detailRequest
-  detailLoading.value = true
-  detailFailure.value = undefined
-  try {
-    const result: PageRes<ChangeLog> = await listChanges({...applied.value, eventId: selectedId, pageNum: page, pageSize: 1})
-    if (request !== detailRequest) return
-    detail.value = result.data[0]
-    detailTotal.value = result.total
-    detailPage.value = page
-  } catch (error: unknown) {
-    if (request !== detailRequest) return
-    detail.value = undefined
-    detailPage.value = page
-    detailFailure.value = queryFailure(error)
-  } finally {
-    if (request === detailRequest) detailLoading.value = false
-  }
+  const params: ChangeLogQuery = {...applied.value, eventId: selectedId, pageNum: page, pageSize: 1}
+  return detailQuery.load<PageRes<ChangeLog>>(
+    (): Promise<PageRes<ChangeLog>> => listChanges(params),
+    (result: PageRes<ChangeLog>): void => {
+      detail.value = result.data[0]
+      detailTotal.value = result.total
+      detailPage.value = page
+    }, (): void => {
+      detail.value = undefined
+      detailPage.value = page
+    })
 }
 
 onMounted(search)

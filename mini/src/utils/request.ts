@@ -1,3 +1,7 @@
+import {REQUEST_TIMEOUT} from '@shared/constants/request'
+import type {ApiResponse, HttpClient, RequestOptions as CommonOptions} from '@shared/api/client'
+import type {R} from '@shared/types/common'
+export type {R, BasePageDto, PageRes} from '@shared/types/common'
 import {guardRequest} from './version'
 import config from '@/config'
 import {getToken} from '@/utils/auth'
@@ -29,42 +33,20 @@ function checkSession(owner: string): void {
     throw Object.assign(new Error('登录状态已改变，请重新操作'), {notified: true})
 }
 
-interface RequestOptions {
+interface RequestOptions extends CommonOptions {
     url: string
     data?: object
-    anonymous?: boolean
-    silentError?: boolean
-    timeout?: number
 }
 
-export interface R<T> {
-    code: number
-    data: T
-    msg: string
+function request<T extends ApiResponse>(url: string, data?: object, options?: CommonOptions): Promise<T> {
+    return guardRequest<T>((): Promise<T> => send<T>({...options, url, data}))
 }
 
-export interface BasePageDto {
-    pageNum: number
-    pageSize: number
+export function apiClient(): HttpClient {
+    return {query: request, post: request}
 }
 
-export interface PageRes<T> extends BasePageDto {
-    code: number
-    message: string
-    total: number
-    pages: number
-    data: T[]
-}
-
-export default function request<T>(options: RequestOptions): Promise<R<T>> {
-    return guardRequest<R<T>>((): Promise<R<T>> => send<R<T>>(options))
-}
-
-export function requestPage<T>(url: string, data: BasePageDto): Promise<PageRes<T>> {
-    return guardRequest<PageRes<T>>((): Promise<PageRes<T>> => send<PageRes<T>>({url, data}))
-}
-
-async function send<T extends R<unknown> | PageRes<unknown>>(options: RequestOptions): Promise<T> {
+async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> {
     const owner: string = session.token
     checkSession(owner)
     const token: string = options.anonymous ? '' : owner
@@ -75,7 +57,7 @@ async function send<T extends R<unknown> | PageRes<unknown>>(options: RequestOpt
         response = await uni.request({
             url: config.baseUrl + options.url,
             method: 'POST',
-            timeout: options.timeout ?? 10000,
+            timeout: options.timeout ?? REQUEST_TIMEOUT,
             data: options.data ?? {},
             header,
             dataType: 'json'

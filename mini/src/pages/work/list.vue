@@ -206,10 +206,14 @@
 
 <script setup lang="ts">
 import TreeGuides from '@/components/TreeGuides.vue'
+import {useTableQuery, type TableQuery} from '@shared/hooks/useTableQuery'
+import {activeFilter, quickFilters as sortedQuickFilters, radioFilter, type QueryFailure} from '@shared/utils/query'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
+import {loadAvailablePage, localPage, type LocalPage} from '@shared/utils/pagination'
 import {listedTreeRows, type TreeRow} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {loadFailure, locateField, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
+import {locateField, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields'
@@ -236,7 +240,7 @@ const router: ReturnType<typeof useRouter> = useRouter()
 
 const navigationTitle: Ref<string> = ref<string>('系统管理')
 const user: ReturnType<typeof useUserStore> = useUserStore()
-const pageSize: number = 10
+const pageSize: number = DEFAULT_PAGINATION.pageSize
 interface ListRow extends WorkRow {
   rowKey: string
   eventId?: string
@@ -326,10 +330,11 @@ function retryCalendar(): void {
 }
 const parents: Map<string, string> = new Map<string, string>()
 onResize(({size}: Page.ResizeOption): void => { if (size) windowWidth.value = size.windowWidth })
-const current: Ref<number> = ref<number>(1)
+const current: Ref<number> = ref<number>(FIRST_PAGE)
 const total: Ref<number> = ref<number>(0)
 const loading: Ref<boolean> = ref<boolean>(false)
-const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
+const failed: Ref<QueryFailure | undefined> = ref<QueryFailure>()
+const listQuery: TableQuery = useTableQuery({loading, failure: failed})
 const removing: Ref<boolean> = ref<boolean>(false)
 const expanded: Ref<string | undefined> = ref<string>()
 const menuId: Ref<string | undefined> = ref<string>()
@@ -341,11 +346,11 @@ const changeSource: Ref<EditablePage | undefined> = ref<EditablePage>()
 const recordId: Ref<string> = ref<string>('')
 const changeOptions: Ref<ChangeOptions | undefined> = ref<ChangeOptions>()
 const detail: Ref<Detail | undefined> = ref<Detail>()
-const detailPage: Ref<number> = ref<number>(1)
+const detailPage: Ref<number> = ref<number>(FIRST_PAGE)
 const detailTotal: Ref<number> = ref<number>(0)
 const detailLoading: Ref<boolean> = ref<boolean>(false)
-const detailFailed: Ref<boolean | ReturnType<typeof loadFailure>> = ref<boolean | ReturnType<typeof loadFailure>>(false)
-let detailRequest: number = 0
+const detailFailed: Ref<QueryFailure | undefined> = ref<QueryFailure>()
+const detailQuery: TableQuery = useTableQuery({loading: detailLoading, failure: detailFailed})
 type ChangeContext = {objectType?: EditablePage; objectId?: string; sourceKey?: EditablePage}
 const context: ComputedRef<ChangeContext> = computed<ChangeContext>((): ChangeContext => {
   if (type.value !== 'changes' || !changeSource.value) return {}
@@ -383,34 +388,29 @@ function displayChange(value: string | null): string {
   return value === '' ? '""' : value
 }
 
-async function loadDetail(row: ListRow, number: number = 1): Promise<void> {
-  const request: number = ++detailRequest
+async function loadDetail(row: ListRow, number: number = FIRST_PAGE): Promise<void> {
   detailPage.value = number
   detail.value = undefined
-  detailFailed.value = false
-  detailLoading.value = true
-  try {
-    if (type.value !== 'changes') {
-      const key: EditablePage | 'operlog' | 'logininfor' = type.value
-      if (key === 'logininfor' || key === 'operlog') return
-      const record: WorkRow | undefined = key === 'user'
+  const key: WorkPage = type.value
+  if (key === 'logininfor' || key === 'operlog') return
+  if (key !== 'changes') {
+    return detailQuery.load<WorkRow | undefined>(
+      async (): Promise<WorkRow | undefined> => key === 'user'
         ? (await workApi.user.get(row.rowKey)).data.user
-        : (await workApi[key].get(row.rowKey)).data
-      if (request !== detailRequest) return
-      if (!record) {
-        detailFailed.value = true
-        return
-      }
-      detail.value = record
-      return
-    }
-    const result: PageRes<ChangeRow> = await loadAvailablePage<ChangeRow>(workApi.changes.list, {...applied.value, ...context.value, eventId: row.eventId,
-      pageNum: number, pageSize: 1})
-    if (request !== detailRequest) return
-    detailPage.value = result.total ? result.pageNum : 1
-    detailTotal.value = result.total
-    const item: ChangeRow = result.data[0]
-    if (item) {
+        : (await workApi[key].get(row.rowKey)).data,
+      (record: WorkRow | undefined): void => {
+        if (record) detail.value = record
+        else detailFailed.value = 'failed'
+      })
+  }
+  const params: PageQuery = {...applied.value, ...context.value, eventId: row.eventId, pageNum: number, pageSize: 1}
+  return detailQuery.load<PageRes<ChangeRow>>(
+    (): Promise<PageRes<ChangeRow>> => loadAvailablePage<ChangeRow, PageQuery>(workApi.changes.list, params),
+    (result: PageRes<ChangeRow>): void => {
+      detailPage.value = result.total ? result.pageNum : FIRST_PAGE
+      detailTotal.value = result.total
+      const item: ChangeRow | undefined = result.data[0]
+      if (!item) return
       detail.value = {
         ...item,
         objectLabel: changeOptions.value?.objects.find((option: { label: string; value: string }): boolean => option.value === item.objectType)?.label,
@@ -418,13 +418,9 @@ async function loadDetail(row: ListRow, number: number = 1): Promise<void> {
           ...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)
         }))
       }
-    }
-  } catch (error: unknown) {
-    if (request === detailRequest) detailFailed.value = loadFailure(error)
-  } finally {
-    if (request === detailRequest) detailLoading.value = false
-  }
+    })
 }
+
 const menuLabels: Record<string, string> = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
 
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
@@ -515,24 +511,23 @@ const filters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchFi
   const from: string = kind === 'dictTypes' ? dictType.value : filterValue(draft.value, field)
   const to: string = end ? filterValue(draft.value, field, true) : ''
   const options: DictOption[] = dictionaries.value[kind] ?? field.options
-  const radio: boolean = options.length > 0 && options.length <= 2
+  const radio: boolean = radioFilter(kind, options.length)
   return {
     ...field, value: from, range: end && from && to ? [from.slice(0, 10), to.slice(0, 10)] : [],
-    active: kind !== 'dictTypes' && !!(from || to), radio, invalid: invalidInteger(draft.value, field),
+    active: activeFilter(draft.value, field), radio, invalid: invalidInteger(draft.value, field),
     options: radio ? [...options, {text: '全部', value: ''}]
         .map((item: DictOption): DictOption & {tagClass: string} => ({...item, tagClass: statusTone(item.text)})) : options
   }
 }))
-const quickFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => filters.value
-    .filter((item: SearchField): boolean => item.quick >= 0 && item.kind !== 'dictTypes')
-    .sort((a: SearchField, b: SearchField): number => a.quick - b.quick)
-    .slice(0, windowWidth.value >= 800 ? 3 : windowWidth.value >= 560 ? 2 : 1))
+const quickFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] =>
+    sortedQuickFilters<SearchField>(filters.value.filter((item: SearchField): boolean => item.kind !== 'dictTypes'))
+      .slice(0, windowWidth.value >= 800 ? 3 : windowWidth.value >= 560 ? 2 : 1))
 const visibleFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => more.value ? filters.value : quickFilters.value)
 const hiddenFilterCount: ComputedRef<number> = computed<number>((): number =>
     filters.value.filter((field: SearchField): boolean => field.active && !quickFilters.value.includes(field)).length)
 // 已生效的条件与正在编辑的内容分开，避免收起面板后看不出哪些条件仍在限制结果。
-const appliedFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => filters.value.filter((field: SearchField): string | false =>
-    field.kind !== 'dictTypes' && (filterValue(applied.value, field) || (field.end && filterValue(applied.value, field, true)))))
+const appliedFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] =>
+    filters.value.filter((field: SearchField): boolean => activeFilter(applied.value, field)))
 const hasApplied: ComputedRef<boolean> = computed<boolean>((): boolean => appliedFilters.value.length > 0)
 const filterChips: ComputedRef<FilterChip[]> = computed<FilterChip[]>((): FilterChip[] => {
   // 快捷项的草稿可能在失焦时才同步。把动态提示放在最后，避免点按时移走其他条件。
@@ -617,91 +612,84 @@ function selectPage(key: string): void {
 
 function switchLog(key: WorkPage): void {
   if (type.value === key || loading.value) return
-  rows.value = []
-  total.value = 0
+  clearRows()
   selectPage(key)
   resetSearch()
 }
 
-// 编辑后记录可能移出筛选结果。仅在页数缩小时向前补查，空结果无需重试。
-async function loadAvailablePage<T>(list: (params: PageQuery) => Promise<PageRes<T>>, params: PageQuery): Promise<PageRes<T>> {
-  let result: PageRes<T> = await list(params)
-  while (result.pages > 0 && result.pages < params.pageNum) {
-    params = {...params, pageNum: result.pages}
-    result = await list(params)
-  }
-  return result
+type ChangeResult = [PageRes<ChangeRow>, ChangeOptions]
+type TreeResult = [TreeRow<Department | Menu>[], Record<string, DictOption[]>]
+type ListResult = [PageRes<WorkRow>, Record<string, DictOption[]>]
+
+function clearRows(): void {
+  rows.value = []
+  total.value = 0
 }
 
 async function loadRows(): Promise<void> {
   if (!authorized.value || loading.value) return
-  loading.value = true
-  failed.value = false
   expanded.value = undefined
   menuId.value = undefined
-  ++detailRequest
+  detailQuery.cancel()
   detail.value = undefined
-  try {
-    const key: WorkPage = type.value
-    const query: Filters = {...applied.value, ...context.value}
-    if (key === 'data') query.dictType = dictType.value
-    const pageQuery: PageQuery = {...query, pageNum: current.value, pageSize}
-    if (key === 'changes') {
-      const [result, options]: [PageRes<ChangeRow>, ChangeOptions] = await Promise.all([
-        loadAvailablePage<ChangeRow>(workApi.changes.list, pageQuery),
-        changeOptions.value ?? workApi.changes.options().then((response: R<ChangeOptions>): ChangeOptions => response.data)
-      ])
+  const key: WorkPage = type.value
+  const query: Filters = {...applied.value, ...context.value}
+  if (key === 'data') query.dictType = dictType.value
+  const pageQuery: PageQuery = {...query, pageNum: current.value, pageSize}
+  if (key === 'changes') {
+    return listQuery.load<ChangeResult>((): Promise<ChangeResult> => Promise.all([
+      loadAvailablePage<ChangeRow, PageQuery>(workApi.changes.list, pageQuery),
+      changeOptions.value ?? workApi.changes.options().then((response: R<ChangeOptions>): ChangeOptions => response.data)
+    ]), ([result, options]: ChangeResult): void => {
       changeOptions.value = options
       dictionaries.value = Object.fromEntries(Object.entries(options).map(
-          ([kind, entries]: [string, ChangeOptions[string]]): [string, DictOption[]] =>
-              [kind, entries.map(({value, label}: ChangeOptions[string][number]): DictOption => ({value, text: label}))]))
+          ([kind, entries]: [string, ChangeOptions[keyof ChangeOptions]]): [string, DictOption[]] =>
+              [kind, entries.map(({value, label}: ChangeOptions[keyof ChangeOptions][number]): DictOption => ({value, text: label}))]))
       rows.value = result.data.map((row: ChangeRow, i: number): ListRow => ({
         ...row, rowKey: row.eventId || 'deleted-' + i,
         objectName: row.recordCount > 1 ? row.recordCount + ' 条记录' : row.objectName,
         objectLabel: options.objects.find((option: { label: string; value: string }): boolean => option.value === row.objectType)?.label,
         actionTone: changeTone(row.actionName)
       }))
-      current.value = result.total ? result.pageNum : 1
+      current.value = result.total ? result.pageNum : FIRST_PAGE
       total.value = result.total
-      return
-    }
-    const names: Set<string> = new Set<string>(allColumns.value
-        .map((column: ListColumn): string | undefined => column.dict).filter((name: string | undefined): name is string => !!name))
-    definitions.value.forEach((field: FilterField): void => {
-      if (field.kind.startsWith('sys_')) names.add(field.kind)
-    })
-    if (key === 'menu' || key === 'dept') {
-      // 接口返回完整树。先生成连线再分页，筛选后沿用首次加载的上级名称。
-      const [matches, labels]: [TreeRow<Department | Menu>[], Record<string, DictOption[]>] = await Promise.all([
-        key === 'menu'
-          ? workApi.menu.list(query).then(({data}: R<Menu[]>): TreeRow<Menu>[] => listedTreeRows<'menuId', Menu>(data, 'menuId'))
-          : workApi.dept.list(query).then(({data}: R<Department[]>): TreeRow<Department>[] => listedTreeRows<'deptId', Department>(data, 'deptId')),
-        useDict(...names)
-      ])
+    }, clearRows)
+  }
+  const names: Set<string> = new Set<string>(allColumns.value
+      .map((column: ListColumn): string | undefined => column.dict).filter((name: string | undefined): name is string => !!name))
+  definitions.value.forEach((field: FilterField): void => {
+    if (field.kind.startsWith('sys_')) names.add(field.kind)
+  })
+  if (key === 'menu' || key === 'dept') {
+    // 接口返回完整树。先生成连线再分页，筛选后沿用首次加载的上级名称。
+    return listQuery.load<TreeResult>((): Promise<TreeResult> => Promise.all([
+      key === 'menu'
+        ? workApi.menu.list(query).then(({data}: R<Menu[]>): TreeRow<Menu>[] => listedTreeRows<'menuId', Menu>(data, 'menuId'))
+        : workApi.dept.list(query).then(({data}: R<Department[]>): TreeRow<Department>[] => listedTreeRows<'deptId', Department>(data, 'deptId')),
+      useDict(...names)
+    ]), ([matches, labels]: TreeResult): void => {
       dictionaries.value = labels
-      if (!definitions.value.some((field: FilterField): boolean | '' => filterValue(query, field) !== ''
-          || (field.end && filterValue(query, field, true) !== ''))) parents.clear()
-      for (const {node} of matches) parents.set(String(node[page.value.id]), String(node[primary.value.key]))
-      total.value = matches.length
-      current.value = Math.min(current.value, Math.ceil(matches.length / pageSize) || 1)
-      rows.value = matches.slice((current.value - 1) * pageSize, current.value * pageSize)
-          .map(({node, lines, open}: TreeRow<Department | Menu>): ListRow => ({
-            ...node, rowKey: String(node[page.value.id]), parentName: parents.get(node.parentId), branch: {lines, open}
-          }))
-      return
-    }
-    const [result, labels]: [PageRes<WorkRow>, Record<string, DictOption[]>] = await Promise.all([loadAvailablePage<WorkRow>(workApi[key].list, pageQuery), useDict(...names)])
+      if (!definitions.value.some((field: FilterField): boolean => activeFilter(query, field))) parents.clear()
+      for (const {node} of matches) {
+        if ('menuId' in node) parents.set(node.menuId, node.menuName)
+        else parents.set(node.deptId, node.deptName)
+      }
+      const slice: LocalPage<TreeRow<Department | Menu>> = localPage<TreeRow<Department | Menu>>(matches, current.value, pageSize)
+      total.value = slice.total
+      current.value = slice.pageNum
+      rows.value = slice.data.map(({node, lines, open}: TreeRow<Department | Menu>): ListRow => ({
+        ...node, rowKey: 'menuId' in node ? node.menuId : node.deptId, parentName: parents.get(node.parentId), branch: {lines, open}
+      }))
+    }, clearRows)
+  }
+  return listQuery.load<ListResult>((): Promise<ListResult> => Promise.all([
+    loadAvailablePage<WorkRow, PageQuery>(workApi[key].list, pageQuery), useDict(...names)
+  ]), ([result, labels]: ListResult): void => {
     dictionaries.value = labels
     rows.value = result.data.map((row: WorkRow): ListRow => ({...row, rowKey: String(row[page.value.id])}))
-    current.value = result.total ? result.pageNum : 1
+    current.value = result.total ? result.pageNum : FIRST_PAGE
     total.value = result.total
-  } catch (error: unknown) {
-    rows.value = []
-    total.value = 0
-    failed.value = loadFailure(error)
-  } finally {
-    loading.value = false
-  }
+  }, clearRows)
 }
 
 function changePage({current: number}: {current: number}): void {
@@ -746,14 +734,14 @@ function search(): void {
   }
   applied.value = {...draft.value}
   more.value = false
-  changePage({current: 1})
+  changePage({current: FIRST_PAGE})
 }
 
 function removeApplied(field: FilterField): void {
   if (loading.value) return
   if (matchesDraft(field)) clearFilters(draft.value, [field])
   clearFilters(applied.value, [field])
-  changePage({current: 1})
+  changePage({current: FIRST_PAGE})
 }
 
 function resetSearch(): void {
@@ -829,10 +817,8 @@ function toggle(row: ListRow): Promise<void> | undefined {
   if (type.value === 'changes' && !row.eventId) return
   const id: string = row.rowKey
   expanded.value = expanded.value === id ? undefined : id
-  ++detailRequest
+  detailQuery.cancel()
   detail.value = undefined
-  detailLoading.value = false
-  detailFailed.value = false
   if (expanded.value === undefined) return
   if (type.value === 'changes' || ('get' in api.value && canQuery.value)) {
     return loadDetail(row)
@@ -876,7 +862,7 @@ async function remove(row: ListRow): Promise<void> {
   removing.value = true
   try {
     await api.value.remove(row.rowKey)
-    if (rows.value.length === 1 && current.value > 1) current.value--
+    if (rows.value.length === 1 && current.value > FIRST_PAGE) current.value--
     await loadRows()
     modal.msgSuccess('删除成功')
   } catch {

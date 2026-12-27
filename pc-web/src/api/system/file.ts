@@ -64,16 +64,16 @@ export function fileReferences(fileId: string): Promise<R<FileReference[]>> {
     return query<R<FileReference[]>>(root + '/reference/detail', {fileId})
 }
 
-export function renameFile(file: FileResource, fileName: string): Promise<R> {
-    return post<R>(root + '/rename', {fileId: file.fileId, fileName, version: file.version})
+export function renameFile(file: FileResource, fileName: string): Promise<R<void>> {
+    return post<R<void>>(root + '/rename', {fileId: file.fileId, fileName, version: file.version})
 }
 
-export function changeFileTrash(fileIds: string[], restore: boolean): Promise<R> {
-    return post<R>(root + (restore ? '/restore' : '/trash'), {fileIds})
+export function changeFileTrash(fileIds: string[], restore: boolean): Promise<R<void>> {
+    return post<R<void>>(root + (restore ? '/restore' : '/trash'), {fileIds})
 }
 
-export function purgeFile(fileId: string): Promise<R> {
-    return post<R>(root + '/remove', {fileId})
+export function purgeFile(fileId: string): Promise<R<void>> {
+    return post<R<void>>(root + '/remove', {fileId})
 }
 
 // 仅向签名地址发送存储凭据。云存储由浏览器直接读取，本地存储通过 POST 返回文件流。

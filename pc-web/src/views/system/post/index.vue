@@ -79,6 +79,7 @@ import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
 import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {download} from '@/utils/request'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
@@ -131,8 +132,7 @@ type FormState = {form: SysPost, rules: FormRules, queryParams: PostQueryParams}
 const data: FormState = reactive<FormState>({
   form: {} as SysPost,
   queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+    ...DEFAULT_PAGINATION,
     postCode: undefined,
     postName: undefined,
     status: undefined
@@ -148,7 +148,7 @@ const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询岗位列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<PageRes<SysPost>> => listPost(queryParams.value), (response: PageRes<SysPost>): void => {
+  return loadTable<PageRes<SysPost>>(queryParams.value, (): Promise<PageRes<SysPost>> => listPost(queryParams.value), (response: PageRes<SysPost>): void => {
     postList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -181,7 +181,7 @@ function reset(): void {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 

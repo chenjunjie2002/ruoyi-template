@@ -1,3 +1,4 @@
+import {oppositeTheme, type AppearanceMode} from '@shared/constants/appearance'
 import type {ToRefs, ComputedRef} from 'vue'
 import type {SetupStoreDefinition} from 'pinia'
 import defaultSettings from '@/settings'
@@ -5,7 +6,7 @@ import {useColorMode} from '@vueuse/core'
 import {useDynamicTitle} from '@/utils/dynamicTitle'
 import {DEFAULT_THEME, handleThemeStyle} from '@/utils/theme'
 
-const appearance: ReturnType<typeof useColorMode<'light' | 'dark' | 'auto'>> = useColorMode()
+const appearance: ReturnType<typeof useColorMode<AppearanceMode>> = useColorMode<AppearanceMode>()
 
 const {
     sideTheme,
@@ -43,9 +44,9 @@ interface SettingsState {
 
 type SettingsSetup = ToRefs<SettingsState> & {
     isDark: ComputedRef<boolean>
-    appearanceMode: ComputedRef<'light' | 'dark' | 'auto'>
+    appearanceMode: ComputedRef<AppearanceMode>
     setTitle(title: string): void
-    setAppearance(mode: 'light' | 'dark' | 'auto'): void
+    setAppearance(mode: AppearanceMode): void
     toggleTheme(): void
 }
 
@@ -67,7 +68,7 @@ const useSettingsStore: SetupStoreDefinition<'settings', SettingsSetup> = define
         footerContent: footerContent
     })
     const isDark: ComputedRef<boolean> = computed<boolean>((): boolean => appearance.value === 'dark')
-    const appearanceMode: ComputedRef<"light" | "dark" | "auto"> = computed<"light" | "dark" | "auto">((): 'light' | 'dark' | 'auto' => appearance.store.value)
+    const appearanceMode: ComputedRef<AppearanceMode> = computed<AppearanceMode>((): AppearanceMode => appearance.store.value)
 
     // 设置网页标题
     function setTitle(title: string): void {
@@ -75,12 +76,12 @@ const useSettingsStore: SetupStoreDefinition<'settings', SettingsSetup> = define
         useDynamicTitle()
     }
 
-    function setAppearance(mode: 'light' | 'dark' | 'auto'): void {
+    function setAppearance(mode: AppearanceMode): void {
         appearance.store.value = mode
     }
 
     function toggleTheme(): void {
-        setAppearance(isDark.value ? 'light' : 'dark')
+        setAppearance(oppositeTheme(isDark.value))
         nextTick((): void => {
             handleThemeStyle(state.theme)
         })

@@ -1,20 +1,14 @@
 import config from '@/config'
 import {getToken} from './auth'
-
-interface VersionInfo {
-    code?: number
-    data?: {serverVersion?: string}
-    version?: string
-}
+import {reloadUrl, useVersion, type VersionInfo, type VersionWatch} from '@shared/hooks/useVersion'
+import {
+    FORCE_UPDATE, RELOAD_LABEL, RESOURCE_UPDATE, RESOURCE_VERSION_FILE,
+    SERVER_VERSION_PATH, VERSION_INTERVAL, VERSION_RETRY_DELAY, VERSION_TIMEOUT
+} from '@shared/constants/version'
 
 const version: string = import.meta.env.VITE_RESOURCE_VERSION
-const interval: number = 60_000
-const writes: Set<Promise<unknown>> = new Set<Promise<unknown>>()
-let baseline: string = ''
 let timer: ReturnType<typeof setInterval>
-let checking: boolean = false
 let visible: boolean = false
-let locked: boolean = false
 let prompting: boolean = false
 let resourcesChanged: boolean = false
 let refreshConfig: () => void
@@ -24,79 +18,63 @@ let packageReady: boolean = false
 let packageFailed: boolean = false
 // #endif
 
-export async function guardRequest<T>(send: () => Promise<T>): Promise<T> {
-    if (locked) throw new Error('强制更新')
-    const pending: Promise<T> = send()
-    writes.add(pending)
-    try {
-        return await pending
-    } finally {
-        writes.delete(pending)
+const monitor: VersionWatch = useVersion({
+    version,
+    visible: (): boolean => visible,
+    server: (): Promise<VersionInfo | undefined> => readVersion(config.baseUrl + SERVER_VERSION_PATH, true),
+    // #ifdef H5
+    resource: (): Promise<VersionInfo | undefined> => readVersion(import.meta.env.BASE_URL + RESOURCE_VERSION_FILE + '?t=' + Date.now()),
+    // #endif
+    lockedError: (): Error => new Error(FORCE_UPDATE),
+    update: (changed: boolean): Promise<void> => {
+        if (changed) resourcesChanged = true
+        return requireUpdate()
     }
+})
+
+// 移动端所有在途请求均等待完成，PC 可单独排除查询。
+export function guardRequest<T>(send: () => Promise<T>): Promise<T> {
+    return monitor.guardRequest<T>(send)
 }
 
 // 独立探测，不附带令牌，不触发业务请求的错误提示和登录跳转。
 async function readVersion(url: string, server: boolean = false): Promise<VersionInfo | undefined> {
-    try {
-        const {statusCode, data}: UniApp.RequestSuccessCallbackResult = await uni.request({
-            url, timeout: 10000, dataType: 'json',
-            ...(server ? {method: 'POST' as const, data: {}} : {})
-        })
-        if (statusCode === 200) return data as VersionInfo
-    } catch {
-        // 部署中断网时留待下一次前台检查。
-    }
-}
-
-async function checkVersion(): Promise<void> {
-    if (checking || locked || !visible) return
-    checking = true
-    const requests: Promise<VersionInfo | undefined>[] = [readVersion(config.baseUrl + '/system/version', true)]
-    // #ifdef H5
-    requests.push(readVersion(import.meta.env.BASE_URL + 'version.json?t=' + Date.now()))
-    // #endif
-    const [server, resource]: (VersionInfo | undefined)[] = await Promise.all(requests)
-    checking = false
-    const current: string | false | undefined = server?.code === 200 && server.data?.serverVersion
-    const valid: string | false = typeof current === 'string' && current
-    if (valid && !baseline) baseline = valid
-    if (typeof resource?.version === 'string' && resource.version && resource.version !== version) {
-        resourcesChanged = true
-    }
-    if (resourcesChanged || (valid && baseline !== current)) requireUpdate()
+    const {statusCode, data}: UniApp.RequestSuccessCallbackResult = await uni.request({
+        url, timeout: VERSION_TIMEOUT, dataType: 'json',
+        ...(server ? {method: 'POST' as const, data: {}} : {})
+    })
+    if (statusCode === 200) return data as VersionInfo
 }
 
 function retry(): void {
     prompting = false
-    setTimeout(requireUpdate, 1000)
+    setTimeout(requireUpdate, VERSION_RETRY_DELAY)
 }
 
 async function requireUpdate(): Promise<void> {
-    locked = true
+    monitor.lock()
     clearInterval(timer)
     if (!visible || prompting) return
     prompting = true
-    await Promise.allSettled(writes)
+    await monitor.waitForWrites()
     if (!visible) {
         prompting = false
         return
     }
-    let content: string = resourcesChanged ? '更新资源' : '强制更新'
+    let content: string = resourcesChanged ? RESOURCE_UPDATE : FORCE_UPDATE
     // #ifdef MP-WEIXIN
     if (packageFailed) content = '下载失败，请重新进入小程序'
     // #endif
     uni.showModal({
         title: '系统提示',
         content,
-        confirmText: '重新加载',
+        confirmText: RELOAD_LABEL,
         showCancel: false,
         fail: retry,
         success(result: UniApp.ShowModalRes): void {
             if (!result.confirm) return retry()
             // #ifdef H5
-            const url: URL = new URL(location.href)
-            url.searchParams.set('_reload', String(Date.now()))
-            location.replace(url.href)
+            location.replace(reloadUrl(new URL(location.href)))
             // #endif
             // #ifdef MP-WEIXIN
             wx.disableAlertBeforeUnload?.()
@@ -105,8 +83,7 @@ async function requireUpdate(): Promise<void> {
                 return wx.exitMiniProgram({fail: retry, success: (): void => { prompting = false }})
             }
             refreshConfig()
-            baseline = ''
-            locked = false
+            monitor.reset()
             uni.reLaunch({
                 url: getToken() ? '/pages/index' : '/pages/login',
                 success(): void {
@@ -114,7 +91,7 @@ async function requireUpdate(): Promise<void> {
                     resumeVersionCheck()
                 },
                 fail(): void {
-                    locked = true
+                    monitor.lock()
                     retry()
                 }
             })
@@ -157,9 +134,9 @@ export function resumeVersionCheck(): Promise<void> | undefined {
     // #endif
     visible = true
     clearInterval(timer)
-    if (locked) return requireUpdate()
-    checkVersion()
-    timer = setInterval(checkVersion, interval)
+    if (monitor.locked) return requireUpdate()
+    void monitor.check()
+    timer = setInterval(monitor.check, VERSION_INTERVAL)
 }
 
 export function pauseVersionCheck(): void {

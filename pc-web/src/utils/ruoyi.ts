@@ -4,7 +4,9 @@ import type {Ref, ShallowRef} from 'vue'
  * Copyright (c) 2019 ruoyi
  */
 
-import {FORBIDDEN_CODE} from '@shared/error-code'
+import {useTableQuery as useSharedQuery, type TableQuery as SharedQuery} from '@shared/hooks/useTableQuery'
+import type {QueryFailure} from '@shared/utils/query'
+export {queryFailure} from '@shared/utils/query'
 export {parseTime, formatAmount, formatPhone, formatPercent, fileSizeLabel} from '@shared/ui-fields'
 
 // 根据字典值显示标签。无匹配时保留原值。
@@ -75,46 +77,29 @@ export function blobValidate(data: Blob): boolean {
 }
 
 
-export function queryFailure(error: unknown): 'forbidden' | 'failed' {
-    type Failure = {response?: {status?: number}, code?: number | string}
-    const failure: Failure | null = error as Failure | null
-    return Number(failure?.response?.status ?? failure?.code) === FORBIDDEN_CODE ? 'forbidden' : 'failed'
-}
-
 // 仅在一次查询完成后更新关键词，输入过程不改变当前结果的高亮。
 interface TableQuery {
     loading: Ref<boolean>
-    failure: Ref<'forbidden' | 'failed' | undefined>
+    failure: Ref<QueryFailure | undefined>
     keywords: ShallowRef<Record<string, unknown>>
     loadTable: <T>(params: object, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void) => Promise<void>
 }
 
 export function useTableQuery(): TableQuery {
     const loading: Ref<boolean> = ref<boolean>(false)
-    const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+    const failure: Ref<QueryFailure | undefined> = ref<QueryFailure>()
     const keywords: ShallowRef<Record<string, unknown>> = shallowRef<Record<string, unknown>>({})
-    let last: number = 0
+    const query: SharedQuery = useSharedQuery({loading, failure})
 
-    async function loadTable<T>(params: object, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void): Promise<void> {
-        const request: number = ++last
+    function loadTable<T>(params: object, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void): Promise<void> {
         const applied: Record<string, unknown> = {...params}
         for (const [key, value] of Object.entries(applied)) {
             if (/^filter[A-Z]/.test(key)) applied[key.charAt(6).toLowerCase() + key.slice(7)] = value
         }
-        loading.value = true
-        failure.value = undefined
-        try {
-            const result: Awaited<T> = await fetchRows()
-            if (request !== last) return
+        return query.load<T>(fetchRows, (result: T): void => {
             render(result)
             keywords.value = applied
-        } catch (error: unknown) {
-            if (request !== last) return
-            clear()
-            failure.value = queryFailure(error)
-        } finally {
-            if (request === last) loading.value = false
-        }
+        }, clear)
     }
 
     return {loading, failure, keywords, loadTable}

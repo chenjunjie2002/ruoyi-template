@@ -125,7 +125,7 @@ async function loadCode(): Promise<void> {
   try {
     const {data}: R<Captcha> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
-    if (!captchaEnabled.value) return
+    if (!data.captchaEnabled) return
     codeUrl.value = 'data:image/gif;base64,' + data.img
     loginForm.value.code = ''
     loginForm.value.uuid = data.uuid

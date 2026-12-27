@@ -1,59 +1,23 @@
-import type {LoginInfoResult, UserInfoResult, R} from '@/types'
+import type {UserInfoResult} from '@/types'
 import type {ToRefs} from 'vue'
 import type {SetupStoreDefinition} from 'pinia'
 import router from '@/router'
 import cache from '@/plugins/cache'
 import {ElMessageBox} from 'element-plus'
-import type {LoginForm} from '@/types/api/login'
-import {getInfo as fetchUserInfo, login as signIn, logout} from '@/api/login'
-import {getToken, removeToken, setToken} from '@/utils/auth'
+import {getInfo, login, logout as signOut} from '@/api/login'
+import {getToken, removeToken as deleteToken, setToken as saveToken} from '@/utils/auth'
+import useDictStore from '@/store/modules/dict'
 import useLockStore from '@/store/modules/lock'
 import defAva from '@/assets/images/profile.jpg'
+import {createUserActions, createUserState, type UserActions, type UserState} from '@shared/stores/user'
+import {DEFAULT_ROLE} from '@shared/constants/auth'
 
-interface UserState {
-    token: string | undefined
-    id: string
-    name: string
-    nickName: string
-    avatar: string
-    roles: string[]
-    permissions: string[]
-}
-
-type UserSetup = ToRefs<UserState> & {
-    login(form: LoginForm): Promise<void>
-    getInfo(): Promise<UserInfoResult>
-    clearSession(): void
-    logOut(): Promise<void>
-}
+type UserSetup = ToRefs<UserState> & UserActions
 
 const useUserStore: SetupStoreDefinition<'user', UserSetup> = defineStore<'user', UserSetup>('user', (): UserSetup => {
-    const state: UserState = reactive<UserState>({
-        token: getToken(),
-        id: '',
-        name: '',
-        nickName: '',
-        avatar: '',
-        roles: [],
-        permissions: []
-    })
+    const state: UserState = reactive<UserState>(createUserState<string | undefined>(getToken()))
 
-    async function login({username, password, code, uuid}: LoginForm): Promise<void> {
-        const {data}: R<LoginInfoResult> = await signIn(username.trim(), password, code, uuid)
-        setToken(data.token)
-        state.token = data.token
-        useLockStore().unlockScreen()
-    }
-
-    async function getInfo(): Promise<UserInfoResult> {
-        const {data}: R<UserInfoResult> = await fetchUserInfo()
-        const {user, roles, permissions}: typeof data = data
-        state.roles = roles.length ? roles : ['ROLE_DEFAULT']
-        state.permissions = roles.length ? permissions : []
-        state.id = user.userId || ''
-        state.name = user.userName || ''
-        state.nickName = user.nickName || ''
-        state.avatar = user.avatar || defAva
+    function onInfo(data: UserInfoResult): void {
         cache.session.set('pwrChrtype', data.pwdChrtype)
         if (data.isDefaultModifyPwd || data.isPasswordExpired) {
             const message: string = data.isDefaultModifyPwd ? '您的密码还是初始密码，请修改密码！' : '您的密码已过期，请尽快修改密码！'
@@ -65,35 +29,33 @@ const useUserStore: SetupStoreDefinition<'user', UserSetup> = defineStore<'user'
                 router.push({name: 'Profile', params: {activeTab: 'resetPwd'}})
             }).catch((): void => {})
         }
-        return data
     }
 
-    // Cookie 和锁屏信息由所有窗口共享，旧窗口只能结束自己的会话。
-    function clearSession(): void {
-        const current: string | undefined = getToken()
-        if (!current || current === state.token) {
-            removeToken()
+    const actions: UserActions = createUserActions(state, {
+        login, getInfo,
+        async logout(): Promise<void> {
+            if (state.token && state.token === getToken()) await signOut()
+        },
+        getToken,
+        setToken(token: string): void {
+            saveToken(token)
             useLockStore().unlockScreen()
-        }
-        cache.session.remove('pwrChrtype')
-        state.id = ''
-        state.name = ''
-        state.nickName = ''
-        state.avatar = ''
-        state.token = ''
-        state.roles = []
-        state.permissions = []
-    }
+        },
+        removeToken(): void {
+            deleteToken()
+            useLockStore().unlockScreen()
+        },
+        clearCache(): void {
+            cache.session.remove('pwrChrtype')
+            useDictStore().cleanDict()
+        },
+        onInfo,
+        defaultAvatar: defAva,
+        defaultRole: DEFAULT_ROLE,
+        loadInfoOnLogin: false
+    })
 
-    async function logOut(): Promise<void> {
-        try {
-            if (state.token && state.token === getToken()) await logout()
-        } finally {
-            clearSession()
-        }
-    }
-
-    return {...toRefs(state), login, getInfo, clearSession, logOut}
+    return {...toRefs<UserState>(state), ...actions}
 })
 
 export default useUserStore

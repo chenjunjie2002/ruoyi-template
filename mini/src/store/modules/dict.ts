@@ -1,5 +1,8 @@
 import {defineStore, type SetupStoreDefinition} from 'pinia'
 import {reactive} from 'vue'
+import {createDictStore, type DictStore} from '@shared/stores/dict'
+import type {DictItem} from '@shared/types/system/dict'
+import {getDicts} from '@/api/system/dict/data'
 
 export interface DictOption {
     text: string
@@ -8,21 +11,15 @@ export interface DictOption {
     elTagClass?: string
 }
 
-interface DictStore {
-    dict: Map<string, DictOption[]>
-    getDict(key: string): DictOption[] | undefined
-    setDict(key: string, value: DictOption[]): Map<string, DictOption[]>
-    removeDict(key: string): boolean
-    cleanDict(): void
+function formatOption({dictLabel, dictValue, listClass, cssClass}: DictItem): DictOption {
+    return {text: dictLabel, value: dictValue, elTagType: listClass, elTagClass: cssClass}
 }
 
-const useDictStore: SetupStoreDefinition<'dict', DictStore> = defineStore<'dict', DictStore>('dict', (): DictStore => {
+type DictSetup = DictStore<DictOption>
+
+const useDictStore: SetupStoreDefinition<'dict', DictSetup> = defineStore<'dict', DictSetup>('dict', (): DictSetup => {
     const dict: Map<string, DictOption[]> = reactive<Map<string, DictOption[]>>(new Map<string, DictOption[]>())
-    const getDict: DictStore['getDict'] = (key: string): DictOption[] | undefined => dict.get(key)
-    const setDict: DictStore['setDict'] = (key: string, value: DictOption[]): Map<string, DictOption[]> => dict.set(key, value)
-    const removeDict: DictStore['removeDict'] = (key: string): boolean => dict.delete(key)
-    const cleanDict: DictStore['cleanDict'] = (): void => dict.clear()
-    return {dict, getDict, setDict, removeDict, cleanDict}
+    return createDictStore<DictOption>(dict, getDicts, formatOption, {throwOnError: true})
 })
 
 export default useDictStore

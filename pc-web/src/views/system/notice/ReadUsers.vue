@@ -25,6 +25,7 @@
 <script setup lang="ts" name="ReadUsers">
 import type {PageRes, TableColumn, FilterControls} from '@/types'
 import type {Ref, TemplateRef} from 'vue'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
@@ -47,8 +48,7 @@ const total: Ref<number> = ref<number>(0)
 const userList: Ref<NoticeReadUser[]> = ref<NoticeReadUser[]>([])
 
 const queryParams: NoticeReadUserQueryParams = reactive<NoticeReadUserQueryParams>({
-  pageNum: 1,
-  pageSize: 10,
+  ...DEFAULT_PAGINATION,
   noticeId: undefined,
   keyword: undefined
 })
@@ -57,13 +57,13 @@ function open(row: SysNotice): void {
   queryParams.noticeId = row.noticeId
   noticeTitle.value = row.noticeTitle ?? ""
   queryRef.value?.resetFields()
-  queryParams.pageNum = 1
+  queryParams.pageNum = FIRST_PAGE
   visible.value = true
   getList()
 }
 
 function getList(): Promise<void> {
-  return loadTable(queryParams, (): Promise<PageRes<NoticeReadUser>> => listNoticeReadUsers(queryParams), (res: PageRes<NoticeReadUser>): void => {
+  return loadTable<PageRes<NoticeReadUser>>(queryParams, (): Promise<PageRes<NoticeReadUser>> => listNoticeReadUsers(queryParams), (res: PageRes<NoticeReadUser>): void => {
     userList.value = res.data
     total.value = res.total
   }, (): void => {
@@ -73,7 +73,7 @@ function getList(): Promise<void> {
 }
 
 function handleQuery(): void {
-  queryParams.pageNum = 1
+  queryParams.pageNum = FIRST_PAGE
   getList()
 }
 

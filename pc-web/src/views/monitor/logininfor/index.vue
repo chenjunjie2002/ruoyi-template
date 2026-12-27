@@ -47,6 +47,7 @@ import type {Ref, ComputedRef, TemplateRef} from 'vue'
 import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -90,8 +91,7 @@ const defaultSort: Ref<{ prop: string; order: string }> = ref<{ prop: string; or
 
 // 查询参数
 const queryParams: Ref<LogininforQueryParams> = ref<LogininforQueryParams>({
-  pageNum: 1,
-  pageSize: 10,
+  ...DEFAULT_PAGINATION,
   ipaddr: undefined,
   userName: undefined,
   status: undefined,
@@ -101,7 +101,7 @@ const queryParams: Ref<LogininforQueryParams> = ref<LogininforQueryParams>({
 
 /** 查询登录日志列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<PageRes<SysLogininfor>> => list(queryParams.value), (response: PageRes<SysLogininfor>): void => {
+  return loadTable<PageRes<SysLogininfor>>(queryParams.value, (): Promise<PageRes<SysLogininfor>> => list(queryParams.value), (response: PageRes<SysLogininfor>): void => {
     logininforList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -112,14 +112,14 @@ function getList(): Promise<void> {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
 /** 重置按钮操作 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   handleSortChange(defaultSort.value)
 }
 

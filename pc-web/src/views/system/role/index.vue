@@ -151,6 +151,7 @@ import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import TreeFinder from './TreeFinder.vue'
 import {download} from '@/utils/request'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {adminRoleId} from '@shared/ui-fields'
@@ -234,8 +235,7 @@ type FormState = {form: SysRole, rules: FormRules, queryParams: RoleQueryParams}
 const data: FormState = reactive<FormState>({
   form: {} as SysRole,
   queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+    ...DEFAULT_PAGINATION,
     roleName: undefined,
     roleKey: undefined,
     status: undefined
@@ -251,7 +251,7 @@ const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询角色列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<PageRes<SysRole>> => listRole(queryParams.value), (response: PageRes<SysRole>): void => {
+  return loadTable<PageRes<SysRole>>(queryParams.value, (): Promise<PageRes<SysRole>> => listRole(queryParams.value), (response: PageRes<SysRole>): void => {
     roleList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -262,7 +262,7 @@ function getList(): Promise<void> {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 

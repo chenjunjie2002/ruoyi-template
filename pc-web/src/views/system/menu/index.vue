@@ -272,7 +272,7 @@ const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询菜单列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<R<SysMenu[]>> => listMenu(queryParams.value), (response: R<SysMenu[]>): void => {
+  return loadTable<R<SysMenu[]>>(queryParams.value, (): Promise<R<SysMenu[]>> => listMenu(queryParams.value), (response: R<SysMenu[]>): void => {
     menuList.value = handleTree(response.data, "menuId")
     recordOriginalOrders(menuList.value)
   }, (): void => {

@@ -47,6 +47,7 @@ import modal from '@/plugins/modal'
 import {useEventBus} from '@vueuse/core'
 import {isVersionConflict} from '@shared/error-code'
 import tab from '@/plugins/tab'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -88,8 +89,7 @@ const total: Ref<number> = ref<number>(0)
 const userIds: Ref<string[]> = ref<string[]>([])
 
 const queryParams: AuthUserQueryParams & {roleId: string} = reactive<AuthUserQueryParams & {roleId: string}>({
-  pageNum: 1,
-  pageSize: 10,
+  ...DEFAULT_PAGINATION,
   roleId: String(route.params.roleId),
   userName: undefined,
   phonenumber: undefined,
@@ -97,7 +97,7 @@ const queryParams: AuthUserQueryParams & {roleId: string} = reactive<AuthUserQue
 
 /** 查询授权用户列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams, (): Promise<PageRes<SysUser>> => allocatedUserList(queryParams), (response: PageRes<SysUser>): void => {
+  return loadTable<PageRes<SysUser>>(queryParams, (): Promise<PageRes<SysUser>> => allocatedUserList(queryParams), (response: PageRes<SysUser>): void => {
     userList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -114,7 +114,7 @@ function handleClose(): void {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.pageNum = 1
+  queryParams.pageNum = FIRST_PAGE
   getList()
 }
 

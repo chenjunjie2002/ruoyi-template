@@ -1,3 +1,4 @@
+import {createErrorFilter, ERROR_WINDOW} from '@shared/utils/messages'
 import {ref, shallowRef, type Ref, type ShallowRef} from 'vue'
 
 type MessageType = 'success' | 'info' | 'warning' | 'error'
@@ -13,18 +14,12 @@ export interface Prompt {
 
 export const messages: Ref<{id: number; title: string; type: MessageType}[]> = ref<{id: number; title: string; type: MessageType}[]>([])
 export const prompt: ShallowRef<Prompt | null> = shallowRef<Prompt | null>(null)
-const ERROR_WINDOW: number = 2500
-const recentErrors: Map<string, number> = new Map<string, number>()
+const shouldReport: (message: string) => boolean = createErrorFilter()
 let messageId: number = 0
 
 function notify(title: string, type: MessageType = 'info', duration: number = ERROR_WINDOW): (() => void) | undefined {
     if (!title) return
-    if (type === 'error') {
-        const now: number = Date.now()
-        for (const [key, time] of recentErrors) if (now - time >= ERROR_WINDOW) recentErrors.delete(key)
-        if (recentErrors.has(title)) return
-        recentErrors.set(title, now)
-    }
+    if (type === 'error' && !shouldReport(title)) return
     const id: number = ++messageId
     messages.value.push({id, title, type})
     const dismiss: () => void = (): void => {

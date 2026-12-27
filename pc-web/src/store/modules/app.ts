@@ -1,3 +1,4 @@
+import {MAX_UPLOAD_BYTES} from '@shared/constants/request'
 import type {ComputedRef, ToRefs} from 'vue'
 import type {SetupStoreDefinition} from 'pinia'
 import Cookies from 'js-cookie'
@@ -11,7 +12,7 @@ import {getToken} from '@/utils/auth'
 import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
 export {uploadSources, uploadStatuses} from '@shared/table-filters'
-export const uploadLimit: number = 10 * 1024 * 1024
+export const uploadLimit: number = MAX_UPLOAD_BYTES
 export const allowedExtensions: string[] = ['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
     'txt', 'rar', 'zip', 'gz', 'bz2', 'mp4', 'avi', 'rmvb', 'pdf']
 const concurrency: number = 3

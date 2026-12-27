@@ -166,7 +166,7 @@ async function getCode(): Promise<void> {
   try {
     const {data}: R<CaptchaInfoResult> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
-    if (captchaEnabled.value) {
+    if (data.captchaEnabled) {
       loginForm.value.code = ''
       codeUrl.value = "data:image/gif;base64," + data.img
       loginForm.value.uuid = data.uuid

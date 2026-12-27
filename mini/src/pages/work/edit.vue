@@ -339,10 +339,10 @@ async function loadOptions(data?: UserDetail): Promise<void> {
   if (data) {
     const {data: departments}: R<TreeOption[]> = await getDeptTree()
     choices.deptId = flattenTree(departments)
-    choices.postIds = data.posts.map((post: { postId: string; postName: string; status: string }): { value: string; text: string; disabled: boolean } => ({
+    choices.postIds = data.posts.map((post: UserDetail['posts'][number]): { value: string; text: string; disabled: boolean } => ({
       value: post.postId, text: post.postName, disabled: post.status !== normalStatus
     }))
-    choices.roleIds = data.roles.map((role: { roleId: string; roleName: string; status: string }): { value: string; text: string; disabled: boolean } => ({
+    choices.roleIds = data.roles.map((role: UserDetail['roles'][number]): { value: string; text: string; disabled: boolean } => ({
       value: role.roleId, text: role.roleName, disabled: role.status !== normalStatus
     }))
   }

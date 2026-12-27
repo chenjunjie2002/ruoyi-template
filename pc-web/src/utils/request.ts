@@ -1,3 +1,5 @@
+import {REQUEST_TIMEOUT} from '@shared/constants/request'
+import type {ApiResponse, HttpClient, RequestOptions as CommonOptions} from '@shared/api/client'
 import type {AxiosResponse, InternalAxiosRequestConfig, AxiosInstance} from 'axios'
 import {reportError} from '@/plugins/modal'
 import {guardRequest} from '@/utils/version'
@@ -18,17 +20,17 @@ const service: AxiosInstance = axios.create({
     // axios中请求配置有baseURL选项，表示请求URL公共部分
     baseURL: import.meta.env.VITE_APP_BASE_API,
     // 超时
-    timeout: 10000,
+    timeout: REQUEST_TIMEOUT,
     headers: {'Content-Type': 'application/json;charset=utf-8'}
 })
 
-interface RequestOptions {
+interface RequestOptions extends CommonOptions {
     signal?: AbortSignal
-    timeout?: number
-    silentError?: boolean
-    anonymous?: boolean
-    repeatable?: boolean
     onBusinessError?: (message: string) => void
+}
+
+export function apiClient(): HttpClient {
+    return {query, post}
 }
 
 // 查询与写入都使用 POST。只有写操作参与防重和版本切换前的等待。
@@ -70,7 +72,7 @@ service.interceptors.request.use((config: InternalAxiosRequestConfig): InternalA
 })
 
 // 普通 JSON、导入回执和下载失败回执共用同一判断。未提供 code 不能判定写入成功。
-export function checkResponse<T extends Pick<R, 'code' | 'msg'> | Pick<PageRes<unknown>, 'code' | 'message'>>(data: T, showError: (message: string) => void = reportError): T {
+export function checkResponse<T extends Pick<R<unknown>, 'code' | 'msg'> | Pick<PageRes<unknown>, 'code' | 'message'>>(data: T, showError: (message: string) => void = reportError): T {
     const code: number = data?.code
     if (code === SUCCESS_CODE) return data
     const msg: string = errorMessage(code, data && typeof data === 'object' && ('message' in data ? data.message : data.msg))
@@ -98,7 +100,7 @@ export function checkResponse<T extends Pick<R, 'code' | 'msg'> | Pick<PageRes<u
 }
 
 // 响应拦截器
-service.interceptors.response.use((res: AxiosResponse<R | PageRes<unknown>>): AxiosResponse<R | PageRes<unknown>> => {
+service.interceptors.response.use((res: AxiosResponse<ApiResponse>): AxiosResponse<ApiResponse> => {
         const options: RequestOptions = res.config as RequestOptions
         if (!options.anonymous && res.config.headers.Authorization !== currentAuthorization()) {
             throw new axios.CanceledError('忽略旧会话的响应')

@@ -167,7 +167,7 @@ async function handleRegister(): Promise<void> {
 function getCode(): void {
   getCodeImg().then(({data}: R<CaptchaInfoResult>): void => {
     captchaEnabled.value = data.captchaEnabled
-    if (captchaEnabled.value) {
+    if (data.captchaEnabled) {
       codeUrl.value = "data:image/gif;base64," + data.img
       registerForm.value.uuid = data.uuid
     }

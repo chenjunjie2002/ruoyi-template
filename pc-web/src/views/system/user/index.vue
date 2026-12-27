@@ -160,6 +160,7 @@ import {statusTone} from '@shared/button-actions'
 import {ElMessageBox} from 'element-plus'
 import {download} from '@/utils/request'
 import {getConfigKey} from '@/api/system/config'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import useUserStore from '@/store/modules/user'
@@ -248,8 +249,7 @@ type FormState = {form: SysUser, rules: FormRules, queryParams: UserQueryParams}
 const data: FormState = reactive<FormState>({
   form: {} as SysUser,
   queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+    ...DEFAULT_PAGINATION,
     userName: undefined,
     phonenumber: undefined,
     status: undefined,
@@ -273,7 +273,7 @@ useEventBus('user-roles-changed').on(getList)
 
 /** 查询用户列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<PageRes<SysUser>> => listUser(queryParams.value), (res: PageRes<SysUser>): void => {
+  return loadTable<PageRes<SysUser>>(queryParams.value, (): Promise<PageRes<SysUser>> => listUser(queryParams.value), (res: PageRes<SysUser>): void => {
     userList.value = res.data
     total.value = res.total
   }, (): void => {
@@ -285,7 +285,7 @@ function getList(): Promise<void> {
 /** 查询部门下拉树结构 */
 function getDeptTree(): Promise<void> {
   // 树选择器按 disabled 禁选，保留原部门名称供历史用户回显。
-  return loadDeptTree({}, deptTreeSelect, ({data}: R<TreeSelect[]>): void => { deptOptions.value = data }, (): void => { deptOptions.value = [] })
+  return loadDeptTree<R<TreeSelect[]>>({}, deptTreeSelect, ({data}: R<TreeSelect[]>): void => { deptOptions.value = data }, (): void => { deptOptions.value = [] })
 }
 
 /** 节点单击事件 */
@@ -296,7 +296,7 @@ function handleNodeClick(data: {id?: string}): void {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 

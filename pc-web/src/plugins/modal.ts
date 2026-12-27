@@ -1,3 +1,4 @@
+import {createErrorFilter} from '@shared/utils/messages'
 import type {MessageBoxData} from 'element-plus'
 import {onBeforeRouteLeave, onBeforeRouteUpdate} from 'vue-router'
 import {ElLoading, ElMessage, ElMessageBox, ElNotification} from 'element-plus'
@@ -163,12 +164,8 @@ export async function validForm(form: {validate: () => Promise<boolean>, $el: HT
     }
 }
 
-const recentErrors: Map<string, number> = new Map<string, number>()
-const ERROR_WINDOW: number = 2500
+const shouldReport: (message: string) => boolean = createErrorFilter()
+
 export function reportError(message: string): void {
-    const now: number = Date.now()
-    for (const [text, time] of recentErrors) if (now - time >= ERROR_WINDOW) recentErrors.delete(text)
-    if (!message || recentErrors.has(message)) return
-    recentErrors.set(message, now)
-    ElMessage.error(message)
+    if (shouldReport(message)) ElMessage.error(message)
 }

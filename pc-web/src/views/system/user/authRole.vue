@@ -44,6 +44,8 @@ import type {Ref, ComputedRef} from 'vue'
 import tab from '@/plugins/tab'
 import {useEventBus} from '@vueuse/core'
 import {isVersionConflict} from '@shared/error-code'
+import {DEFAULT_PAGINATION} from '@shared/constants/pagination'
+import {localPage} from '@shared/utils/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import modal, {protectEditor} from '@/plugins/modal'
 import {getAuthRole, updateAuthRole} from "@/api/system/user"
@@ -70,12 +72,12 @@ interface SysRoleWithFlag extends SysRole {
 const {loading, failure, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
 const saving: Ref<boolean> = ref<boolean>(false)
 const total: Ref<number> = ref<number>(0)
-const pageNum: Ref<number> = ref<number>(1)
-const pageSize: Ref<number> = ref<number>(10)
+const pageNum: Ref<number> = ref<number>(DEFAULT_PAGINATION.pageNum)
+const pageSize: Ref<number> = ref<number>(DEFAULT_PAGINATION.pageSize)
 const selectedRoles: Ref<SysRole[]> = ref<SysRole[]>([])
 const roleIds: ComputedRef<string[]> = computed<string[]>((): string[] => selectedRoles.value.map((row: SysRole): string => row.roleId!))
 const roles: Ref<SysRoleWithFlag[]> = ref<SysRoleWithFlag[]>([])
-const pageRoles: ComputedRef<SysRole[]> = computed<SysRole[]>((): SysRole[] => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value))
+const pageRoles: ComputedRef<SysRole[]> = computed<SysRole[]>((): SysRole[] => localPage<SysRole>(roles.value, pageNum.value, pageSize.value).data)
 const form: Ref<SysUser> = ref<SysUser>({
   nickName: undefined,
   userName: undefined,
@@ -116,7 +118,7 @@ async function submitForm(): Promise<void> {
 
 function getList(): Promise<void> {
   const userId: string = String(route.params.userId)
-  return loadTable({}, (): Promise<R<UserAuthRoleResult>> => getAuthRole(userId), ({data}: R<UserAuthRoleResult>): void => {
+  return loadTable<R<UserAuthRoleResult>>({}, (): Promise<R<UserAuthRoleResult>> => getAuthRole(userId), ({data}: R<UserAuthRoleResult>): void => {
     form.value = data.user
     roles.value = data.roles
     total.value = roles.value.length

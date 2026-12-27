@@ -103,6 +103,7 @@ import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
 import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {useEventBus} from '@vueuse/core'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
@@ -159,8 +160,7 @@ type FormState = {form: SysNotice, rules: FormRules, queryParams: NoticeQueryPar
 const data: FormState = reactive<FormState>({
   form: {} as SysNotice,
   queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+    ...DEFAULT_PAGINATION,
     noticeTitle: undefined,
     createBy: undefined,
     status: undefined
@@ -175,7 +175,7 @@ const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询公告列表 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<PageRes<SysNotice>> => listNotice(queryParams.value), (response: PageRes<SysNotice>): void => {
+  return loadTable<PageRes<SysNotice>>(queryParams.value, (): Promise<PageRes<SysNotice>> => listNotice(queryParams.value), (response: PageRes<SysNotice>): void => {
     noticeList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -207,7 +207,7 @@ function reset(): void {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 

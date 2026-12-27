@@ -126,7 +126,7 @@ function showResult(message: string, type: 'success' | 'error'): void {
   ElMessageBox.alert(content, '导入结果', {type}).catch((): void => {})
 }
 
-function handleResult(response: R): void {
+function handleResult(response: R<void>): void {
   selectedFile.value = null
   uploadRef.value?.clearFiles()
   visible.value = false

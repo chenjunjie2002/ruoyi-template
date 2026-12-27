@@ -1,8 +1,10 @@
-import {post, query} from '@/utils/request'
+import {createRegionApi, type RegionApi} from '@shared/api/system/region'
+import {apiClient, query, post} from '@/utils/request'
 import type {R} from '@/types'
-
 import type {RegionOption} from '@shared/ui-fields'
 export type {RegionOption} from '@shared/ui-fields'
+
+export const {regionOptions}: RegionApi = createRegionApi(apiClient())
 
 export interface Region extends RegionOption {
     orderNum: number
@@ -21,15 +23,11 @@ export function listRegions(): Promise<R<Region[]>> {
     return query<R<Region[]>>(path + '/list')
 }
 
-export function regionOptions(): Promise<R<RegionOption[]>> {
-    return query<R<RegionOption[]>>(path + '/options')
-}
-
 export function regionDetail(regionCode: string): Promise<R<Region>> {
     return query<R<Region>>(path + '/detail', {regionCode})
 }
 
-export function saveRegion(form: Region, editing: boolean): Promise<R> {
+export function saveRegion(form: Region, editing: boolean): Promise<R<void>> {
     const {regionCode, parentCode, regionName, regionLevel, orderNum, remark, version, status}: typeof form = form
     const common: Pick<Region, 'parentCode' | 'regionName' | 'regionLevel' | 'orderNum' | 'remark'> & {
         regionAbbr: string | null
@@ -44,10 +42,10 @@ export function saveRegion(form: Region, editing: boolean): Promise<R> {
         centerLatitude: form.centerLatitude ?? null
     }
     return editing
-        ? post<R>(path + '/edit', {...common, regionCode, version})
-        : post<R>(path + '/add', {...common, regionCode, status})
+        ? post<R<void>>(path + '/edit', {...common, regionCode, version})
+        : post<R<void>>(path + '/add', {...common, regionCode, status})
 }
 
-export function toggleRegion({regionCode, version}: Region, status: string): Promise<R> {
-    return post<R>(path + '/status', {regionCode, status, version})
+export function toggleRegion({regionCode, version}: Region, status: string): Promise<R<void>> {
+    return post<R<void>>(path + '/status', {regionCode, status, version})
 }

@@ -129,7 +129,7 @@ function loadData(): Promise<void> | undefined {
   const dictType: string | undefined = props.row.dictType
   if (!dictType) return
   // 统计和预览使用同一批完整数据，中途失败不展示部分统计。
-  return loadTable({dictType}, async (): Promise<SysDictData[]> => {
+  return loadTable<SysDictData[]>({dictType}, async (): Promise<SysDictData[]> => {
     const read: (pageNum: number) => Promise<PageRes<SysDictData>> = (pageNum: number): Promise<PageRes<SysDictData>> => listData({dictType, pageSize: previewPageSize, pageNum})
     const {data, pages}: PageRes<SysDictData> = await read(1)
     for (let page: number = 2; page <= pages; page++) {

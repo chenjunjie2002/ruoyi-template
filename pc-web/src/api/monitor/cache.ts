@@ -22,16 +22,16 @@ export function getCacheValue(cacheName: string, cacheKey: string): Promise<R<Sy
 }
 
 // 清理指定名称缓存
-export function clearCacheName(cacheName: string): Promise<R> {
-    return post<R>('/monitor/cache/clearCacheName', {cacheName})
+export function clearCacheName(cacheName: string): Promise<R<void>> {
+    return post<R<void>>('/monitor/cache/clearCacheName', {cacheName})
 }
 
 // 清理指定键名缓存
-export function clearCacheKey(cacheKey: string): Promise<R> {
-    return post<R>('/monitor/cache/clearCacheKey', {cacheKey})
+export function clearCacheKey(cacheKey: string): Promise<R<void>> {
+    return post<R<void>>('/monitor/cache/clearCacheKey', {cacheKey})
 }
 
 // 清理全部缓存
-export function clearCacheAll(): Promise<R> {
-    return post<R>('/monitor/cache/clearCacheAll')
+export function clearCacheAll(): Promise<R<void>> {
+    return post<R<void>>('/monitor/cache/clearCacheAll')
 }

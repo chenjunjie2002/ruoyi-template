@@ -92,7 +92,7 @@ async function loadMenus(): Promise<void> {
           continue
         }
         const type: WorkPage | undefined = (Object.keys(workPages) as WorkPage[]).find((key: WorkPage): boolean => workPages[key].component === route.component)
-        if (!type || !route.component || !auth.hasPermi(workPages[type].permission + ':list')) continue
+        if (!type || !route.component || !route.meta?.title || !auth.hasPermi(workPages[type].permission + ':list')) continue
         if (type === 'changes' && !auth.hasPermiOr(changePermissions)) continue
         const isLog: boolean = logPages.includes(type)
         if (result.some((item: Entry): boolean => item.type === type)) continue

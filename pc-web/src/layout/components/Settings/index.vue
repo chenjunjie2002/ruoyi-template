@@ -12,9 +12,7 @@
         <el-form label-position="top">
           <el-form-item label="外观">
             <el-radio-group :model-value="settingsStore.appearanceMode" @change="changeAppearance">
-              <el-radio value="auto">跟随系统</el-radio>
-              <el-radio value="light">浅色</el-radio>
-              <el-radio value="dark">深色</el-radio>
+              <el-radio v-for="item in appearanceModes" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="侧栏风格">
@@ -93,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import {appearanceModes, isAppearanceMode} from '@shared/constants/appearance'
 import type {ComputedRef, Ref} from 'vue'
 import modal from '@/plugins/modal'
 import useTagsViewStore from '@/store/modules/tagsView'
@@ -128,7 +127,7 @@ function dynamicTitleChange(): void {
 }
 
 function changeAppearance(mode: string | number | boolean | undefined): void {
-  if (mode === 'light' || mode === 'dark' || mode === 'auto') settingsStore.setAppearance(mode)
+  if (isAppearanceMode(mode)) settingsStore.setAppearance(mode)
 }
 
 function themeChange(value: string | null): void {

@@ -1,17 +1,16 @@
-import request, {type R} from '@/utils/request'
-import upload, {type UploadToken} from '@/utils/upload'
-import type {RegionOption} from '@shared/ui-fields'
+import {getUploadToken} from '@shared/api/upload'
+import {createRegionApi, type RegionApi} from '@shared/api/system/region'
+import type {R, PublicUploadToken, UploadFileResult} from '@shared/types'
+import {apiClient} from '@/utils/request'
+import upload from '@/utils/upload'
+
+export const {regionOptions}: RegionApi = createRegionApi(apiClient())
 
 // 每个文件单独申请签名，文件内容只发送给当前存储服务。
-export async function uploadFile(filePath: string, fileName: string, avatar: boolean): Promise<{ key: string; url: string }> {
-    const {data: token}: R<UploadToken> = await request<UploadToken>({
-        url: '/common/uploadToken',
-        data: {fileName, sourceKey: avatar ? 'avatar' : 'notice'}
+export async function uploadFile(filePath: string, fileName: string, avatar: boolean): Promise<UploadFileResult> {
+    const {data: token}: R<PublicUploadToken> = await getUploadToken(apiClient(), {
+        fileName, sourceKey: avatar ? 'avatar' : 'notice'
     })
     await upload(token, filePath)
     return {key: token.key, url: token.url}
-}
-
-export function regionOptions(): Promise<R<RegionOption[]>> {
-    return request<RegionOption[]>({url: '/system/region/options'})
 }

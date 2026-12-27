@@ -1,13 +1,10 @@
+import {isAppearanceMode, oppositeTheme, type AppearanceMode} from '@shared/constants/appearance'
+export {appearanceModes} from '@shared/constants/appearance'
 import initialConfig, {type AppConfig} from '@/config'
 import {defineStore, type SetupStoreDefinition} from 'pinia'
 import {computed, ref, watch, type Ref, type ComputedRef} from 'vue'
 
 const themeKey: string = 'appearance-mode'
-export const appearanceModes: { value: string; label: string }[] = [
-    {value: 'auto', label: '跟随系统'},
-    {value: 'light', label: '浅色'},
-    {value: 'dark', label: '深色'}
-]
 
 function systemIsDark(): boolean {
     // #ifdef H5
@@ -21,7 +18,7 @@ function systemIsDark(): boolean {
 interface ConfigStore {
     config: Ref<AppConfig>
     setConfig(value: AppConfig): void
-    mode: Ref<string>
+    mode: Ref<AppearanceMode>
     dark: ComputedRef<boolean>
     navigationColor: ComputedRef<string>
     pageStyle: ComputedRef<string>
@@ -36,7 +33,8 @@ export const useConfigStore: SetupStoreDefinition<'config', ConfigStore> = defin
         config.value = value
     }
 
-    const mode: Ref<string> = ref<string>(uni.getStorageSync<string>(themeKey) || 'auto')
+    const saved: string = uni.getStorageSync<string>(themeKey)
+    const mode: Ref<AppearanceMode> = ref<AppearanceMode>(isAppearanceMode(saved) ? saved : 'auto')
     const systemDark: Ref<boolean> = ref<boolean>(systemIsDark())
     const dark: ComputedRef<boolean> = computed<boolean>((): boolean => mode.value === 'auto' ? systemDark.value : mode.value === 'dark')
     const navigationColor: ComputedRef<string> = computed<string>((): string => dark.value ? '#101116' : '#e9e9e9')
@@ -69,7 +67,7 @@ export const useConfigStore: SetupStoreDefinition<'config', ConfigStore> = defin
     // #endif
 
     function toggleTheme(value?: string): void {
-        mode.value = value || (dark.value ? 'light' : 'dark')
+        mode.value = isAppearanceMode(value) ? value : oppositeTheme(dark.value)
         uni.setStorageSync(themeKey, mode.value)
     }
 

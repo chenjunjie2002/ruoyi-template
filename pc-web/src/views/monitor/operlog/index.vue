@@ -61,6 +61,7 @@ import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
 import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {operLogSources} from '@shared/table-filters'
@@ -109,8 +110,7 @@ const defaultSort: Ref<{ prop: string; order: string }> = ref<{ prop: string; or
 type FormState = {queryParams: OperlogQueryParams}
 const data: FormState = reactive<FormState>({
   queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+    ...DEFAULT_PAGINATION,
     operIp: undefined,
     title: undefined,
     operName: undefined,
@@ -123,7 +123,7 @@ const {queryParams}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询操作日志 */
 function getList(): Promise<void> {
-  return loadTable(queryParams.value, (): Promise<PageRes<SysOperLog>> => list(queryParams.value), (response: PageRes<SysOperLog>): void => {
+  return loadTable<PageRes<SysOperLog>>(queryParams.value, (): Promise<PageRes<SysOperLog>> => list(queryParams.value), (response: PageRes<SysOperLog>): void => {
     operlogList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -134,14 +134,14 @@ function getList(): Promise<void> {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
 /** 重置按钮操作 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   handleSortChange(defaultSort.value)
 }
 

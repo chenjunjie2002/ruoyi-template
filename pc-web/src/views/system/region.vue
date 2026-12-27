@@ -111,14 +111,13 @@ import {checkPermi} from '@/utils/permission'
 import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '@/api/system/region'
 import {useTableQuery} from '@/utils/ruoyi'
 import modal, {validForm} from '@/plugins/modal'
-import {regionIndex, regionLevels, rootRegion} from '@shared/ui-fields'
+import {normalStatus, regionIndex, regionLevels, rootRegion} from '@shared/ui-fields'
 import {sortOrderRule} from '@/utils/validate'
 import {isVersionConflict} from '@shared/error-code'
 import {filterFields, filterValue} from '@shared/table-filters'
 
 const PROVINCE: number = regionLevels[0].value
 const COUNTY: number = regionLevels[2].value
-const normalStatus: '0' = '0'
 const {sys_normal_disable}: Record<"sys_normal_disable", ComputedRef<DictOption[]>> = useDict('sys_normal_disable')
 const levels: { value: string; label: string }[] = regionLevels.map((item: { value: number; label: string }): { value: string; label: string } => ({value: String(item.value), label: item.label}))
 const levelName: Map<number, string> = new Map<number, string>(regionLevels.map((item: { value: number; label: string }): [number, string] => [item.value, item.label]))
@@ -158,7 +157,7 @@ const index: ComputedRef<RegionIndex<Region>> = computed<RegionIndex<Region>>(()
 const fields: FilterField[] = filterFields('region')
 
 function getList(): Promise<void> {
-  return loadTable({}, listRegions, (result: R<Region[]>): void => { rows.value = result.data ?? [] }, (): void => { rows.value = [] })
+  return loadTable<R<Region[]>>({}, listRegions, (result: R<Region[]>): void => { rows.value = result.data ?? [] }, (): void => { rows.value = [] })
 }
 function search(): void {
   applied.value = {...query}

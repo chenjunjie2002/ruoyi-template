@@ -108,6 +108,7 @@ import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import tab from '@/plugins/tab'
 import {download} from '@/utils/request'
+import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
@@ -185,8 +186,7 @@ type FormState = {form: SysDictData, rules: FormRules, queryParams: DictDataQuer
 const data: FormState = reactive<FormState>({
   form: {} as SysDictData,
   queryParams: {
-    pageNum: 1,
-    pageSize: 10,
+    ...DEFAULT_PAGINATION,
     dictType: undefined,
     dictLabel: undefined,
     status: undefined
@@ -224,7 +224,7 @@ watch((): SysDictType[] | undefined => dictStore.typeOptions, (options: SysDictT
 /** 查询字典数据列表 */
 function getList(): Promise<void> {
   if (!dictStore.typeOptions) return dictStore.loadTypes()
-  return loadTable(queryParams.value, (): Promise<PageRes<SysDictData>> => listData(queryParams.value), (response: PageRes<SysDictData>): void => {
+  return loadTable<PageRes<SysDictData>>(queryParams.value, (): Promise<PageRes<SysDictData>> => listData(queryParams.value), (response: PageRes<SysDictData>): void => {
     dataList.value = response.data
     total.value = response.total
   }, (): void => {
@@ -259,7 +259,7 @@ function reset(): void {
 
 /** 搜索按钮操作 */
 function handleQuery(): void {
-  queryParams.value.pageNum = 1
+  queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 

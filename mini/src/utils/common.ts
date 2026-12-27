@@ -1,7 +1,7 @@
 export {parseTime, fileSizeLabel, formatAmount, formatPhone, formatPercent} from '@shared/ui-fields'
+export {queryFailure as loadFailure} from '@shared/utils/query'
 
 import {computed, ref, watch, nextTick, type Ref, type ComputedRef} from 'vue'
-import {FORBIDDEN_CODE} from '@shared/error-code'
 import {onResize, onUnload} from '@dcloudio/uni-app'
 import modal, {ask, prompt, decide} from '@/plugins/modal'
 
@@ -11,10 +11,6 @@ export const environment: string = environments[import.meta.env.VITE_APP_ENV]
 
 export async function showConfirm(content: string, confirmText: string = '确定'): Promise<{ confirm: boolean }> {
     return {confirm: await ask(content, '提示', true, confirmText)}
-}
-
-export function loadFailure(error: unknown): 'forbidden' | 'failed' {
-    return Number((error as {code?: number})?.code) === FORBIDDEN_CODE ? 'forbidden' : 'failed'
 }
 
 export async function locateField(key: string): Promise<void> {

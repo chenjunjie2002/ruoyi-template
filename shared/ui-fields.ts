@@ -10,6 +10,7 @@ export const maxSortOrder: 2147483647 = 2_147_483_647
 export const menuType: { readonly directory: 'M'; readonly page: 'C'; readonly button: 'F' } = {directory: 'M', page: 'C', button: 'F'} as const
 // 菜单的外链与缓存使用同一组开关值。
 export const menuSwitch: { readonly yes: '0'; readonly no: '1' } = {yes: '0', no: '1'} as const
+export const normalStatus: '0' = '0'
 export const rootId: '0' = '0'
 export const adminUserId: '1' = '1'
 export const adminRoleId: '1' = '1'
@@ -179,7 +180,7 @@ export function regionIndex<T extends RegionOption>(rows: T[]): RegionIndex<T> {
   const leaves: T[] = rows.filter((row: T): boolean => {
     if (children.has(row.regionCode)) return false
     const chain: T[] = path(row.regionCode)
-    if (chain[0]?.parentCode !== rootRegion || chain.some((item: T): boolean => item.status !== '0')) return false
+    if (chain[0]?.parentCode !== rootRegion || chain.some((item: T): boolean => item.status !== normalStatus)) return false
     chain.forEach((item: T): Set<string> => selectable.add(item.regionCode))
     return true
   })
