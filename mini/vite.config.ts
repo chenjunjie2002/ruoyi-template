@@ -1,9 +1,10 @@
 import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {basename} from 'node:path'
+import {basename, dirname, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {defineConfig, loadEnv, type ConfigEnv, type UserConfig} from 'vite'
 import uni from '@dcloudio/vite-plugin-uni'
+import {sharedAssets} from '../shared/vite-assets'
 
 export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
     // HBuilderX 的运行和发行会指定 Vite mode，业务环境由自定义菜单单独选取。
@@ -27,17 +28,17 @@ export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
         },
         plugins: [
             uni(),
-            process.env.UNI_PLATFORM === 'h5' && {
-                name: 'resource-version',
-                apply: 'build',
-                generateBundle(): void {
-                    this.emitFile({type: 'asset', fileName: 'version.json', source: JSON.stringify({version})})
-                }
-            },
+            sharedAssets({mobile: true, version: process.env.UNI_PLATFORM === 'h5' ? version : undefined}),
             // 微信端不使用带 ?inline 的 SVG 地址，按实际引用生成本地三倍图。
             process.env.UNI_PLATFORM === 'mp-weixin' && {
                 name: 'weixin-ui-assets',
                 enforce: 'pre',
+                /**
+                 * 将实际引用的彩色图标转换为微信包内的 PNG。
+                 *
+                 * @param id - Vite 解析后的资源模块标识
+                 * @returns 导出本地图片地址的模块源码，其他资源交给后续插件
+                 */
                 async load(id: string): Promise<string | undefined> {
                     const file: string = id.split('?')[0]
                     if (!file.includes('/@fluentui/svg-icons/icons/') || !file.endsWith('_color.svg')) return
@@ -48,9 +49,16 @@ export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
                     this.emitFile({type: 'asset', fileName, source})
                     return 'export default ' + JSON.stringify('/' + fileName)
                 },
+                /**
+                 * 仅在微信样式中内联等宽字体，避免 WXSS 引用外部字体文件。
+                 *
+                 * @param source - 共享字体样式源码
+                 * @param id - Vite 解析后的样式模块标识
+                 * @returns 含数据地址的字体样式，其他模块不处理
+                 */
                 transform(source: string, id: string): string | undefined {
-                    if (!id.endsWith('/src/App.vue')) return
-                    const font: string = fileURLToPath(new URL('./src/JetBrainsMono.woff2', import.meta.url))
+                    if (!id.endsWith('/shared/assets/fonts/jetbrains-mono.css')) return
+                    const font: string = resolve(dirname(id), 'JetBrainsMono.woff2')
                     this.addWatchFile(font)
                     return source.replace('./JetBrainsMono.woff2', 'data:font/woff2;base64,' + readFileSync(font, 'base64'))
                 }

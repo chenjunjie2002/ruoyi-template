@@ -4,6 +4,7 @@ import {getLayoutSize} from '@/store/modules/app'
 
 import ElementPlus from 'element-plus'
 import '@fontsource-variable/noto-sans-sc'
+import '@shared/assets/fonts/jetbrains-mono.css'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import locale from 'element-plus/es/locale/lang/zh-cn'

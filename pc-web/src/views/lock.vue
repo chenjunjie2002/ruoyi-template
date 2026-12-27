@@ -45,7 +45,7 @@ import {useRouter} from 'vue-router'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
 import {unlockScreen} from '@/api/login'
-import defAva from '@/assets/images/profile.jpg'
+import defAva from '@shared/assets/images/profile.jpg'
 
 const router: Router = useRouter()
 const userStore: ReturnType<typeof useUserStore> = useUserStore()

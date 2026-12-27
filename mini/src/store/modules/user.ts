@@ -5,7 +5,7 @@ import constant from '@/utils/constant'
 import useDictStore from './dict'
 import {getInfo, login, logout} from '@/api/login'
 import {getToken, removeToken, setToken} from '@/utils/auth'
-import defAva from '@/static/images/profile.jpg'
+import defAva from '@shared/assets/images/profile.jpg'
 import {createUserActions, createUserState, type UserActions, type UserState} from '@shared/stores/user'
 
 /** 移动端用户资料、会话及头像更新操作。 */

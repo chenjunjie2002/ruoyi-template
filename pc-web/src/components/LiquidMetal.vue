@@ -21,7 +21,7 @@ onBeforeUnmount((): void => release?.())
   aspect-ratio: 1;
   pointer-events: none;
   filter: saturate(var(--reflection-saturation)) drop-shadow(0 24px 26px #0002);
-  &:empty { background: url('@shared/platinum-orb.webp') center / contain no-repeat; }
+  &:empty { background: url('@shared/assets/images/platinum-orb.webp') center / contain no-repeat; }
 }
 @media (max-width: 860px) {
   .liquid-metal { width: min(70vw, 24dvh, 15rem); }

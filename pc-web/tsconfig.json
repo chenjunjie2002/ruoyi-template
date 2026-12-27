@@ -9,6 +9,8 @@
     ],
     "baseUrl": "./",
     "paths": {
+      // 共享构建插件使用当前工程的 Vite 类型。
+      "vite": ["./node_modules/vite"],
       "@shared/*": ["../shared/*"],
       "@/*": [
         "src/*"

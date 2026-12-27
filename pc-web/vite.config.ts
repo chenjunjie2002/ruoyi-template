@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto'
 import {defineConfig, loadEnv} from 'vite'
 import path from 'path'
 import createVitePlugins from './vite/plugins'
-
+import {sharedAssets} from '../shared/vite-assets'
 
 // https://vitejs.dev/config/
 export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
@@ -22,13 +22,7 @@ export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
         define: {'import.meta.env.VITE_RESOURCE_VERSION': JSON.stringify(version)},
         plugins: [
             ...createVitePlugins(env, command === 'build'),
-            {
-                name: 'resource-version',
-                apply: 'build',
-                generateBundle(): void {
-                    this.emitFile({type: 'asset', fileName: 'version.json', source: JSON.stringify({version})})
-                }
-            }
+            sharedAssets({mobile: false, version})
         ],
         resolve: {
             dedupe: ['@fluentui/svg-icons'],

@@ -3,6 +3,7 @@ import App from './App.vue'
 // #ifdef H5
 import '@fontsource-variable/noto-sans-sc'
 // #endif
+import '@shared/assets/fonts/jetbrains-mono.css'
 import {bindSession} from '@/utils/request'
 import store, {useConfigStore, useUserStore} from './store'
 

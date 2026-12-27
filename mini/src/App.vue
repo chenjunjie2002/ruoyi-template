@@ -114,12 +114,4 @@ onLaunch((options: App.LaunchShowOption | undefined): void => {
 
 <style lang="scss">
 @import '@/static/scss/index.scss';
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-weight: 100 800;
-  font-display: swap;
-  src: url('./JetBrainsMono.woff2') format('woff2');
-}
-
 </style>

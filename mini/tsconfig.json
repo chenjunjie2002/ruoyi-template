@@ -18,6 +18,7 @@
       "node"
     ],
     "paths": {
+      "vite": ["./node_modules/vite"],
       "@/*": [
         "./src/*"
       ],

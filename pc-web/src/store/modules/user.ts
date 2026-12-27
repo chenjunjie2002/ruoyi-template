@@ -8,7 +8,7 @@ import {getInfo, login, logout as signOut} from '@/api/login'
 import {getToken, removeToken as deleteToken, setToken as saveToken} from '@/utils/auth'
 import useDictStore from '@/store/modules/dict'
 import useLockStore from '@/store/modules/lock'
-import defAva from '@/assets/images/profile.jpg'
+import defAva from '@shared/assets/images/profile.jpg'
 import {createUserActions, createUserState, type UserActions, type UserState} from '@shared/stores/user'
 import {DEFAULT_ROLE} from '@shared/constants/auth'
 
