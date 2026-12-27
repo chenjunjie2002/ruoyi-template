@@ -4,6 +4,7 @@ import com.ruoyi.common.core.domain.vo.CacheInfoVo;
 import com.ruoyi.common.core.domain.vo.CacheNameVo;
 import com.ruoyi.common.core.domain.vo.CacheValueVo;
 import cn.hutool.core.util.StrUtil;
+import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisCallback;
 import com.ruoyi.common.constant.CacheConstants;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -265,11 +266,11 @@ public class RedisCache {
     }
 
     public CacheInfoVo cacheInfo() {
-        Properties info = stringRedisTemplate.execute((RedisCallback<Properties>) connection ->
+        Properties info = stringRedisTemplate.execute((RedisCallback<Properties>) (RedisConnection connection) ->
                 connection.serverCommands().info());
-        Properties commands = stringRedisTemplate.execute((RedisCallback<Properties>) connection ->
+        Properties commands = stringRedisTemplate.execute((RedisCallback<Properties>) (RedisConnection connection) ->
                 connection.serverCommands().info("commandstats"));
-        Long dbSize = stringRedisTemplate.execute((RedisCallback<Long>) connection ->
+        Long dbSize = stringRedisTemplate.execute((RedisCallback<Long>) (RedisConnection connection) ->
                 connection.serverCommands().dbSize());
 
         CacheInfoVo.Info redisInfo = new CacheInfoVo.Info()
@@ -285,7 +286,7 @@ public class RedisCache {
                 .setRdbLastBgsaveStatus(info.getProperty("rdb_last_bgsave_status"))
                 .setInstantaneousInputKbps(info.getProperty("instantaneous_input_kbps"))
                 .setInstantaneousOutputKbps(info.getProperty("instantaneous_output_kbps"));
-        List<CacheInfoVo.CommandStat> commandStats = new ArrayList<>();
+        List<CacheInfoVo.CommandStat> commandStats = new ArrayList<CacheInfoVo.CommandStat>();
         for (String key : commands.stringPropertyNames()) {
             commandStats.add(new CacheInfoVo.CommandStat()
                     .setName(StrUtil.removePrefix(key, "cmdstat_"))
@@ -306,7 +307,7 @@ public class RedisCache {
     }
 
     public Set<String> cacheKeys(String cacheName) {
-        return new TreeSet<>(keys(cacheName + "*"));
+        return new TreeSet<String>(keys(cacheName + "*"));
     }
 
     public CacheValueVo cacheValue(String cacheName, String cacheKey) {

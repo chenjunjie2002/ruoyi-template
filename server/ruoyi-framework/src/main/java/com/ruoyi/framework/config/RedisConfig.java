@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
+import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -31,7 +32,7 @@ public class RedisConfig extends CachingConfigurerSupport {
     @Bean
     @SuppressWarnings(value = {"unchecked", "rawtypes"})
     public RedisTemplate<Object, Object> redisTemplate(RedisConnectionFactory connectionFactory) {
-        RedisTemplate<Object, Object> template = new RedisTemplate<>();
+        RedisTemplate<Object, Object> template = new RedisTemplate<Object, Object>();
         template.setConnectionFactory(connectionFactory);
 
         FastJson2JsonRedisSerializer serializer = new FastJson2JsonRedisSerializer(Object.class);
@@ -57,16 +58,18 @@ public class RedisConfig extends CachingConfigurerSupport {
     /** 缓存通知在事务外层执行。调用方已有事务时也要等到提交后再写缓存。 */
     @Bean
     public RedisCacheManagerBuilderCustomizer holidayCache(ObjectMapper mapper) {
-        var serializer = new Jackson2JsonRedisSerializer<>(mapper, HolidayCalendarVo.class);
-        var config = RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues()
+        Jackson2JsonRedisSerializer<HolidayCalendarVo> serializer =
+                new Jackson2JsonRedisSerializer<HolidayCalendarVo>(mapper, HolidayCalendarVo.class);
+        RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig().disableCachingNullValues()
                 .entryTtl(HolidayConstants.CACHE_TTL)
                 .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(serializer));
-        return builder -> builder.transactionAware().withCacheConfiguration(HolidayConstants.CACHE, config);
+        return (RedisCacheManager.RedisCacheManagerBuilder builder) -> builder.transactionAware()
+                .withCacheConfiguration(HolidayConstants.CACHE, config);
     }
 
     @Bean
     public DefaultRedisScript<Long> limitScript() {
-        DefaultRedisScript<Long> redisScript = new DefaultRedisScript<>();
+        DefaultRedisScript<Long> redisScript = new DefaultRedisScript<Long>();
         redisScript.setScriptText(limitScriptText());
         redisScript.setResultType(Long.class);
         return redisScript;

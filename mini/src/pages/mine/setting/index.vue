@@ -36,26 +36,26 @@ import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {appearanceModes} from '@/store/modules/config'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {ref} from 'vue'
+import {ref, type Ref} from 'vue'
 import {useUserStore} from '@/store'
 import useDictStore from '@/store/modules/dict'
 import {showConfirm} from '@/utils/common'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
 
-const loggingOut = ref(false)
+const loggingOut: Ref<boolean> = ref<boolean>(false)
 
-function cleanCache() {
+function cleanCache(): void {
   useDictStore().cleanDict()
   modal.msgSuccess('清理成功')
 }
 
-async function handleLogout() {
+async function handleLogout(): Promise<void> {
   if (loggingOut.value || !(await showConfirm('确定注销并退出系统吗？')).confirm) return
   loggingOut.value = true
   try {
     await useUserStore().logOut()
-  } catch (error) {
+  } catch (error: unknown) {
     modal.msg(error instanceof Error ? error.message : '后端接口连接异常')
   } finally {
     loggingOut.value = false

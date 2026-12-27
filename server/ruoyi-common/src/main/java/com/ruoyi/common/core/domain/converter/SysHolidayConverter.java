@@ -16,6 +16,7 @@ import java.time.Year;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -25,7 +26,7 @@ import static com.ruoyi.common.enums.HolidayDayType.*;
 @UtilityClass
 public class SysHolidayConverter {
     public List<SysHoliday> localDays(int year) {
-        var days = new ArrayList<SysHoliday>();
+        ArrayList<SysHoliday> days = new ArrayList<SysHoliday>();
         Year calendar = Year.of(year);
         for (int i = 1; i <= calendar.length(); i++) {
             LocalDate date = calendar.atDay(i);
@@ -39,7 +40,7 @@ public class SysHolidayConverter {
     }
 
     private SysHoliday day(int year, LocalDate date, HolidayDayType type) {
-        var row = new SysHoliday().setScheduleYear(year).setHolidayDate(date).setDayType(type.getValue())
+        SysHoliday row = new SysHoliday().setScheduleYear(year).setHolidayDate(date).setDayType(type.getValue())
                 .setIsWeekend(isWeekend(date));
         row.setVersion(0);
         row.setDelFlag(Constants.NOT_DELETED);
@@ -50,14 +51,14 @@ public class SysHolidayConverter {
     public List<SysHoliday> holidaySchedulePojoToSysHoliday(HolidaySchedulePojo calendar,
                                                           List<SysHoliday> previous, LocalDateTime syncedAt) {
         int year = calendar.getYear();
-        var schedule = new TreeMap<LocalDate, SysHoliday>();
-        localDays(year).forEach(row -> schedule.put(row.getHolidayDate(), row));
-        for (var entry : calendar.getDays()) {
+        TreeMap<LocalDate, SysHoliday> schedule = new TreeMap<LocalDate, SysHoliday>();
+        localDays(year).forEach((SysHoliday row) -> schedule.put(row.getHolidayDate(), row));
+        for (HolidaySchedulePojo.Day entry : calendar.getDays()) {
             LocalDate date = LocalDate.parse(entry.getDate());
             schedule.put(date, day(year, date, entry.getIsOffDay() ? HOLIDAY : MAKEUP_WORKDAY));
         }
-        for (var old : previous) {
-            var current = schedule.get(old.getHolidayDate());
+        for (SysHoliday old : previous) {
+            SysHoliday current = schedule.get(old.getHolidayDate());
             if (current != null) {
                 current.setId(old.getId());
             } else if (Constants.NOT_DELETED.equals(old.getDelFlag())) {
@@ -66,27 +67,27 @@ public class SysHolidayConverter {
                 schedule.put(old.getHolidayDate(), old);
             }
         }
-        schedule.values().forEach(row -> row.setSyncedAt(syncedAt));
+        schedule.values().forEach((SysHoliday row) -> row.setSyncedAt(syncedAt));
         return List.copyOf(schedule.values());
     }
 
     /** rows 先按日期再按公告年度排列，次年的元旦安排只覆盖出勤状态和公告名称。 */
     public HolidayCalendarVo sysHolidayToHolidayCalendarVo(int year, List<SysHoliday> rows, List<SysHolidayEvent> events) {
-        var byDay = events.stream().collect(Collectors.groupingBy(SysHolidayEvent::getSysHolidayId));
-        var days = new TreeMap<LocalDate, HolidayCalendarVo.Day>();
-        var result = new HolidayCalendarVo().setYear(year);
-        for (var row : rows) {
-            var date = row.getHolidayDate();
-            var value = days.computeIfAbsent(date, key -> new HolidayCalendarVo.Day()
-                    .setDate(key.toString()).setWeekend(row.getIsWeekend()).setEvents(new ArrayList<>()));
-            var names = value.getEvents();
+        Map<String, List<SysHolidayEvent>> byDay = events.stream().collect(Collectors.groupingBy(SysHolidayEvent::getSysHolidayId));
+        TreeMap<LocalDate, HolidayCalendarVo.Day> days = new TreeMap<LocalDate, HolidayCalendarVo.Day>();
+        HolidayCalendarVo result = new HolidayCalendarVo().setYear(year);
+        for (SysHoliday row : rows) {
+            LocalDate date = row.getHolidayDate();
+            HolidayCalendarVo.Day value = days.computeIfAbsent(date, (LocalDate key) -> new HolidayCalendarVo.Day()
+                    .setDate(key.toString()).setWeekend(row.getIsWeekend()).setEvents(new ArrayList<HolidayCalendarVo.Event>()));
+            List<HolidayCalendarVo.Event> names = value.getEvents();
             if (row.getScheduleYear() != year) {
-                names.removeIf(e -> HolidayEventType.isAnnouncement(e.getType()));
+                names.removeIf((HolidayCalendarVo.Event e) -> HolidayEventType.isAnnouncement(e.getType()));
             } else if (result.getSyncedAt() == null && row.getSyncedAt() != null) {
                 result.setSyncedAt(row.getSyncedAt().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
             }
             value.setDayType(row.getDayType());
-            for (var event : byDay.getOrDefault(row.getId(), List.of())) {
+            for (SysHolidayEvent event : byDay.getOrDefault(row.getId(), List.of())) {
                 names.add(SysHolidayEventConverter.sysHolidayEventToHolidayCalendarVo(event));
             }
         }

@@ -11,6 +11,7 @@ import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.experimental.UtilityClass;
 
@@ -86,9 +87,10 @@ public class SysUserServiceImplFacility {
 
     public void checkImportUser(Validator validator, SysUser user, SysUser existing, boolean duplicate,
                                 boolean admin, Set<String> allowedUsers, Set<String> allowedDepts) {
-        var errors = validator.validate(user);
+        Set<ConstraintViolation<SysUser>> errors = validator.validate(user);
         if (!errors.isEmpty()) {
-            throw new ServiceException(errors.stream().map(error -> error.getPropertyPath() + ": " + error.getMessage())
+            throw new ServiceException(errors.stream()
+                    .map((ConstraintViolation<SysUser> error) -> error.getPropertyPath() + ": " + error.getMessage())
                     .collect(Collectors.joining(", ")));
         }
         if (duplicate) {

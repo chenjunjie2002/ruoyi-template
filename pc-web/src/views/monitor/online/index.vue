@@ -22,21 +22,23 @@
 </template>
 
 <script setup lang="ts" name="Online">
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, TemplateRef} from 'vue'
 import modal from '@/plugins/modal'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
 
-const inspection = ref<SysUserOnline>()
-function rowActions(row: SysUserOnline) {
+const inspection: Ref<SysUserOnline | undefined> = ref<SysUserOnline>()
+function rowActions(row: SysUserOnline): RowActions {
   return {
-    detail: checkPermi(['monitor:online:query']) && (() => { inspection.value = row }),
-    logout: checkPermi(['monitor:online:forceLogout']) && (() => handleForceLogout(row))
+    detail: checkPermi(['monitor:online:query']) && ((): void => { inspection.value = row }),
+    logout: checkPermi(['monitor:online:forceLogout']) && ((): Promise<void> => handleForceLogout(row))
   }
 }
 
-const tableColumns = [
+const tableColumns: TableColumn[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'tokenId', title: '会话编号', weight: 1.35},
   {key: 'userName', icon: 'online', title: '登录名称'},
@@ -49,13 +51,13 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 0.85}
 ]
 
-const queryRef = useTemplateRef('queryRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
 
-const onlineList = ref<SysUserOnline[]>([])
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const total = ref<number>(0)
+const onlineList: Ref<SysUserOnline[]> = ref<SysUserOnline[]>([])
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const total: Ref<number> = ref<number>(0)
 
-const queryParams = ref<OnlineQueryParams>({
+const queryParams: Ref<OnlineQueryParams> = ref<OnlineQueryParams>({
   pageNum: 1,
   pageSize: 10,
   ipaddr: undefined,
@@ -63,36 +65,36 @@ const queryParams = ref<OnlineQueryParams>({
 })
 
 /** 查询在线用户列表 */
-function getList() {
-  return loadTable(queryParams.value, () => initData(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysUserOnline>> => initData(queryParams.value), (response: PageRes<SysUserOnline>): void => {
     onlineList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     onlineList.value = []
     total.value = 0
   })
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 强退按钮操作 */
-function handleForceLogout(row: SysUserOnline) {
-  return modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?', '强退').then(function () {
+function handleForceLogout(row: SysUserOnline): Promise<void> {
+  return modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?', '强退').then(function (): Promise<R<void>> {
     return forceLogout(row.tokenId!)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("强退成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 

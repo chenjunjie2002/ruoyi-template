@@ -22,33 +22,37 @@
 </template>
 
 <script setup lang="ts">
+import type {UserFormDataResult, R} from '@/types'
+import type {Ref, ComputedRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {getUser} from '@/api/system/user'
 import type {SysUser} from '@/types/api/system/user'
 import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
 
-const visible = ref<boolean>(false)
-const loading = ref<boolean>(false)
-const info = ref<SysUser>({})
-const postOptions = ref<SysPost[]>([])
-const roleOptions = ref<SysRole[]>([])
+const visible: Ref<boolean> = ref<boolean>(false)
+const loading: Ref<boolean> = ref<boolean>(false)
+const info: Ref<SysUser> = ref<SysUser>({})
+const postOptions: Ref<SysPost[]> = ref<SysPost[]>([])
+const roleOptions: Ref<SysRole[]> = ref<SysRole[]>([])
 
-const {sys_user_sex} = useDict("sys_user_sex")
+const {sys_user_sex}: Record<"sys_user_sex", ComputedRef<DictOption[]>> = useDict("sys_user_sex")
 
-const sexLabel = computed(() => selectDictLabel(sys_user_sex.value, info.value.sex) || '-')
+const sexLabel: ComputedRef<string> = computed<string>((): string => selectDictLabel(sys_user_sex.value, info.value.sex) || '-')
 
-const postNames = computed<string>(() => {
+const postNames: ComputedRef<string> = computed<string>((): string => {
   if (!postOptions.value.length || !info.value.postIds) return ''
-  return postOptions.value.filter((p: SysPost) => info.value.postIds?.includes(p.postId!)).map((p: SysPost) => p.postName).join('、') || ''
+  return postOptions.value.filter((p: SysPost): boolean | undefined => info.value.postIds?.includes(p.postId!)).map((p: SysPost): string | undefined => p.postName).join('、') || ''
 })
 
-const roleNames = computed<string>(() => {
+const roleNames: ComputedRef<string> = computed<string>((): string => {
   if (!roleOptions.value.length || !info.value.roleIds) return ''
-  return roleOptions.value.filter((r: SysRole) => info.value.roleIds?.includes(r.roleId!)).map((r: SysRole) => r.roleName).join('、') || ''
+  return roleOptions.value.filter((r: SysRole): boolean | undefined => info.value.roleIds?.includes(r.roleId!)).map((r: SysRole): string | undefined => r.roleName).join('、') || ''
 })
 
-const normalStatus = '0'
-const sections = computed(() => [
+const normalStatus: '0' = '0'
+type UserSection = {title: string, fields: {label: string, value?: string, status?: boolean}[]}
+const sections: ComputedRef<UserSection[]> = computed<UserSection[]>((): UserSection[] => [
   {
     title: '基本信息',
     fields: [
@@ -77,14 +81,14 @@ const sections = computed(() => [
   }
 ])
 
-let requestId = 0
-const open = async (userId: string): Promise<void> => {
-  const current = ++requestId
+let requestId: number = 0
+const open: (userId: string) => Promise<void> = async (userId: string): Promise<void> => {
+  const current: number = ++requestId
   info.value = {}
   visible.value = true
   loading.value = true
   try {
-    const {data} = await getUser(userId)
+    const {data}: R<UserFormDataResult> = await getUser(userId)
     if (current !== requestId) return
     info.value = {...data.user, postIds: data.postIds, roleIds: data.roleIds}
     postOptions.value = data.posts
@@ -96,7 +100,7 @@ const open = async (userId: string): Promise<void> => {
   }
 }
 
-const handleClose = (): void => {
+const handleClose: () => void = (): void => {
   ++requestId
   visible.value = false
   loading.value = false

@@ -17,26 +17,27 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef} from 'vue'
 import modal from '@/plugins/modal'
-import useAppStore from "@/store/modules/app"
+import useAppStore, {type LayoutSize} from "@/store/modules/app"
 
 interface SizeOption {
   label: string
-  value: 'large' | 'default' | 'small'
+  value: LayoutSize
 }
 
-const appStore = useAppStore()
-const size = computed(() => appStore.size)
-const sizeOptions = ref<SizeOption[]>([
-  {label: "较大", value: "large"},
-  {label: "默认", value: "default"},
-  {label: "稍小", value: "small"},
+const appStore: ReturnType<typeof useAppStore> = useAppStore()
+const size: ComputedRef<LayoutSize> = computed<LayoutSize>((): LayoutSize => appStore.size)
+const sizeOptions: Ref<SizeOption[]> = ref<SizeOption[]>([
+  {label: "较大", value: 'large'},
+  {label: "默认", value: 'default'},
+  {label: "稍小", value: 'small'},
 ])
 
-function handleSetSize(size: 'large' | 'default' | 'small'): void {
+function handleSetSize(size: LayoutSize): void {
   modal.loading("正在设置布局大小，请稍候...")
   appStore.setSize(size)
-  setTimeout(() => {
+  setTimeout((): void => {
     window.location.reload()
   }, 1000)
 }

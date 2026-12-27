@@ -86,70 +86,75 @@
 </template>
 
 <script setup lang="ts" name="Calendar">
+import type {ComputedRef, Ref, WritableComputedRef} from 'vue'
+import type {HolidayCalendar, HolidayDay, HolidayPeriod} from '@shared/holiday'
 import modal from '@/plugins/modal'
 import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
 import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday'
 import {calendarDay, calendarErrors, calendarLoading, calendars, loadHolidays, loadPanelDates, syncHolidays} from '@/utils/holiday'
 
-const monthCard = ref<HTMLElement>()
-const yearCard = ref<HTMLElement>()
-const date = ref(new Date())
-const agenda = ref('schedule')
-const weekdayName = new Intl.DateTimeFormat('zh-CN', {weekday: 'long'})
-const year = computed(() => date.value.getFullYear())
-const month = computed(() => date.value.getMonth())
-const years = Array.from({length: lastHolidayYear - firstHolidayYear + 1}, (_, i) => lastHolidayYear - i)
-const firstMonth = computed(() => year.value === firstHolidayYear && month.value === 0)
-const lastMonth = computed(() => year.value === lastHolidayYear && month.value === 11)
-const calendar = computed(() => calendars.get(year.value))
-const error = computed(() => calendarErrors.get(year.value))
-const loading = computed(() => calendarLoading(year.value))
-const selected = computed({
-  get: () => date.value,
-  set(value: Date) {
+type Festival = {day: string, name: string}
+type DayCounts = {weekend: number, rest: number, work: number}
+
+const monthCard: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const yearCard: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const date: Ref<Date> = ref<Date>(new Date())
+const agenda: Ref<string> = ref<string>('schedule')
+const weekdayName: Intl.DateTimeFormat = new Intl.DateTimeFormat('zh-CN', {weekday: 'long'})
+const year: ComputedRef<number> = computed<number>((): number => date.value.getFullYear())
+const month: ComputedRef<number> = computed<number>((): number => date.value.getMonth())
+const years: number[] = Array.from({length: lastHolidayYear - firstHolidayYear + 1}, (_: unknown, i: number): number => lastHolidayYear - i)
+const firstMonth: ComputedRef<boolean> = computed<boolean>((): boolean => year.value === firstHolidayYear && month.value === 0)
+const lastMonth: ComputedRef<boolean> = computed<boolean>((): boolean => year.value === lastHolidayYear && month.value === 11)
+const calendar: ComputedRef<HolidayCalendar | undefined> = computed<HolidayCalendar | undefined>((): HolidayCalendar | undefined => calendars.get(year.value))
+const error: ComputedRef<string | undefined> = computed<string | undefined>((): string | undefined => calendarErrors.get(year.value))
+const loading: ComputedRef<boolean> = computed<boolean>((): boolean => calendarLoading(year.value))
+const selected: WritableComputedRef<Date> = computed<Date>({
+  get: (): Date => date.value,
+  set(value: Date): void {
     if (!outside(value)) date.value = value
   }
 })
 
-const pad = (value: number) => String(value).padStart(2, '0')
-const currentMonth = computed(() => year.value + '-' + pad(month.value + 1))
-const currentDay = computed(() => currentMonth.value + '-' + pad(date.value.getDate()))
-const selection = computed(() => description(currentDay.value, date.value, calendarDay(currentDay.value).description))
-const days = computed(() => calendar.value?.days ?? [])
-const festivals = computed(() => days.value
-  .map(item => ({day: item.date, name: festivalNames(item, agenda.value === 'terms').join(' · ')}))
-  .filter(item => item.name))
-const counts = computed(() => {
-  const total = {weekend: 0, rest: 0, work: 0}
+const pad: (value: number) => string = (value: number): string => String(value).padStart(2, '0')
+const currentMonth: ComputedRef<string> = computed<string>((): string => year.value + '-' + pad(month.value + 1))
+const currentDay: ComputedRef<string> = computed<string>((): string => currentMonth.value + '-' + pad(date.value.getDate()))
+const selection: ComputedRef<string> = computed<string>((): string => description(currentDay.value, date.value, calendarDay(currentDay.value).description))
+const days: ComputedRef<HolidayDay[]> = computed<HolidayDay[]>((): HolidayDay[] => calendar.value?.days ?? [])
+const festivals: ComputedRef<Festival[]> = computed<Festival[]>((): Festival[] => days.value
+  .map((item: HolidayDay): Festival => ({day: item.date, name: festivalNames(item, agenda.value === 'terms').join(' · ')}))
+  .filter((item: Festival): string => item.name))
+const counts: ComputedRef<DayCounts> = computed<DayCounts>((): DayCounts => {
+  const total: DayCounts = {weekend: 0, rest: 0, work: 0}
   for (const day of days.value) {
     if (!day.date.startsWith(currentMonth.value)) continue
-    const {kind} = calendarDay(day.date)
+    const {kind}: ReturnType<typeof calendarDay> = calendarDay(day.date)
     if (kind === 'weekend' || kind === 'rest' || kind === 'work') total[kind]++
   }
   return total
 })
-const periods = computed(() => holidayPeriods(days.value))
+const periods: ComputedRef<HolidayPeriod[]> = computed<HolidayPeriod[]>((): HolidayPeriod[] => holidayPeriods(days.value))
 
-watch(year, (value: number) => {
+watch(year, (value: number): void => {
   void loadHolidays(value, true)
 }, {immediate: true})
-watch(date, (value: Date) => loadPanelDates(value), {immediate: true})
+watch(date, (value: Date): Promise<void> => loadPanelDates(value), {immediate: true})
 
-function outside(value: Date) {
+function outside(value: Date): boolean {
   return value.getFullYear() < firstHolidayYear || value.getFullYear() > lastHolidayYear
 }
 
-function description(day: string, value: Date, status: string) {
+function description(day: string, value: Date, status: string): string {
   return [day, weekdayName.format(value), status].filter(Boolean).join('  ')
 }
 
-function go(targetYear: number, targetMonth: number) {
-  const last = new Date(targetYear, targetMonth + 1, 0).getDate()
+function go(targetYear: number, targetMonth: number): void {
+  const last: number = new Date(targetYear, targetMonth + 1, 0).getDate()
   selected.value = new Date(targetYear, targetMonth, Math.min(date.value.getDate(), last))
 }
 
 // 一个 Tab 停靠点进入月历。移动焦点时只让日期进入视区，保留顶部工具与右侧列表的位置。
-async function moveDay(event: KeyboardEvent, from: Date) {
+async function moveDay(event: KeyboardEvent, from: Date): Promise<void> {
   if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const offsets: Record<string, number> = {
     ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
@@ -161,20 +166,20 @@ async function moveDay(event: KeyboardEvent, from: Date) {
   } else return
   event.preventDefault()
   await nextTick()
-  const button = monthCard.value?.querySelector<HTMLButtonElement>('.day[aria-pressed=true]')
+  const button: HTMLButtonElement | null | undefined = monthCard.value?.querySelector<HTMLButtonElement>('.day[aria-pressed=true]')
   button?.focus({preventScroll: true})
   button?.scrollIntoView({block: 'nearest', inline: 'nearest'})
 }
 
 // 日历切月、切换年度安排分类时定位对应日期，滚动仅限年表内部，避免窄屏跳页。
-function revealPeriod() {
-  const list = yearCard.value?.querySelector<HTMLElement>('.agenda .el-scrollbar__wrap')
+function revealPeriod(): void {
+  const list: HTMLElement | null | undefined = yearCard.value?.querySelector<HTMLElement>('.agenda .el-scrollbar__wrap')
   if (!list) return
-  const item = list.querySelector<HTMLElement>('.period.active')
+  const item: HTMLElement | null = list.querySelector<HTMLElement>('.period.active')
     ?? list.querySelector<HTMLElement>('.period[data-day^="' + currentMonth.value + '"]')
   if (!item) return
-  const frame = list.getBoundingClientRect()
-  const row = item.getBoundingClientRect()
+  const frame: DOMRect = list.getBoundingClientRect()
+  const row: DOMRect = item.getBoundingClientRect()
   if (row.top < frame.top || row.bottom > frame.bottom) {
     list.scrollTop += row.top - frame.top - (frame.height - row.height) / 2
   }
@@ -182,17 +187,17 @@ function revealPeriod() {
 onMounted(revealPeriod)
 watch([currentDay, agenda, calendar], revealPeriod, {flush: 'post'})
 
-function move(offset: number) {
+function move(offset: number): void {
   go(year.value, month.value + offset)
 }
 
-function choose(day: string) {
-  const [y, m, d] = day.split('-').map(Number)
+function choose(day: string): void {
+  const [y, m, d]: number[] = day.split('-').map(Number)
   selected.value = new Date(y, m - 1, d)
 }
 
-async function synchronize() {
-  const target = year.value
+async function synchronize(): Promise<void> {
+  const target: number = year.value
   await syncHolidays(target)
   if (calendarErrors.has(target)) modal.msgWarning('同步完成，请重新读取日历')
   else modal.msgSuccess(target + ' 年节假日已同步')

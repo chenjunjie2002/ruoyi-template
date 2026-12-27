@@ -1134,13 +1134,14 @@
 </template>
 
 <script setup lang="ts" name="Index">
+import type {Ref, ComputedRef} from 'vue'
 import AppLink from '@/layout/components/Sidebar/Link.vue'
 import usePermissionStore from '@/store/modules/permission'
 import {getNormalPath} from '@/utils/ruoyi'
 import {isExternal} from '@/utils/validate'
 
-const version = ref<string>('3.9.2')
-const permissions = usePermissionStore()
+const version: Ref<string> = ref<string>('3.9.2')
+const permissions: ReturnType<typeof usePermissionStore> = usePermissionStore()
 
 interface MenuRoute {
   path: string
@@ -1158,11 +1159,11 @@ interface MenuEntry {
   to: string | { path: string, query: Record<string, string> }
 }
 
-function menuEntries(route: MenuRoute, base = ''): MenuEntry[] {
+function menuEntries(route: MenuRoute, base: string = ''): MenuEntry[] {
   if (route.hidden) return []
-  const path = isExternal(route.path) ? route.path : getNormalPath(base + '/' + route.path)
+  const path: string = isExternal(route.path) ? route.path : getNormalPath(base + '/' + route.path)
   if (route.children?.length) {
-    return route.children.flatMap(child => menuEntries(child, path))
+    return route.children.flatMap((child: MenuRoute): MenuEntry[] => menuEntries(child, path))
   }
   if (!route.meta?.title || route.redirect === 'noRedirect') return []
   let to: MenuEntry['to'] = path
@@ -1176,13 +1177,14 @@ function menuEntries(route: MenuRoute, base = ''): MenuEntry[] {
   return [{path, to, title: route.meta.title, icon: route.meta.icon && route.meta.icon !== '#' ? route.meta.icon : 'dashboard'}]
 }
 
-const menuGroups = computed(() => (permissions.defaultRoutes as MenuRoute[])
-    .filter(route => route.path && !route.hidden)
-    .map(route => {
-      const items = menuEntries(route)
+type MenuGroup = {path: string, title: string, icon?: string, items: MenuEntry[]}
+const menuGroups: ComputedRef<MenuGroup[]> = computed<MenuGroup[]>((): MenuGroup[] => (permissions.defaultRoutes as MenuRoute[])
+    .filter((route: MenuRoute): boolean | "" => route.path && !route.hidden)
+    .map((route: MenuRoute): MenuGroup => {
+      const items: MenuEntry[] = menuEntries(route)
       return {path: route.path, title: route.meta?.title || items[0]?.title, icon: route.meta?.icon, items}
     })
-    .filter(group => group.items.length))
+    .filter((group: MenuGroup): number => group.items.length))
 
 function goTarget(url: string): void {
   window.open(url, '_blank', 'noopener')

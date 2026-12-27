@@ -4,6 +4,7 @@ import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.config.RuoYiConfig;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
@@ -12,6 +13,7 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.method.HandlerMethod;
 
 import java.util.List;
 
@@ -43,7 +45,7 @@ public class SwaggerConfig {
 
     @Bean
     public OperationCustomizer anonymousOperations() {
-        return (operation, handler) -> {
+        return (Operation operation, HandlerMethod handler) -> {
             if (handler.hasMethodAnnotation(Anonymous.class) || handler.getBeanType().isAnnotationPresent(Anonymous.class)) {
                 operation.setSecurity(List.of());
             }

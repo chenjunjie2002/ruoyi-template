@@ -4,49 +4,53 @@
       <el-breadcrumb-item v-for="(item, index) in levelList" :key="item.path">
         <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect"
               :aria-current="index === levelList.length - 1 ? 'page' : undefined"><svg-icon
-            v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon"/>{{ item.meta.title }}</span>
+            v-if="item.meta?.icon && item.meta?.icon !== '#'" :icon-class="item.meta?.icon"/>{{ item.meta?.title }}</span>
         <a v-else :href="router.resolve(item.redirect || item.path).href" @click.prevent="handleLink(item)">
-          <svg-icon v-if="item.meta.icon && item.meta.icon !== '#'" :icon-class="item.meta.icon"/>
-          {{ item.meta.title }}</a>
+          <svg-icon v-if="item.meta?.icon && item.meta?.icon !== '#'" :icon-class="item.meta?.icon"/>
+          {{ item.meta?.title }}</a>
       </el-breadcrumb-item>
     </transition-group>
   </el-breadcrumb>
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded, Router, RouteMeta} from 'vue-router'
+import type {Ref} from 'vue'
+import type {AppRoute} from '@/types'
 import {ArrowRight} from '@element-plus/icons-vue'
 import usePermissionStore from '@/store/modules/permission'
 
-const route = useRoute()
-const router = useRouter()
-const permissionStore = usePermissionStore()
-const levelList = ref<any[]>([])
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
+const permissionStore: ReturnType<typeof usePermissionStore> = usePermissionStore()
+type Crumb = {path: string, name?: string | symbol | null, redirect?: unknown, meta?: RouteMeta}
+const levelList: Ref<Crumb[]> = ref<Crumb[]>([])
 
 function getBreadcrumb(): void {
   // only show routes with meta.title
-  let matched: any[] = []
-  const pathNum = findPathNum(route.path)
+  let matched: Crumb[] = []
+  const pathNum: number = findPathNum(route.path)
   // multi-level menu
   if (pathNum > 2) {
-    const reg = /\/\w+/gi
-    const pathList = route.path.match(reg)?.map((item: string, index: number) => {
+    const reg: RegExp = /\/\w+/gi
+    const pathList: string[] = route.path.match(reg)?.map((item: string, index: number): string => {
       if (index !== 0) item = item.slice(1)
       return item
     }) || []
     getMatched(pathList, permissionStore.defaultRoutes, matched)
   } else {
-    matched = route.matched.filter((item: any) => item.meta && item.meta.title)
+    matched = route.matched.filter((item: Crumb): unknown => item.meta && item.meta?.title)
   }
   // 判断是否为首页
   if (!isDashboard(matched[0])) {
-    matched = [{path: "/index", meta: {title: "首页"}}].concat(matched)
+    matched = [{path: "/index", meta: {title: "首页"}}, ...matched]
   }
-  levelList.value = matched.filter(item => item.meta && item.meta.title && (item.meta.breadcrumb as boolean) !== false)
+  levelList.value = matched.filter((item: Crumb): unknown => item.meta && item.meta?.title && (item.meta?.breadcrumb as boolean) !== false)
 }
 
-function findPathNum(str: string, char = "/"): number {
-  let index = str.indexOf(char)
-  let num = 0
+function findPathNum(str: string, char: string = "/"): number {
+  let index: number = str.indexOf(char)
+  let num: number = 0
   while (index !== -1) {
     num++
     index = str.indexOf(char, index + 1)
@@ -54,8 +58,8 @@ function findPathNum(str: string, char = "/"): number {
   return num
 }
 
-function getMatched(pathList: string[], routeList: any[], matched: any[]): void {
-  let data = routeList.find(item => item.path == pathList[0] || (item.name + '').toLowerCase() == pathList[0])
+function getMatched(pathList: string[], routeList: AppRoute[], matched: Crumb[]): void {
+  let data: AppRoute | undefined = routeList.find((item: AppRoute): boolean => item.path == pathList[0] || (item.name + '').toLowerCase() == pathList[0])
   if (data) {
     matched.push(data)
     if (data.children && pathList.length) {
@@ -65,16 +69,16 @@ function getMatched(pathList: string[], routeList: any[], matched: any[]): void 
   }
 }
 
-function isDashboard(route?: any): boolean {
-  const name = route && route.name
+function isDashboard(route?: Crumb): boolean {
+  const name: string | symbol | null | undefined = route && route.name
   if (!name) {
     return false
   }
   return String(name).trim() === 'Index'
 }
 
-function handleLink(item: any): void {
-  const {redirect, path} = item
+function handleLink(item: Crumb): void {
+  const {redirect, path}: typeof item = item
   if (redirect) {
     router.push(redirect as string)
     return
@@ -82,7 +86,7 @@ function handleLink(item: any): void {
   router.push(path)
 }
 
-watchEffect(() => {
+watchEffect((): void => {
   // if you go to the redirect page, do not update the breadcrumbs
   if (route.path.startsWith('/redirect/')) {
     return

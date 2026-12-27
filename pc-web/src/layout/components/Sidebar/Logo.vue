@@ -21,7 +21,7 @@ defineProps({
   }
 })
 
-const title = import.meta.env.VITE_APP_TITLE
+const title: string = import.meta.env.VITE_APP_TITLE
 </script>
 
 <style lang="scss" scoped>

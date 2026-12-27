@@ -100,7 +100,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         Set<String> granted = roleMapper.selectRolePermissionByUserId(userId).stream()
                 .map(SysRole::getId).collect(Collectors.toSet());
         List<SysRole> roles = selectRoleAll();
-        roles.forEach(role -> role.setFlag(granted.contains(role.getId())));
+        roles.forEach((SysRole role) -> role.setFlag(granted.contains(role.getId())));
         return roles;
     }
 
@@ -113,7 +113,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     @Override
     public Set<String> selectRolePermissionByUserId(String userId) {
         List<SysRole> perms = roleMapper.selectRolePermissionByUserId(userId);
-        Set<String> permsSet = new HashSet<>();
+        Set<String> permsSet = new HashSet<String>();
         for (SysRole perm : perms) {
             if (UserConstants.ROLE_NORMAL.equals(perm.getStatus()) && !perm.isAdmin()) {
                 permsSet.addAll(Arrays.asList(perm.getRoleKey().trim().split(",")));
@@ -447,7 +447,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     private void checkRemovableRoles(String... roleIds) {
         SysRoleServiceImplFacility.checkAllowed(roleIds);
         checkRoleDataScope(roleIds);
-        List<SysUserRole> assigned = new LambdaQueryChainWrapper<>(userRoleMapper).select(SysUserRole::getSysRoleId)
+        List<SysUserRole> assigned = new LambdaQueryChainWrapper<SysUserRole>(userRoleMapper).select(SysUserRole::getSysRoleId)
                 .in(SysUserRole::getSysRoleId, Arrays.asList(roleIds)).groupBy(SysUserRole::getSysRoleId).list();
         if (!assigned.isEmpty()) {
             Set<String> used = assigned.stream().map(SysUserRole::getSysRoleId).collect(Collectors.toSet());

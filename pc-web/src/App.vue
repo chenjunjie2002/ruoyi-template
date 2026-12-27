@@ -12,33 +12,33 @@ import {enableGlassMotion, handleThemeStyle} from '@/utils/theme'
 import {ElMessage} from 'element-plus'
 
 let networkMessage: ReturnType<typeof ElMessage> | undefined
-function networkStatus() {
+function networkStatus(): void {
   networkMessage?.close()
   networkMessage = navigator.onLine ? ElMessage.success('网络已恢复') : ElMessage.warning('网络已断开')
 }
-onBeforeUnmount(() => {
+onBeforeUnmount((): void => {
   networkMessage?.close()
   window.removeEventListener('online', networkStatus)
   window.removeEventListener('offline', networkStatus)
 })
 
-const app = useAppStore()
-const user = useUserStore()
-watch(() => user.token && user.id ? String(user.id) : '', (owner: string) => {
+const app: ReturnType<typeof useAppStore> = useAppStore()
+const user: ReturnType<typeof useUserStore> = useUserStore()
+watch((): string => user.token && user.id ? String(user.id) : '', (owner: string): void => {
   void app.switchUploadUser(owner)
 }, {immediate: true, flush: 'sync'})
 
-onBeforeUnmount(watchVersion(() => app.activeUploads.length > 0))
+onBeforeUnmount(watchVersion((): boolean => app.activeUploads.length > 0))
 
 let stopMotion: () => void
-onBeforeUnmount(() => stopMotion?.())
+onBeforeUnmount((): void => stopMotion?.())
 
-onMounted(() => {
+onMounted((): void => {
   window.addEventListener('online', networkStatus)
   window.addEventListener('offline', networkStatus)
   if (!navigator.onLine) networkStatus()
   stopMotion = enableGlassMotion()
-  nextTick(() => {
+  nextTick((): void => {
     // 初始化主题样式
     handleThemeStyle(useSettingsStore().theme)
   })

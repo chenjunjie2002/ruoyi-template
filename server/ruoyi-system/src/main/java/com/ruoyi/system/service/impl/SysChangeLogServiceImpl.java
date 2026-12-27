@@ -72,14 +72,14 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
             return SecurityUtils.getLoginUser();
         }
         // 每次读日志都校验当前部门、在用角色和有效权限。只读取身份字段，不改变登录缓存。
-        SysUser user = new LambdaQueryChainWrapper<>(userMapper)
+        SysUser user = new LambdaQueryChainWrapper<SysUser>(userMapper)
                 .select(SysUser::getId, SysUser::getSysDeptId)
                 .eq(SysUser::getId, SecurityUtils.getUserId())
                 .eq(SysUser::getStatus, UserConstants.NORMAL).one();
         SysChangeLogServiceImplFacility.requireAccess(user != null);
         List<SysRole> roles = baseMapper.selectViewerRoles(user.getId());
         Set<String> permissions = menuService.selectRolePermissions(roles);
-        permissions.removeIf(permission -> !QUERY_PERMISSIONS.containsValue(permission) && !DELETED_DETAIL.equals(permission));
+        permissions.removeIf((String permission) -> !QUERY_PERMISSIONS.containsValue(permission) && !DELETED_DETAIL.equals(permission));
         SysChangeLogServiceImplFacility.requireAccess(permissions.stream().anyMatch(QUERY_PERMISSIONS::containsValue));
         user.setRoles(roles);
         return new LoginUser(user, permissions);
@@ -89,8 +89,8 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
     public SysChangeOptionsVo changeOptions() {
         Map<String, String> objects = SysChangeLogServiceImplFacility.visibleObjects(currentViewer());
         return new SysChangeOptionsVo()
-                .setSources(SOURCES.entrySet().stream().filter(entry -> objects.containsKey(entry.getKey()))
-                        .map(entry -> new SysChangeOptionsVo.Option(entry.getKey(), entry.getValue())).toList())
+                .setSources(SOURCES.entrySet().stream().filter((Map.Entry<String, String> entry) -> objects.containsKey(entry.getKey()))
+                        .map((Map.Entry<String, String> entry) -> new SysChangeOptionsVo.Option(entry.getKey(), entry.getValue())).toList())
                 .setActions(SysChangeLogServiceImplFacility.options(ACTIONS))
                 .setFields(SysChangeLogServiceImplFacility.options(FIELDS))
                 .setObjects(SysChangeLogServiceImplFacility.options(objects));
@@ -103,7 +103,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
         Set<String> allowed = SysChangeLogServiceImplFacility.visibleObjects(viewer).keySet();
         SysChangeLogServiceImplFacility.checkQuery(changeLogQueryDto, allowed);
         List<String> menuRoles = !admin && allowed.contains(MENU)
-                ? viewer.getUser().getRoles().stream().filter(role -> !role.isAdmin()).map(SysRole::getId).toList()
+                ? viewer.getUser().getRoles().stream().filter((SysRole role) -> !role.isAdmin()).map(SysRole::getId).toList()
                 : null;
         IPage<SysChangeLogVo> page = changeLogQueryDto.toPage();
         page.setSize(Math.min(MAX_PAGE_SIZE, page.getSize()));

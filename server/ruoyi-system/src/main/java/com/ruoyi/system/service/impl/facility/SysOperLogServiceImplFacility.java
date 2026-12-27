@@ -42,8 +42,8 @@ public class SysOperLogServiceImplFacility {
                 end--;
             }
             long page = detailRows.getAndIncrement() / OperLogConstants.SHEET_DATA_ROWS + 1;
-            var sheet = EasyExcel.writerSheet("报文明细" + page).head(SysOperLogPartPojo.class).build();
-            var row = new SysOperLogPartPojo(id, field, part++, content.substring(start, end));
+            WriteSheet sheet = EasyExcel.writerSheet("报文明细" + page).head(SysOperLogPartPojo.class).build();
+            SysOperLogPartPojo row = new SysOperLogPartPojo(id, field, part++, content.substring(start, end));
             writer.write(List.of(row), sheet);
             start = end;
         } while (start < content.length());

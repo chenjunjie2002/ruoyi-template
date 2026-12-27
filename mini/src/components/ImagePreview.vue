@@ -7,23 +7,23 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from 'vue'
+import {ref, watch, type Ref} from 'vue'
 import modal from '@/plugins/modal'
 
-const props = defineProps({
+const props: { readonly mode: string; readonly src: string; readonly alt: string; readonly preview: boolean; readonly allowSave: boolean } = defineProps({
   src: {type: String, default: ''},
   alt: {type: String, default: ''},
   mode: {type: String, default: 'aspectFill'},
   preview: {type: Boolean, default: true},
   allowSave: Boolean
 })
-const emit = defineEmits(['activate'])
-const failed = ref(false)
-let saving = false
-let longPress = false
-watch(() => props.src, () => { failed.value = false })
+const emit: (event: 'activate') => void = defineEmits(['activate'])
+const failed: Ref<boolean> = ref<boolean>(false)
+let saving: boolean = false
+let longPress: boolean = false
+watch((): string => props.src, (): void => { failed.value = false })
 
-function open() {
+function open(): void {
   if (longPress || saving) {
     longPress = false
     return
@@ -34,28 +34,28 @@ function open() {
   }
 }
 
-async function save() {
+async function save(): Promise<void> {
   if (saving || !props.allowSave || !props.src || failed.value) return
   longPress = true
   saving = true
   try {
-    const src = props.src
+    const src: string = props.src
     if (!await modal.confirm('保存图片？')) return
-    const {path} = await uni.getImageInfo({src})
+    const {path}: UniApp.GetImageInfoSuccessData = await uni.getImageInfo({src})
     // #ifdef MP-WEIXIN
     await uni.saveImageToPhotosAlbum({filePath: path})
     modal.msgSuccess('保存成功')
     // #endif
     // #ifdef H5
-    const file = await fetch(path, {credentials: 'omit'})
+    const file: Response = await fetch(path, {credentials: 'omit'})
     if (!file.ok) throw new Error()
-    const blob = await file.blob()
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
+    const blob: Blob = await file.blob()
+    const url: string = URL.createObjectURL(blob)
+    const link: HTMLAnchorElement = document.createElement('a')
     link.href = url
     link.download = 'image.' + (blob.type.split('/')[1] || 'png')
     link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setTimeout((): void => URL.revokeObjectURL(url), 1000)
     // #endif
   } catch {
     modal.msgError('保存失败')

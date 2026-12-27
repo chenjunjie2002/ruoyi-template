@@ -1,6 +1,6 @@
 import constant from './constant'
 
-const storageKey = 'storage_data'
+const storageKey: string = 'storage_data'
 
 interface SessionData {
     [constant.avatar]: string
@@ -12,12 +12,12 @@ interface SessionData {
 
 export default {
     read(): Partial<SessionData> {
-        return uni.getStorageSync(storageKey) || {}
+        return uni.getStorageSync<Partial<SessionData>>(storageKey) || {}
     },
-    save(data: SessionData) {
+    save(data: SessionData): void {
         uni.setStorageSync(storageKey, data)
     },
-    clean() {
+    clean(): void {
         uni.removeStorageSync(storageKey)
     }
 }

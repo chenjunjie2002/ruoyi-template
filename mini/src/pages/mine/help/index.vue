@@ -23,11 +23,11 @@ import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop} from '@/utils/common'
-import {ref} from 'vue'
+import {ref, type Ref} from 'vue'
 import tab from '@/plugins/tab'
 
-const current = ref(0)
-const list = [{
+const current: Ref<number> = ref<number>(0)
+const list: { title: string; childList: { title: string; content: string }[] }[] = [{
   title: '若依问题',
   childList: [{
     title: '若依开源吗？',
@@ -56,14 +56,14 @@ const list = [{
       content: '请点击[我的] - [应用设置] - [修改密码]即可修改登录密码',
     }]
   }]
-const categories = list.map(group => group.title)
+const categories: string[] = list.map((group: { title: string; childList: { title: string; content: string }[] }): string => group.title)
 
-function handleText(item: {title: string; content: string}) {
+function handleText(item: {title: string; content: string}): void {
   tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
       + '&content=' + encodeURIComponent(item.content))
 }
 
-const {visible: showTop, scroll} = pageTop()
+const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
 </script>
 

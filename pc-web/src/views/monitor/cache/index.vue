@@ -20,6 +20,8 @@
 </template>
 
 <script setup lang="ts" name="Cache">
+import type {R} from '@/types'
+import type {Ref, ComputedRef} from 'vue'
 import modal from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import {getCache} from '@/api/monitor/cache'
@@ -27,15 +29,16 @@ import type {CacheInfo} from '@/types/api/monitor/cache'
 import * as echarts from 'echarts'
 import useSettingsStore from '@/store/modules/settings'
 
-const settings = useSettingsStore()
-const cache = ref<CacheInfo>()
-const infoColumns = [
+const settings: ReturnType<typeof useSettingsStore> = useSettingsStore()
+const cache: Ref<CacheInfo | undefined> = ref<CacheInfo>()
+const infoColumns: ({ key: string; title: string; align: string; weight?: undefined } | { key: string; title: string; align: string; weight: number })[] = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'value', title: '值', align: 'left', weight: 2}
 ]
-const infoRows = computed(() => {
+type CacheMetric = {name: string, value: string | number}
+const infoRows: ComputedRef<CacheMetric[]> = computed<CacheMetric[]>((): CacheMetric[] => {
   if (!cache.value) return []
-  const {info, dbSize} = cache.value
+  const {info, dbSize}: typeof cache.value = cache.value
   return [
     {name: 'Redis版本', value: info.redis_version},
     {name: '运行模式', value: info.redis_mode === 'standalone' ? '单机' : '集群'},
@@ -51,15 +54,15 @@ const infoRows = computed(() => {
     {name: '网络入口/出口', value: info.instantaneous_input_kbps + 'kps/' + info.instantaneous_output_kbps + 'kps'}
   ]
 })
-const commandstats = ref<HTMLElement | null>(null)
-const usedmemory = ref<HTMLElement | null>(null)
+const commandstats: Ref<HTMLElement | null> = ref<HTMLElement | null>(null)
+const usedmemory: Ref<HTMLElement | null> = ref<HTMLElement | null>(null)
 
-function updateChartTheme() {
-  const style = getComputedStyle(document.documentElement)
-  const foreground = style.getPropertyValue('--admin-body').trim()
-  const palette = ['--admin-primary', '--btn-cyan', '--btn-green', '--btn-violet', '--btn-yellow', '--btn-red']
-      .map(key => style.getPropertyValue(key).trim())
-  const theme = {
+function updateChartTheme(): void {
+  const style: CSSStyleDeclaration = getComputedStyle(document.documentElement)
+  const foreground: string = style.getPropertyValue('--admin-body').trim()
+  const palette: string[] = ['--admin-primary', '--btn-cyan', '--btn-green', '--btn-violet', '--btn-yellow', '--btn-red']
+      .map((key: string): string => style.getPropertyValue(key).trim())
+  const theme: { color: string[]; textStyle: { color: string; fontFamily: string }; tooltip: { backgroundColor: string; borderColor: string; textStyle: { color: string } } } = {
     color: palette,
     textStyle: {color: foreground, fontFamily: style.fontFamily},
     tooltip: {
@@ -82,10 +85,10 @@ function updateChartTheme() {
   })
 }
 
-watch(() => [settings.isDark, settings.theme], updateChartTheme, {flush: 'post'})
+watch((): (string | boolean)[] => [settings.isDark, settings.theme], updateChartTheme, {flush: 'post'})
 
-function resizeCharts() {
-  nextTick(() => {
+function resizeCharts(): void {
+  nextTick((): void => {
     for (const element of [commandstats.value, usedmemory.value]) {
       if (element?.clientWidth) echarts.getInstanceByDom(element)?.resize()
     }
@@ -93,47 +96,47 @@ function resizeCharts() {
 }
 
 let chartObserver: ResizeObserver | undefined
-onMounted(() => {
+onMounted((): void => {
   chartObserver = new ResizeObserver(resizeCharts)
   if (commandstats.value) chartObserver.observe(commandstats.value)
   if (usedmemory.value) chartObserver.observe(usedmemory.value)
 })
-onBeforeUnmount(() => {
+onBeforeUnmount((): void => {
   chartObserver?.disconnect()
   if (commandstats.value) echarts.getInstanceByDom(commandstats.value)?.dispose()
   if (usedmemory.value) echarts.getInstanceByDom(usedmemory.value)?.dispose()
 })
 
-const failure = ref<'forbidden' | 'failed'>()
+const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
 function getList(): void {
   failure.value = undefined
   modal.loading("正在加载缓存监控数据，请稍候！")
-  getCache().then(response => {
+  getCache().then((response: R<CacheInfo>): void => {
     cache.value = response.data
 
     if (!commandstats.value || !usedmemory.value) return
-    const chartWidth = commandstats.value.closest(".app-container")?.clientWidth || undefined
-    const commandstatsInstance = echarts.init(commandstats.value, undefined, {width: chartWidth})
+    const chartWidth: number | undefined = commandstats.value.closest(".app-container")?.clientWidth || undefined
+    const commandstatsInstance: echarts.ECharts = echarts.init(commandstats.value, undefined, {width: chartWidth})
     commandstatsInstance.setOption({
       animation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       tooltip: {
-        trigger: "item",
+        trigger: 'item',
         formatter: "{a} <br/>{b} : {c} ({d}%)"
       },
       series: [
         {
           name: "命令",
-          type: "pie",
-          roseType: "radius",
+          type: 'pie',
+          roseType: 'radius',
           radius: ["12%", "56%"],
           center: ["50%", "50%"],
           data: response.data.commandStats,
-          animationEasing: "cubicInOut",
+          animationEasing: 'cubicInOut',
           animationDuration: 180
         }
       ]
     })
-    const usedmemoryInstance = echarts.init(usedmemory.value, undefined, {width: chartWidth})
+    const usedmemoryInstance: echarts.ECharts = echarts.init(usedmemory.value, undefined, {width: chartWidth})
     usedmemoryInstance.setOption({
       animation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       animationDuration: 180,
@@ -143,7 +146,7 @@ function getList(): void {
       series: [
         {
           name: "峰值",
-          type: "gauge",
+          type: 'gauge',
           min: 0,
           max: 1000,
           detail: {
@@ -159,9 +162,9 @@ function getList(): void {
       ]
     })
     updateChartTheme()
-  }).catch(error => {
+  }).catch((error: unknown): void => {
     failure.value = queryFailure(error)
-  }).finally(() => {
+  }).finally((): void => {
     modal.closeLoading()
   })
 }

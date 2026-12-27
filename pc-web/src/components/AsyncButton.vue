@@ -9,32 +9,35 @@
 </template>
 
 <script setup lang="ts">
+import type {ActionStyle} from '@shared/button-actions'
+import type {ComputedRef, ModelRef} from 'vue'
 import {buttonActions} from '@shared/button-actions'
 
-const props = defineProps<{
+interface Props {
   kind?: keyof typeof buttonActions
   icon?: string
   iconOnly?: boolean
   action?: () => unknown
   disabled?: boolean
   loading?: boolean
-}>()
-const item = computed(() => {
+}
+const props: Readonly<Props> = defineProps<Props>()
+const item: ComputedRef<ActionStyle | undefined> = computed<ActionStyle | undefined>((): ActionStyle | undefined => {
   const kind: keyof typeof buttonActions | undefined = props.kind
   return kind && buttonActions[kind]
 })
-const busy = defineModel<boolean>('busy', {default: false})
+const busy: ModelRef<boolean> = defineModel<boolean>('busy', {default: false})
 
-let pending = false
-async function run() {
+let pending: boolean = false
+async function run(): Promise<void> {
   if (!props.action || pending || busy.value || props.loading || props.disabled) return
   pending = true
   busy.value = true
   try {
     await props.action()
-  } catch (error: any) {
+  } catch (error: unknown) {
     // 请求拦截器已提示的业务错误不再上抛为未处理的点击事件。
-    if (!error?.notified && error !== 'cancel' && error !== 'close') throw error
+    if (!(error && typeof error === 'object' && 'notified' in error && error.notified) && error !== 'cancel' && error !== 'close') throw error
   } finally {
     pending = false
     busy.value = false

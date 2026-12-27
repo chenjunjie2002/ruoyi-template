@@ -1,6 +1,7 @@
 package com.ruoyi;
 
 import com.alibaba.excel.EasyExcel;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
@@ -10,6 +11,7 @@ import com.ruoyi.common.core.domain.entity.SysLogininfor;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.entity.SysPost;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.domain.pojo.SysConfigQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
@@ -17,6 +19,7 @@ import com.ruoyi.common.core.domain.pojo.SysNoticeReadQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysOperLogQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
+import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
 import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.system.service.ISysLogininforService;
 import com.ruoyi.system.service.ISysNoticeReadService;
@@ -61,8 +64,8 @@ class SystemCrudIntegrationTest {
 
     @BeforeEach
     void login() {
-        var admin = users.selectUserById(UserConstants.ADMIN_USER_ID);
-        var viewer = new LoginUser(admin.getId(), admin.getSysDeptId(), admin, Set.of(Constants.ALL_PERMISSION));
+        SysUser admin = users.selectUserById(UserConstants.ADMIN_USER_ID);
+        LoginUser viewer = new LoginUser(admin.getId(), admin.getSysDeptId(), admin, Set.of(Constants.ALL_PERMISSION));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(viewer, null, List.of()));
     }
@@ -75,19 +78,19 @@ class SystemCrudIntegrationTest {
     @Test
     void deletedConfigKeysAndPostCodesCanBeReused() {
         for (int i = 0; i < 2; i++) {
-            var config = new SysConfig().setConfigName("回归参数").setConfigKey("test.reuse")
+            SysConfig config = new SysConfig().setConfigName("回归参数").setConfigKey("test.reuse")
                     .setConfigValue("test").setConfigType(CUSTOM_CONFIG);
             configs.insertConfig(config);
-            var query = new SysConfigQueryPojo().setConfigKey(config.getConfigKey());
-            assertThat(configs.selectConfigList(query, new Page<>(1, 10)).getTotal()).isOne();
+            SysConfigQueryPojo query = new SysConfigQueryPojo().setConfigKey(config.getConfigKey());
+            assertThat(configs.selectConfigList(query, new Page<SysConfig>(1, 10)).getTotal()).isOne();
             configs.deleteConfigByIds(new String[]{config.getId()});
             assertThat(configs.selectConfigList(query)).isEmpty();
 
-            var post = new SysPost().setPostCode("it_post").setPostName("回归岗位")
+            SysPost post = new SysPost().setPostCode("it_post").setPostName("回归岗位")
                     .setPostSort(1).setStatus(UserConstants.NORMAL);
             posts.insertPost(post);
-            var filter = new SysPostQueryPojo().setPostCode(post.getPostCode());
-            assertThat(posts.selectPostList(filter, new Page<>(1, 10)).getTotal()).isOne();
+            SysPostQueryPojo filter = new SysPostQueryPojo().setPostCode(post.getPostCode());
+            assertThat(posts.selectPostList(filter, new Page<SysPost>(1, 10)).getTotal()).isOne();
             assertThat(posts.deletePostByIds(new String[]{post.getId()})).isOne();
             assertThat(posts.selectPostList(filter)).isEmpty();
         }
@@ -97,7 +100,7 @@ class SystemCrudIntegrationTest {
     void repeatedReadsAreIdempotentAndFollowNoticeDeletion() {
         String userId = UserConstants.ADMIN_USER_ID;
         int unread = reads.selectUnreadCount(userId);
-        var notice = new SysNotice().setNoticeTitle("回归公告").setNoticeType(ANNOUNCEMENT)
+        SysNotice notice = new SysNotice().setNoticeTitle("回归公告").setNoticeType(ANNOUNCEMENT)
                 .setNoticeContent("<p>隔离环境📣</p>").setStatus(UserConstants.NORMAL);
         notices.insertNotice(notice);
         String id = notice.getId();
@@ -105,8 +108,8 @@ class SystemCrudIntegrationTest {
         assertThat(reads.selectUnreadCount(userId)).isEqualTo(unread + 1);
         reads.markRead(id, userId);
         reads.markReadBatch(userId, new String[]{id, id});
-        var query = new SysNoticeReadQueryPojo().setNoticeId(id).setFilterUserId(userId);
-        var readers = reads.selectReadUsersByNoticeId(query, new Page<>(1, 10));
+        SysNoticeReadQueryPojo query = new SysNoticeReadQueryPojo().setNoticeId(id).setFilterUserId(userId);
+        IPage<SysNoticeReadUserVo> readers = reads.selectReadUsersByNoticeId(query, new Page<SysNoticeReadUserVo>(1, 10));
         assertThat(readers.getTotal()).isOne();
         String readId = readers.getRecords().getFirst().getReadId();
         assertThat(reads.getById(readId).getVersion()).isZero();
@@ -118,22 +121,22 @@ class SystemCrudIntegrationTest {
 
     @Test
     void logExportsRespectSortOrderAndOnlyClearableRowsCanBeRemoved() throws IOException {
-        var login = new SysLogininfor().setUserName("log_it").setStatus(Constants.SUCCESS);
+        SysLogininfor login = new SysLogininfor().setUserName("log_it").setStatus(Constants.SUCCESS);
         logins.insertLogininfor(login);
-        var filter = new SysLogininforQueryPojo().setFilterInfoId(login.getId()).setStatus(Constants.SUCCESS);
-        assertThat(logins.selectLogininforList(filter, new Page<>(1, 10)).getTotal()).isOne();
+        SysLogininforQueryPojo filter = new SysLogininforQueryPojo().setFilterInfoId(login.getId()).setStatus(Constants.SUCCESS);
+        assertThat(logins.selectLogininforList(filter, new Page<SysLogininfor>(1, 10)).getTotal()).isOne();
         assertThat(logins.deleteLogininforByIds(new String[]{login.getId()})).isOne();
         assertThat(logins.selectLogininforList(filter)).isEmpty();
 
-        var fast = new SysOperLog().setTraceId("trace_it").setCostTime(1L).setClearable(false);
-        var slow = new SysOperLog().setTraceId(fast.getTraceId()).setCostTime(10L).setClearable(true);
+        SysOperLog fast = new SysOperLog().setTraceId("trace_it").setCostTime(1L).setClearable(false);
+        SysOperLog slow = new SysOperLog().setTraceId(fast.getTraceId()).setCostTime(10L).setClearable(true);
         operations.insertOperlog(fast);
         operations.insertOperlog(slow);
-        var query = new SysOperLogQueryPojo().setTraceId(fast.getTraceId()).setBusinessTypes(new Integer[0])
+        SysOperLogQueryPojo query = new SysOperLogQueryPojo().setTraceId(fast.getTraceId()).setBusinessTypes(new Integer[0])
                 .setOrderByColumn(SysOperLog.Fields.costTime).setIsAsc("ascending");
-        assertThat(operations.selectOperLogList(query, new Page<>(1, 10)).getRecords())
+        assertThat(operations.selectOperLogList(query, new Page<SysOperLog>(1, 10)).getRecords())
                 .extracting(SysOperLog::getId).containsExactly(fast.getId(), slow.getId());
-        var response = new MockHttpServletResponse();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         operations.exportOperLogs(response, new SysOperLogExportDto().setTraceId(query.getTraceId())
                 .setOrderByColumn(query.getOrderByColumn()).setIsAsc(query.getIsAsc()));
         List<SysOperLogExportPojo> rows = EasyExcel.read(new ByteArrayInputStream(response.getContentAsByteArray()))

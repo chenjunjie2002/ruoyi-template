@@ -93,7 +93,7 @@ public class SysDept extends BaseEntity {
     private String parentName;
 
     @TableField(exist = false)
-    private List<SysDept> children = new ArrayList<>();
+    private List<SysDept> children = new ArrayList<SysDept>();
 
     public static final String COL_ID = "id";
     public static final String COL_SYS_DEPT_ID = "sys_dept_id";

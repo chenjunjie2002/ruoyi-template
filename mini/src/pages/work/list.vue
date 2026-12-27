@@ -206,7 +206,7 @@
 
 <script setup lang="ts">
 import TreeGuides from '@/components/TreeGuides.vue'
-import {listedTreeRows} from '@shared/tree-branches'
+import {listedTreeRows, type TreeRow} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {loadFailure, locateField, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
@@ -214,16 +214,16 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields'
 import {type ButtonAction, buttonActions, rowActionOrder, statusTone} from '@shared/button-actions'
-import {computed, nextTick, ref, shallowReactive} from 'vue'
+import {computed, nextTick, ref, shallowReactive, type Ref, type ComputedRef} from 'vue'
 import {createHolidaySource, dateKey} from '@shared/holiday'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
 import {type FilterField, clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters'
 import {useUserStore} from '@/store'
 import type {DictOption} from '@/store/modules/dict'
-import type {ChangeField, ChangeOptions, Filters, PageQuery, WorkRow} from '@/api/system/work'
-import type {PageRes} from '@/utils/request'
+import type {ChangeField, ChangeOptions, Filters, PageQuery, WorkRow, Department, ChangeRow, Menu} from '@/api/system/work'
+import type {PageRes, R} from '@/utils/request'
 import {getHolidayCalendar, workApi} from '@/api/system/work'
-import {type EditablePage, type WorkPage, changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
+import {type EditablePage, type WorkPage, type WorkPageConfig, changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
 import {useDict} from '@/utils/dict'
 import {forbiddenMessage} from '@shared/error-code'
 import auth from '@/plugins/auth'
@@ -231,112 +231,129 @@ import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
 // #ifdef H5
 import {useRouter} from 'vue-router'
-const router = useRouter()
+const router: ReturnType<typeof useRouter> = useRouter()
 // #endif
 
-const navigationTitle = ref('系统管理')
-const user = useUserStore()
-const pageSize = 10
+const navigationTitle: Ref<string> = ref<string>('系统管理')
+const user: ReturnType<typeof useUserStore> = useUserStore()
+const pageSize: number = 10
 interface ListRow extends WorkRow {
   rowKey: string
   eventId?: string
   recordCount?: number
 }
+type DisplayChangeField = ChangeField & {before: string; after: string}
 interface Detail extends WorkRow {
-  fields?: (ChangeField & {before: string; after: string})[]
+  fields?: DisplayChangeField[]
 }
 interface Column {key: string; label: string; dict?: string}
+interface ListColumn extends Column {visible: boolean}
+interface SearchField extends FilterField {
+  value: string
+  range: string[]
+  active: boolean
+  radio: boolean
+  invalid: boolean
+  options: (DictOption & {tagClass?: string})[]
+}
+type FilterChip = {field: SearchField; caption: string}
+type RowButton = {key: ButtonAction} & typeof buttonActions[ButtonAction]
+type RowActions = {visible: RowButton[]; menu: RowButton[]}
 
-const type = ref<WorkPage>('user')
-const authorized = ref(false)
-const dictType = ref('')
-const rows = ref<ListRow[]>([])
-const draft = ref<Filters>({})
-const applied = ref<Filters>({})
-const more = ref(false)
-const showColumns = ref(false)
-const hiddenColumns = ref<string[]>([])
-const windowWidth = ref(uni.getWindowInfo().windowWidth)
-const holiday = createHolidaySource(getHolidayCalendar, shallowReactive)
-const calendarOpen = ref('')
-const calendarMonth = ref(dateKey(new Date()).slice(0, 7))
-const previewDates = ref<string[]>([])
-const inspectedDate = ref('')
-const emptyCalendar = {failed: [] as number[]}
-const calendarExtras = computed(() => {
+const type: Ref<WorkPage> = ref<WorkPage>('user')
+const authorized: Ref<boolean> = ref<boolean>(false)
+const dictType: Ref<string> = ref<string>('')
+const rows: Ref<ListRow[]> = ref<ListRow[]>([])
+const draft: Ref<Filters> = ref<Filters>({})
+const applied: Ref<Filters> = ref<Filters>({})
+const more: Ref<boolean> = ref<boolean>(false)
+const showColumns: Ref<boolean> = ref<boolean>(false)
+const hiddenColumns: Ref<string[]> = ref<string[]>([])
+const windowWidth: Ref<number> = ref<number>(uni.getWindowInfo().windowWidth)
+const holiday: ReturnType<typeof createHolidaySource> = createHolidaySource(getHolidayCalendar, shallowReactive)
+const calendarOpen: Ref<string> = ref<string>('')
+const calendarMonth: Ref<string> = ref<string>(dateKey(new Date()).slice(0, 7))
+const previewDates: Ref<string[]> = ref<string[]>([])
+const inspectedDate: Ref<string> = ref<string>('')
+const emptyCalendar: {failed: number[]} = {failed: []}
+type CalendarMark = {kind: string; mark: string; caption: string; description: string}
+type CalendarExtras = typeof emptyCalendar | (ReturnType<typeof holiday.pickerInfo> & {marks: Record<string, CalendarMark>})
+const calendarExtras: ComputedRef<CalendarExtras> = computed<CalendarExtras>((): CalendarExtras => {
   if (!calendarOpen.value) return emptyCalendar
-  const [start = '', end = ''] = previewDates.value
-  const month = calendarMonth.value
-  const year = Number(month.slice(0, 4))
-  const info = holiday.pickerInfo(year, start, end || start, inspectedDate.value)
+  const [start = '', end = '']: typeof previewDates.value = previewDates.value
+  const month: string = calendarMonth.value
+  const year: number = Number(month.slice(0, 4))
+  const info: ReturnType<typeof holiday.pickerInfo> = holiday.pickerInfo(year, start, end || start, inspectedDate.value)
   // 微信只向视图传当月标记，不把整年数据放入 setData。
-  const marks: Record<string, {kind: string; mark: string; caption: string; description: string}> = {}
+  const marks: Record<string, CalendarMark> = {}
   for (const day of holiday.calendars.get(year)?.days ?? []) {
     if (!day.date.startsWith(month)) continue
-    const {kind, mark, caption, description} = holiday.calendarDay(day.date)
+    const {kind, mark, caption, description}: ReturnType<typeof holiday.calendarDay> = holiday.calendarDay(day.date)
     if (kind) marks[day.date] = {kind, mark, caption, description}
   }
   // 单日已展示完整日期；跨日保留焦点日期，便于区分首尾的休班安排。
-  const detail = start && (!end || end === start) ? holiday.calendarDay(start).description : info.detail
+  const detail: string = start && (!end || end === start) ? holiday.calendarDay(start).description : info.detail
   return {...info, marks, detail}
 })
 
-function showCalendar(field: {key: string; range: string[]}) {
+function showCalendar(field: {key: string; range: string[]}): void {
   calendarOpen.value = field.key
   previewDates.value = field.range
-  const [start = '', end = ''] = field.range
+  const [start = '', end = '']: typeof field.range = field.range
   inspectedDate.value = end
   calendarMonth.value = (start || dateKey(new Date())).slice(0, 7)
-  const [year, month] = calendarMonth.value.split('-').map(Number)
+  const [year, month]: number[] = calendarMonth.value.split('-').map(Number)
   holiday.loadPanelDates(new Date(year, month - 1, 1))
   if (start && end) void holiday.loadRange(start, end)
 }
 
-function calendarMonthChanged({year, month}: {year: number; month: number}) {
+function calendarMonthChanged({year, month}: {year: number; month: number}): void {
   calendarMonth.value = dateKey(new Date(year, month - 1, 1)).slice(0, 7)
   holiday.loadPanelDates(new Date(year, month - 1, 1))
 }
 
-function previewRange({range, fulldate}: {range: {before: string; after: string}; fulldate: string}) {
-  const {before, after} = range
+function previewRange({range, fulldate}: {range: {before: string; after: string}; fulldate: string}): void {
+  const {before, after}: typeof range = range
   inspectedDate.value = fulldate
   previewDates.value = after ? [before, after].sort() : [before]
   if (after) void holiday.loadRange(previewDates.value[0], previewDates.value[1])
 }
 
-function retryCalendar() {
-  const [year, month] = calendarMonth.value.split('-').map(Number)
+function retryCalendar(): void {
+  const [year, month]: number[] = calendarMonth.value.split('-').map(Number)
   for (const failed of calendarExtras.value.failed) void holiday.loadHolidays(failed, true)
   holiday.loadPanelDates(new Date(year, month - 1, 1))
 }
-const parents = new Map<string, string>()
-onResize(({size}) => { if (size) windowWidth.value = size.windowWidth })
-const current = ref(1)
-const total = ref(0)
-const loading = ref(false)
-const failed = ref<false | ReturnType<typeof loadFailure>>(false)
-const removing = ref(false)
-const expanded = ref<string>()
-const menuId = ref<string>()
-const filterButton = computed(() => more.value ? buttonActions.collapse : buttonActions.filter)
-const standalone = ref(false)
-const dictionaries = ref<Record<string, DictOption[]>>({})
-const changeSource = ref<EditablePage>()
-const recordId = ref('')
-const changeOptions = ref<ChangeOptions>()
-const detail = ref<Detail>()
-const detailPage = ref(1)
-const detailTotal = ref(0)
-const detailLoading = ref(false)
-const detailFailed = ref<boolean | ReturnType<typeof loadFailure>>(false)
-let detailRequest = 0
-const context = computed(() => {
+const parents: Map<string, string> = new Map<string, string>()
+onResize(({size}: Page.ResizeOption): void => { if (size) windowWidth.value = size.windowWidth })
+const current: Ref<number> = ref<number>(1)
+const total: Ref<number> = ref<number>(0)
+const loading: Ref<boolean> = ref<boolean>(false)
+const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
+const removing: Ref<boolean> = ref<boolean>(false)
+const expanded: Ref<string | undefined> = ref<string>()
+const menuId: Ref<string | undefined> = ref<string>()
+const filterButton: ComputedRef<typeof buttonActions.filter> = computed<typeof buttonActions.filter>((): typeof buttonActions.filter =>
+    more.value ? buttonActions.collapse : buttonActions.filter)
+const standalone: Ref<boolean> = ref<boolean>(false)
+const dictionaries: Ref<Record<string, DictOption[]>> = ref<Record<string, DictOption[]>>({})
+const changeSource: Ref<EditablePage | undefined> = ref<EditablePage>()
+const recordId: Ref<string> = ref<string>('')
+const changeOptions: Ref<ChangeOptions | undefined> = ref<ChangeOptions>()
+const detail: Ref<Detail | undefined> = ref<Detail>()
+const detailPage: Ref<number> = ref<number>(1)
+const detailTotal: Ref<number> = ref<number>(0)
+const detailLoading: Ref<boolean> = ref<boolean>(false)
+const detailFailed: Ref<boolean | ReturnType<typeof loadFailure>> = ref<boolean | ReturnType<typeof loadFailure>>(false)
+let detailRequest: number = 0
+type ChangeContext = {objectType?: EditablePage; objectId?: string; sourceKey?: EditablePage}
+const context: ComputedRef<ChangeContext> = computed<ChangeContext>((): ChangeContext => {
   if (type.value !== 'changes' || !changeSource.value) return {}
   if (recordId.value) return {objectType: changeSource.value, objectId: recordId.value}
   if (changeSource.value === 'data') return {sourceKey: 'dict', objectType: 'data'}
   return {sourceKey: changeSource.value}
 })
-const canViewChanges = computed(() => changePages.some(key => key === type.value)
+const canViewChanges: ComputedRef<boolean> = computed<boolean>((): boolean => changePages.some((key: EditablePage): boolean => key === type.value)
     && auth.hasPermi(page.value.permission + ':query'))
 
 function canOpen(key: string): key is WorkPage {
@@ -348,35 +365,35 @@ function canOpen(key: string): key is WorkPage {
   return auth.hasPermi(workPages[key as WorkPage].permission + ':list')
 }
 
-function openChanges(row?: ListRow) {
-  const id = row ? '&id=' + row.rowKey : ''
+function openChanges(row?: ListRow): void {
+  const id: string = row ? '&id=' + row.rowKey : ''
   tab.navigateTo('/pages/work/list?type=changes&source=' + type.value + id)
 }
 
-function changeTone(name: string) {
-  const key = changeOptions.value?.actions.find(option => option.label === name)?.value
+function changeTone(name: string): '' | 'audit-danger' | 'audit-success' | 'audit-warning' {
+  const key: string | undefined = changeOptions.value?.actions.find((option: { label: string; value: string }): boolean => option.label === name)?.value
   if (key === 'delete' || key === 'revoke') return 'audit-danger'
   if (key === 'create' || key === 'grant') return 'audit-success'
   if (key === 'resetPassword' || key === 'scope') return 'audit-warning'
   return ''
 }
 
-function displayChange(value: string | null) {
+function displayChange(value: string | null): string {
   if (value === null) return '—'
   return value === '' ? '""' : value
 }
 
-async function loadDetail(row: ListRow, number = 1) {
-  const request = ++detailRequest
+async function loadDetail(row: ListRow, number: number = 1): Promise<void> {
+  const request: number = ++detailRequest
   detailPage.value = number
   detail.value = undefined
   detailFailed.value = false
   detailLoading.value = true
   try {
     if (type.value !== 'changes') {
-      const key = type.value
+      const key: EditablePage | 'operlog' | 'logininfor' = type.value
       if (key === 'logininfor' || key === 'operlog') return
-      const record = key === 'user'
+      const record: WorkRow | undefined = key === 'user'
         ? (await workApi.user.get(row.rowKey)).data.user
         : (await workApi[key].get(row.rowKey)).data
       if (request !== detailRequest) return
@@ -387,20 +404,22 @@ async function loadDetail(row: ListRow, number = 1) {
       detail.value = record
       return
     }
-    const result = await loadAvailablePage(workApi.changes.list, {...applied.value, ...context.value, eventId: row.eventId,
+    const result: PageRes<ChangeRow> = await loadAvailablePage<ChangeRow>(workApi.changes.list, {...applied.value, ...context.value, eventId: row.eventId,
       pageNum: number, pageSize: 1})
     if (request !== detailRequest) return
     detailPage.value = result.total ? result.pageNum : 1
     detailTotal.value = result.total
-    const item = result.data[0]
+    const item: ChangeRow = result.data[0]
     if (item) {
       detail.value = {
         ...item,
-        objectLabel: changeOptions.value?.objects.find(option => option.value === item.objectType)?.label,
-        fields: item.fields.map(field => ({...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)}))
+        objectLabel: changeOptions.value?.objects.find((option: { label: string; value: string }): boolean => option.value === item.objectType)?.label,
+        fields: item.fields.map((field: ChangeField): DisplayChangeField => ({
+          ...field, before: displayChange(field.beforeValue), after: displayChange(field.afterValue)
+        }))
       }
     }
-  } catch (error) {
+  } catch (error: unknown) {
     if (request === detailRequest) detailFailed.value = loadFailure(error)
   } finally {
     if (request === detailRequest) detailLoading.value = false
@@ -409,7 +428,8 @@ async function loadDetail(row: ListRow, number = 1) {
 const menuLabels: Record<string, string> = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
 
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
-const fields: Record<WorkPage, [string, string, string?][]> = {
+type ColumnSpec = [key: string, label: string, dict?: string]
+const fields: Record<WorkPage, ColumnSpec[]> = {
   user: [
     ['userName', '用户名称'], ['nickName', '用户昵称'], ['phonenumber', '手机号码'],
     ['dept', '部门名称'], ['email', '邮箱'], ['sex', '用户性别', 'sys_user_sex'],
@@ -467,103 +487,110 @@ const fields: Record<WorkPage, [string, string, string?][]> = {
   ]
 }
 
-const page = computed(() => workPages[type.value])
-const api = computed(() => workApi[type.value])
-const allColumns = computed(() => fields[type.value].map(([key, label, dict], index) => ({
-  key, label, dict, visible: index === 0 || !hiddenColumns.value.includes(key)
-})))
-const columns = computed(() => allColumns.value.filter(column => column.visible))
-const visibleKeys = computed(() => Object.fromEntries(columns.value.map(column => [column.key, true])))
-const detailRecord = computed<WorkRow | undefined>(() => {
-  const row = rows.value.find(item => item.rowKey === expanded.value)
+const page: ComputedRef<WorkPageConfig> = computed<WorkPageConfig>((): WorkPageConfig => workPages[type.value])
+const api: ComputedRef<typeof workApi[WorkPage]> = computed<typeof workApi[WorkPage]>((): typeof workApi[WorkPage] => workApi[type.value])
+const allColumns: ComputedRef<ListColumn[]> = computed<ListColumn[]>((): ListColumn[] =>
+    fields[type.value].map(([key, label, dict]: ColumnSpec, index: number): ListColumn => ({
+      key, label, dict, visible: index === 0 || !hiddenColumns.value.includes(key)
+    })))
+const columns: ComputedRef<ListColumn[]> = computed<ListColumn[]>((): ListColumn[] => allColumns.value.filter((column: ListColumn): boolean => column.visible))
+const visibleKeys: ComputedRef<Record<string, boolean>> = computed<Record<string, boolean>>((): Record<string, boolean> =>
+    Object.fromEntries(columns.value.map((column: ListColumn): [string, boolean] => [column.key, true])))
+const detailRecord: ComputedRef<WorkRow | undefined> = computed<WorkRow | undefined>((): WorkRow | undefined => {
+  const row: ListRow | undefined = rows.value.find((item: ListRow): boolean => item.rowKey === expanded.value)
   if (!detail.value || type.value === 'changes') return row
   return {...row, ...detail.value, parentName: detail.value.parentName || row?.parentName}
 })
-const detailColumns = computed(() => {
+const detailColumns: ComputedRef<ListColumn[]> = computed<ListColumn[]>((): ListColumn[] => {
   if (detailLoading.value || detailFailed.value) return []
   if (type.value !== 'changes') return columns.value
-  return columns.value.filter(({key}) => detailRecord.value?.[key] != null
+  return columns.value.filter(({key}: ListColumn): boolean => detailRecord.value?.[key] != null
       && !['actorName', 'actionName', 'objectName', 'createTime'].includes(key))
 })
-const columnKey = computed(() => 'ruoyi:columns:' + user.id + ':work-' + type.value)
-const definitions = computed(() => authorized.value
-    ? filterFields(type.value).filter(field => !Object.prototype.hasOwnProperty.call(context.value, field.key)) : [])
-const filters = computed(() => definitions.value.map(field => {
-  const {kind, end} = field
-  const from = kind === 'dictTypes' ? dictType.value : filterValue(draft.value, field)
-  const to = end ? filterValue(draft.value, field, true) : ''
-  const options = dictionaries.value[kind] ?? field.options
-  const radio = options.length > 0 && options.length <= 2
+const columnKey: ComputedRef<string> = computed<string>((): string => 'ruoyi:columns:' + user.id + ':work-' + type.value)
+const definitions: ComputedRef<FilterField[]> = computed<FilterField[]>((): FilterField[] => authorized.value
+    ? filterFields(type.value).filter((field: FilterField): boolean => !Object.prototype.hasOwnProperty.call(context.value, field.key)) : [])
+const filters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => definitions.value.map((field: FilterField): SearchField => {
+  const {kind, end}: typeof field = field
+  const from: string = kind === 'dictTypes' ? dictType.value : filterValue(draft.value, field)
+  const to: string = end ? filterValue(draft.value, field, true) : ''
+  const options: DictOption[] = dictionaries.value[kind] ?? field.options
+  const radio: boolean = options.length > 0 && options.length <= 2
   return {
     ...field, value: from, range: end && from && to ? [from.slice(0, 10), to.slice(0, 10)] : [],
     active: kind !== 'dictTypes' && !!(from || to), radio, invalid: invalidInteger(draft.value, field),
-    options: radio ? [...options, {text: '全部', value: ''}].map(item => ({...item, tagClass: statusTone(item.text)})) : options
+    options: radio ? [...options, {text: '全部', value: ''}]
+        .map((item: DictOption): DictOption & {tagClass: string} => ({...item, tagClass: statusTone(item.text)})) : options
   }
 }))
-const quickFilters = computed(() => filters.value.filter(item => item.quick >= 0 && item.kind !== 'dictTypes')
-    .sort((a, b) => a.quick - b.quick)
+const quickFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => filters.value
+    .filter((item: SearchField): boolean => item.quick >= 0 && item.kind !== 'dictTypes')
+    .sort((a: SearchField, b: SearchField): number => a.quick - b.quick)
     .slice(0, windowWidth.value >= 800 ? 3 : windowWidth.value >= 560 ? 2 : 1))
-const visibleFilters = computed(() => more.value ? filters.value : quickFilters.value)
-const hiddenFilterCount = computed(() => filters.value.filter(field => field.active && !quickFilters.value.includes(field)).length)
+const visibleFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => more.value ? filters.value : quickFilters.value)
+const hiddenFilterCount: ComputedRef<number> = computed<number>((): number =>
+    filters.value.filter((field: SearchField): boolean => field.active && !quickFilters.value.includes(field)).length)
 // 已生效的条件与正在编辑的内容分开，避免收起面板后看不出哪些条件仍在限制结果。
-const appliedFilters = computed(() => filters.value.filter(field =>
+const appliedFilters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => filters.value.filter((field: SearchField): string | false =>
     field.kind !== 'dictTypes' && (filterValue(applied.value, field) || (field.end && filterValue(applied.value, field, true)))))
-const hasApplied = computed(() => appliedFilters.value.length > 0)
-const filterChips = computed(() => {
+const hasApplied: ComputedRef<boolean> = computed<boolean>((): boolean => appliedFilters.value.length > 0)
+const filterChips: ComputedRef<FilterChip[]> = computed<FilterChip[]>((): FilterChip[] => {
   // 快捷项的草稿可能在失焦时才同步。把动态提示放在最后，避免点按时移走其他条件。
-  const hidden = appliedFilters.value.filter(field => !quickFilters.value.includes(field))
-  const edited = appliedFilters.value.filter(field => quickFilters.value.includes(field) && !matchesDraft(field))
-  return [...hidden, ...edited].map(field => {
-    const value = filterValue(applied.value, field)
-    const text = field.end
+  const hidden: SearchField[] = appliedFilters.value.filter((field: SearchField): boolean => !quickFilters.value.includes(field))
+  const edited: SearchField[] = appliedFilters.value.filter((field: SearchField): boolean => quickFilters.value.includes(field) && !matchesDraft(field))
+  return [...hidden, ...edited].map((field: SearchField): FilterChip => {
+    const value: string = filterValue(applied.value, field)
+    const text: string = field.end
         ? value.slice(0, 10) + ' 至 ' + filterValue(applied.value, field, true).slice(0, 10)
-        : field.options.find(option => option.value === value)?.text || value
+        : field.options.find((option: DictOption): boolean => option.value === value)?.text || value
     return {field, caption: filterLabelOnly.has(field.key) ? field.label : field.label + ' · ' + text}
   })
 })
 
-function matchesDraft(field: FilterField) {
+function matchesDraft(field: FilterField): boolean {
   return filterValue(draft.value, field) === filterValue(applied.value, field)
       && (!field.end || filterValue(draft.value, field, true) === filterValue(applied.value, field, true))
 }
 
-const primary = computed(() => columns.value[0])
-const summary = computed(() => columns.value.slice(1).filter(item => item.key !== 'status').slice(0, 2))
-const status = computed(() => columns.value.find(item => item.key === 'status'))
-const logs = computed(() => !changeSource.value && logPages.includes(type.value) ? logPages.filter(canOpen) : [])
-const canQuery = computed(() => auth.hasPermi(page.value.permission + ':query'))
-const canAdd = computed(() => 'add' in api.value && auth.hasPermi(page.value.permission + ':add')
+const primary: ComputedRef<ListColumn> = computed<ListColumn>((): ListColumn => columns.value[0])
+const summary: ComputedRef<ListColumn[]> = computed<ListColumn[]>((): ListColumn[] =>
+    columns.value.slice(1).filter((item: ListColumn): boolean => item.key !== 'status').slice(0, 2))
+const status: ComputedRef<ListColumn | undefined> = computed<ListColumn | undefined>((): ListColumn | undefined =>
+    columns.value.find((item: ListColumn): boolean => item.key === 'status'))
+const logs: ComputedRef<WorkPage[]> = computed<WorkPage[]>((): WorkPage[] => !changeSource.value && logPages.includes(type.value) ? logPages.filter(canOpen) : [])
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => auth.hasPermi(page.value.permission + ':query'))
+const canAdd: ComputedRef<boolean> = computed<boolean>((): boolean => 'add' in api.value && auth.hasPermi(page.value.permission + ':add')
     && (type.value !== 'user' || auth.hasPermi('system:user:query')))
-const canEdit = computed(() => 'update' in api.value && auth.hasPermiAnd([
+const canEdit: ComputedRef<boolean> = computed<boolean>((): boolean => 'update' in api.value && auth.hasPermiAnd([
   page.value.permission + ':edit', page.value.permission + ':query'
 ]))
-const canRemove = computed(() => auth.hasPermi(page.value.permission + ':remove'))
+const canRemove: ComputedRef<boolean> = computed<boolean>((): boolean => auth.hasPermi(page.value.permission + ':remove'))
 
-const keywords = computed(() => Object.fromEntries(definitions.value
-    .filter(field => field.kind === 'text')
-    .map(field => [field.key, filterValue(applied.value, field)])))
+const keywords: ComputedRef<Record<string, string>> = computed<Record<string, string>>((): Record<string, string> => Object.fromEntries(definitions.value
+    .filter((field: FilterField): boolean => field.kind === 'text')
+    .map((field: FilterField): [string, string] => [field.key, filterValue(applied.value, field)])))
 
-function parts(row: WorkRow, column: Column) {
-  const term = keywords.value[column.key]
-  const value = term && column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
+function parts(row: WorkRow, column: Column): string[] {
+  const term: string = keywords.value[column.key]
+  const value: unknown = term && column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
   if (type.value === 'operlog' && column.key === 'errorMsg') return textParts(formatLogJson(String(value ?? '')), term)
   return textParts(value, term)
 }
 
-function canCopy(row: WorkRow, column: Column) {
-  const value = valueOf(row, column)
+function canCopy(row: WorkRow, column: Column): boolean {
+  const value: unknown = valueOf(row, column)
   return value !== '-' && (String(value).length > 12 || ['phonenumber', 'email', 'userName'].includes(column.key))
 }
-function copyValue(row: WorkRow, column: Column) {
-  const value = column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
+function copyValue(row: WorkRow, column: Column): void {
+  const value: unknown = column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
   uni.setClipboardData({
     data: String(value), showToast: false,
-    success: () => modal.msgSuccess('复制成功'), fail: () => modal.msgError('复制失败')
+    success: (): (() => void) | undefined => modal.msgSuccess('复制成功'), fail: (): (() => void) | undefined => modal.msgError('复制失败')
   })
 }
 
-function valueOf(row: WorkRow, column: Column) {
-  const value = row[column.key]
+function valueOf(row: WorkRow, column: Column): unknown {
+  const value: unknown = row[column.key]
   if (column.key === 'dept') return row.dept?.deptName || '-'
   if (column.key === 'clearable') return operLogClearable[value ? '1' : '0']
   if (column.key === 'logSource') return operLogSources[value as keyof typeof operLogSources] || '-'
@@ -572,15 +599,15 @@ function valueOf(row: WorkRow, column: Column) {
   if (column.key === 'phonenumber') return formatPhone(value)
   if (column.key === 'createTime') return parseTime(String(value)) || value
   if (!column.dict) return value
-  return dictionaries.value[column.dict]?.find(item => item.value === String(value))?.text || value
+  return dictionaries.value[column.dict]?.find((item: DictOption): boolean => item.value === String(value))?.text || value
 }
 
-function selectPage(key: string) {
+function selectPage(key: string): void {
   if (!canOpen(key)) return
   if (key === 'data' && !dictType.value) return
   type.value = key
   authorized.value = true
-  const saved = uni.getStorageSync(columnKey.value)
+  const saved: string[] | undefined = uni.getStorageSync<string[] | undefined>(columnKey.value)
   hiddenColumns.value = Array.isArray(saved) ? saved : []
   showColumns.value = false
   parents.clear()
@@ -588,7 +615,7 @@ function selectPage(key: string) {
   uni.setNavigationBarTitle({title: navigationTitle.value})
 }
 
-function switchLog(key: WorkPage) {
+function switchLog(key: WorkPage): void {
   if (type.value === key || loading.value) return
   rows.value = []
   total.value = 0
@@ -597,8 +624,8 @@ function switchLog(key: WorkPage) {
 }
 
 // 编辑后记录可能移出筛选结果。仅在页数缩小时向前补查，空结果无需重试。
-async function loadAvailablePage<T>(list: (params: PageQuery) => Promise<PageRes<T>>, params: PageQuery) {
-  let result = await list(params)
+async function loadAvailablePage<T>(list: (params: PageQuery) => Promise<PageRes<T>>, params: PageQuery): Promise<PageRes<T>> {
+  let result: PageRes<T> = await list(params)
   while (result.pages > 0 && result.pages < params.pageNum) {
     params = {...params, pageNum: result.pages}
     result = await list(params)
@@ -606,7 +633,7 @@ async function loadAvailablePage<T>(list: (params: PageQuery) => Promise<PageRes
   return result
 }
 
-async function loadRows() {
+async function loadRows(): Promise<void> {
   if (!authorized.value || loading.value) return
   loading.value = true
   failed.value = false
@@ -615,57 +642,60 @@ async function loadRows() {
   ++detailRequest
   detail.value = undefined
   try {
-    const key = type.value
+    const key: WorkPage = type.value
     const query: Filters = {...applied.value, ...context.value}
     if (key === 'data') query.dictType = dictType.value
-    const pageQuery = {...query, pageNum: current.value, pageSize}
+    const pageQuery: PageQuery = {...query, pageNum: current.value, pageSize}
     if (key === 'changes') {
-      const [result, options] = await Promise.all([
-        loadAvailablePage(workApi.changes.list, pageQuery),
-        changeOptions.value ?? workApi.changes.options().then(response => response.data)
+      const [result, options]: [PageRes<ChangeRow>, ChangeOptions] = await Promise.all([
+        loadAvailablePage<ChangeRow>(workApi.changes.list, pageQuery),
+        changeOptions.value ?? workApi.changes.options().then((response: R<ChangeOptions>): ChangeOptions => response.data)
       ])
       changeOptions.value = options
-      dictionaries.value = Object.fromEntries(Object.entries(options).map(([kind, entries]) =>
-          [kind, entries.map(({value, label}) => ({value, text: label}))]))
-      rows.value = result.data.map((row, i) => ({
+      dictionaries.value = Object.fromEntries(Object.entries(options).map(
+          ([kind, entries]: [string, ChangeOptions[string]]): [string, DictOption[]] =>
+              [kind, entries.map(({value, label}: ChangeOptions[string][number]): DictOption => ({value, text: label}))]))
+      rows.value = result.data.map((row: ChangeRow, i: number): ListRow => ({
         ...row, rowKey: row.eventId || 'deleted-' + i,
         objectName: row.recordCount > 1 ? row.recordCount + ' 条记录' : row.objectName,
-        objectLabel: options.objects.find(option => option.value === row.objectType)?.label,
+        objectLabel: options.objects.find((option: { label: string; value: string }): boolean => option.value === row.objectType)?.label,
         actionTone: changeTone(row.actionName)
       }))
       current.value = result.total ? result.pageNum : 1
       total.value = result.total
       return
     }
-    const names = new Set(allColumns.value.map(column => column.dict).filter((name): name is string => !!name))
-    definitions.value.forEach(field => {
+    const names: Set<string> = new Set<string>(allColumns.value
+        .map((column: ListColumn): string | undefined => column.dict).filter((name: string | undefined): name is string => !!name))
+    definitions.value.forEach((field: FilterField): void => {
       if (field.kind.startsWith('sys_')) names.add(field.kind)
     })
     if (key === 'menu' || key === 'dept') {
       // 接口返回完整树。先生成连线再分页，筛选后沿用首次加载的上级名称。
-      const [matches, labels] = await Promise.all([
+      const [matches, labels]: [TreeRow<Department | Menu>[], Record<string, DictOption[]>] = await Promise.all([
         key === 'menu'
-          ? workApi.menu.list(query).then(({data}) => listedTreeRows(data, 'menuId'))
-          : workApi.dept.list(query).then(({data}) => listedTreeRows(data, 'deptId')),
+          ? workApi.menu.list(query).then(({data}: R<Menu[]>): TreeRow<Menu>[] => listedTreeRows<'menuId', Menu>(data, 'menuId'))
+          : workApi.dept.list(query).then(({data}: R<Department[]>): TreeRow<Department>[] => listedTreeRows<'deptId', Department>(data, 'deptId')),
         useDict(...names)
       ])
       dictionaries.value = labels
-      if (!definitions.value.some(field => filterValue(query, field) !== '' || (field.end && filterValue(query, field, true) !== ''))) parents.clear()
+      if (!definitions.value.some((field: FilterField): boolean | '' => filterValue(query, field) !== ''
+          || (field.end && filterValue(query, field, true) !== ''))) parents.clear()
       for (const {node} of matches) parents.set(String(node[page.value.id]), String(node[primary.value.key]))
       total.value = matches.length
       current.value = Math.min(current.value, Math.ceil(matches.length / pageSize) || 1)
       rows.value = matches.slice((current.value - 1) * pageSize, current.value * pageSize)
-          .map(({node, lines, open}) => ({
+          .map(({node, lines, open}: TreeRow<Department | Menu>): ListRow => ({
             ...node, rowKey: String(node[page.value.id]), parentName: parents.get(node.parentId), branch: {lines, open}
           }))
       return
     }
-    const [result, labels] = await Promise.all([loadAvailablePage(workApi[key].list, pageQuery), useDict(...names)])
+    const [result, labels]: [PageRes<WorkRow>, Record<string, DictOption[]>] = await Promise.all([loadAvailablePage<WorkRow>(workApi[key].list, pageQuery), useDict(...names)])
     dictionaries.value = labels
-    rows.value = result.data.map(row => ({...row, rowKey: String(row[page.value.id])}))
+    rows.value = result.data.map((row: WorkRow): ListRow => ({...row, rowKey: String(row[page.value.id])}))
     current.value = result.total ? result.pageNum : 1
     total.value = result.total
-  } catch (error) {
+  } catch (error: unknown) {
     rows.value = []
     total.value = 0
     failed.value = loadFailure(error)
@@ -674,14 +704,14 @@ async function loadRows() {
   }
 }
 
-function changePage({current: number}: {current: number}) {
+function changePage({current: number}: {current: number}): void {
   if (loading.value) return
   // #ifdef H5
   // 切换日志或清除联动编号时同步路由，刷新和浏览器前进不会恢复上一个页签。
   if (!changeSource.value && logPages.includes(type.value)) {
-    const {query} = router.currentRoute.value
+    const {query}: typeof router.currentRoute.value = router.currentRoute.value
     if (query.type !== type.value || query.operationId) {
-      const operationId = applied.value.operationId ? String(applied.value.operationId) : undefined
+      const operationId: string | undefined = applied.value.operationId ? String(applied.value.operationId) : undefined
       void router.replace({query: {...query, type: type.value, operationId}})
     }
   }
@@ -690,25 +720,25 @@ function changePage({current: number}: {current: number}) {
   loadRows()
 }
 
-function setField(field: FilterField, value: string) {
+function setField(field: FilterField, value: string): void {
   updateFilter(draft.value, field, value)
 }
 
-function setRange(field: FilterField, dates: string[]) {
+function setRange(field: FilterField, dates: string[]): void {
   calendarOpen.value = ''
-  const [start, end] = dates || []
+  const [start, end]: string[] = dates || []
   updateFilter(draft.value, field, start ? start + ' 00:00:00' : '')
   updateFilter(draft.value, field, end ? end + ' 23:59:59' : '', true)
 }
 
 // uni-easyinput 回车后触发失焦，待最终输入值同步后再查询。
-function confirmSearch() {
+function confirmSearch(): void {
   nextTick(search)
 }
 
-function search() {
+function search(): void {
   if (loading.value) return
-  const invalid = filters.value.find(field => field.invalid)
+  const invalid: SearchField | undefined = filters.value.find((field: SearchField): boolean => field.invalid)
   if (invalid) {
     more.value = true
     void locateField(invalid.key)
@@ -719,45 +749,45 @@ function search() {
   changePage({current: 1})
 }
 
-function removeApplied(field: FilterField) {
+function removeApplied(field: FilterField): void {
   if (loading.value) return
   if (matchesDraft(field)) clearFilters(draft.value, [field])
   clearFilters(applied.value, [field])
   changePage({current: 1})
 }
 
-function resetSearch() {
+function resetSearch(): void {
   if (loading.value) return
   draft.value = {}
   search()
 }
 
-function toggleMore() {
+function toggleMore(): void {
   more.value = !more.value
   showColumns.value = false
 }
 
-function toggleColumns() {
+function toggleColumns(): void {
   showColumns.value = !showColumns.value
   more.value = false
 }
 
-function setColumns(event: {detail: {value: string[]}}) {
-  const checked = event.detail.value
-  saveColumns(allColumns.value.slice(1).filter(column => !checked.includes(column.key)).map(column => column.key))
+function setColumns(event: {detail: {value: string[]}}): void {
+  const checked: string[] = event.detail.value
+  saveColumns(allColumns.value.slice(1).filter((column: ListColumn): boolean => !checked.includes(column.key)).map((column: ListColumn): string => column.key))
 }
 
-function saveColumns(keys: string[]) {
+function saveColumns(keys: string[]): void {
   hiddenColumns.value = keys
   uni.setStorage({key: columnKey.value, data: keys})
 }
 
-function protectedRecord(row: ListRow) {
+function protectedRecord(row: ListRow): boolean {
   return row.admin || (type.value === 'user' && row.userId === adminUserId)
       || (type.value === 'role' && row.roleId === adminRoleId)
 }
 
-const rowButtons = computed(() => rows.value.map(row => {
+const rowButtons: ComputedRef<RowActions[]> = computed<RowActions[]>((): RowActions[] => rows.value.map((row: ListRow): RowActions => {
   const keys: ButtonAction[] = []
   if (type.value === 'changes') {
     if (row.eventId) keys.push('detail')
@@ -769,18 +799,18 @@ const rowButtons = computed(() => rows.value.map(row => {
     if (canViewChanges.value) keys.push('history')
     if (allowRemove(row)) keys.push('remove')
   }
-  const {visible, menu} = rowActionOrder(keys)
-  const item = (key: ButtonAction) => ({key, ...buttonActions[key]})
+  const {visible, menu}: ReturnType<typeof rowActionOrder> = rowActionOrder(keys)
+  const item: (key: ButtonAction) => RowButton = (key: ButtonAction): RowButton => ({key, ...buttonActions[key]})
   return {visible: visible.map(item), menu: menu.map(item)}
 }))
 
-function expandedState(row: ListRow, key: ButtonAction) {
+function expandedState(row: ListRow, key: ButtonAction): boolean | undefined {
   if (key === 'more') return menuId.value === row.rowKey
   if (key === 'detail') return expanded.value === row.rowKey
 }
 
-function runRowAction(row: ListRow, key: ButtonAction) {
-  const id = row.rowKey
+function runRowAction(row: ListRow, key: ButtonAction): void | Promise<void> | Promise<UniApp.NavigateToSuccessOptions> {
+  const id: string = row.rowKey
   if (key === 'more') {
     menuId.value = menuId.value === id ? undefined : id
     return
@@ -794,10 +824,10 @@ function runRowAction(row: ListRow, key: ButtonAction) {
   if (key === 'remove') return remove(row)
 }
 
-function toggle(row: ListRow) {
+function toggle(row: ListRow): Promise<void> | undefined {
   menuId.value = undefined
   if (type.value === 'changes' && !row.eventId) return
-  const id = row.rowKey
+  const id: string = row.rowKey
   expanded.value = expanded.value === id ? undefined : id
   ++detailRequest
   detail.value = undefined
@@ -810,27 +840,27 @@ function toggle(row: ListRow) {
   if (type.value === 'operlog' && String(row.status) !== normalStatus
       && visibleKeys.value.errorMsg && row.errorMsg === undefined && canQuery.value) {
     // 列表只返回摘要，展开失败记录时仅把错误消息同步到页面。
-    workApi.operlog.detail(id).then(result => {
+    workApi.operlog.detail(id).then((result: R<{ errorMsg?: string }>): void => {
       row.errorMsg = result.data?.errorMsg || null
-    }).catch(() => {
+    }).catch((): void => {
       row.errorMsg = undefined
     })
   }
 }
 
-function openData(row: ListRow) {
+function openData(row: ListRow): void {
   if (!row.dictType) return
   tab.navigateTo('/pages/work/list?type=data&dictType=' + encodeURIComponent(row.dictType))
 }
 
-function edit(row?: ListRow) {
-  let url = '/pages/work/edit?type=' + type.value
+function edit(row?: ListRow): void {
+  let url: string = '/pages/work/edit?type=' + type.value
   if (row) url += '&id=' + row.rowKey
   if (type.value === 'data') url += '&dictType=' + encodeURIComponent(dictType.value)
   tab.navigateTo(url)
 }
 
-function allowRemove(row: ListRow) {
+function allowRemove(row: ListRow): boolean {
   if (!('remove' in api.value) || !canRemove.value || protectedRecord(row)) return false
   if (type.value === 'dept' && row.parentId === rootId) return false
   if (type.value === 'operlog' && !row.clearable) return false
@@ -838,10 +868,10 @@ function allowRemove(row: ListRow) {
   return type.value !== 'config' || row.configType !== yesNo.yes
 }
 
-async function remove(row: ListRow) {
+async function remove(row: ListRow): Promise<void> {
   if (!('remove' in api.value)) return
   if (removing.value || !allowRemove(row)) return
-  const result = await showConfirm('是否确认删除“' + row[primary.value.key] + '”？', '删除')
+  const result: { confirm: boolean } = await showConfirm('是否确认删除“' + row[primary.value.key] + '”？', '删除')
   if (!result.confirm) return
   removing.value = true
   try {
@@ -856,23 +886,31 @@ async function remove(row: ListRow) {
   }
 }
 
-onLoad((options = {}) => {
+interface ListParams {
+  type?: WorkPage
+  dictType?: string
+  source?: EditablePage
+  id?: string
+  operationId?: string
+}
+
+onLoad((options: ListParams = {}): void => {
   standalone.value = getCurrentPages().length === 1
   dictType.value = options.dictType || ''
-  if (options.type === 'changes' && changePages.includes(options.source)) {
+  if (options.type === 'changes' && options.source && changePages.includes(options.source)) {
     changeSource.value = options.source
-    if (/^[0-9]+$/.test(options.id)) recordId.value = options.id
+    if (options.id && /^[0-9]+$/.test(options.id)) recordId.value = options.id
   }
-  if (options.type === 'changes' && /^[0-9]{1,20}$/.test(options.operationId)) {
+  if (options.type === 'changes' && options.operationId && /^[0-9]{1,20}$/.test(options.operationId)) {
     draft.value = {operationId: options.operationId}
     applied.value = {...draft.value}
   }
-  selectPage(options.type)
+  if (options.type) selectPage(options.type)
 })
 onShow(loadRows)
-onPullDownRefresh(() => loadRows().finally(() => uni.stopPullDownRefresh()))
+onPullDownRefresh((): Promise<void> => loadRows().finally((): void => uni.stopPullDownRefresh()))
 
-const {visible: showTop, scroll} = pageTop()
+const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
 </script>
 

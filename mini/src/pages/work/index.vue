@@ -39,15 +39,16 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/utils/request'
 import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
 import {loadFailure, pageTop, environment} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {computed, ref} from 'vue'
+import {computed, ref, type Ref, type ComputedRef} from 'vue'
 import {onPageScroll, onPullDownRefresh, onShow} from '@dcloudio/uni-app'
-import {type MenuRoute, getRouters} from '@/api/login'
+import {type MenuRoute, getRouters, type LoginInfo} from '@/api/login'
 import {type WorkPage, changePermissions, logPages, workPages} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
 import {useUserStore} from '@/store'
@@ -55,19 +56,19 @@ import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
 type Entry = {type: WorkPage; artwork: string; icon?: string; title: string; group?: string}
-const entries = ref<Entry[]>([])
-const keyword = ref('')
-const opening = ref<WorkPage>()
-const loading = ref(false)
-const failed = ref<false | ReturnType<typeof loadFailure>>(false)
+const entries: Ref<Entry[]> = ref<Entry[]>([])
+const keyword: Ref<string> = ref<string>('')
+const opening: Ref<WorkPage | undefined> = ref<WorkPage>()
+const loading: Ref<boolean> = ref<boolean>(false)
+const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
 
 // 平时只保留一个日志入口，按具体日志名称查找时直达授权的子页。
-const matches = computed(() => {
-  const query = keyword.value.trim().toLowerCase()
+const matches: ComputedRef<Entry[]> = computed<Entry[]>((): Entry[] => {
+  const query: string = keyword.value.trim().toLowerCase()
   const result: Entry[] = []
   for (const entry of entries.value) {
     if (entry.group?.toLowerCase().includes(query)) {
-      if (!result.some(item => item.group)) result.push({...entry, title: entry.group})
+      if (!result.some((item: Entry): string | undefined => item.group)) result.push({...entry, title: entry.group})
     } else if (entry.title.toLowerCase().includes(query)) {
       result.push(entry)
     }
@@ -75,26 +76,26 @@ const matches = computed(() => {
   return result
 })
 
-async function loadMenus() {
+async function loadMenus(): Promise<void> {
   if (loading.value || !getToken()) return
   loading.value = true
   failed.value = false
   try {
-    const [{data}] = await Promise.all([getRouters(), useUserStore().getInfo()])
+    const [{data}]: [R<MenuRoute[]>, LoginInfo] = await Promise.all([getRouters(), useUserStore().getInfo()])
     const result: Entry[] = []
 
-    function visit(routes: MenuRoute[], parentTitle?: string) {
+    function visit(routes: MenuRoute[], parentTitle?: string): void {
       for (const route of routes) {
         if (route.hidden) continue
         if (route.children?.length) {
           visit(route.children, route.meta?.title)
           continue
         }
-        const type = (Object.keys(workPages) as WorkPage[]).find(key => workPages[key].component === route.component)
+        const type: WorkPage | undefined = (Object.keys(workPages) as WorkPage[]).find((key: WorkPage): boolean => workPages[key].component === route.component)
         if (!type || !route.component || !auth.hasPermi(workPages[type].permission + ':list')) continue
         if (type === 'changes' && !auth.hasPermiOr(changePermissions)) continue
-        const isLog = logPages.includes(type)
-        if (result.some(item => item.type === type)) continue
+        const isLog: boolean = logPages.includes(type)
+        if (result.some((item: Entry): boolean => item.type === type)) continue
         result.push({
           type,
           title: route.meta.title,
@@ -108,7 +109,7 @@ async function loadMenus() {
     visit(data)
     entries.value = result
     if (result.length <= 1) keyword.value = ''
-  } catch (error) {
+  } catch (error: unknown) {
     entries.value = []
     failed.value = loadFailure(error)
   } finally {
@@ -116,11 +117,11 @@ async function loadMenus() {
   }
 }
 
-function openMatch() {
+function openMatch(): void {
   if (keyword.value.trim() && matches.value.length === 1) openPage(matches.value[0].type)
 }
 
-async function openPage(type: WorkPage) {
+async function openPage(type: WorkPage): Promise<void> {
   if (loading.value || opening.value) return
   opening.value = type
   try {
@@ -131,12 +132,12 @@ async function openPage(type: WorkPage) {
 }
 
 onShow(loadMenus)
-onPullDownRefresh(() => loadMenus().finally(() => uni.stopPullDownRefresh()))
+onPullDownRefresh((): Promise<void> => loadMenus().finally((): void => uni.stopPullDownRefresh()))
 // #ifdef MP-WEIXIN
-onShow(() => uni.hideTabBar({animation: false}))
+onShow((): Promise<unknown> => uni.hideTabBar({animation: false}))
 // #endif
 
-const {visible: showTop, scroll} = pageTop()
+const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
 </script>
 

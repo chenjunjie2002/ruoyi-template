@@ -83,7 +83,10 @@
 </template>
 
 <script setup lang="ts">
-import type {FormInstance} from 'element-plus'
+import type {RouteLocationNormalizedLoaded, Router, RouteLocationResolvedGeneric} from 'vue-router'
+import type {CaptchaInfoResult, R} from '@/types'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {Ref, TemplateRef} from 'vue'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
@@ -95,15 +98,15 @@ import useSettingsStore from '@/store/modules/settings'
 import defaultSettings from '@/settings'
 import type {LoginForm} from '@/types/api/login'
 
-const settings = useSettingsStore()
-const title = import.meta.env.VITE_APP_TITLE
-const footerContent = defaultSettings.footerContent
-const userStore = useUserStore()
-const route = useRoute()
-const router = useRouter()
-const loginRef = useTemplateRef<FormInstance>('loginRef')
+const settings: ReturnType<typeof useSettingsStore> = useSettingsStore()
+const title: string = import.meta.env.VITE_APP_TITLE
+const footerContent: string = defaultSettings.footerContent
+const userStore: ReturnType<typeof useUserStore> = useUserStore()
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
+const loginRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('loginRef')
 
-const loginForm = ref<LoginForm>({
+const loginForm: Ref<LoginForm> = ref<LoginForm>({
   username: "",
   password: "",
   rememberMe: false,
@@ -111,26 +114,26 @@ const loginForm = ref<LoginForm>({
   uuid: ""
 })
 
-const loginRules = {
-  username: [{required: true, trigger: "blur", message: "请输入您的账号"}],
-  password: [{required: true, trigger: "blur", message: "请输入您的密码"}],
-  code: [{required: true, trigger: "change", message: "请输入验证码"}]
+const loginRules: FormRules = {
+  username: [{required: true, trigger: 'blur', message: "请输入您的账号"}],
+  password: [{required: true, trigger: 'blur', message: "请输入您的密码"}],
+  code: [{required: true, trigger: 'change', message: "请输入验证码"}]
 }
 
-const codeUrl = ref("")
-const loading = ref(false)
+const codeUrl: Ref<string> = ref<string>("")
+const loading: Ref<boolean> = ref<boolean>(false)
 // 验证码开关
-const captchaEnabled = ref(false)
-const configLoading = ref(false)
-const configFailed = ref(false)
+const captchaEnabled: Ref<boolean> = ref<boolean>(false)
+const configLoading: Ref<boolean> = ref<boolean>(false)
+const configFailed: Ref<boolean> = ref<boolean>(false)
 // 注册开关
-const register = ref(false)
+const register: Ref<boolean> = ref<boolean>(false)
 
-function onEnter(event: KeyboardEvent) {
+function onEnter(event: KeyboardEvent): void {
   if (submitOnEnter(event)) void handleLogin()
 }
 
-async function handleLogin() {
+async function handleLogin(): Promise<void> {
   if (loading.value || configLoading.value || configFailed.value) return
   loading.value = true
   try {
@@ -145,23 +148,23 @@ async function handleLogin() {
       Cookies.remove("rememberMe")
     }
     await userStore.login(loginForm.value)
-    const {redirect, ...extra} = route.query
-    const target = router.resolve(typeof redirect === 'string' && /^\/(?![\\/])/.test(redirect) ? redirect : '/')
+    const {redirect, ...extra}: typeof route.query = route.query
+    const target: RouteLocationResolvedGeneric = router.resolve(typeof redirect === 'string' && /^\/(?![\\/])/.test(redirect) ? redirect : '/')
     await router.replace({path: target.path, query: {...target.query, ...extra}, hash: target.hash})
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (captchaEnabled.value) getCode()
-    if (!error?.notified) throw error
+    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
   } finally {
     loading.value = false
   }
 }
 
-async function getCode() {
+async function getCode(): Promise<void> {
   if (configLoading.value) return
   configLoading.value = true
   configFailed.value = false
   try {
-    const {data} = await getCodeImg()
+    const {data}: R<CaptchaInfoResult> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
     if (captchaEnabled.value) {
       loginForm.value.code = ''
@@ -177,9 +180,9 @@ async function getCode() {
 }
 
 function getCookie(): void {
-  const username = Cookies.get("username")
-  const password = Cookies.get("password")
-  const rememberMe = Cookies.get("rememberMe")
+  const username: string | undefined = Cookies.get("username")
+  const password: string | undefined = Cookies.get("password")
+  const rememberMe: string | undefined = Cookies.get("rememberMe")
   loginForm.value = {
     ...loginForm.value,
     username: username === undefined ? loginForm.value.username : username,

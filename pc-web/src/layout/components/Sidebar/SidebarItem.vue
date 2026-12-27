@@ -31,14 +31,16 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, PropType} from 'vue'
+import type {LocationQueryRaw} from 'vue-router'
 import {isExternal} from '@/utils/validate'
 import AppLink from './Link.vue'
 import {getNormalPath} from '@/utils/ruoyi'
 
-const props = defineProps({
+const props: { readonly item: SidebarEntry; readonly isNest: boolean; readonly basePath: string } = defineProps({
   // route object
   item: {
-    type: Object,
+    type: Object as PropType<SidebarEntry>,
     required: true
   },
   isNest: {
@@ -53,19 +55,21 @@ const props = defineProps({
 
 interface SidebarEntry {
   path: string
+  hidden?: boolean
+  alwaysShow?: boolean
   query?: string
-  meta?: {title: string, icon?: string}
+  meta?: {title?: string, icon?: string}
   noShowingChildren?: boolean
   children?: SidebarEntry[]
 }
 
-const onlyOneChild = ref<SidebarEntry>({path: ''})
+const onlyOneChild: Ref<SidebarEntry> = ref<SidebarEntry>({path: ''})
 
-function hasOneShowingChild(children: any[] = [], parent: any) {
+function hasOneShowingChild(children: SidebarEntry[] = [], parent: SidebarEntry): boolean {
   if (!children) {
     children = []
   }
-  const showingChildren = children.filter(item => {
+  const showingChildren: SidebarEntry[] = children.filter((item: SidebarEntry): boolean => {
     if (item.hidden) {
       return false
     }
@@ -88,8 +92,8 @@ function hasOneShowingChild(children: any[] = [], parent: any) {
 }
 
 function resolvePath(routePath: string): string
-function resolvePath(routePath: string, routeQuery?: string): string | {path: string, query: Record<string, unknown>}
-function resolvePath(routePath: string, routeQuery?: string): string | { path: string; query: Record<string, any> } {
+function resolvePath(routePath: string, routeQuery?: string): string | {path: string, query: LocationQueryRaw}
+function resolvePath(routePath: string, routeQuery?: string): string | { path: string; query: LocationQueryRaw } {
   if (isExternal(routePath)) {
     return routePath
   }
@@ -97,13 +101,13 @@ function resolvePath(routePath: string, routeQuery?: string): string | { path: s
     return props.basePath
   }
   if (routeQuery) {
-    const query = JSON.parse(routeQuery)
+    const query: LocationQueryRaw = JSON.parse(routeQuery)
     return {path: getNormalPath(props.basePath + '/' + routePath), query: query}
   }
   return getNormalPath(props.basePath + '/' + routePath)
 }
 
-function hasTitle(title: string): string {
+function hasTitle(title: string = ''): string {
   if (title.length > 5) {
     return title
   } else {

@@ -216,7 +216,7 @@
           <el-form-item v-if="activeData.format !== undefined" label="时间格式">
             <el-input :value="activeData.format" placeholder="请输入时间格式" @input="setTimeValue($event)"/>
           </el-form-item>
-          <template v-if="['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag) > -1">
+          <template v-if="['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag ?? '') > -1">
             <el-divider>选项</el-divider>
             <draggable :list="activeData.options" :animation="340" group="selectItem" handle=".option-drag"
                        item-key="label">
@@ -228,7 +228,7 @@
                   <el-input v-model="element.label" placeholder="选项名" size="small"/>
                   <el-input placeholder="选项值" size="small" :value="element.value"
                             @input="setOptionValue(element, $event)"/>
-                  <button type="button" class="close-btn select-line-icon" aria-label="删除选项" @click="activeData.options.splice(index, 1)">
+                  <button type="button" class="close-btn select-line-icon" aria-label="删除选项" @click="activeData.options?.splice(index, 1)">
                     <el-icon>
                       <Remove/>
                     </el-icon>
@@ -245,7 +245,7 @@
             <el-divider/>
           </template>
 
-          <template v-if="['el-cascader'].indexOf(activeData.tag) > -1">
+          <template v-if="['el-cascader'].indexOf(activeData.tag ?? '') > -1">
             <el-divider>选项</el-divider>
             <el-form-item label="数据类型">
               <el-radio-group v-model="activeData.dataType" size="small">
@@ -370,7 +370,7 @@
               <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item v-if="activeData.tag === 'el-cascader'" label="是否多选">
+          <el-form-item v-if="activeData.tag === 'el-cascader' && activeData.props" label="是否多选">
             <el-radio-group v-model="activeData.props.props.multiple">
               <el-radio :value="true" class="tone-green">是</el-radio>
               <el-radio :value="false" class="tone-red">否</el-radio>
@@ -458,7 +458,7 @@
           <template v-if="activeData.layout === 'colFormItem'">
             <el-divider>正则校验</el-divider>
             <div v-for="(item, index) in activeData.regList" :key="index" class="reg-item">
-              <button type="button" class="close-btn" aria-label="删除校验规则" @click="activeData.regList.splice(index, 1)">
+              <button type="button" class="close-btn" aria-label="删除校验规则" @click="activeData.regList?.splice(index, 1)">
                 <el-icon>
                   <Close/>
                 </el-icon>
@@ -530,7 +530,7 @@
         </el-form>
       </el-scrollbar>
     </div>
-    <icons-dialog v-model="iconsVisible" :current="activeData[currentIconModel]" @select="setIcon"/>
+    <icons-dialog v-model="iconsVisible" :current="currentIconModel ? activeData[currentIconModel] : undefined" @select="setIcon"/>
     <tree-node-dialog v-model="dialogVisible" @commit="addNode"/>
 
   </div>
@@ -541,7 +541,25 @@ import draggable from "vuedraggable/dist/vuedraggable.common"
 import {isNumberStr} from '@/utils/index'
 import IconsDialog from './IconsDialog.vue'
 import TreeNodeDialog from './TreeNodeDialog.vue'
-import {inputComponents, selectComponents} from '@/utils/generator/config'
+import {inputComponents, selectComponents, type FormField, type FormSettings, type FieldOption, type FieldTemplate, type FieldValue} from '@/utils/generator/config'
+import type {ComputedRef, Ref, ToRefs, VNode} from 'vue'
+import type {RenderContentContext, TreeOptionProps, hType} from 'element-plus/es/components/tree/src/tree.type'
+
+type IconModel = 'prefix-icon' | 'suffix-icon'
+type PanelOption = {label: string, value: string}
+type TagGroup = {label: string, options: FieldTemplate[]}
+interface PanelState {
+  currentTab: string
+  currentNode: FieldOption[] | null
+  dialogVisible: boolean
+  iconsVisible: boolean
+  currentIconModel: IconModel | ''
+  dateTypeOptions: PanelOption[]
+  dateRangeTypeOptions: PanelOption[]
+  colorFormatOptions: PanelOption[]
+  justifyOptions: PanelOption[]
+  layoutTreeProps: TreeOptionProps
+}
 
 const dateTimeFormat: Record<string, string> = {
   date: 'YYYY-MM-DD',
@@ -553,15 +571,16 @@ const dateTimeFormat: Record<string, string> = {
   monthrange: 'YYYY-MM',
   datetimerange: 'YYYY-MM-DD HH:mm:ss'
 }
-const props = defineProps<{
+interface PanelProps {
   showField: boolean
-  activeData: any
-  formConf: any
-}>()
+  activeData: FormField
+  formConf: FormSettings
+}
+const props: Readonly<PanelProps> = defineProps<PanelProps>()
 
-const data = reactive({
+const data: PanelState = reactive<PanelState>({
   currentTab: 'field',
-  currentNode: null as unknown[] | null,
+  currentNode: null,
   dialogVisible: false,
   iconsVisible: false,
   currentIconModel: '',
@@ -646,7 +665,7 @@ const data = reactive({
     }
   ],
   layoutTreeProps: {
-    label(data: any, node: any) {
+    label(data: Pick<FormField, 'componentName' | 'label' | 'vModel'>): string {
       return data.componentName || `${data.label}: ${data.vModel}`
     }
   }
@@ -663,11 +682,11 @@ const {
   colorFormatOptions,
   justifyOptions,
   layoutTreeProps
-} = toRefs(data)
+}: ToRefs<PanelState> = toRefs<PanelState>(data)
 
-const documentLink = computed<string>(() => props.activeData.document || 'https://element-plus.org/zh-CN/guide/installation')
+const documentLink: ComputedRef<string> = computed<string>((): string => props.activeData.document || 'https://element-plus.org/zh-CN/guide/installation')
 
-const dateOptions = computed(() => {
+const dateOptions: ComputedRef<PanelOption[]> = computed<PanelOption[]>((): PanelOption[] => {
   if (props.activeData.type !== undefined && props.activeData.tag === 'el-date-picker') {
     if (props.activeData['start-placeholder'] === undefined) {
       return dateTypeOptions.value
@@ -677,7 +696,7 @@ const dateOptions = computed(() => {
   return []
 })
 
-const tagList = ref([
+const tagList: Ref<TagGroup[]> = ref<TagGroup[]>([
   {
     label: '输入型组件',
     options: inputComponents
@@ -688,7 +707,7 @@ const tagList = ref([
   }
 ])
 
-const emit = defineEmits(['tag-change'])
+const emit: (event: 'tag-change', item: FieldTemplate) => void = defineEmits<{'tag-change': [item: FieldTemplate]}>()
 
 function addReg(): void {
   if (!props.activeData.regList) {
@@ -712,10 +731,17 @@ function addSelectItem(): void {
 
 function addTreeItem(): void {
   dialogVisible.value = true
-  currentNode.value = props.activeData.options
+  currentNode.value = props.activeData.options ?? null
 }
 
-function renderContent(h: any, {node, data, store}: any): any {
+function isOption(value: unknown): value is FieldOption {
+  return typeof value === 'object' && value !== null
+      && 'label' in value && typeof value.label === 'string'
+      && 'value' in value && (typeof value.value === 'string' || typeof value.value === 'number')
+}
+
+function renderContent(h: hType, {node, data}: RenderContentContext): VNode {
+  if (!isOption(data)) return h('span', node.label)
   return h('div', {
     class: "custom-tree-node"
   }, [
@@ -727,7 +753,7 @@ function renderContent(h: any, {node, data, store}: any): any {
         type: "primary",
         icon: "Plus",
         underline: false,
-        onClick: () => {
+        onClick: (): void => {
           append(data)
         }
       }),
@@ -736,7 +762,7 @@ function renderContent(h: any, {node, data, store}: any): any {
         icon: "Delete",
         underline: false,
         style: "margin-left: 5px;",
-        onClick: () => {
+        onClick: (): void => {
           remove(node, data)
         }
       })
@@ -744,7 +770,7 @@ function renderContent(h: any, {node, data, store}: any): any {
   ])
 }
 
-function append(data: any): void {
+function append(data: FieldOption): void {
   if (!data.children) {
     data.children = []
   }
@@ -752,24 +778,25 @@ function append(data: any): void {
   currentNode.value = data.children
 }
 
-function remove(node: any, data: any): void {
-  const {parent} = node
-  const children = parent.data.children || parent.data
-  const index = children.findIndex((d: any) => d.id === data.id)
-  children.splice(index, 1)
+function remove(node: RenderContentContext['node'], data: FieldOption): void {
+  const parent: unknown = node.parent?.data
+  const children: FieldOption[] | undefined = Array.isArray(parent) ? parent : isOption(parent) ? parent.children : undefined
+  if (!children) return
+  const index: number = children.findIndex((child: FieldOption): boolean => child.id === data.id)
+  if (index >= 0) children.splice(index, 1)
 }
 
-function addNode(data: any): void {
+function addNode(data: FieldOption): void {
   if (currentNode.value) {
     currentNode.value.push(data)
   }
 }
 
-function setOptionValue(item: { value: any }, val: string): void {
+function setOptionValue(item: FieldOption, val: string): void {
   item.value = isNumberStr(val) ? +val : val
 }
 
-function setDefaultValue(val: any): string {
+function setDefaultValue(val: FieldValue | undefined): string {
   if (Array.isArray(val)) {
     return val.join(',')
   }
@@ -785,26 +812,26 @@ function setDefaultValue(val: any): string {
 function onDefaultValueInput(str: string): void {
   if (Array.isArray(props.activeData.defaultValue)) {
     // 数组
-    props.activeData.defaultValue = str.split(',').map(val => (isNumberStr(val) ? +val : val))
+    props.activeData.defaultValue = str.split(',').map((val: string): number | string => (isNumberStr(val) ? +val : val))
   } else if (['true', 'false'].indexOf(str) > -1) {
     // 布尔
-    props.activeData.defaultValue = JSON.parse(str)
+    props.activeData.defaultValue = str === 'true'
   } else {
     // 字符串和数字
     props.activeData.defaultValue = isNumberStr(str) ? +str : str
   }
 }
 
-function onSwitchValueInput(val: string, name: string): void {
+function onSwitchValueInput(val: string, name: 'active-value' | 'inactive-value'): void {
   if (['true', 'false'].indexOf(val) > -1) {
-    props.activeData[name] = JSON.parse(val)
+    props.activeData[name] = val === 'true'
   } else {
     props.activeData[name] = isNumberStr(val) ? +val : val
   }
 }
 
 function setTimeValue(val: string, type?: string): void {
-  const valueFormat = type === 'week' ? dateTimeFormat.date : val
+  const valueFormat: string = type === 'week' ? dateTimeFormat.date : val
   props.activeData.defaultValue = null
   props.activeData['value-format'] = valueFormat
   props.activeData.format = val
@@ -840,7 +867,7 @@ function colorFormatChange(val: string): void {
   props.activeData.renderKey = +new Date() // 更新renderKey,重新渲染该组件
 }
 
-function openIconsDialog(model: string): void {
+function openIconsDialog(model: IconModel): void {
   iconsVisible.value = true
   currentIconModel.value = model
 }
@@ -852,10 +879,10 @@ function setIcon(val: string): void {
 }
 
 function tagChange(tagIcon: string): void {
-  let target: Record<string, any> | undefined
-  target = inputComponents.find(item => item.tagIcon === tagIcon)
+  let target: FieldTemplate | undefined
+  target = inputComponents.find((item: FieldTemplate): boolean => item.tagIcon === tagIcon)
   if (!target) {
-    target = selectComponents.find(item => item.tagIcon === tagIcon)
+    target = selectComponents.find((item: FieldTemplate): boolean => item.tagIcon === tagIcon)
   }
   if (target) {
     emit('tag-change', target)

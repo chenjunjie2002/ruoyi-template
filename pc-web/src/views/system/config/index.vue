@@ -17,7 +17,7 @@
         <async-button kind="changes" @click="router.push('/system/config-changes/index')"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:config:remove']">
-        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -75,9 +75,13 @@
 </template>
 
 <script setup lang="ts" name="Config">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {download} from '@/utils/request'
-import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {yesNo} from '@shared/ui-fields'
@@ -86,24 +90,24 @@ import type {TableColumnMenu} from '@/types/api/common'
 import type {ConfigQueryParams, SysConfig} from '@/types/api/system/config'
 import {addConfig, delConfig, getConfig, listConfig, refreshCache, updateConfig} from "@/api/system/config"
 
-const router = useRouter()
-const canDelete = (row: SysConfig) => row.configType !== yesNo.yes
-const detailId = ref<string>()
-const canQuery = computed(() => checkPermi(['system:config:query']))
-function rowActions(row: SysConfig) {
+const router: Router = useRouter()
+const canDelete: (row: SysConfig) => boolean = (row: SysConfig): boolean => row.configType !== yesNo.yes
+const detailId: Ref<string | undefined> = ref<string>()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:config:query']))
+function rowActions(row: SysConfig): RowActions {
   return {
-    detail: canQuery.value && (() => {
+    detail: canQuery.value && ((): void => {
       reset()
       detailId.value = row.configId
     }),
-    edit: canQuery.value && checkPermi(['system:config:edit']) && (() => handleUpdate(row)),
-    history: canQuery.value && (() => router.push('/system/config-changes/index/' + row.configId)),
-    remove: canDelete(row) && checkPermi(['system:config:remove']) && (() => handleDelete([row.configId!]))
+    edit: canQuery.value && checkPermi(['system:config:edit']) && ((): Promise<void> => handleUpdate(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/config-changes/index/' + row.configId)),
+    remove: canDelete(row) && checkPermi(['system:config:remove']) && ((): Promise<void> => handleDelete([row.configId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:config:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'configId', title: '参数主键'},
   {key: 'configName', icon: 'edit', title: '参数名称', weight: 1.32},
@@ -115,20 +119,21 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.86}
 ]
 
-const configRef = useTemplateRef<FormInstance>('configRef')
-const queryRef = useTemplateRef('queryRef')
-const {sys_yes_no} = useDict("sys_yes_no")
+const configRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('configRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_yes_no}: Record<"sys_yes_no", ComputedRef<DictOption[]>> = useDict("sys_yes_no")
 
-const configList = ref<SysConfig[]>([])
-const open = ref<boolean>(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const title = ref<string>("")
+const configList: Ref<SysConfig[]> = ref<SysConfig[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const title: Ref<string> = ref<string>("")
 
-const data = reactive({
+type FormState = {form: SysConfig, rules: FormRules, queryParams: ConfigQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysConfig,
   queryParams: {
     pageNum: 1,
@@ -138,27 +143,27 @@ const data = reactive({
     configType: undefined
   } as ConfigQueryParams,
   rules: {
-    configName: [{required: true, whitespace: true, message: "参数名称不能为空", trigger: "blur"}],
-    configKey: [{required: true, whitespace: true, message: "参数键名不能为空", trigger: "blur"}],
-    configValue: [{required: true, whitespace: true, message: "参数键值不能为空", trigger: "blur"}]
+    configName: [{required: true, whitespace: true, message: "参数名称不能为空", trigger: 'blur'}],
+    configKey: [{required: true, whitespace: true, message: "参数键名不能为空", trigger: 'blur'}],
+    configValue: [{required: true, whitespace: true, message: "参数键值不能为空", trigger: 'blur'}]
   }
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询参数列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listConfig(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysConfig>> => listConfig(queryParams.value), (response: PageRes<SysConfig>): void => {
     configList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     configList.value = []
     total.value = 0
   })
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -167,7 +172,7 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 表单重置 */
-function reset() {
+function reset(): void {
   form.value = {
     configId: undefined,
     configName: undefined,
@@ -180,36 +185,36 @@ function reset() {
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysConfig[]) {
-  ids.value = selection.map(item => item.configId!)
+function handleSelectionChange(selection: SysConfig[]): void {
+  ids.value = selection.map((item: SysConfig): string => item.configId!)
   multiple.value = !selection.length
 }
 
 /** 新增按钮操作 */
-function handleAdd() {
+function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加参数"
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row: SysConfig) {
+function handleUpdate(row: SysConfig): Promise<void> {
   reset()
-  const configId = row.configId!
-  const draft = form.value
-  return getConfig(configId).then(response => {
+  const configId: string = row.configId!
+  const draft: typeof form.value = form.value
+  return getConfig(configId).then((response: R<SysConfig>): void => {
     if (draft !== form.value) return
     form.value = response.data
     open.value = true
@@ -218,9 +223,9 @@ function handleUpdate(row: SysConfig) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(configRef.value)) return
-  const editing = form.value.configId != null
+  const editing: boolean = form.value.configId != null
   await (editing ? updateConfig : addConfig)(form.value)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
@@ -228,27 +233,27 @@ async function submitForm() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(configIds: string[]) {
+function handleDelete(configIds: string[]): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
     return delConfig(configIds)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("system/config/export", {
     ...queryParams.value
   }, `config_${new Date().getTime()}.xlsx`)
 }
 
 /** 刷新缓存按钮操作 */
-function handleRefreshCache() {
-  return refreshCache().then(() => {
+function handleRefreshCache(): Promise<void> {
+  return refreshCache().then((): void => {
     modal.msgSuccess("刷新缓存成功")
   })
 }

@@ -1,11 +1,11 @@
 import {PluginOption} from 'vite'
 import compression from 'vite-plugin-compression'
 
-export default function createCompression(env: Record<string, string>) {
-    const {VITE_BUILD_COMPRESS} = env
+export default function createCompression(env: Record<string, string>): PluginOption[] {
+    const {VITE_BUILD_COMPRESS}: typeof env = env
     const plugin: PluginOption[] = []
     if (VITE_BUILD_COMPRESS) {
-        const compressList = VITE_BUILD_COMPRESS.split(',')
+        const compressList: string[] = VITE_BUILD_COMPRESS.split(',')
         if (compressList.includes('gzip')) {
             // http://doc.ruoyi.vip/ruoyi-vue/other/faq.html#使用gzip解压缩静态文件
             plugin.push(

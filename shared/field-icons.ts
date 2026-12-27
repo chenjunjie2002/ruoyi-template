@@ -1,16 +1,23 @@
 import {colorIcon} from './color-icons'
 
 // 详情、编辑与变更记录共用字段图标。保留各端的原生图标和语义色作为后备。
-function field(pc: string, mobile: string, tone: string) {
+export interface FieldIcon {
+  pc: string
+  mobile: string
+  color: string
+  artwork: string
+}
+
+function field(pc: string, mobile: string, tone: string): FieldIcon {
   // Element Plus 的 Message 表示信封，菜单里的 message 表示通知公告。
-  const artwork = colorIcon(pc === 'Message' ? 'email' : pc)
+  const artwork: string = colorIcon(pc === 'Message' ? 'email' : pc)
   return {pc, mobile, color: 'var(--btn-' + tone + ')', artwork}
 }
 
-const fields = new Map<string, ReturnType<typeof field>>()
+const fields: Map<string, FieldIcon> = new Map<string, FieldIcon>()
 
-function group(pc: string, mobile: string, tone: string, ...labels: string[]) {
-  const icon = field(pc, mobile, tone)
+function group(pc: string, mobile: string, tone: string, ...labels: string[]): void {
+  const icon: FieldIcon = field(pc, mobile, tone)
   for (const label of labels) fields.set(label, icon)
 }
 
@@ -57,9 +64,9 @@ group('Histogram', 'bars', 'violet', '已用大小')
 group('PieChart', 'bars', 'blue', '已用百分比')
 group('Odometer', 'refreshempty', 'teal', '上传速度')
 group('Operation', 'gear', 'violet', '操作')
-const identifier = field('Tickets', 'scan', 'slate')
-const fallback = field('Document', 'info', 'slate')
+const identifier: FieldIcon = field('Tickets', 'scan', 'slate')
+const fallback: FieldIcon = field('Document', 'info', 'slate')
 
-export function fieldIcon(label = '') {
+export function fieldIcon(label: string = ''): FieldIcon {
   return fields.get(label) || (/(编号|编码|代码|ID|主键|序号)$/.test(label) ? identifier : fallback)
 }

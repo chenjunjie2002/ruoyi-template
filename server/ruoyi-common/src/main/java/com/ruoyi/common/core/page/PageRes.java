@@ -32,12 +32,12 @@ public class PageRes<T> {
     private String message;
 
     public static <T> PageRes<T> from(IPage<T> page) {
-        return new PageRes<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(),
+        return new PageRes<T>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(),
                 page.getRecords(), R.SUCCESS, "查询成功");
     }
 
     public static <S, T> PageRes<T> from(IPage<S> page, Function<? super S, T> converter) {
-        return new PageRes<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(),
+        return new PageRes<T>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(),
                 page.getRecords().stream().map(converter).toList(), R.SUCCESS, "查询成功");
     }
 }

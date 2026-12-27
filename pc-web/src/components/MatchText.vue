@@ -8,9 +8,11 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef} from 'vue'
 import {textParts} from '@shared/ui-fields'
-const props = defineProps<{text?: unknown, keyword?: unknown}>()
-const word = computed(() => typeof props.keyword === 'string' ? props.keyword : '')
+interface Props {text?: unknown, keyword?: unknown}
+const props: Readonly<Props> = defineProps<Props>()
+const word: ComputedRef<string> = computed<string>((): string => typeof props.keyword === 'string' ? props.keyword : '')
 </script>
 
 <style scoped>

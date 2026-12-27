@@ -8,7 +8,7 @@ import org.springframework.security.core.Authentication;
  * @author ruoyi
  */
 public class AuthenticationContextHolder {
-    private static final ThreadLocal<Authentication> contextHolder = new ThreadLocal<>();
+    private static final ThreadLocal<Authentication> contextHolder = new ThreadLocal<Authentication>();
 
     public static Authentication getContext() {
         return contextHolder.get();

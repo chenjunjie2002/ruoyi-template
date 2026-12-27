@@ -11,6 +11,7 @@ import com.ruoyi.common.core.domain.dto.SysPostListDto;
 import com.ruoyi.common.core.domain.dto.SysPostOptionsDto;
 import com.ruoyi.common.core.domain.dto.SysPostRemoveDto;
 import com.ruoyi.common.core.domain.pojo.SysPostExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysPostDetailVo;
 import com.ruoyi.common.core.domain.vo.SysPostListVo;
 import com.ruoyi.common.core.domain.vo.SysPostOptionVo;
@@ -47,7 +48,7 @@ public class SysPostController {
     @PreAuthorize("@ss.hasPermi('system:post:list')")
     @PostMapping("/list")
     public PageRes<SysPostListVo> list(@Valid @RequestBody SysPostListDto sysPostListDto) {
-        var post = SysPostConverter.sysPostListDtoToSysPostQueryPojo(sysPostListDto);
+        SysPostQueryPojo post = SysPostConverter.sysPostListDtoToSysPostQueryPojo(sysPostListDto);
         return PageRes.from(postService.selectPostList(post, sysPostListDto.toPage()), SysPostConverter::sysPostToSysPostListVo);
     }
 
@@ -55,8 +56,8 @@ public class SysPostController {
     @PreAuthorize("@ss.hasPermi('system:post:export')")
     @PostMapping("/export")
     public void export(HttpServletResponse response, @Valid @RequestBody SysPostExportDto sysPostExportDto) throws IOException {
-        var post = SysPostConverter.sysPostExportDtoToSysPostQueryPojo(sysPostExportDto);
-        var rows = postService.selectPostList(post).stream()
+        SysPostQueryPojo post = SysPostConverter.sysPostExportDtoToSysPostQueryPojo(sysPostExportDto);
+        List<SysPostExportPojo> rows = postService.selectPostList(post).stream()
                 .map(SysPostConverter::sysPostToSysPostExportPojo).toList();
         FileUtils.writeExcel(response, "岗位数据", SysPostExportPojo.class, rows);
     }

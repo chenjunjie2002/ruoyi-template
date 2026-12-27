@@ -68,36 +68,37 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef} from 'vue'
 import {statusTone} from '@shared/button-actions'
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize} from '@vueuse/core'
-import {clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
+import {type FilterField as Filter, type FilterOption, type FilterResource, clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
 
-type Filter = ReturnType<typeof filterFields>[number]
+type FilterSummary = {field: Filter, text: string}
 interface Props {
   loading?: boolean
-  resource: Parameters<typeof filterFields>[0]
-  model: Record<string, any>
+  resource: FilterResource
+  model: Record<string, unknown>
   dicts?: Record<string, {value: string, label: string}[]>
   types?: {dictName?: string, dictType?: string}[]
   exclude?: string[]
 }
 const props: Props = defineProps<Props>()
-const emit = defineEmits<{search: [], reset: []}>()
-const form = ref<{ $el: HTMLElement }>()
-const {width: measuredWidth} = useElementSize(() => form.value?.$el)
+const emit: ((evt: 'search') => void) & ((evt: 'reset') => void) = defineEmits<{search: [], reset: []}>()
+const form: Ref<{ $el: HTMLElement } | undefined> = ref<{ $el: HTMLElement }>()
+const {width: measuredWidth}: ReturnType<typeof useElementSize> = useElementSize((): HTMLElement | undefined => form.value?.$el)
 // v-show 隐藏时宽度是 0，保留原列数，避免重新显示时先切成单列再撑高列表。
-const width = computed<number>(previous => measuredWidth.value || previous || 0)
-const id = useId()
-const expanded = ref(false)
+const width: ComputedRef<number> = computed<number>((previous: number | undefined): number => measuredWidth.value || previous || 0)
+const id: string = useId()
+const expanded: Ref<boolean> = ref<boolean>(false)
 
 // 表格、导出和分页继续使用上次提交的条件。草稿只保留改动项，undefined 表示主动清空。
-const edits = ref<Record<string, unknown>>({})
-const draft = computed(() => ({...props.model, ...edits.value}))
-const hasEdits = computed(() => Object.keys(edits.value).length > 0)
-function edit(field: Filter, value: unknown, end = false) {
-  const key = end ? field.end : field.param
+const edits: Ref<Record<string, unknown>> = ref<Record<string, unknown>>({})
+const draft: ComputedRef<Record<string, unknown>> = computed<Record<string, unknown>>((): Record<string, unknown> => ({...props.model, ...edits.value}))
+const hasEdits: ComputedRef<boolean> = computed<boolean>((): boolean => Object.keys(edits.value).length > 0)
+function edit(field: Filter, value: unknown, end: boolean = false): void {
+  const key: string = end ? field.end : field.param
   const normalized: Record<string, unknown> = {}
   updateFilter(normalized, field, value, end)
   if (filterValue(normalized, field, end) === filterValue(props.model, field, end)) delete edits.value[key]
@@ -105,70 +106,70 @@ function edit(field: Filter, value: unknown, end = false) {
 }
 
 // 关联入口（如操作人、字典类型）可直接切换查询范围，只同步受影响的字段。
-watch(() => ({...props.model}), (next, previous) => {
+watch((): Record<string, unknown> => ({...props.model}), (next: Record<string, unknown>, previous: Record<string, unknown>): void => {
   for (const key of Object.keys(edits.value)) {
     if (next[key] !== previous[key]) delete edits.value[key]
   }
 })
 
 function rangeValue(field: Filter): [string, string] | null {
-  const start = filterValue(draft.value, field)
-  const end = filterValue(draft.value, field, true)
+  const start: string = filterValue(draft.value, field)
+  const end: string = filterValue(draft.value, field, true)
   return start && end ? [start, end] : null
 }
 
-function setRange(field: Filter, range: string[] | null) {
+function setRange(field: Filter, range: string | string[] | null): void {
   edit(field, range?.[0])
   edit(field, range?.[1], true)
 }
-const fields = computed(() => filterFields(props.resource).filter(field => !props.exclude?.includes(field.key)).map(field => {
+const fields: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => filterFields(props.resource).filter((field: Filter): boolean => !props.exclude?.includes(field.key)).map((field: Filter): Filter => {
   if (field.kind === 'dictTypes') {
-    field.options = (props.types ?? []).map(type => ({value: type.dictType!, text: type.dictName!}))
+    field.options = (props.types ?? []).map((type: { dictName?: string; dictType?: string }): FilterOption => ({value: type.dictType!, text: type.dictName!}))
   } else if (props.dicts?.[field.kind]) {
-    field.options = props.dicts[field.kind].map(({value, label}) => ({value: String(value), text: label}))
+    field.options = props.dicts[field.kind].map(({value, label}: { value: string; label: string }): FilterOption => ({value: String(value), text: label}))
   }
   return field
 }))
-const quick = computed(() => fields.value.filter((field: Filter) => field.quick >= 0).sort((a: Filter, b: Filter) => a.quick - b.quick))
+const quick: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => fields.value.filter((field: Filter): boolean => field.quick >= 0).sort((a: Filter, b: Filter): number => a.quick - b.quick))
 // 已读统计与较长的组合标签也占用行内宽度。
-const availableWidth = computed(() => width.value - (props.resource === 'read' ? 175 : 0))
-const compact = computed(() => {
-  const count = availableWidth.value >= 1090 ? 3 : availableWidth.value >= 800 ? 2 : 1
+const availableWidth: ComputedRef<number> = computed<number>((): number => width.value - (props.resource === 'read' ? 175 : 0))
+const compact: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => {
+  const count: 1 | 3 | 2 = availableWidth.value >= 1090 ? 3 : availableWidth.value >= 800 ? 2 : 1
   return quick.value.slice(0, count)
 })
-const visible = computed(() => expanded.value ? fields.value : compact.value)
-const stacked = computed(() => expanded.value || availableWidth.value < 565)
-const columnCount = computed(() => expanded.value ? Math.min(4, Math.max(1, Math.floor(width.value / 275))) : compact.value.length)
+const visible: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => expanded.value ? fields.value : compact.value)
+const stacked: ComputedRef<boolean> = computed<boolean>((): boolean => expanded.value || availableWidth.value < 565)
+const columnCount: ComputedRef<number> = computed<number>((): number => expanded.value ? Math.min(4, Math.max(1, Math.floor(width.value / 275))) : compact.value.length)
 
-function isRadio(item: Filter) {
+function isRadio(item: Filter): boolean {
   return item.kind !== 'dictTypes' && item.options.length > 0 && item.options.length <= 2
 }
 
-function active(model: Record<string, unknown>, item: Filter) {
+function active(model: Record<string, unknown>, item: Filter): boolean {
   if (item.kind === 'context' || item.kind === 'dictTypes') return false
   return filterValue(model, item) !== '' || (!!item.end && filterValue(model, item, true) !== '')
 }
 
-const extra = computed(() => fields.value.filter((item: Filter) => !compact.value.includes(item)))
-const hiddenCount = computed(() => extra.value.filter((item: Filter) => active(draft.value, item)).length)
+const extra: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => fields.value.filter((item: Filter): boolean => !compact.value.includes(item)))
+const hiddenCount: ComputedRef<number> = computed<number>((): number => extra.value.filter((item: Filter): boolean => active(draft.value, item)).length)
 // 仅概括收起的已应用条件。变更日志已有独立的操作人、操作编号标签。
-const summary = computed(() => extra.value.filter((field: Filter) => active(props.model, field)
+const summary: ComputedRef<FilterSummary[]> = computed<FilterSummary[]>((): FilterSummary[] => extra.value.filter((field: Filter): boolean => active(props.model, field)
     && !(props.resource === 'changes' && ['actorId', 'operationId'].includes(field.key)))
-    .map((field: Filter) => ({field, text: summaryText(field)})))
+    .map((field: Filter): FilterSummary => ({field, text: summaryText(field)})))
 
-function summaryText(field: Filter) {
+function summaryText(field: Filter): string {
   if (filterLabelOnly.has(field.key)) return ''
-  const value = filterValue(props.model, field)
-  if (!field.end) return field.options.find(option => option.value === value)?.text ?? value
-  const end = filterValue(props.model, field, true)
+  const value: string = filterValue(props.model, field)
+  if (!field.end) return field.options.find((option: FilterOption): boolean => option.value === value)?.text ?? value
+  const end: string = filterValue(props.model, field, true)
   if (value.endsWith(' 00:00:00') && end.endsWith(' 23:59:59')) {
-    const first = value.slice(0, 10), last = end.slice(0, 10)
+    const first: string = value.slice(0, 10), last: string = end.slice(0, 10)
     return first === last ? first : first + ' 至 ' + last
   }
   return [value, end].filter(Boolean).join(' 至 ')
 }
 
-function removeCondition(field: Filter, event: MouseEvent) {
+function removeCondition(field: Filter, event: MouseEvent): void {
   if (props.loading) return
   window.clearTimeout(enterTimer)
   clearFilters(props.model, [field])
@@ -177,28 +178,28 @@ function removeCondition(field: Filter, event: MouseEvent) {
 }
 
 let enterTimer: number | undefined
-onBeforeUnmount(() => window.clearTimeout(enterTimer))
-onDeactivated(() => window.clearTimeout(enterTimer))
+onBeforeUnmount((): void => window.clearTimeout(enterTimer))
+onDeactivated((): void => window.clearTimeout(enterTimer))
 
-function onEnter(event: KeyboardEvent) {
+function onEnter(event: KeyboardEvent): void {
   if (event.isComposing || event.keyCode === 229 || event.repeat || (event.target as Element).closest('button, textarea, .el-date-editor, .el-select')) return
   // 日期和下拉列表的回车只确认当前选值。文本搜索不冒泡，避免同时提交外层授权弹窗。
   window.clearTimeout(enterTimer)
   enterTimer = window.setTimeout(search, 0)
 }
 
-function search() {
+function search(): void {
   if (props.loading) return
   window.clearTimeout(enterTimer)
   for (const field of fields.value) {
     if (invalidInteger(draft.value, field)) {
       expanded.value = true
-      nextTick(() => form.value?.$el.querySelector<HTMLInputElement>('input:invalid')?.reportValidity())
+      nextTick((): boolean | undefined => form.value?.$el.querySelector<HTMLInputElement>('input:invalid')?.reportValidity())
       return
     }
     if (!field.end) continue
-    const start = filterValue(draft.value, field)
-    const end = filterValue(draft.value, field, true)
+    const start: string = filterValue(draft.value, field)
+    const end: string = filterValue(draft.value, field, true)
     if (start && end && start > end) {
       setRange(field, [end, start])
     }
@@ -212,19 +213,19 @@ function search() {
   emit('search')
 }
 
-function resetFields() {
+function resetFields(): void {
   window.clearTimeout(enterTimer)
   edits.value = {}
   clearFilters(props.model, fields.value)
   expanded.value = false
 }
 
-function reset() {
+function reset(): void {
   if (!props.loading) emit('reset')
 }
 
 // 只有真正参与查询、且能由本表单重置的项目才提供恢复入口。
-const resetApplied = computed(() => fields.value.some((field: Filter) => active(props.model, field)) ? reset : undefined)
+const resetApplied: ComputedRef<(() => void) | undefined> = computed<(() => void) | undefined>((): (() => void) | undefined => fields.value.some((field: Filter): boolean => active(props.model, field)) ? reset : undefined)
 defineExpose({resetFields, resetApplied})
 </script>
 

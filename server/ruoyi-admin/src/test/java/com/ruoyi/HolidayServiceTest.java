@@ -22,11 +22,11 @@ import static org.assertj.core.api.Assertions.*;
 class HolidayServiceTest {
     @Test
     void statusAndWeekendAreIndependentAndEqualStatusesCanRepeat() {
-        var off = new HolidaySchedulePojo.Day("2023-12-31", "元旦", true);
-        var work = new HolidaySchedulePojo.Day("2024-02-04", "春节", false);
-        var input = new HolidaySchedulePojo(2024, List.of(work, off, work));
+        HolidaySchedulePojo.Day off = new HolidaySchedulePojo.Day("2023-12-31", "元旦", true);
+        HolidaySchedulePojo.Day work = new HolidaySchedulePojo.Day("2024-02-04", "春节", false);
+        HolidaySchedulePojo input = new HolidaySchedulePojo(2024, List.of(work, off, work));
         checkCalendar(2024, input);
-        var rows = SysHolidayConverter.holidaySchedulePojoToSysHoliday(input, List.of(), LocalDateTime.now());
+        List<SysHoliday> rows = SysHolidayConverter.holidaySchedulePojoToSysHoliday(input, List.of(), LocalDateTime.now());
         assertThat(rows).hasSize(367);
         assertThat(rows.getFirst().getDayType()).isEqualTo(HOLIDAY.getValue());
         assertThat(rows.get(35).getDayType()).isEqualTo(MAKEUP_WORKDAY.getValue());
@@ -51,11 +51,12 @@ class HolidayServiceTest {
     @Test
     void everySupportedCalendarHasAllTermsAndDoesNotRepeatLeapMonthFestivals() {
         for (int year = FIRST_YEAR; year <= 2027; year++) {
-            var events = SysHolidayConverter.localDays(year).stream().flatMap(day -> calendarEvents(day).stream()).toList();
-            assertThat(events).filteredOn(event -> SOLAR_TERM.getValue().equals(event.getEventType()))
+            List<SysHolidayEvent> events = SysHolidayConverter.localDays(year).stream()
+                    .flatMap((SysHoliday day) -> calendarEvents(day).stream()).toList();
+            assertThat(events).filteredOn((SysHolidayEvent event) -> SOLAR_TERM.getValue().equals(event.getEventType()))
                     .extracting(SysHolidayEvent::getEventName).hasSize(SOLAR_TERMS_PER_YEAR).doesNotHaveDuplicates();
-            assertThat(events).filteredOn(event -> "端午节".equals(event.getEventName())).hasSize(1);
-            assertThat(events).filteredOn(event -> "中秋节".equals(event.getEventName())).hasSize(1);
+            assertThat(events).filteredOn((SysHolidayEvent event) -> "端午节".equals(event.getEventName())).hasSize(1);
+            assertThat(events).filteredOn((SysHolidayEvent event) -> "中秋节".equals(event.getEventName())).hasSize(1);
         }
     }
 
@@ -66,9 +67,9 @@ class HolidayServiceTest {
 
     @Test
     void rejectsMalformedSchedulesAndConflictingStatuses() {
-        var off = new HolidaySchedulePojo.Day("2022-12-31", "元旦", true);
-        var work = new HolidaySchedulePojo.Day("2023-01-28", "春节", false);
-        for (var bad : List.of(new HolidaySchedulePojo(2022, List.of(off)),
+        HolidaySchedulePojo.Day off = new HolidaySchedulePojo.Day("2022-12-31", "元旦", true);
+        HolidaySchedulePojo.Day work = new HolidaySchedulePojo.Day("2023-01-28", "春节", false);
+        for (HolidaySchedulePojo bad : List.of(new HolidaySchedulePojo(2022, List.of(off)),
                 new HolidaySchedulePojo(2023, List.of(off)),
                 new HolidaySchedulePojo(2023, List.of()),
                 new HolidaySchedulePojo(2023, List.of(work, new HolidaySchedulePojo.Day(work.getDate(), "春节", true))),
@@ -78,7 +79,7 @@ class HolidayServiceTest {
                 new HolidaySchedulePojo(2023, List.of(new HolidaySchedulePojo.Day("2023-02-29", "春节", true))),
                 new HolidaySchedulePojo(2023, List.of(new HolidaySchedulePojo.Day("2023-01-01", "元旦", null))))) {
             assertThatThrownBy(() -> checkCalendar(2023, bad)).isInstanceOfSatisfying(ServiceException.class,
-                    ex -> assertThat(ex.getCode()).isEqualTo(HOLIDAY_INVALID.getValue()));
+                    (ServiceException ex) -> assertThat(ex.getCode()).isEqualTo(HOLIDAY_INVALID.getValue()));
         }
     }
 }

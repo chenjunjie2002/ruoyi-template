@@ -38,6 +38,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -176,7 +177,7 @@ class OperLogIntegrationTest {
         assertThat(menus.selectRolePermissions(List.of())).isEmpty();
         assertThat(changes.selectAuditObjects(ChangeLogConstants.USER, List.of(UserConstants.ADMIN_USER_ID)))
                 .isNotEmpty();
-        var query = new SysChangeLogQueryDto().setObjectType(ChangeLogConstants.USER).setObjectId(id);
+        SysChangeLogQueryDto query = new SysChangeLogQueryDto().setObjectType(ChangeLogConstants.USER).setObjectId(id);
         assertThat(changes.selectChanges(query, List.of(ChangeLogConstants.USER), List.of(id),
                 new DataScopePojo(), new DataScopePojo(), new DataScopePojo(), true, query.toPage())).isNotNull();
         assertThat(files.lockObjects("probe", List.of(id))).isNotNull();
@@ -193,8 +194,8 @@ class OperLogIntegrationTest {
         assertThat(LogAspect.currentCall()).isNull();
         assertThat(MDC.get(OperLogConstants.TRACE_ID)).isEqualTo(previous);
         String trace = error.responseHeaders().entrySet().stream()
-                .filter(header -> "X-Probe-Trace".equalsIgnoreCase(header.getKey()))
-                .flatMap(header -> header.getValue().stream()).findFirst().orElseThrow();
+                .filter((Map.Entry<String, Collection<String>> header) -> "X-Probe-Trace".equalsIgnoreCase(header.getKey()))
+                .flatMap((Map.Entry<String, Collection<String>> header) -> header.getValue().stream()).findFirst().orElseThrow();
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(logs.selectTrace(trace)).hasSize(1));
         SysOperLog entry = logs.selectOperLogById(logs.selectTrace(trace).getFirst().getId());
         assertThat(entry.getHttpStatus()).isEqualTo(503);
@@ -234,7 +235,7 @@ class OperLogIntegrationTest {
         assertThat(b.getStatus()).isEqualTo(1);
         assertThat(b.getBusinessCode()).isEqualTo(R.FAIL);
         assertThat(b.getErrorMsg()).isEqualTo("业务失败");
-        assertThat(nodes.get("并行调用")).hasSize(2).allSatisfy(node -> {
+        assertThat(nodes.get("并行调用")).hasSize(2).allSatisfy((SysOperLog node) -> {
             assertThat(node.getPreviousSysOperLogId()).isEqualTo(b.getId());
             assertThat(node.getParentSysOperLogId()).isEqualTo(root.getId());
             assertThat(node.getStatus()).isZero();

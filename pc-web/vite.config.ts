@@ -1,3 +1,4 @@
+import type {ConfigEnv, UserConfig} from 'vite'
 import {randomUUID} from 'node:crypto'
 import {defineConfig, loadEnv} from 'vite'
 import path from 'path'
@@ -5,12 +6,12 @@ import createVitePlugins from './vite/plugins'
 
 
 // https://vitejs.dev/config/
-export default defineConfig(({mode, command}) => {
-    const version = command === 'build' && mode !== 'development' ? randomUUID() : ''
-    const env = loadEnv(mode, process.cwd())
-    const baseUrl = env.VITE_APP_BASE_URL // 后端接口
+export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
+    const version: string = command === 'build' && mode !== 'development' ? randomUUID() : ''
+    const env: Record<string, string> = loadEnv(mode, process.cwd())
+    const baseUrl: string = env.VITE_APP_BASE_URL // 后端接口
     console.log(baseUrl)
-    const {VITE_APP_ENV} = env
+    const {VITE_APP_ENV}: typeof env = env
     return {
         // 部署生产环境和开发环境下的URL。
         // 默认情况下，vite 会假设你的应用是被部署在一个域名的根路径上
@@ -24,7 +25,7 @@ export default defineConfig(({mode, command}) => {
             {
                 name: 'resource-version',
                 apply: 'build',
-                generateBundle() {
+                generateBundle(): void {
                     this.emitFile({type: 'asset', fileName: 'version.json', source: JSON.stringify({version})})
                 }
             }
@@ -67,7 +68,7 @@ export default defineConfig(({mode, command}) => {
                 '/dev-api': {
                     target: baseUrl,
                     changeOrigin: true,
-                    rewrite: (p) => p.replace(/^\/dev-api/, '')
+                    rewrite: (p: string): string => p.replace(/^\/dev-api/, '')
                 },
                 // springdoc proxy
                 '^/v3/api-docs/(.*)': {
@@ -82,7 +83,7 @@ export default defineConfig(({mode, command}) => {
                     {
                         postcssPlugin: 'internal:charset-removal',
                         AtRule: {
-                            charset: (atRule: any) => {
+                            charset: (atRule: import('postcss').AtRule): void => {
                                 if (atRule.name === 'charset') {
                                     atRule.remove()
                                 }

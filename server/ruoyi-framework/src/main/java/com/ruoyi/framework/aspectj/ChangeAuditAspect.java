@@ -30,6 +30,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -68,7 +69,7 @@ public class ChangeAuditAspect {
         Set<String> ids = creating ? Set.of() : objectIds(args, audit);
         if (DEPT.equals(type) && UPDATE.equals(audit.action())) {
             SysDept dept = (SysDept) args[audit.idArgument()];
-            ids = new TreeSet<>(mapper.selectAffectedDeptIds(dept.getId(), dept.getSysDeptId()));
+            ids = new TreeSet<String>(mapper.selectAffectedDeptIds(dept.getId(), dept.getSysDeptId()));
         }
         Map<String, Map<String, Object>> before = snapshot(type, ids, audit.relations());
         if ((GRANT.equals(audit.action()) || REVOKE.equals(audit.action())) && before.size() != ids.size()) {
@@ -81,7 +82,7 @@ public class ChangeAuditAspect {
             SysDictType dict = (SysDictType) args[audit.idArgument()];
             String oldType = MapUtil.getStr(before.get(dict.getId()), SysDictType.Fields.dictType);
             if (!Objects.equals(oldType, dict.getDictType())) {
-                codes = new TreeSet<>(mapper.selectDictCodes(oldType));
+                codes = new TreeSet<String>(mapper.selectDictCodes(oldType));
             }
         }
         Map<String, Map<String, Object>> oldData = snapshot(DATA, codes, audit.relations());
@@ -93,7 +94,7 @@ public class ChangeAuditAspect {
         if (creating && after.isEmpty()) {
             throw new ServiceException("无法读取新增记录");
         }
-        List<SysChangeLog> rows = new ArrayList<>();
+        List<SysChangeLog> rows = new ArrayList<SysChangeLog>();
         if (!codes.isEmpty()) {
             Map<String, Map<String, Object>> newData = snapshot(DATA, codes, audit.relations());
             for (String code : codes) {
@@ -113,8 +114,8 @@ public class ChangeAuditAspect {
                 continue;
             }
             Map<String, Object> record = newRow.isEmpty() ? oldRow : newRow;
-            Map<String, String[]> changes = new LinkedHashMap<>();
-            Set<String> keys = new LinkedHashSet<>(oldRow.keySet());
+            Map<String, String[]> changes = new LinkedHashMap<String, String[]>();
+            Set<String> keys = new LinkedHashSet<String>(oldRow.keySet());
             keys.addAll(newRow.keySet());
             for (String key : keys) {
                 if (!FIELDS.containsKey(key) || (USER.equals(type) && SysDept.Fields.deptName.equals(key))
@@ -139,9 +140,9 @@ public class ChangeAuditAspect {
                 profile = false;
                 if (SysUser.Fields.roleIds.equals(relation)) {
                     // 拆开每项角色关系，查询角色历史时不带出同次保存的其他角色和用户资料。
-                    removed.forEach((roleId, name) -> rows.add(entry(audit, eventId, type, record,
+                    removed.forEach((String roleId, String name) -> rows.add(entry(audit, eventId, type, record,
                             Map.of(relation, new String[]{name, null})).setSysRoleId(roleId)));
-                    added.forEach((roleId, name) -> rows.add(entry(audit, eventId, type, record,
+                    added.forEach((String roleId, String name) -> rows.add(entry(audit, eventId, type, record,
                             Map.of(relation, new String[]{null, name})).setSysRoleId(roleId)));
                 } else {
                     changes.put(relation, new String[]{names(removed), names(added)});
@@ -174,7 +175,7 @@ public class ChangeAuditAspect {
             value = BeanUtil.getProperty(value, audit.idField());
         }
         if (value instanceof String[] ids) {
-            return Arrays.stream(ids).filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
+            return Arrays.stream(ids).filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet<String>::new));
         }
         if (value instanceof String id) {
             return Set.of(id);
@@ -183,7 +184,7 @@ public class ChangeAuditAspect {
     }
 
     private Map<String, Map<String, Object>> snapshot(String type, Set<String> ids, String[] relations) {
-        Map<String, Map<String, Object>> rows = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> rows = new LinkedHashMap<String, Map<String, Object>>();
         if (ids.isEmpty()) {
             return rows;
         }
@@ -194,21 +195,21 @@ public class ChangeAuditAspect {
             return rows;
         }
         for (String relation : relations) {
-            Map<String, Map<String, String>> links = new HashMap<>();
+            Map<String, Map<String, String>> links = new HashMap<String, Map<String, String>>();
             for (Map<String, Object> link : mapper.selectAuditLinks(relation, rows.keySet())) {
                 String ownerId = MapUtil.getStr(link, SysUser.Fields.id);
                 String linkedId = MapUtil.getStr(link, SysChangeLog.Fields.objectId);
-                links.computeIfAbsent(ownerId, key -> new LinkedHashMap<>())
+                links.computeIfAbsent(ownerId, (String key) -> new LinkedHashMap<String, String>())
                         .put(linkedId, display(linkedId, MapUtil.getStr(link, SysChangeLog.Fields.objectName)));
             }
-            links.forEach((id, names) -> rows.get(id).put(relation, names));
+            links.forEach((String id, Map<String, String> names) -> rows.get(id).put(relation, names));
         }
         return rows;
     }
 
     @SuppressWarnings("unchecked")
     private Map<String, String> difference(Map<String, Object> left, Map<String, Object> right, String relation) {
-        Map<String, String> delta = new LinkedHashMap<>((Map<String, String>) left.getOrDefault(relation, Map.of()));
+        Map<String, String> delta = new LinkedHashMap<String, String>((Map<String, String>) left.getOrDefault(relation, Map.of()));
         delta.keySet().removeAll(((Map<?, ?>) right.getOrDefault(relation, Map.of())).keySet());
         return delta;
     }
@@ -269,7 +270,7 @@ public class ChangeAuditAspect {
                     if (profile) {
                         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
                         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-                        transaction.executeWithoutResult(status -> write(rows));
+                        transaction.executeWithoutResult((TransactionStatus status) -> write(rows));
                     }
                 } catch (RuntimeException ex) {
                     log.warn("普通资料已提交，变更审计未保存，操作编号 {}，功能 {}，记录 {}，异常类型 {}",

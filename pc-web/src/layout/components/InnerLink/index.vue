@@ -11,7 +11,8 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps({
+import type {Ref} from 'vue'
+const props: { readonly src: string; readonly iframeId?: string | undefined } = defineProps({
   src: {
     type: String,
     default: "/"
@@ -21,13 +22,13 @@ const props = defineProps({
   }
 })
 
-const loading = ref<boolean>(true)
-const height = ref<string>(document.documentElement.clientHeight - 94.5 + 'px')
-const iframeRef = ref<HTMLIFrameElement | null>(null)
+const loading: Ref<boolean> = ref<boolean>(true)
+const height: Ref<string> = ref<string>(document.documentElement.clientHeight - 94.5 + 'px')
+const iframeRef: Ref<HTMLIFrameElement | null> = ref<HTMLIFrameElement | null>(null)
 
-onMounted(() => {
+onMounted((): void => {
   if (iframeRef.value) {
-    iframeRef.value.onload = () => {
+    iframeRef.value.onload = (): void => {
       loading.value = false
     }
   }

@@ -43,49 +43,51 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef} from 'vue'
 import {dayjs} from 'element-plus'
 import {useEventListener, useMediaQuery} from '@vueuse/core'
-import {dateKey} from '@shared/holiday'
+import {dateKey, type PickerInfo, type CalendarDay} from '@shared/holiday'
 import {calendarDay, loadHolidays, loadPanelDates, loadRange, pickerInfo} from '@/utils/holiday'
 
 defineOptions({inheritAttrs: false})
-const props = defineProps<{
+interface Props {
   modelValue?: string | string[] | null
   valueFormat?: string
   type: 'date' | 'datetime' | 'daterange' | 'datetimerange'
-}>()
-const singleMonth = useMediaQuery('(max-width: 768px)')
-const rangePopper = {modifiers: [{name: 'preventOverflow', options: {altAxis: true, padding: 8, tether: false}}]}
+}
+const props: Readonly<Props> = defineProps<Props>()
+const singleMonth: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 768px)')
+const rangePopper: { modifiers: { name: string; options: { altAxis: boolean; padding: number; tether: boolean } }[] } = {modifiers: [{name: 'preventOverflow', options: {altAxis: true, padding: 8, tether: false}}]}
 const dayBounds: [Date, Date] = [new Date(2000, 0, 1), new Date(2000, 0, 1, 23, 59, 59)]
-const range = computed(() => props.type === 'daterange' || props.type === 'datetimerange')
-const emit = defineEmits(['update:modelValue'])
-const picker = ref<{handleClose(): void}>()
-const year = ref(new Date().getFullYear())
-const start = ref('')
-const end = ref('')
-const hover = ref('')
-const info = computed(() => pickerInfo(year.value, start.value, end.value, hover.value || end.value || start.value))
+const range: ComputedRef<boolean> = computed<boolean>((): boolean => props.type === 'daterange' || props.type === 'datetimerange')
+const emit: (event: 'update:modelValue', value: string | string[] | null) => void = defineEmits(['update:modelValue'])
+const picker: Ref<{handleClose(): void} | undefined> = ref<{handleClose(): void}>()
+const year: Ref<number> = ref<number>(new Date().getFullYear())
+const start: Ref<string> = ref<string>('')
+const end: Ref<string> = ref<string>('')
+const hover: Ref<string> = ref<string>('')
+const info: ComputedRef<PickerInfo> = computed<PickerInfo>((): PickerInfo => pickerInfo(year.value, start.value, end.value, hover.value || end.value || start.value))
 
-function panelChange(dates: Date[] | Date) {
+function panelChange(dates: Date[] | Date): void {
   year.value = (Array.isArray(dates) ? dates[0] : dates).getFullYear()
   hover.value = ''
   void loadPanelDates(dates)
 }
 
-function parseValue(value: string | string[] | null | undefined) {
-  return [value || []].flat().map(item => dayjs(item, props.valueFormat).toDate())
-    .filter(date => Number.isFinite(date.getTime()))
+function parseValue(value: string | string[] | null | undefined): Date[] {
+  return [value || []].flat().map((item: string): Date => dayjs(item, props.valueFormat).toDate())
+    .filter((date: Date): boolean => Number.isFinite(date.getTime()))
 }
 
 // 区间编辑器会在面板关闭前连续写入值。Esc 同时覆盖输入框和传送到 body 的日历面板。
-const tools = ref<HTMLElement>()
+const tools: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 let initialRange: string[] | null | undefined
-useEventListener(() => tools.value?.closest<HTMLElement>('.el-picker-panel'), 'keydown', onPickerKey, {capture: true})
+useEventListener((): HTMLElement | null | undefined => tools.value?.closest<HTMLElement>('.el-picker-panel'), 'keydown', onPickerKey, {capture: true})
 
-function onPickerKey(event: KeyboardEvent) {
+function onPickerKey(event: KeyboardEvent): void {
   if (initialRange === undefined || event.isComposing || event.repeat) return
   // 手选第二个日期后焦点会留在日期格，此时区间已经写入草稿。月份、时间与快捷按钮仍由组件处理。
-  const confirm = event.key === 'Enter' && start.value && end.value
+  const confirm: boolean | "" = event.key === 'Enter' && start.value && end.value
       && event.target instanceof Element && event.target.matches('.el-date-table td')
   if (!confirm && event.key !== 'Escape') return
   event.preventDefault()
@@ -95,49 +97,49 @@ function onPickerKey(event: KeyboardEvent) {
   picker.value?.handleClose()
 }
 
-function open(visible: boolean) {
+function open(visible: boolean): void {
   if (!visible) {
     initialRange = undefined
     hover.value = ''
     return
   }
   if (range.value) initialRange = Array.isArray(props.modelValue) ? [...props.modelValue] : null
-  const dates = parseValue(props.modelValue)
+  const dates: Date[] = parseValue(props.modelValue)
   panelChange(dates.length ? dates : [new Date()])
   select(dates)
 }
 
-function select(dates: (Date | string | null)[]) {
+function select(dates: (Date | string | null)[]): void {
   start.value = dateKey(dates[0])
   end.value = dateKey(dates[1])
   hover.value = ''
   if (start.value && end.value) void loadRange(start.value, end.value)
 }
 
-function commit(value: string | string[] | null) {
+function commit(value: string | string[] | null): void {
   select(parseValue(value))
   emit('update:modelValue', value)
 }
 
-function choose(from: string, to: string) {
+function choose(from: string, to: string): void {
   // 与手选区间写入同一个筛选草稿，仍由搜索按钮提交。
-  const partial = start.value && !end.value
-  const datesOnly = props.type === 'daterange'
-  const format = props.valueFormat || (datesOnly ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss')
+  const partial: boolean | "" = start.value && !end.value
+  const datesOnly: boolean = props.type === 'daterange'
+  const format: string = props.valueFormat || (datesOnly ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss')
   commit([dayjs(from).startOf('day').format(format), dayjs(to).endOf('day').format(format)])
   if (partial || datesOnly) picker.value?.handleClose()
 }
 
-function retry() {
+function retry(): void {
   for (const value of info.value.failed) void loadHolidays(value, true)
   void loadPanelDates(new Date(year.value, 0, 1))
 }
 
 type Cell = {dayjs?: {format(pattern: string): string}}
-function mark(cell: Cell) {
+function mark(cell: Cell): CalendarDay {
   return calendarDay(cell.dayjs?.format('YYYY-MM-DD') ?? '')
 }
-function inspect(cell: Cell) {
+function inspect(cell: Cell): void {
   hover.value = cell.dayjs?.format('YYYY-MM-DD') ?? ''
 }
 </script>

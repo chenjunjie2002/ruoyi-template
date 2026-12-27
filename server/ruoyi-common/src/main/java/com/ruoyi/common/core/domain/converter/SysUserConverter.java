@@ -34,6 +34,8 @@ import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import lombok.experimental.UtilityClass;
 
+import java.util.Map;
+
 @UtilityClass
 public class SysUserConverter {
     public SysUser updateUserProfileDtoToSysUser(UpdateUserProfileDto updateUserProfileDto) {
@@ -470,8 +472,8 @@ public class SysUserConverter {
         if (label == null || label.isBlank()) {
             return null;
         }
-        var labels = ChangeLogConstants.VALUE_LABELS.get(field);
-        for (var option : labels.entrySet()) {
+        Map<String, String> labels = ChangeLogConstants.VALUE_LABELS.get(field);
+        for (Map.Entry<String, String> option : labels.entrySet()) {
             if (option.getValue().equals(label)) {
                 return option.getKey();
             }

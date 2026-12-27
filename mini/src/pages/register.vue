@@ -54,24 +54,26 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/utils/request'
 import {colorIcon} from '@shared/color-icons'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {accountLength, passwordLength, passwordPattern} from '@shared/ui-fields'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment, locateField} from '@/utils/common'
-import {getCodeImg, register} from '@/api/login'
-import {ref} from "vue"
+import type {AppConfig} from '@/config'
+import {type Credentials, type Captcha, getCodeImg, register} from '@/api/login'
+import {ref, type Ref} from "vue"
 import {useConfigStore} from '@/store'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
-const globalConfig = useConfigStore().config
-const focusedField = ref("")
-const codeUrl = ref("")
+const globalConfig: AppConfig = useConfigStore().config
+const focusedField: Ref<string> = ref<string>("")
+const codeUrl: Ref<string> = ref<string>("")
 // 验证码开关
-const captchaEnabled = ref(true)
-const registerForm = ref({
+const captchaEnabled: Ref<boolean> = ref<boolean>(true)
+const registerForm: Ref<Credentials & {confirmPassword: string}> = ref<Credentials & {confirmPassword: string}>({
   username: "",
   password: "",
   confirmPassword: "",
@@ -80,15 +82,15 @@ const registerForm = ref({
 })
 
 // 用户登录
-function handleUserLogin() {
+function handleUserLogin(): void {
   tab.redirectTo('/pages/login')
 }
 
-const submitting = ref(false)
+const submitting: Ref<boolean> = ref<boolean>(false)
 
-async function getCode() {
+async function getCode(): Promise<void> {
   try {
-    const {data} = await getCodeImg()
+    const {data}: R<Captcha> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
     if (!captchaEnabled.value) return
     codeUrl.value = 'data:image/gif;base64,' + data.img
@@ -99,14 +101,14 @@ async function getCode() {
   }
 }
 
-function invalid(key: string, message: string) {
+function invalid(key: string, message: string): void {
   locateField(key)
   modal.msgWarning(message)
 }
 
-async function handleRegister() {
+async function handleRegister(): Promise<void> {
   if (submitting.value) return
-  const {username, password, confirmPassword, code, uuid} = registerForm.value
+  const {username, password, confirmPassword, code, uuid}: typeof registerForm.value = registerForm.value
   if (!username.trim()) return invalid('username', '请输入您的账号')
   if (username.trim().length < accountLength.min || username.trim().length > accountLength.max) {
     return invalid('username', '用户账号长度必须介于 2 和 20 之间')

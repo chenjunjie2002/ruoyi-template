@@ -24,12 +24,14 @@
 <script setup lang="ts">
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
-const iconList = ref<string[]>([])
+import type {Ref} from 'vue'
+
+const iconList: Ref<string[]> = ref<string[]>([])
 const originList: string[] = []
-const key = ref<string>('')
-const active = ref<string>('')
-const emit = defineEmits(['select'])
-const value = defineModel<boolean>({required: true})
+const key: Ref<string> = ref<string>('')
+const active: Ref<string> = ref<string>('')
+const emit: (event: 'select', icon: string) => void = defineEmits<{select: [icon: string]}>()
+const value: Ref<boolean> = defineModel<boolean>({required: true})
 for (const [key] of Object.entries(ElementPlusIconsVue)) {
   iconList.value.push(key)
   originList.push(key)
@@ -49,9 +51,9 @@ function onSelect(icon: string): void {
   }
 }
 
-watch(key, (val: string) => {
+watch(key, (val: string): void => {
   if (val) {
-    iconList.value = originList.filter(name => name.indexOf(val) > -1)
+    iconList.value = originList.filter((name: string): boolean => name.indexOf(val) > -1)
   } else {
     iconList.value = originList
   }

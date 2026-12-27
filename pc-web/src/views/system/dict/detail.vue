@@ -94,27 +94,29 @@
 </template>
 
 <script setup lang="ts">
+import type {SysDictType, PageRes} from '@/types'
+import type {PropType, Ref, ComputedRef} from 'vue'
 import {statusTone} from '@shared/button-actions'
 import {listData} from '@/api/system/dict/data'
 import type {SysDictData} from '@/types/api/system/dict'
 import {useTableQuery} from '@/utils/ruoyi'
 
-const props = defineProps({
+const props: Readonly<{visible: boolean, row: SysDictType}> = defineProps({
   visible: {type: Boolean, default: false},
-  row: {type: Object, default: () => ({})}
+  row: {type: Object as PropType<SysDictType>, default: (): SysDictType => ({})}
 })
 
-const emit = defineEmits(['update:visible'])
+const emit: (event: 'update:visible', value: boolean) => void = defineEmits(['update:visible'])
 
-const activeTab = ref("data")
-const {loading, failure, loadTable} = useTableQuery()
-const previewPageSize = 100
-const dataList = ref<SysDictData[]>([])
+const activeTab: Ref<string> = ref<string>("data")
+const {loading, failure, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const previewPageSize: number = 100
+const dataList: Ref<SysDictData[]> = ref<SysDictData[]>([])
 
-const normalCount = computed(() => dataList.value.filter((r: SysDictData) => r.status === '0').length)
-const disabledCount = computed(() => dataList.value.filter((r: SysDictData) => r.status !== '0').length)
+const normalCount: ComputedRef<number> = computed<number>((): number => dataList.value.filter((r: SysDictData): boolean => r.status === '0').length)
+const disabledCount: ComputedRef<number> = computed<number>((): number => dataList.value.filter((r: SysDictData): boolean => r.status !== '0').length)
 
-watch(() => props.visible, (val: boolean) => {
+watch((): boolean => props.visible, (val: boolean): void => {
   if (val) {
     activeTab.value = "data"
     loadData()
@@ -123,19 +125,19 @@ watch(() => props.visible, (val: boolean) => {
   }
 })
 
-function loadData() {
-  const dictType = props.row.dictType
+function loadData(): Promise<void> | undefined {
+  const dictType: string | undefined = props.row.dictType
   if (!dictType) return
   // 统计和预览使用同一批完整数据，中途失败不展示部分统计。
-  return loadTable({dictType}, async () => {
-    const read = (pageNum: number) => listData({dictType, pageSize: previewPageSize, pageNum})
-    const {data, pages} = await read(1)
-    for (let page = 2; page <= pages; page++) {
+  return loadTable({dictType}, async (): Promise<SysDictData[]> => {
+    const read: (pageNum: number) => Promise<PageRes<SysDictData>> = (pageNum: number): Promise<PageRes<SysDictData>> => listData({dictType, pageSize: previewPageSize, pageNum})
+    const {data, pages}: PageRes<SysDictData> = await read(1)
+    for (let page: number = 2; page <= pages; page++) {
       if (!props.visible || props.row.dictType !== dictType) return []
       data.push(...(await read(page)).data)
     }
     return data
-  }, rows => { dataList.value = rows }, () => { dataList.value = [] })
+  }, (rows: SysDictData[]): void => { dataList.value = rows }, (): void => { dataList.value = [] })
 }
 </script>
 

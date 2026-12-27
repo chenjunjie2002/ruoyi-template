@@ -52,31 +52,33 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/types'
+import type {ComputedRef, Ref} from 'vue'
 import {getNotice} from '@/api/system/notice'
 import type {SysNotice} from '@/types/api/system/notice'
 
-const visible = ref<boolean>(false)
-const loading = ref<boolean>(false)
+const visible: Ref<boolean> = ref<boolean>(false)
+const loading: Ref<boolean> = ref<boolean>(false)
 const detail: Ref<SysNotice | null> = ref<SysNotice | null>(null)
 
-const isStatusNormal = computed<boolean>(() => {
-  const status = detail.value && detail.value.status
+const isStatusNormal: ComputedRef<boolean> = computed<boolean>((): boolean => {
+  const status: '0' | '1' | null | undefined = detail.value && detail.value.status
   return status === '0'
 })
 
-const hasContent = computed<boolean>(() => {
-  const content = detail.value && detail.value.noticeContent
+const hasContent: ComputedRef<boolean> = computed<boolean>((): boolean => {
+  const content: string | null | undefined = detail.value && detail.value.noticeContent
   return content != null && String(content).trim() !== ''
 })
 
-let requestId = 0
-async function open(noticeId: string) {
-  const current = ++requestId
+let requestId: number = 0
+async function open(noticeId: string): Promise<boolean> {
+  const current: number = ++requestId
   visible.value = true
   loading.value = true
   detail.value = null
   try {
-    const {data} = await getNotice(noticeId)
+    const {data}: R<SysNotice> = await getNotice(noticeId)
     if (current !== requestId) return false
     detail.value = data
     return Boolean(data)
@@ -88,7 +90,7 @@ async function open(noticeId: string) {
   }
 }
 
-function handleClose() {
+function handleClose(): void {
   ++requestId
   visible.value = false
   detail.value = null

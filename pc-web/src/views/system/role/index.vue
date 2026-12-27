@@ -13,7 +13,7 @@
         <async-button kind="changes" @click="router.push('/system/role-changes/index')"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:role:remove']">
-        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -53,7 +53,7 @@
                  :detail-id="detailId" :load-detail="getRole" :dicts="{sys_normal_disable}" @cancel="detailId = undefined"/>
 
     <!-- 添加或修改角色配置对话框 -->
-    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" :selection="() => menuRef?.getCheckedKeys() ?? []" @cancel="cancel">
+    <edit-dialog :title="title" v-model="open" :record="form" :submit="submitForm" :selection="(): (number | string)[] => menuRef?.getCheckedKeys() ?? []" @cancel="cancel">
       <el-form ref="roleRef" :model="form" :rules="rules" label-width="100px">
         <field-item label="角色名称" prop="roleName">
           <el-input v-model="form.roleName" placeholder="请输入角色名称"/>
@@ -100,7 +100,7 @@
     </edit-dialog>
 
     <!-- 分配角色数据权限对话框 -->
-    <edit-dialog :title="title" v-model="openDataScope" :record="form" :submit="submitDataScope" :selection="() => deptRef?.getCheckedKeys() ?? []" @cancel="cancelDataScope">
+    <edit-dialog :title="title" v-model="openDataScope" :record="form" :submit="submitDataScope" :selection="(): (number | string)[] => deptRef?.getCheckedKeys() ?? []" @cancel="cancelDataScope">
       <el-form :model="form" label-width="80px">
         <field-item label="角色名称">
           <el-input v-model="form.roleName" :disabled="true"/>
@@ -143,17 +143,21 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {RoleMenuTreeselectResult, RoleDeptTreeResult, PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {FormRules, FormInstance, TreeInstance} from 'element-plus'
+import type {Ref, ShallowRef, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import TreeFinder from './TreeFinder.vue'
 import {download} from '@/utils/request'
-import type {FormInstance, TreeInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {adminRoleId} from '@shared/ui-fields'
 import {sortOrderRule} from '@/utils/validate'
 import {isVersionConflict} from '@shared/error-code'
 import modal, {validForm} from '@/plugins/modal'
-import type {TableColumnMenu} from '@/types/api/common'
+import type {TableColumnMenu, TreeSelect} from '@/types/api/common'
 import {
   addRole,
   changeRoleStatus,
@@ -166,27 +170,26 @@ import {
 } from "@/api/system/role"
 import {roleMenuTreeselect, treeselect as menuTreeselect} from "@/api/system/menu"
 import type {RoleQueryParams, SysRole} from '@/types/api/system/role'
-import type {TreeSelect} from '@/types/api/common'
 
-const canDelete = (row: SysRole) => row.roleId !== adminRoleId
-const detailId = ref<string>()
-const canQuery = computed(() => checkPermi(['system:role:query']))
-function rowActions(row: SysRole) {
+const canDelete: (row: SysRole) => boolean = (row: SysRole): boolean => row.roleId !== adminRoleId
+const detailId: Ref<string | undefined> = ref<string>()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:role:query']))
+function rowActions(row: SysRole): RowActions {
   return {
-    detail: canQuery.value && (() => {
+    detail: canQuery.value && ((): void => {
       reset()
       detailId.value = row.roleId
     }),
-    edit: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleUpdate(row)),
-    scope: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && (() => handleDataScope(row)),
-    assignUser: row.roleId !== adminRoleId && checkPermi(['system:role:edit']) && (() => handleAuthUser(row)),
-    history: canQuery.value && (() => router.push('/system/role-changes/index/' + row.roleId)),
-    remove: canDelete(row) && checkPermi(['system:role:remove']) && (() => handleDelete([row.roleId!]))
+    edit: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && ((): Promise<void> => handleUpdate(row)),
+    scope: row.roleId !== adminRoleId && canQuery.value && checkPermi(['system:role:edit']) && ((): Promise<void> => handleDataScope(row)),
+    assignUser: row.roleId !== adminRoleId && checkPermi(['system:role:edit']) && ((): void => handleAuthUser(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/role-changes/index/' + row.roleId)),
+    remove: canDelete(row) && checkPermi(['system:role:remove']) && ((): Promise<void> => handleDelete([row.roleId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:role:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'roleId', title: '角色编号', align: 'left'},
   {key: 'roleName', icon: 'peoples', title: '角色名称', weight: 1.2, align: 'left'},
@@ -197,37 +200,38 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.05}
 ]
 
-const router = useRouter()
-const queryRef = useTemplateRef('queryRef')
-const roleRef = useTemplateRef<FormInstance>('roleRef')
-const {sys_normal_disable} = useDict("sys_normal_disable")
+const router: Router = useRouter()
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const roleRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('roleRef')
+const {sys_normal_disable}: Record<"sys_normal_disable", ComputedRef<DictOption[]>> = useDict("sys_normal_disable")
 
-const roleList = ref<SysRole[]>([])
-const open = ref<boolean>(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const title = ref<string>("")
-const menuOptions = ref<TreeSelect[]>([])
-const menuExpand = ref<boolean>(false)
-const deptExpand = ref<boolean>(true)
-const deptOptions = ref<TreeSelect[]>([])
-const openDataScope = ref<boolean>(false)
-const menuRef = shallowRef<TreeInstance>()
-const deptRef = shallowRef<TreeInstance>()
+const roleList: Ref<SysRole[]> = ref<SysRole[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const title: Ref<string> = ref<string>("")
+const menuOptions: Ref<TreeSelect[]> = ref<TreeSelect[]>([])
+const menuExpand: Ref<boolean> = ref<boolean>(false)
+const deptExpand: Ref<boolean> = ref<boolean>(true)
+const deptOptions: Ref<TreeSelect[]> = ref<TreeSelect[]>([])
+const openDataScope: Ref<boolean> = ref<boolean>(false)
+const menuRef: ShallowRef<TreeInstance | undefined> = shallowRef<TreeInstance>()
+const deptRef: ShallowRef<TreeInstance | undefined> = shallowRef<TreeInstance>()
 
 /** 数据范围选项*/
-const dataScopeOptions = ref([
-  {value: "1", label: "全部数据权限"},
-  {value: "2", label: "自定数据权限"},
-  {value: "3", label: "本部门数据权限"},
-  {value: "4", label: "本部门及以下数据权限"},
-  {value: "5", label: "仅本人数据权限"}
+const dataScopeOptions: Ref<{ value: string; label: string }[]> = ref<{ value: string; label: string }[]>([
+  {value: '1', label: "全部数据权限"},
+  {value: '2', label: "自定数据权限"},
+  {value: '3', label: "本部门数据权限"},
+  {value: '4', label: "本部门及以下数据权限"},
+  {value: '5', label: "仅本人数据权限"}
 ])
 
-const data = reactive({
+type FormState = {form: SysRole, rules: FormRules, queryParams: RoleQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysRole,
   queryParams: {
     pageNum: 1,
@@ -237,84 +241,84 @@ const data = reactive({
     status: undefined
   } as RoleQueryParams,
   rules: {
-    roleName: [{required: true, whitespace: true, message: "角色名称不能为空", trigger: "blur"}],
-    roleKey: [{required: true, whitespace: true, message: "权限字符不能为空", trigger: "blur"}],
+    roleName: [{required: true, whitespace: true, message: "角色名称不能为空", trigger: 'blur'}],
+    roleKey: [{required: true, whitespace: true, message: "权限字符不能为空", trigger: 'blur'}],
     roleSort: [sortOrderRule]
   },
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询角色列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listRole(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysRole>> => listRole(queryParams.value), (response: PageRes<SysRole>): void => {
     roleList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     roleList.value = []
     total.value = 0
   })
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 删除按钮操作 */
-function handleDelete(roleIds: string[]) {
+function handleDelete(roleIds: string[]): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function (): Promise<R<void>> {
     return delRole(roleIds)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("system/role/export", {
     ...queryParams.value,
   }, `role_${new Date().getTime()}.xlsx`)
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysRole[]) {
-  ids.value = selection.map(item => item.roleId!)
+function handleSelectionChange(selection: SysRole[]): void {
+  ids.value = selection.map((item: SysRole): string => item.roleId!)
   multiple.value = !selection.length
 }
 
 /** 角色状态修改 */
-function handleStatusChange(row: SysRole) {
+function handleStatusChange(row: SysRole): void {
   reset()
-  const text = row.status === "0" ? "启用" : "停用"
-  modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function () {
+  const text: string = row.status === "0" ? "启用" : "停用"
+  modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function (): Promise<R<void>> {
     return changeRoleStatus(row.roleId!, row.status!, row.version!)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess(text + "成功")
-  }).catch(error => {
-    row.status = row.status === "0" ? "1" : "0"
+  }).catch((error: unknown): Promise<void> | undefined => {
+    row.status = row.status === "0" ? "1" : '0'
     if (isVersionConflict(error)) return getList()
   })
 }
 
 /** 分配用户 */
-function handleAuthUser(row: SysRole) {
+function handleAuthUser(row: SysRole): void {
   router.push("/system/role-auth/user/" + row.roleId)
 }
 
 /** 重置新增的表单以及其他数据  */
-function reset() {
+function reset(): void {
   menuRef.value?.setCheckedKeys([])
   deptRef.value?.setCheckedKeys([])
   menuExpand.value = false
@@ -324,7 +328,7 @@ function reset() {
     roleName: undefined,
     roleKey: undefined,
     roleSort: 0,
-    status: "0",
+    status: '0',
     menuIds: [],
     deptIds: [],
     menuCheckStrictly: true,
@@ -335,10 +339,10 @@ function reset() {
 }
 
 /** 添加角色 */
-async function handleAdd() {
+async function handleAdd(): Promise<void> {
   reset()
-  const draft = form.value
-  const {data} = await menuTreeselect()
+  const draft: typeof form.value = form.value
+  const {data}: R<TreeSelect[]> = await menuTreeselect()
   if (draft !== form.value) return
   menuOptions.value = data
   open.value = true
@@ -346,43 +350,43 @@ async function handleAdd() {
 }
 
 /** 修改角色 */
-async function handleUpdate(row: SysRole) {
+async function handleUpdate(row: SysRole): Promise<void> {
   reset()
-  const draft = form.value
-  const roleId = row.roleId!
+  const draft: typeof form.value = form.value
+  const roleId: string = row.roleId!
   // 先取版本，再读授权。期间有其他窗口保存时，当前版本会在提交时触发冲突。
-  const response = await getRole(roleId)
+  const response: R<SysRole> = await getRole(roleId)
   if (draft !== form.value) return
-  const {data: tree} = await roleMenuTreeselect(roleId)
+  const {data: tree}: R<RoleMenuTreeselectResult> = await roleMenuTreeselect(roleId)
   if (draft !== form.value) return
   form.value = response.data!
   form.value.roleSort = Number(form.value.roleSort)
   menuOptions.value = tree.menus
   title.value = "修改角色"
   open.value = true
-  nextTick(() => restoreChecked(menuRef.value, tree.checkedKeys))
+  nextTick((): void => restoreChecked(menuRef.value, tree.checkedKeys))
 }
 
 // 父子联动关闭时只设置根节点不会影响子项。展开和全选都必须遍历完整的授权树。
 function treeNodes(nodes: TreeSelect[]): TreeSelect[] {
-  return nodes.flatMap(node => [node, ...treeNodes(node.children ?? [])])
+  return nodes.flatMap((node: TreeSelect): TreeSelect[] => [node, ...treeNodes(node.children ?? [])])
 }
 
 // 从实际节点推导全选状态，单独取消、恢复和切换数据范围会同步更新。
-function allChecked(tree: TreeInstance | undefined, nodes: TreeSelect[], linked?: boolean) {
+function allChecked(tree: TreeInstance | undefined, nodes: TreeSelect[], linked?: boolean): boolean {
   if (!tree) return false
-  const enabled = treeNodes(nodes).filter(node => !node.disabled)
-  return enabled.length > 0 && enabled.every(item => {
-    const node = tree.getNode(item.id!)
+  const enabled: TreeSelect[] = treeNodes(nodes).filter((node: TreeSelect): boolean => !node.disabled)
+  return enabled.length > 0 && enabled.every((item: TreeSelect): boolean | undefined => {
+    const node: ReturnType<TreeInstance['getNode']> = tree.getNode(item.id!)
     return node?.checked || linked && node?.indeterminate
   })
 }
-const menuNodeAll = computed(() => allChecked(menuRef.value, menuOptions.value, form.value.menuCheckStrictly))
-const deptNodeAll = computed(() => allChecked(deptRef.value, deptOptions.value, form.value.deptCheckStrictly))
+const menuNodeAll: ComputedRef<boolean> = computed<boolean>((): boolean => allChecked(menuRef.value, menuOptions.value, form.value.menuCheckStrictly))
+const deptNodeAll: ComputedRef<boolean> = computed<boolean>((): boolean => allChecked(deptRef.value, deptOptions.value, form.value.deptCheckStrictly))
 
 /** 树权限（展开/折叠）*/
-function handleCheckedTreeExpand(value: boolean, type: 'menu' | 'dept') {
-  const tree = type === 'menu' ? menuRef.value : deptRef.value
+function handleCheckedTreeExpand(value: boolean, type: 'menu' | 'dept'): void {
+  const tree: TreeInstance | undefined = type === 'menu' ? menuRef.value : deptRef.value
   if (!tree) return
   for (const node of treeNodes(type === 'menu' ? menuOptions.value : deptOptions.value)) {
     if (node.children?.length) tree.getNode(node.id!).expanded = value
@@ -390,37 +394,37 @@ function handleCheckedTreeExpand(value: boolean, type: 'menu' | 'dept') {
 }
 
 /** 树权限（全选/全不选） */
-function handleCheckedTreeNodeAll(value: boolean, type: 'menu' | 'dept') {
-  const tree = type === 'menu' ? menuRef.value : deptRef.value
+function handleCheckedTreeNodeAll(value: boolean, type: 'menu' | 'dept'): void {
+  const tree: TreeInstance | undefined = type === 'menu' ? menuRef.value : deptRef.value
   if (!tree) return
-  const nodes = treeNodes(type === 'menu' ? menuOptions.value : deptOptions.value)
-  const selected = nodes.filter(node => node.disabled ? tree.getNode(node.id!).checked : value)
-  restoreChecked(tree, selected.map(node => node.id!))
+  const nodes: TreeSelect[] = treeNodes(type === 'menu' ? menuOptions.value : deptOptions.value)
+  const selected: TreeSelect[] = nodes.filter((node: TreeSelect): boolean => node.disabled ? tree.getNode(node.id!).checked : value)
+  restoreChecked(tree, selected.map((node: TreeSelect): string => node.id!))
 }
 
 // 清除旧模式的半选，再按新模式计算父节点。回填父项不能顺带选中所有下级。
-function restoreChecked(tree: TreeInstance | undefined, keys: (number | string)[]) {
+function restoreChecked(tree: TreeInstance | undefined, keys: (number | string)[]): void {
   if (!tree) return
   tree.setCheckedKeys([])
   for (const key of keys) tree.setChecked(key, true, false)
 }
 
-function handleCheckedTreeConnect(tree?: TreeInstance) {
+function handleCheckedTreeConnect(tree?: TreeInstance): void {
   if (!tree) return
-  const selected = tree.getCheckedKeys()
-  nextTick(() => restoreChecked(tree, selected))
+  const selected: (string | number)[] = tree.getCheckedKeys()
+  nextTick((): void => restoreChecked(tree, selected))
 }
 
-function checkedKeys(tree: TreeInstance, linked?: boolean) {
-  const selected = tree.getCheckedKeys()
+function checkedKeys(tree: TreeInstance, linked?: boolean): string[] {
+  const selected: (string | number)[] = tree.getCheckedKeys()
   return (linked ? [...tree.getHalfCheckedKeys(), ...selected] : selected).map(String)
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(roleRef.value) || !menuRef.value) return
-  const editing = form.value.roleId != null
-  const payload = {...form.value, menuIds: checkedKeys(menuRef.value, form.value.menuCheckStrictly)}
+  const editing: boolean = form.value.roleId != null
+  const payload: SysRole = {...form.value, menuIds: checkedKeys(menuRef.value, form.value.menuCheckStrictly)}
   await (editing ? updateRole : addRole)(payload)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
@@ -428,7 +432,7 @@ async function submitForm() {
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -437,29 +441,29 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 选择角色权限范围触发 */
-function dataScopeSelectChange(value: string) {
+function dataScopeSelectChange(value: string): void {
   if (value !== "2") {
     deptRef.value?.setCheckedKeys([])
   }
 }
 
 /** 分配数据权限操作 */
-async function handleDataScope(row: SysRole) {
+async function handleDataScope(row: SysRole): Promise<void> {
   reset()
-  const draft = form.value
-  const response = await getRole(row.roleId!)
+  const draft: typeof form.value = form.value
+  const response: R<SysRole> = await getRole(row.roleId!)
   if (draft !== form.value) return
-  const {data: tree} = await deptTreeSelect(row.roleId!)
+  const {data: tree}: R<RoleDeptTreeResult> = await deptTreeSelect(row.roleId!)
   if (draft !== form.value) return
   form.value = response.data!
   deptOptions.value = tree.depts
   title.value = "分配数据权限"
   openDataScope.value = true
-  nextTick(() => restoreChecked(deptRef.value, tree.checkedKeys))
+  nextTick((): void => restoreChecked(deptRef.value, tree.checkedKeys))
 }
 
 /** 提交按钮（数据权限） */
-async function submitDataScope() {
+async function submitDataScope(): Promise<void> {
   if (form.value.roleId == null || !deptRef.value) return
   await dataScope({...form.value, deptIds: checkedKeys(deptRef.value, form.value.deptCheckStrictly)})
   modal.msgSuccess("修改成功")
@@ -468,7 +472,7 @@ async function submitDataScope() {
 }
 
 /** 取消按钮（数据权限）*/
-function cancelDataScope() {
+function cancelDataScope(): void {
   openDataScope.value = false
   reset()
 }

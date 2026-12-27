@@ -26,7 +26,7 @@ public class SysFileReferenceServiceImplFacility {
     }
 
     public void checkStored(int requested, List<SysFileResource> stored) {
-        if (stored.size() != requested || stored.stream().anyMatch(file -> file.getTrashTime() != null)) {
+        if (stored.size() != requested || stored.stream().anyMatch((SysFileResource file) -> file.getTrashTime() != null)) {
             throw new ServiceException("图片已移入回收站或已删除，请重新上传");
         }
     }

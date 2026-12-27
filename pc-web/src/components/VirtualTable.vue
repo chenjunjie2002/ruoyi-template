@@ -88,7 +88,7 @@
       </template>
       <template #cell="{ column, rowData, rowIndex }">
         <el-radio v-if="column.key === 'selection' && single" :aria-label="'选择本页第 ' + (rowIndex + 1) + ' 行'"
-                  :model-value="selection[0]?.[rowKey]" :value="rowData[rowKey]" :disabled="!canSelect(rowData)"
+                  :model-value="selection[0]?.[rowKey] as Key | undefined" :value="rowData[rowKey]" :disabled="!canSelect(rowData)"
                   @click.stop @change="toggleRow(rowData)"><span/></el-radio>
         <el-checkbox
             v-else-if="column.key === 'selection'"
@@ -167,6 +167,10 @@
 </template>
 
 <script setup lang="ts">
+import type {TreeRow} from '@shared/tree-branches'
+import type {Ref, ShallowRef, ComputedRef, ModelRef} from 'vue'
+import type {ButtonAction} from '@shared/button-actions'
+import type {RemovableRef} from '@vueuse/core'
 import {treeRows} from '@shared/tree-branches'
 import {pageSelection} from '@shared/ui-fields'
 import {fieldIcon} from '@shared/field-icons'
@@ -174,30 +178,21 @@ import {buttonActions, rowActionOrder} from '@shared/button-actions'
 import {useClipboard, useElementSize, useMutationObserver, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
 import {ElMessage, type SortBy} from 'element-plus'
 import useUserStore from '@/store/modules/user'
-import type {TableColumnMenu} from '@/types/api/common'
+import type {TableColumnMenu, RowActions, TableColumn} from '@/types/api/common'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 type Key = string | number
-type Row = Record<string, any>
+type Row = Record<string, unknown> & {children?: Row[]}
 type ActionKey = keyof typeof buttonActions
-// false 隐藏无权限入口，null 表示操作暂不可用。
-type Commands = Partial<Record<ActionKey, false | null | (() => unknown)>>
-interface Field {
-  key: string
-  title?: string
-  icon?: string
-  weight?: number
-  sortable?: boolean
-  align?: string
-  class?: string
-}
+type Commands = RowActions
+type Field = TableColumn
 
-const props = defineProps<{
+interface Props {
   data: Row[]
   tableId: string
   externalTools?: boolean
   rowKey: string
-  rowActions?: (row: any) => Commands
+  rowActions?: {run(row: Row): Commands}['run']
   columns: Field[]
   treeColumn?: string
   expandAll?: boolean
@@ -210,41 +205,43 @@ const props = defineProps<{
   selectOnClick?: boolean
   highlight?: boolean
   sortBy?: SortBy
-  rowProps?: (params: { rowData: Row, rowIndex: number }) => Record<string, any>
+  rowProps?: (params: { rowData: Row, rowIndex: number }) => Record<string, unknown>
   wide?: boolean
-}>()
-const emit = defineEmits<{
-  retry: []
-  'row-click': [row: Row]
-  'sort-change': [sort: { prop: string, order: string }]
-}>()
-const selection = defineModel<Row[]>('selection', {default: () => []})
-function keyword(key: string) {
-  const term = props.keywords?.[key]
+}
+const props: Readonly<Props> = defineProps<Props>()
+interface TableEvents {
+  (event: 'retry'): void
+  (event: 'row-click', row: Row): void
+  (event: 'sort-change', sort: {prop: string, order: string}): void
+}
+const emit: TableEvents = defineEmits<TableEvents>()
+const selection: ModelRef<Row[]> = defineModel<Row[]>('selection', {default: (): Row[] => []})
+function keyword(key: string): string {
+  const term: unknown = props.keywords?.[key]
   return typeof term === 'string' && term.length > 0 ? term : ''
 }
-const showText = ref(false)
-const fullText = ref({title: '', text: ''})
-const labels = zhCn.el.table
-const host = ref<HTMLElement>()
-const table = ref<{ scrollToTop: (top: number) => void }>()
-const {width: hostWidth} = useElementSize(host)
-const {height: screenHeight, width: screenWidth} = useWindowSize()
-const width = computed(() => Math.floor(hostWidth.value))
+const showText: Ref<boolean> = ref<boolean>(false)
+const fullText: Ref<{ title: string; text: string }> = ref<{ title: string; text: string }>({title: '', text: ''})
+const labels: typeof zhCn.el.table = zhCn.el.table
+const host: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const table: Ref<{ scrollToTop: (top: number) => void } | undefined> = ref<{ scrollToTop: (top: number) => void }>()
+const {width: hostWidth}: ReturnType<typeof useElementSize> = useElementSize(host)
+const {height: screenHeight, width: screenWidth}: ReturnType<typeof useWindowSize> = useWindowSize()
+const width: ComputedRef<number> = computed<number>((): number => Math.floor(hostWidth.value))
 
-function actionsFor(row: Row) {
-  const commands = props.rowActions!(row)
-  const available = (Object.keys(commands) as ActionKey[]).filter(key => commands[key] === null || !!commands[key])
+function actionsFor(row: Row): { commands: Partial<Record<ButtonAction, false | (() => unknown) | null>>; visible: ButtonAction[]; menu: ButtonAction[] } {
+  const commands: Partial<Record<ButtonAction, false | (() => unknown) | null>> = props.rowActions!(row)
+  const available: ButtonAction[] = (Object.keys(commands) as ActionKey[]).filter((key: ButtonAction): boolean => commands[key] === null || !!commands[key])
   return {...rowActionOrder(available), commands}
 }
 
 // 全表只挂载一个业务菜单。滚动、翻页、树节点变化时释放锚点，避免复用的行执行上条记录的操作。
-const actionMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
-const menuTarget = shallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement}>()
-const menuOpen = ref(false)
-async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]) {
-  const anchor = event.currentTarget as HTMLElement
-  const toggling = menuOpen.value && menuTarget.value?.row === row
+const actionMenu: Ref<{handleOpen: () => void, handleClose: () => void} | undefined> = ref<{handleOpen: () => void, handleClose: () => void}>()
+const menuTarget: ShallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement} | undefined> = shallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement}>()
+const menuOpen: Ref<boolean> = ref<boolean>(false)
+async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]): Promise<void> {
+  const anchor: HTMLElement = event.currentTarget as HTMLElement
+  const toggling: boolean = menuOpen.value && menuTarget.value?.row === row
   closeContext()
   if (toggling) return
   menuTarget.value = {row, keys, anchor}
@@ -252,94 +249,102 @@ async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]) {
   if (menuTarget.value?.anchor === anchor && anchor.isConnected) actionMenu.value?.handleOpen()
 }
 
-function dismissActions() {
-  const anchor = menuTarget.value?.anchor
+function dismissActions(): void {
+  const anchor: HTMLElement | undefined = menuTarget.value?.anchor
   closeContext()
   if (anchor?.isConnected) anchor.focus({preventScroll: true})
 }
 
-async function runCommand(key: ActionKey) {
-  const target = menuTarget.value
+async function runCommand(key: ActionKey): Promise<void> {
+  const target: { row: Row; keys: ActionKey[]; anchor: HTMLElement } | undefined = menuTarget.value
   if (!target || !target.keys.includes(key)) return
-  const command = props.rowActions?.(target.row)[key]
+  const command: false | (() => unknown) | null | undefined = props.rowActions?.(target.row)[key]
   closeContext()
   if (!command) return
   try {
     await command()
-  } catch (error: any) {
-    if (!error?.notified && error !== 'cancel' && error !== 'close') throw error
+  } catch (error: unknown) {
+    if (!(error && typeof error === 'object' && 'notified' in error && error.notified) && error !== 'cancel' && error !== 'close') throw error
   }
 }
 // 仅存当前账号在这张表隐藏的字段名，新增列默认显示。选择、操作、树节点和最后一列始终可用。
-const storageKey = computed(() => `ruoyi:columns:${useUserStore().id}:${props.tableId}`)
-const hidden = useStorage<string[]>(storageKey, [], undefined, {writeDefaults: false})
-const choices = computed(() => props.columns.filter((field: Field) => field.title && field.key !== 'actions' && field.key !== 'selection'))
-const hiddenKeys = computed(() => {
-  const keys = new Set(Array.isArray(hidden.value) ? hidden.value : [])
+const storageKey: ComputedRef<string> = computed<string>((): string => `ruoyi:columns:${useUserStore().id}:${props.tableId}`)
+const hidden: RemovableRef<string[]> = useStorage<string[]>(storageKey, [], undefined, {writeDefaults: false})
+const choices: ComputedRef<TableColumn[]> = computed<TableColumn[]>((): TableColumn[] => props.columns.filter((field: Field): boolean | "" | undefined => field.title && field.key !== 'actions' && field.key !== 'selection'))
+const hiddenKeys: ComputedRef<Set<string>> = computed<Set<string>>((): Set<string> => {
+  const keys: Set<string> = new Set<string>(Array.isArray(hidden.value) ? hidden.value : [])
   if (props.treeColumn) keys.delete(props.treeColumn)
-  const data = choices.value.filter((field: Field) => field.key !== 'index')
-  if (data.length && data.every((field: Field) => keys.has(field.key))) keys.delete(data[0].key)
+  const data: TableColumn[] = choices.value.filter((field: Field): boolean => field.key !== 'index')
+  if (data.length && data.every((field: Field): boolean => keys.has(field.key))) keys.delete(data[0].key)
   return keys
 })
 function hasRowCommands(row: Row): boolean {
-  return Object.values(props.rowActions!(row)).some(command => command !== false && command !== undefined)
+  return Object.values(props.rowActions!(row)).some((command: false | (() => unknown) | null): command is (() => unknown) | null => command !== false && command !== undefined)
       || !!(props.treeColumn && row.children?.some(hasRowCommands))
 }
 
 // 没有任何可见操作时把空间留给数据，树形表格也要检查受保护根节点下的子记录。
-const fields = computed(() => props.columns.filter((field: Field) => {
+const fields: ComputedRef<TableColumn[]> = computed<TableColumn[]>((): TableColumn[] => props.columns.filter((field: Field): boolean => {
   if (field.key === 'actions') return !props.rowActions || !props.data.length || props.data.some(hasRowCommands)
   return !field.title || field.key === 'selection' || !hiddenKeys.value.has(field.key)
 }))
-const columnMenu = computed<TableColumnMenu>(() => {
-  const visibleData = choices.value.filter((field: Field) => field.key !== 'index' && !hiddenKeys.value.has(field.key))
+const columnMenu: ComputedRef<TableColumnMenu> = computed<TableColumnMenu>((): TableColumnMenu => {
+  const visibleData: TableColumn[] = choices.value.filter((field: Field): boolean => field.key !== 'index' && !hiddenKeys.value.has(field.key))
   return {
-    selection: !props.single && fields.value.some((field: Field) => field.key === 'selection')
-      ? {total: checked.value.size, clearable: pageChecked.value, clearPage: () => selectPage('clear')}
+    selection: !props.single && fields.value.some((field: Field): boolean => field.key === 'selection')
+      ? {total: checked.value.size, clearable: pageChecked.value, clearPage: (): void => selectPage('clear')}
       : undefined,
-    items: choices.value.map((field: Field) => ({
+    items: choices.value.map((field: Field): TableColumnMenu['items'][number] => ({
       key: field.key, label: field.title!, visible: !hiddenKeys.value.has(field.key),
       locked: field.key === props.treeColumn || (visibleData.length === 1 && visibleData[0].key === field.key)
     })),
-    toggle(key: string) {
-      const item = this.items.find((field: TableColumnMenu['items'][number]) => field.key === key)
+    toggle(key: string): void {
+      const item: TableColumnMenu['items'][number] | undefined = this.items.find((field: TableColumnMenu['items'][number]): boolean => field.key === key)
       if (!item || item.locked) return
-      const next = new Set(hiddenKeys.value)
+      const next: Set<string> = new Set<string>(hiddenKeys.value)
       if (item.visible) next.add(key)
       else next.delete(key)
       hidden.value = [...next]
     },
-    reset() { hidden.value = [] }
+    reset(): void { hidden.value = [] }
   }
 })
 defineExpose({columnMenu})
 
-const toolbar = ref<HTMLElement>()
-const {height: toolbarHeight} = useElementSize(toolbar, {width: 0, height: 0}, {box: 'border-box'})
+const toolbar: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const {height: toolbarHeight}: ReturnType<typeof useElementSize> = useElementSize(toolbar, {width: 0, height: 0}, {box: 'border-box'})
 
-const cards = computed(() => !props.wide && (width.value < Math.max(596, fields.value.length * 82) || (screenWidth.value <= 768 && fields.value.length > 4)))
-const twoFields = computed(() => cards.value && width.value >= 496)
-const hasActions = computed(() => fields.value.some((field: Field) => field.key === 'actions'))
-const headerHeight = computed(() => {
+const cards: ComputedRef<boolean> = computed<boolean>((): boolean => !props.wide && (width.value < Math.max(596, fields.value.length * 82) || (screenWidth.value <= 768 && fields.value.length > 4)))
+const twoFields: ComputedRef<boolean> = computed<boolean>((): boolean => cards.value && width.value >= 496)
+const hasActions: ComputedRef<boolean> = computed<boolean>((): boolean => fields.value.some((field: Field): boolean => field.key === 'actions'))
+const headerHeight: ComputedRef<0 | 38 | 44> = computed<0 | 38 | 44>((): 0 | 38 | 44 => {
   if (!cards.value) return 38
-  return fields.value.some((field: Field) => field.key === 'selection' || field.sortable) ? 44 : 0
+  return fields.value.some((field: Field): boolean | undefined => field.key === 'selection' || field.sortable) ? 44 : 0
 })
 
 // V2 需要数值列宽。按可用空间和各列权重分配，累计取整让最后一列正好贴边。
-function columnWeight(field: Field) {
+function columnWeight(field: Field): number {
   if (field.key === 'selection') return Math.max(.78, field.weight ?? 1)
   if (field.key === 'actions' && props.rowActions) return Math.max(2.6, field.weight ?? 1)
   return field.weight ?? 1
 }
-const layout = computed(() => {
-  const total = fields.value.reduce((sum: number, field: Field) => sum + columnWeight(field), 0)
-  const space = props.wide ? Math.max(width.value, total * 108) : width.value
-  let weight = 0
-  let edge = 0
-  return fields.value.map((field: Field) => {
+interface LayoutColumn extends Field {
+  dataKey: string
+  width: number
+  artwork: string
+  align: 'left' | 'center' | 'right'
+  headerClass: string
+  class: string
+}
+const layout: ComputedRef<LayoutColumn[]> = computed<LayoutColumn[]>((): LayoutColumn[] => {
+  const total: number = fields.value.reduce((sum: number, field: Field): number => sum + columnWeight(field), 0)
+  const space: number = props.wide ? Math.max(width.value, total * 108) : width.value
+  let weight: number = 0
+  let edge: number = 0
+  return fields.value.map((field: Field): LayoutColumn => {
     weight += columnWeight(field)
-    const next = Math.round(space * weight / total)
-    const column = {
+    const next: number = Math.round(space * weight / total)
+    const column: LayoutColumn = {
       ...field,
       dataKey: field.key,
       width: next - edge,
@@ -353,77 +358,81 @@ const layout = computed(() => {
   })
 })
 
-const totalWidth = computed(() => layout.value.reduce((sum: number, column: {width: number}) => sum + column.width, 0))
-const cardLineHeight = computed(() => screenWidth.value > 768 ? 36 : (twoFields.value ? 46 : 38))
-const rowHeight = computed(() => {
+const totalWidth: ComputedRef<number> = computed<number>((): number => layout.value.reduce((sum: number, column: {width: number}): number => sum + column.width, 0))
+const cardLineHeight: ComputedRef<38 | 36 | 46> = computed<38 | 36 | 46>((): 38 | 36 | 46 => screenWidth.value > 768 ? 36 : (twoFields.value ? 46 : 38))
+const rowHeight: ComputedRef<number> = computed<number>((): number => {
   if (cards.value) {
-    const count = fields.value.length - Number(hasActions.value)
-    const lines = twoFields.value ? Math.ceil(count / 2) : count
+    const count: number = fields.value.length - Number(hasActions.value)
+    const lines: number = twoFields.value ? Math.ceil(count / 2) : count
     return lines * cardLineHeight.value + (hasActions.value ? 50 : 0) + 12
   }
   if (screenWidth.value <= 768 || props.wide) return 56
   return 46
 })
 
-const expanded = ref<Key[]>([])
-const current = ref<Key>()
-const checked = computed(() => new Set<Key>(selection.value.map((row: Row) => row[props.rowKey])))
-const canSelect = (row: Row) => !props.selectable || props.selectable(row)
-const selectableRows = computed(() => props.data.filter(canSelect))
-const pageChecked = computed(() => selectableRows.value.reduce((count: number, row: Row) =>
-    count + Number(checked.value.has(row[props.rowKey])), 0))
-const allChecked = computed(() => !!pageChecked.value && pageChecked.value === selectableRows.value.length)
+const expanded: Ref<Key[]> = ref<Key[]>([])
+const current: Ref<Key | undefined> = ref<Key>()
+function keyOf(row: Row): Key {
+  return row[props.rowKey] as Key
+}
+const checked: ComputedRef<Set<Key>> = computed<Set<Key>>((): Set<Key> => new Set<Key>(selection.value.map(keyOf)))
+const canSelect: (row: Row) => boolean = (row: Row): boolean => !props.selectable || props.selectable(row)
+const selectableRows: ComputedRef<Row[]> = computed<Row[]>((): Row[] => props.data.filter(canSelect))
+const pageChecked: ComputedRef<number> = computed<number>((): number => selectableRows.value.reduce((count: number, row: Row): number =>
+    count + Number(checked.value.has(keyOf(row))), 0))
+const allChecked: ComputedRef<boolean> = computed<boolean>((): boolean => !!pageChecked.value && pageChecked.value === selectableRows.value.length)
 
-function toggleRow(row: Row) {
+function toggleRow(row: Row): void {
   if (!canSelect(row)) return
   if (props.single) {
     selection.value = [row]
     return
   }
-  const key = row[props.rowKey]
+  const key: Key = keyOf(row)
   selection.value = checked.value.has(key)
-      ? selection.value.filter((item: Row) => item[props.rowKey] !== key)
+      ? selection.value.filter((item: Row): boolean => item[props.rowKey] !== key)
       : [...selection.value, row]
 }
 
-function selectPage(action: 'all' | 'invert' | 'clear') {
-  const rows = new Map<Key, Row>()
-  for (const row of [...selection.value, ...selectableRows.value]) rows.set(row[props.rowKey], row)
-  const keys = pageSelection<Key>([...checked.value], selectableRows.value.map((row: Row) => row[props.rowKey]), action)
-  selection.value = keys.map((key: Key) => rows.get(key)!)
+function selectPage(action: 'all' | 'invert' | 'clear'): void {
+  const rows: Map<Key, Row> = new Map<Key, Row>()
+  for (const row of [...selection.value, ...selectableRows.value]) rows.set(keyOf(row), row)
+  const keys: Key[] = pageSelection<Key>([...checked.value], selectableRows.value.map(keyOf), action)
+  selection.value = keys.map((key: Key): Row => rows.get(key)!)
 }
 
-function togglePage(checked: boolean) {
+function togglePage(checked: boolean): void {
   selectPage(checked ? 'all' : 'clear')
 }
 
-const rowEvents = computed(() => props.selectOnClick || props.highlight ? {
-  onClick({rowData}: { rowData: Row }) {
+type RowEvents = {onClick?: (event: {rowData: Row}) => void}
+const rowEvents: ComputedRef<RowEvents> = computed<RowEvents>((): RowEvents => props.selectOnClick || props.highlight ? {
+  onClick({rowData}: { rowData: Row }): void {
     if (props.selectOnClick) toggleRow(rowData)
-    if (props.highlight) current.value = rowData[props.rowKey]
+    if (props.highlight) current.value = keyOf(rowData)
     emit('row-click', rowData)
   }
 } : {})
 
-function rowClass({rowData, rowIndex}: { rowData: Row, rowIndex: number }) {
-  const key = rowData[props.rowKey]
+function rowClass({rowData, rowIndex}: { rowData: Row, rowIndex: number }): "" | "is-selected" | "even" {
+  const key: Key = keyOf(rowData)
   if (checked.value.has(key) || (props.highlight && key != null && current.value === key)) return 'is-selected'
   return rowIndex % 2 ? 'even' : ''
 }
 
-function cellAttributes({column, rowIndex}: { column: Field, rowIndex: number }) {
-  const label = cards.value ? {'data-label': column.title || labels.selectRowLabel} : {}
+function cellAttributes({column, rowIndex}: { column: Field, rowIndex: number }): {'data-label'?: string, style?: {'--tree-depth': number}} {
+  const label: {'data-label'?: string} = cards.value ? {'data-label': column.title || labels.selectRowLabel} : {}
   if (!props.treeColumn || (column.key !== props.treeColumn && !cards.value)) return label
   return {...label, style: {'--tree-depth': branches.value[rowIndex]?.lines.length ?? 0}}
 }
 
-function changeSort({key}: { key: PropertyKey }) {
+function changeSort({key}: { key: PropertyKey }): void {
   if (typeof key !== 'string') return
-  const ascending = props.sortBy?.key === key && props.sortBy.order === 'desc'
+  const ascending: boolean = props.sortBy?.key === key && props.sortBy.order === 'desc'
   emit('sort-change', {prop: key, order: ascending ? 'ascending' : 'descending'})
 }
 
-function headerAttributes({column}: { column: Field }) {
+function headerAttributes({column}: { column: Field }): { ariaSort?: undefined; 'aria-sort'?: undefined } | { ariaSort: undefined; 'aria-sort': string } {
   if (!column.sortable) return {}
   // V2 将未排序列的 ariaSort 也写成 ascending。预留该属性，让真实的 aria-sort 最后生效。
   return {
@@ -433,56 +442,56 @@ function headerAttributes({column}: { column: Field }) {
 }
 
 function branchKeys(rows: Row[]): Key[] {
-  return rows.flatMap(row => row.children?.length ? [row[props.rowKey], ...branchKeys(row.children)] : [])
+  return rows.flatMap((row: Row): Key[] => row.children?.length ? [keyOf(row), ...branchKeys(row.children)] : [])
 }
 
-watch([() => props.data, () => props.expandAll], () => {
+watch([(): Row[] => props.data, (): boolean | undefined => props.expandAll], (): void => {
   if (props.treeColumn) expanded.value = props.expandAll ? branchKeys(props.data) : []
   if (!props.reserveSelection && selection.value.length) selection.value = []
   current.value = undefined
 }, {immediate: true})
 
-const branches = computed(() => {
+const branches: ComputedRef<TreeRow<Row, Key>[]> = computed<TreeRow<Row, Key>[]>((): TreeRow<Row, Key>[] => {
   if (!props.treeColumn) return []
-  const keys = new Set(expanded.value)
-  return treeRows<Row>(props.data, row => row[props.rowKey], row => keys.has(row[props.rowKey]) ? row.children : undefined)
+  const keys: Set<Key> = new Set<Key>(expanded.value)
+  return treeRows<Row, Key>(props.data, keyOf, (row: Row): Row[] | undefined => keys.has(keyOf(row)) ? row.children : undefined)
 })
-const visibleCount = computed(() => props.treeColumn ? branches.value.length : props.data.length)
+const visibleCount: ComputedRef<number> = computed<number>((): number => props.treeColumn ? branches.value.length : props.data.length)
 
-const available = ref(0)
-const contentHeight = computed(() => headerHeight.value + (visibleCount.value * rowHeight.value || (props.resetFilters ? 152 : 112))
+const available: Ref<number> = ref<number>(0)
+const contentHeight: ComputedRef<number> = computed<number>((): number => headerHeight.value + (visibleCount.value * rowHeight.value || (props.resetFilters ? 152 : 112))
     + (props.wide && totalWidth.value > width.value ? 10 : 0))
 // 正常为列表预留 214px，短屏允许缩至表头和约两行内容，不强制显示整张长卡片。
-const preferredHeight = computed(() => Math.min(contentHeight.value, 214, screenHeight.value * .4))
-const height = computed(() => {
-  const minimum = Math.min(preferredHeight.value, 140)
+const preferredHeight: ComputedRef<number> = computed<number>((): number => Math.min(contentHeight.value, 214, screenHeight.value * .4))
+const height: ComputedRef<number> = computed<number>((): number => {
+  const minimum: number = Math.min(preferredHeight.value, 140)
   return Math.floor(Math.min(contentHeight.value, Math.max(minimum, available.value - toolbarHeight.value)))
 })
-const filterForm = () => host.value?.parentElement?.querySelector<HTMLElement>(':scope > .table-filters')
+const filterForm: () => HTMLElement | null | undefined = (): HTMLElement | null | undefined => host.value?.parentElement?.querySelector<HTMLElement>(':scope > .table-filters')
 
-function measure() {
-  const el = host.value
+function measure(): void {
+  const el: HTMLElement | undefined = host.value
   if (!el?.clientWidth) return
-  const viewport = el.closest('.workspace-viewport')
+  const viewport: Element | null = el.closest('.workspace-viewport')
   if (el.closest('.el-dialog') || !viewport) {
     available.value = screenHeight.value * .44
     return
   }
-  const bottom = viewport.getBoundingClientRect().bottom
-  const top = el.getBoundingClientRect().top + viewport.scrollTop
-  const pagination = el.nextElementSibling?.matches('.pagination-container') ? el.nextElementSibling : null
-  const tabs = el.closest('.el-tabs')
-  const footer = (tabs || el).parentElement?.querySelector(':scope > .table-footer')
-  const footerSpace = footer ? footer.getBoundingClientRect().height + parseFloat(getComputedStyle(footer).marginTop) : 0
-  const main = el.closest('.app-main')
-  const footerInset = main ? parseFloat(getComputedStyle(main).paddingBottom) : 0
-  let remaining = bottom - top - (pagination?.getBoundingClientRect().height || 0) - footerSpace - footerInset - (tabs ? 50 : 28)
+  const bottom: number = viewport.getBoundingClientRect().bottom
+  const top: number = el.getBoundingClientRect().top + viewport.scrollTop
+  const pagination: Element | null = el.nextElementSibling?.matches('.pagination-container') ? el.nextElementSibling : null
+  const tabs: Element | null = el.closest('.el-tabs')
+  const footer: Element | null | undefined = (tabs || el).parentElement?.querySelector(':scope > .table-footer')
+  const footerSpace: number = footer ? footer.getBoundingClientRect().height + parseFloat(getComputedStyle(footer).marginTop) : 0
+  const main: Element | null = el.closest('.app-main')
+  const footerInset: number = main ? parseFloat(getComputedStyle(main).paddingBottom) : 0
+  let remaining: number = bottom - top - (pagination?.getBoundingClientRect().height || 0) - footerSpace - footerInset - (tabs ? 50 : 28)
 
   // 展开时筛选区与表格共享剩余空间。只限制字段区，筛选按钮和分页始终可操作。
-  const filters = filterForm()?.querySelector<HTMLElement>(':scope.is-expanded > .filter-area')
+  const filters: HTMLElement | null | undefined = filterForm()?.querySelector<HTMLElement>(':scope.is-expanded > .filter-area')
   if (filters?.clientHeight) {
-    const space = filters.getBoundingClientRect().height + remaining
-    const limit = Math.floor(space - toolbarHeight.value - preferredHeight.value) + 'px'
+    const space: number = filters.getBoundingClientRect().height + remaining
+    const limit: string = Math.floor(space - toolbarHeight.value - preferredHeight.value) + 'px'
     if (filters.style.getPropertyValue('--filter-limit') !== limit) {
       filters.style.setProperty('--filter-limit', limit)
       remaining = space - filters.getBoundingClientRect().height
@@ -493,72 +502,72 @@ function measure() {
 // 展开和收起时在绘制前同步布局，避免旧表高撑出一帧外层滚动条。
 useMutationObserver(filterForm, measure, {attributes: true, attributeFilter: ['class']})
 // 调整筛选区和表格会反过来改变父容器高度，避免在同一轮尺寸通知中反复布局。
-let measureFrame = 0
+let measureFrame: number = 0
 useResizeObserver([
-  computed(() => host.value?.parentElement),
-  computed(() => host.value?.closest<HTMLElement>('.workspace-view'))
-], () => {
+  computed((): HTMLElement | null | undefined => host.value?.parentElement),
+  computed((): HTMLElement | null | undefined => host.value?.closest<HTMLElement>('.workspace-view'))
+], (): void => {
   cancelAnimationFrame(measureFrame)
   measureFrame = requestAnimationFrame(measure)
 })
-onBeforeUnmount(() => cancelAnimationFrame(measureFrame))
+onBeforeUnmount((): void => cancelAnimationFrame(measureFrame))
 watch([screenHeight, width, visibleCount], measure, {flush: 'post'})
 onActivated(measure)
 
 // 同一张表共用一个提示层，滚动回收行时同步关闭，避免提示与数据错位。
-const preview = shallowRef<{target: HTMLElement, text: string}>()
-function showFullText(event: Event) {
-  const target = event.currentTarget as HTMLElement
+const preview: ShallowRef<{target: HTMLElement, text: string} | undefined> = shallowRef<{target: HTMLElement, text: string}>()
+function showFullText(event: Event): void {
+  const target: HTMLElement = event.currentTarget as HTMLElement
   if (target.classList.contains('table-actions') || target.querySelector('input, textarea, .el-select')) return
-  const textBox = target.querySelector<HTMLElement>('.el-button.is-link > span') || target
+  const textBox: HTMLElement = target.querySelector<HTMLElement>('.el-button.is-link > span') || target
   if (textBox.scrollWidth <= textBox.clientWidth + 1) return
-  const text = textBox.textContent?.trim()
+  const text: string = textBox.textContent?.trim()
   if (text) preview.value = {target, text}
 }
 
-function hideFullText() {
+function hideFullText(): void {
   preview.value = undefined
 }
 
-watch([width, () => props.data, fields, expanded], hideFullText)
+watch([width, (): Row[] => props.data, fields, expanded], hideFullText)
 onDeactivated(hideFullText)
 
 // 保留输入、文本选择、链接和拖拽区域的原生菜单。仅复制当前单元格已展示的文本。
-const context = shallowRef<{key: string, text: string, anchor: {getBoundingClientRect: () => DOMRect}}>()
-const contextMenu = ref<{handleOpen: () => void, handleClose: () => void}>()
-const {copy, isSupported} = useClipboard({legacy: true})
-const canHide = computed(() => columnMenu.value.items.some((item: TableColumnMenu['items'][number]) => item.key === context.value?.key && !item.locked))
+const context: ShallowRef<{key: string, text: string, anchor: {getBoundingClientRect: () => DOMRect}} | undefined> = shallowRef<{key: string, text: string, anchor: {getBoundingClientRect: () => DOMRect}}>()
+const contextMenu: Ref<{handleOpen: () => void, handleClose: () => void} | undefined> = ref<{handleOpen: () => void, handleClose: () => void}>()
+const {copy, isSupported}: import('@vueuse/core').UseClipboardReturn<false> = useClipboard({legacy: true})
+const canHide: ComputedRef<boolean> = computed<boolean>((): boolean => columnMenu.value.items.some((item: TableColumnMenu['items'][number]): boolean => item.key === context.value?.key && !item.locked))
 
-async function openContext(event: MouseEvent, column: {key?: PropertyKey}) {
+async function openContext(event: MouseEvent, column: {key?: PropertyKey}): Promise<void> {
   if (typeof column.key !== 'string') return
-  const cell = event.currentTarget as HTMLElement
+  const cell: HTMLElement = event.currentTarget as HTMLElement
   if (event.shiftKey || column.key === 'actions' || window.getSelection()?.toString()) return
   if (cell.querySelector('a, button:not(.is-link), input, textarea, select, [contenteditable], [draggable="true"]')) return
-  const text = cell.innerText.trim()
+  const text: string = cell.innerText.trim()
   if (!text) return
   event.preventDefault()
   hideFullText()
   closeContext()
   await nextTick()
-  const point = new DOMRect(event.clientX, event.clientY, 0, 0)
-  context.value = {key: column.key, text, anchor: {getBoundingClientRect: () => point}}
+  const point: DOMRect = new DOMRect(event.clientX, event.clientY, 0, 0)
+  context.value = {key: column.key, text, anchor: {getBoundingClientRect: (): DOMRect => point}}
   await nextTick()
   contextMenu.value?.handleOpen()
 }
 
-async function onCommand(command: string) {
-  const cell = context.value
+async function onCommand(command: string): Promise<void> {
+  const cell: { key: string; text: string; anchor: { getBoundingClientRect: () => DOMRect } } | undefined = context.value
   if (!cell) return
   if (command === 'hide') columnMenu.value.toggle(cell.key)
   if (command === 'reset') columnMenu.value.reset()
   if (command === 'expand') {
-    fullText.value = {title: fields.value.find((f: Field) => f.key === cell.key)?.title || '详情', text: cell.text}
+    fullText.value = {title: fields.value.find((f: Field): boolean => f.key === cell.key)?.title || '详情', text: cell.text}
     showText.value = true
   }
   if (command === 'copy') await copyText(cell.text)
 }
 
-async function copyText(text: string) {
+async function copyText(text: string): Promise<void> {
   try {
     await copy(text)
     ElMessage.success('复制成功')
@@ -567,28 +576,28 @@ async function copyText(text: string) {
   }
 }
 
-function closeContext() {
+function closeContext(): void {
   contextMenu.value?.handleClose()
   actionMenu.value?.handleClose()
   menuOpen.value = false
   menuTarget.value = undefined
 }
-watch([width, () => props.data, fields, expanded], closeContext)
+watch([width, (): Row[] => props.data, fields, expanded], closeContext)
 onDeactivated(closeContext)
 
-const maxScroll = computed(() => Math.max(0, visibleCount.value * rowHeight.value + headerHeight.value - height.value))
-let scrollTop = 0
-function trackScroll(position: {scrollTop: number}) {
+const maxScroll: ComputedRef<number> = computed<number>((): number => Math.max(0, visibleCount.value * rowHeight.value + headerHeight.value - height.value))
+let scrollTop: number = 0
+function trackScroll(position: {scrollTop: number}): void {
   hideFullText()
   closeContext()
   scrollTop = position.scrollTop
 }
 
 // 只处理表格自身的键盘滚动，保留单元格中输入框、单选框等控件的默认按键。
-function scrollByKey(event: KeyboardEvent) {
+function scrollByKey(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey || maxScroll.value === 0) return
-  const page = Math.max(rowHeight.value, height.value - headerHeight.value - rowHeight.value)
-  let top = scrollTop
+  const page: number = Math.max(rowHeight.value, height.value - headerHeight.value - rowHeight.value)
+  let top: number = scrollTop
   switch (event.key) {
     case 'ArrowDown': top += rowHeight.value; break
     case 'ArrowUp': top -= rowHeight.value; break

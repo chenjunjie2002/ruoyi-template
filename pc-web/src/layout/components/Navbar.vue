@@ -99,7 +99,9 @@
 </template>
 
 <script setup lang="ts">
-const environment = import.meta.env.VITE_APP_ENV === 'staging' ? '测试环境'
+import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
+import type {Ref, ComputedRef} from 'vue'
+const environment: "" | "测试环境" | "开发环境" = import.meta.env.VITE_APP_ENV === 'staging' ? '测试环境'
   : import.meta.env.VITE_APP_ENV === 'development' ? '开发环境' : ''
 
 import {ElMessageBox} from 'element-plus'
@@ -123,21 +125,21 @@ import HeaderNotice from './HeaderNotice/index.vue'
 
 defineProps<{mobileMenuOpen: boolean}>()
 
-const route = useRoute()
-const router = useRouter()
-const appStore = useAppStore()
-const mobile = computed(() => appStore.device === 'mobile')
-const userStore = useUserStore()
-const lockStore = useLockStore()
-const settingsStore = useSettingsStore()
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
+const appStore: ReturnType<typeof useAppStore> = useAppStore()
+const mobile: ComputedRef<boolean> = computed<boolean>((): boolean => appStore.device === 'mobile')
+const userStore: ReturnType<typeof useUserStore> = useUserStore()
+const lockStore: ReturnType<typeof useLockStore> = useLockStore()
+const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
 
-const showTransfers = ref(false)
-const canOpenTasks = computed(() => checkPermi(['system:upload:list']))
-const recentUploads = computed(() => [
-  ...appStore.activeUploads, ...appStore.uploadTasks.filter((item: UploadTask) => !isUploading(item))
+const showTransfers: Ref<boolean> = ref<boolean>(false)
+const canOpenTasks: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:upload:list']))
+const recentUploads: ComputedRef<UploadTask[]> = computed<UploadTask[]>((): UploadTask[] => [
+  ...appStore.activeUploads, ...appStore.uploadTasks.filter((item: UploadTask): boolean => !isUploading(item))
 ].slice(0, 5))
 
-function goTransfers() {
+function goTransfers(): void {
   showTransfers.value = false
   router.push('/tool/uploads')
 }
@@ -171,31 +173,31 @@ function logout(): void {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    return userStore.logOut().finally(() => location.replace(import.meta.env.BASE_URL + 'login'))
-  }).catch(() => {
+  }).then((): Promise<void> => {
+    return userStore.logOut().finally((): void => location.replace(import.meta.env.BASE_URL + 'login'))
+  }).catch((): void => {
   })
 }
 
-const emits = defineEmits(['setLayout', 'toggleMobileMenu'])
+const emits: (event: 'setLayout' | 'toggleMobileMenu') => void = defineEmits(['setLayout', 'toggleMobileMenu'])
 
 function setLayout(): void {
   emits('setLayout')
 }
 
-function lockScreen() {
-  const currentPath = route.fullPath
+function lockScreen(): void {
+  const currentPath: string = route.fullPath
   lockStore.lockScreen(currentPath)
   router.push('/lock')
 }
 
 async function toggleTheme(event?: MouseEvent): Promise<void> {
-  const x = event?.clientX || window.innerWidth / 2
-  const y = event?.clientY || window.innerHeight / 2
-  const wasDark = settingsStore.isDark
+  const x: number = event?.clientX || window.innerWidth / 2
+  const y: number = event?.clientY || window.innerHeight / 2
+  const wasDark: boolean = settingsStore.isDark
 
-  const isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  const isSupported = typeof (document as any).startViewTransition === 'function' && !isReducedMotion
+  const isReducedMotion: boolean = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const isSupported: boolean = typeof document.startViewTransition === 'function' && !isReducedMotion
 
   if (!isSupported) {
     settingsStore.toggleTheme()
@@ -203,27 +205,27 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   }
 
   try {
-    const transition = document.startViewTransition(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+    const transition: ViewTransition = document.startViewTransition(async (): Promise<void> => {
+      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 10) })
       settingsStore.toggleTheme()
       await nextTick()
     })
     await transition.ready
 
-    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
-    const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+    const endRadius: number = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+    const clipPath: string[] = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
     document.documentElement.animate(
         {
           clipPath: !wasDark ? [...clipPath].reverse() : clipPath
         }, {
           duration: 200,
           easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-          fill: "forwards",
+          fill: 'forwards',
           pseudoElement: !wasDark ? "::view-transition-old(root)" : "::view-transition-new(root)"
         }
     )
     await transition.finished
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn("View transition failed:", error)
     if (settingsStore.isDark === wasDark) settingsStore.toggleTheme()
   }

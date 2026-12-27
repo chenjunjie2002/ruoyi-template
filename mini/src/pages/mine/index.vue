@@ -38,8 +38,8 @@ import {onShow} from '@dcloudio/uni-app'
 import {useUserStore} from '@/store'
 import tab from '@/plugins/tab'
 
-const user = useUserStore()
-const items = [
+const user: ReturnType<typeof useUserStore> = useUserStore()
+const items: { title: string; icon: string; path: string }[] = [
   {title: '编辑资料', icon: colorIcon('compose'), path: 'info/edit'},
   {title: '修改头像', icon: colorIcon('camera'), path: 'avatar/index'},
   {title: '常见问题', icon: colorIcon('help'), path: 'help/index'},
@@ -47,11 +47,11 @@ const items = [
   {title: '应用设置', icon: colorIcon('gear'), path: 'setting/index'}
 ]
 
-function open(path: string) {
+function open(path: string): void {
   tab.navigateTo('/pages/mine/' + path)
 }
 // #ifdef MP-WEIXIN
-onShow(() => uni.hideTabBar({animation: false}))
+onShow((): Promise<unknown> => uni.hideTabBar({animation: false}))
 // #endif
 </script>
 

@@ -204,7 +204,9 @@
 import {queryFailure} from '@/utils/ruoyi'
 import {confirmAction} from '@/plugins/modal'
 import {useElementSize, useMediaQuery, useResizeObserver, useWindowSize} from '@vueuse/core'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage, ElMessageBox, type MessageHandler} from 'element-plus'
+import type {ComputedRef, Ref, TemplateRef} from 'vue'
+import type {Zip, ZipPassThrough, FlateError} from 'fflate'
 import axios from 'axios'
 import {saveAs} from 'file-saver'
 import {UNAUTHORIZED_CODE} from '@shared/error-code'
@@ -212,45 +214,52 @@ import {checkPermi} from '@/utils/permission'
 import useAppStore, {allowedExtensions, fileSizeLabel, uploadSources} from '@/store/modules/app'
 import {uploadFile} from '@/api/common'
 import {changeFileTrash, fileLinks, fileReferences, listFiles, previewLink, readObject, purgeFile, renameFile, syncFiles} from '@/api/system/file'
-import type {FileReference, FileResource, TableColumnMenu, UploadSource} from '@/types/api/common'
+import type {TableColumn, FilterControls, RowActions, FileLink, PageRes, R, FileReference, FileResource, TableColumnMenu, UploadSource} from '@/types/api/common'
 import UserDetail from '@/views/system/user/view.vue'
 import NoticeDetail from '@/layout/components/HeaderNotice/DetailView.vue'
 
-const app = useAppStore()
-const navigation = ref<HTMLElement>()
-const {width: libraryWidth} = useElementSize(navigation)
-const compact = useMediaQuery('(max-width: 768px)')
-const route = useRoute()
-const router = useRouter()
-const categories = [
+type PreviewKind = '' | 'pdf' | 'image' | 'video' | 'excel'
+type SheetColumn = {key: string, title: string}
+type SheetRow = Record<string, string | number>
+type MenuTarget = {file: FileResource, anchor: {getBoundingClientRect: () => DOMRect}}
+type MenuInstance = {handleClose: () => void, handleOpen: () => void}
+type DetailInstance = {open: (id: string) => void}
+
+const app: ReturnType<typeof useAppStore> = useAppStore()
+const navigation: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const {width: libraryWidth}: ReturnType<typeof useElementSize> = useElementSize(navigation)
+const compact: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 768px)')
+const route: ReturnType<typeof useRoute> = useRoute()
+const router: ReturnType<typeof useRouter> = useRouter()
+const categories: { id: string; title: string; icon: string }[] = [
   {id: 'all', title: '全部文件', icon: 'Folder'},
   {id: 'mine', title: '我的文件', icon: 'User'},
   {id: 'business', title: '业务引用', icon: 'Link'},
   {id: 'unused', title: '未引用', icon: 'Document'},
   {id: 'trash', title: '回收站', icon: 'Delete'}
 ]
-const sources = {resource: 'FolderOpened', attachment: 'Paperclip', notice: 'Bell', avatar: 'User'}
-const accept = allowedExtensions.map(extension => '.' + extension).join(',')
-const gallery = ref<HTMLElement>()
-const galleryHeight = ref(0)
-const {height: windowHeight} = useWindowSize()
+const sources: Record<UploadSource, string> = {resource: 'FolderOpened', attachment: 'Paperclip', notice: 'Bell', avatar: 'User'}
+const accept: string = allowedExtensions.map((extension: string): string => '.' + extension).join(',')
+const gallery: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const galleryHeight: Ref<number> = ref<number>(0)
+const {height: windowHeight}: ReturnType<typeof useWindowSize> = useWindowSize()
 
-function measureGallery() {
-  const el = gallery.value
-  const viewport = el?.closest('.workspace-viewport')
-  const bar = el?.querySelector('.gallery-bar')
+function measureGallery(): void {
+  const el: HTMLElement | undefined = gallery.value
+  const viewport: Element | null | undefined = el?.closest('.workspace-viewport')
+  const bar: Element | null | undefined = el?.querySelector('.gallery-bar')
   if (!el || !bar || !viewport) return
-  const footer = el.nextElementSibling?.getBoundingClientRect().height || 0
-  const space = viewport.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom - viewport.scrollTop
+  const footer: number = el.nextElementSibling?.getBoundingClientRect().height || 0
+  const space: number = viewport.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom - viewport.scrollTop
   galleryHeight.value = Math.max(Math.min(225, windowHeight.value * .5), space - footer - 42)
 }
-useResizeObserver(() => gallery.value?.parentElement, measureGallery)
+useResizeObserver((): HTMLElement | null | undefined => gallery.value?.parentElement, measureGallery)
 watch(windowHeight, measureGallery, {flush: 'post'})
-const scope = ref(route.query.scope === 'trash' ? 'trash' : 'all')
-const view = ref('list')
-const trash = computed(() => scope.value === 'trash')
-const can = (action: string) => checkPermi(['system:file:' + action])
-const columns = computed(() => [
+const scope: Ref<string> = ref<string>(route.query.scope === 'trash' ? 'trash' : 'all')
+const view: Ref<string> = ref<string>('list')
+const trash: ComputedRef<boolean> = computed<boolean>((): boolean => scope.value === 'trash')
+const can: (action: string) => boolean = (action: string): boolean => checkPermi(['system:file:' + action])
+const columns: ComputedRef<TableColumn[]> = computed<TableColumn[]>((): TableColumn[] => [
   {key: 'selection', weight: .45},
   {key: 'fileName', title: '文件名称', align: 'left', sortable: true, weight: 2.72},
   {key: 'extension', title: '格式', sortable: true, weight: .85},
@@ -262,57 +271,57 @@ const columns = computed(() => [
   ...(trash.value ? [{key: 'trashTime', title: '回收时间', sortable: true, weight: 1.8}] : []),
   {key: 'actions', title: '操作', weight: 1}
 ])
-const listColumns = computed(() => {
+const listColumns: ComputedRef<TableColumn[]> = computed<TableColumn[]>((): TableColumn[] => {
   // 文件名旁已有格式徽标，窄屏合并该列，保留大小、上传人和完整时间。
-  const narrow = libraryWidth.value < (trash.value ? 1120 : 960)
-  const fields = narrow ? columns.value.filter((col: {key: string}) => col.key !== 'extension') : columns.value
-  return compact.value ? fields.map((col: {key: string}) => ({...col, sortable: false})) : fields
+  const narrow: boolean = libraryWidth.value < (trash.value ? 1120 : 960)
+  const fields: TableColumn[] = narrow ? columns.value.filter((col: {key: string}): boolean => col.key !== 'extension') : columns.value
+  return compact.value ? fields.map((col: TableColumn): TableColumn => ({...col, sortable: false})) : fields
 })
-const sortableColumns = computed(() => columns.value.filter((col: {sortable?: boolean}) => col.sortable))
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const filters = useTemplateRef('filters')
-const query = reactive<Record<string, string>>({})
+const sortableColumns: ComputedRef<TableColumn[]> = computed<TableColumn[]>((): TableColumn[] => columns.value.filter((col: {sortable?: boolean}): boolean | undefined => col.sortable))
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const filters: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('filters')
+const query: Record<string, string> = reactive<Record<string, string>>({})
 if (typeof route.query.fileId === 'string' && /^\d{1,20}$/.test(route.query.fileId)) query.fileId = route.query.fileId
-const applied = ref({...query})
-watch([() => applied.value.fileId, scope], ([fileId]) => {
+const applied: Ref<Record<string, string>> = ref<Record<string, string>>({...query})
+watch([(): string => applied.value.fileId, scope], ([fileId]: [string, string]): void => {
   if (route.query.fileId || route.query.scope === 'trash') {
     router.replace({path: route.path, query: {...route.query, fileId: fileId || undefined, scope: trash.value ? 'trash' : undefined}})
   }
 })
-const showSearch = ref(!compact.value)
-const sortBy = ref({key: trash.value ? 'trashTime' : 'uploadTime', order: 'desc'})
-const sortLabel = computed(() => columns.value.find((item: {key: string}) => item.key === sortBy.value.key)?.title)
-const page = ref(1)
-const limit = ref(20)
-const total = ref(0)
-const rows = ref<FileResource[]>([])
-const loading = ref(false)
-const failure = ref<'forbidden' | 'failed'>()
-const syncing = ref(false)
-const configured = ref(true)
-const selection = ref<FileResource[]>([])
-const checked = computed(() => new Set(selection.value.map((f: FileResource) => f.fileId)))
-const allSelected = computed(() => rows.value.length > 0 && selection.value.length === rows.value.length)
-const canRemove = computed(() => selection.value.length > 0 && selection.value.every((f: FileResource) => f.manageable && !f.referenceCount))
-const thumbs = ref<Record<string, string>>({})
-let revision = 0
+const showSearch: Ref<boolean> = ref<boolean>(!compact.value)
+const sortBy: Ref<{key: string, order: string}> = ref<{key: string, order: string}>({key: trash.value ? 'trashTime' : 'uploadTime', order: 'desc'})
+const sortLabel: ComputedRef<string | undefined> = computed<string | undefined>((): string | undefined => columns.value.find((item: {key: string}): boolean => item.key === sortBy.value.key)?.title)
+const page: Ref<number> = ref<number>(1)
+const limit: Ref<number> = ref<number>(20)
+const total: Ref<number> = ref<number>(0)
+const rows: Ref<FileResource[]> = ref<FileResource[]>([])
+const loading: Ref<boolean> = ref<boolean>(false)
+const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+const syncing: Ref<boolean> = ref<boolean>(false)
+const configured: Ref<boolean> = ref<boolean>(true)
+const selection: Ref<FileResource[]> = ref<FileResource[]>([])
+const checked: ComputedRef<Set<string>> = computed<Set<string>>((): Set<string> => new Set<string>(selection.value.map((f: FileResource): string => f.fileId)))
+const allSelected: ComputedRef<boolean> = computed<boolean>((): boolean => rows.value.length > 0 && selection.value.length === rows.value.length)
+const canRemove: ComputedRef<boolean> = computed<boolean>((): boolean => selection.value.length > 0 && selection.value.every((f: FileResource): boolean => f.manageable && !f.referenceCount))
+const thumbs: Ref<Record<string, string>> = ref<Record<string, string>>({})
+let revision: number = 0
 let syncController: AbortController | undefined
-let syncAgain = false
-let active = false
+let syncAgain: boolean = false
+let active: boolean = false
 let refreshTimer: number | undefined
 
-function toggle(file: FileResource) {
+function toggle(file: FileResource): void {
   selection.value = checked.value.has(file.fileId)
-      ? selection.value.filter((f: FileResource) => f.fileId !== file.fileId) : [...selection.value, file]
+      ? selection.value.filter((f: FileResource): boolean => f.fileId !== file.fileId) : [...selection.value, file]
 }
 
-async function getFiles(keepSelection = false): Promise<void> {
-  const requestId = ++revision
+async function getFiles(keepSelection: boolean = false): Promise<void> {
+  const requestId: number = ++revision
   if (!keepSelection) selection.value = []
   failure.value = undefined
   loading.value = true
   try {
-    const result = await listFiles({...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
+    const result: PageRes<FileResource> = await listFiles({...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
       sort: sortBy.value.key, order: sortBy.value.order})
     if (revision !== requestId) return
     if (!result.data.length && result.total && page.value > 1) {
@@ -320,10 +329,10 @@ async function getFiles(keepSelection = false): Promise<void> {
       return getFiles()
     }
     // 目录读取可能晚于用户勾选。只保留本页可见的文件，并使用刚返回的权限和引用状态。
-    selection.value = keepSelection ? result.data.filter((file: FileResource) => checked.value.has(file.fileId)) : []
+    selection.value = keepSelection ? result.data.filter((file: FileResource): boolean => checked.value.has(file.fileId)) : []
     rows.value = result.data
     total.value = result.total
-  } catch (error) {
+  } catch (error: unknown) {
     if (revision === requestId) {
       failure.value = queryFailure(error)
       rows.value = []
@@ -335,16 +344,16 @@ async function getFiles(keepSelection = false): Promise<void> {
   }
 }
 
-async function refresh() {
+async function refresh(): Promise<void> {
   if (syncing.value) {
     syncAgain = true
     return
   }
-  const controller = syncController = new AbortController()
+  const controller: AbortController = syncController = new AbortController()
   syncing.value = true
   try {
     configured.value = await syncFiles(controller.signal)
-  } catch (error) {
+  } catch (error: unknown) {
     if (axios.isCancel(error)) return
     // 目录暂不可读仍可查看已登记的数据库记录。接口错误由统一请求层展示。
   } finally {
@@ -361,19 +370,19 @@ async function refresh() {
   }
 }
 
-function search() {
+function search(): void {
   page.value = 1
   applied.value = {...query}
   void getFiles()
 }
 
-function reset() {
+function reset(): void {
   filters.value?.resetFields()
   sortBy.value = {key: trash.value ? 'trashTime' : 'uploadTime', order: 'desc'}
   search()
 }
 
-function openCategory(next: string) {
+function openCategory(next: string): void {
   if (scope.value === next) return
   filters.value?.resetFields()
   scope.value = next
@@ -381,58 +390,59 @@ function openCategory(next: string) {
   reset()
 }
 
-function sort({prop, order}: {prop: string, order: string}) {
+function sort({prop, order}: {prop: string, order: string}): void {
   sortBy.value = {key: prop, order: order === 'ascending' ? 'asc' : 'desc'}
   page.value = 1
   void getFiles()
 }
-function gallerySort(prop: string) {
+function gallerySort(prop: string): void {
   sort({prop, order: sortBy.value.key === prop && sortBy.value.order === 'desc' ? 'ascending' : 'descending'})
 }
 
-const picker = ref<HTMLInputElement>()
-const dropping = ref(false)
-function enqueue(files: File[]) {
+const picker: Ref<HTMLInputElement | undefined> = ref<HTMLInputElement>()
+const dropping: Ref<boolean> = ref<boolean>(false)
+function enqueue(files: File[]): void {
   dropping.value = false
   if (!files.length || trash.value || !configured.value || !can('upload')) return
   for (const file of files) {
-    uploadFile({file}, 'resource').catch((error: Error) => {
+    uploadFile({file}, 'resource').catch((error: Error): void => {
       if (!axios.isCancel(error)) ElMessage.error({message: error.message, grouping: true})
     })
   }
 }
-function choose(event: Event) {
-  const input = event.target as HTMLInputElement
+function choose(event: Event): void {
+  const input: EventTarget | null = event.target
+  if (!(input instanceof HTMLInputElement)) return
   enqueue(Array.from(input.files || []))
   input.value = ''
 }
-function dragOver(event: DragEvent) {
+function dragOver(event: DragEvent): void {
   if (event.dataTransfer?.types.includes('Files') && !trash.value && configured.value && can('upload')) {
     dropping.value = true
     event.dataTransfer.dropEffect = 'copy'
   }
 }
-function dragLeave(event: DragEvent) {
-  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) dropping.value = false
+function dragLeave(event: DragEvent): void {
+  if (!(event.currentTarget instanceof HTMLElement && event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) dropping.value = false
 }
-function drop(event: DragEvent) {
+function drop(event: DragEvent): void {
   enqueue(Array.from(event.dataTransfer?.files || []))
 }
-function paste(event: ClipboardEvent) {
+function paste(event: ClipboardEvent): void {
   if (!active || trash.value || document.querySelector('.el-overlay:not([style*="display: none"])')
-      || (event.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
+      || event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]')) return
   if (event.clipboardData?.files.length && can('upload')) {
     event.preventDefault()
     enqueue(Array.from(event.clipboardData.files))
   }
 }
 
-watch(() => app.uploadVersion, () => {
+watch((): number => app.uploadVersion, (): void => {
   if (!active) return
   window.clearTimeout(refreshTimer)
   refreshTimer = window.setTimeout(refresh, 450)
 })
-function enter() {
+function enter(): void {
   if (active) return
   active = true
   nextTick(measureGallery)
@@ -440,7 +450,7 @@ function enter() {
   void getFiles()
   void refresh()
 }
-function leave() {
+function leave(): void {
   active = false
   ++revision
   syncController?.abort()
@@ -457,52 +467,53 @@ onActivated(enter)
 onDeactivated(leave)
 onBeforeUnmount(leave)
 
-const context = ref<{file: FileResource, anchor: {getBoundingClientRect: () => DOMRect}}>()
-const menu = ref<{handleClose: () => void, handleOpen: () => void}>()
-function closeMenu() {
+const context: Ref<MenuTarget | undefined> = ref<MenuTarget>()
+const menu: Ref<MenuInstance | undefined> = ref<MenuInstance>()
+function closeMenu(): void {
   menu.value?.handleClose()
   context.value = undefined
 }
 watch([view, rows, libraryWidth], closeMenu)
-function fileProps({rowData}: {rowData: FileResource}) {
-  return {onContextmenuCapture: (event: MouseEvent) => showMenu(event, rowData)}
+function fileProps({rowData}: {rowData: FileResource}): { onContextmenuCapture: (event: MouseEvent) => Promise<void> } {
+  return {onContextmenuCapture: (event: MouseEvent): Promise<void> => showMenu(event, rowData)}
 }
-async function showMenu(event: MouseEvent, file: FileResource) {
+async function showMenu(event: MouseEvent, file: FileResource): Promise<void> {
   if (event.shiftKey) return
   event.preventDefault()
   event.stopPropagation()
-  const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const point = new DOMRect(event.clientX || bounds.left, event.clientY || bounds.bottom, 0, 0)
+  if (!(event.currentTarget instanceof Element)) return
+  const bounds: DOMRect = event.currentTarget.getBoundingClientRect()
+  const point: DOMRect = new DOMRect(event.clientX || bounds.left, event.clientY || bounds.bottom, 0, 0)
   menu.value?.handleClose()
   await nextTick()
-  context.value = {file, anchor: {getBoundingClientRect: () => point}}
+  context.value = {file, anchor: {getBoundingClientRect: (): DOMRect => point}}
   await nextTick()
   menu.value?.handleOpen()
 }
 
-const selectedFile = ref<FileResource>()
-const renameOpen = ref(false)
-const newName = ref('')
-function rowActions(file: FileResource) {
-  const active = !trash.value
-  const downloadable = active && can('download')
+const selectedFile: Ref<FileResource | undefined> = ref<FileResource>()
+const renameOpen: Ref<boolean> = ref<boolean>(false)
+const newName: Ref<string> = ref<string>('')
+function rowActions(file: FileResource): RowActions {
+  const active: boolean = !trash.value
+  const downloadable: boolean = active && can('download')
   return {
-    detail: () => details(file),
-    rename: active && file.manageable && can('rename') && (() => startRename(file)),
-    preview: downloadable && !!previewKind(file) && (() => openFile(file)),
-    download: downloadable && (downloading.value ? null : () => download([file])),
-    restore: !active && file.manageable && can('restore') && (() => move([file], true)),
-    trash: active && file.manageable && can('remove') && (file.referenceCount ? null : () => move([file])),
-    purge: !active && file.manageable && can('purge') && (!file.uploadTime || file.referenceCount ? null : () => purge(file))
+    detail: (): Promise<void> => details(file),
+    rename: active && file.manageable && can('rename') && ((): void => startRename(file)),
+    preview: downloadable && !!previewKind(file) && ((): Promise<void> => openFile(file)),
+    download: downloadable && (downloading.value ? null : (): Promise<MessageHandler | undefined> => download([file])),
+    restore: !active && file.manageable && can('restore') && ((): Promise<void> => move([file], true)),
+    trash: active && file.manageable && can('remove') && (file.referenceCount ? null : (): Promise<void> => move([file])),
+    purge: !active && file.manageable && can('purge') && (!file.uploadTime || file.referenceCount ? null : (): Promise<void> => purge(file))
   }
 }
-function startRename(file: FileResource) {
+function startRename(file: FileResource): void {
   selectedFile.value = file
   newName.value = file.fileName
   renameOpen.value = true
 }
-function command(action: string) {
-  const file = context.value?.file
+function command(action: string): void {
+  const file: FileResource | undefined = context.value?.file
   if (!file) return
   if (action === 'preview') openFile(file)
   if (action === 'details') void details(file)
@@ -511,10 +522,10 @@ function command(action: string) {
   if (action === 'purge') void purge(file)
   if (action === 'download') void download([file])
 }
-async function rename() {
-  const file = selectedFile.value
+async function rename(): Promise<MessageHandler | undefined> {
+  const file: FileResource | undefined = selectedFile.value
   if (!file) return
-  const name = newName.value.trim()
+  const name: string = newName.value.trim()
   if (!name || name.lastIndexOf('.') < 1 || !name.toLowerCase().endsWith('.' + file.extension)) {
     return ElMessage.warning('请输入文件名称并保留原扩展名')
   }
@@ -522,69 +533,69 @@ async function rename() {
   renameOpen.value = false
   await getFiles()
 }
-async function move(files: FileResource[], restore = false) {
+async function move(files: FileResource[], restore: boolean = false): Promise<void> {
   if (!restore && !await confirmAction('将选中的 ' + files.length + ' 个文件移入回收站？', '移入回收站', {
     confirmButtonText: '移入回收站', cancelButtonText: '取消', type: 'warning'
-  }).catch(() => false)) return
-  await changeFileTrash(files.map(file => file.fileId), restore).finally(getFiles).catch(() => undefined)
+  }).catch((): boolean => false)) return
+  await changeFileTrash(files.map((file: FileResource): string => file.fileId), restore).finally(getFiles).catch((): undefined => undefined)
 }
-async function purge(file: FileResource) {
+async function purge(file: FileResource): Promise<void> {
   if (!await confirmAction('彻底删除“' + file.fileName + '”？删除后无法恢复。', '彻底删除', {
     confirmButtonText: '彻底删除', cancelButtonText: '取消', type: 'warning', confirmButtonClass: 'el-button--danger'
-  }).catch(() => false)) return
-  await purgeFile(file.fileId).finally(getFiles).catch(() => undefined)
+  }).catch((): boolean => false)) return
+  await purgeFile(file.fileId).finally(getFiles).catch((): undefined => undefined)
 }
 
-const detailTab = ref('info')
-const detailsOpen = ref(false)
-const loadingReferences = ref(false)
-const referenceFailure = ref<'forbidden' | 'failed'>()
-let referenceRequest = 0
-const links = ref<FileReference[]>([])
-const userDetail = ref<{open: (id: string) => void}>()
-const noticeDetail = ref<{open: (id: string) => void}>()
-function details(file: FileResource, showReferences = false) {
+const detailTab: Ref<string> = ref<string>('info')
+const detailsOpen: Ref<boolean> = ref<boolean>(false)
+const loadingReferences: Ref<boolean> = ref<boolean>(false)
+const referenceFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+let referenceRequest: number = 0
+const links: Ref<FileReference[]> = ref<FileReference[]>([])
+const userDetail: Ref<DetailInstance | undefined> = ref<DetailInstance>()
+const noticeDetail: Ref<DetailInstance | undefined> = ref<DetailInstance>()
+function details(file: FileResource, showReferences: boolean = false): Promise<void> {
   selectedFile.value = file
   detailTab.value = showReferences ? 'references' : 'info'
   detailsOpen.value = true
   return readReferences()
 }
-async function readReferences() {
-  const file = selectedFile.value
+async function readReferences(): Promise<void> {
+  const file: FileResource | undefined = selectedFile.value
   if (!file) return
-  const request = ++referenceRequest
+  const request: number = ++referenceRequest
   links.value = []
   referenceFailure.value = undefined
   loadingReferences.value = !!file.referenceCount && !file.trashTime
   if (!loadingReferences.value) return
   try {
-    const result = await fileReferences(file.fileId)
+    const result: R<FileReference[]> = await fileReferences(file.fileId)
     if (request === referenceRequest) links.value = result.data
-  } catch (error) {
+  } catch (error: unknown) {
     if (request === referenceRequest) referenceFailure.value = queryFailure(error)
   } finally {
     if (request === referenceRequest) loadingReferences.value = false
   }
 }
-function openBusiness(link: FileReference) {
+function openBusiness(link: FileReference): void {
   if (link.businessType === 'avatar') userDetail.value?.open(link.businessId)
   else noticeDetail.value?.open(link.businessId)
 }
 
-const previewOpen = ref(false)
-const previewUrl = ref('')
-const previewLoading = ref(false)
-const previewError = ref('')
-const kind = ref('')
-const sheetName = ref('')
-const sheetRows = ref<Record<string, string | number>[]>([])
-const sheetColumns = ref<{key: string, title: string}[]>([])
+const previewOpen: Ref<boolean> = ref<boolean>(false)
+const previewUrl: Ref<string> = ref<string>('')
+const previewLoading: Ref<boolean> = ref<boolean>(false)
+const previewError: Ref<string> = ref<string>('')
+const kind: Ref<PreviewKind> = ref<PreviewKind>('')
+const sheetName: Ref<string> = ref<string>('')
+const sheetRows: Ref<SheetRow[]> = ref<SheetRow[]>([])
+const sheetColumns: Ref<SheetColumn[]> = ref<SheetColumn[]>([])
 let previewRequest: AbortController | undefined
 let worker: Worker | undefined
 let previewTimer: number | undefined
-const excelLimit = 5 * 1024 * 1024
-const excelTimeout = 12_000
-function previewKind(file: FileResource) {
+const excelLimit: number = 5 * 1024 * 1024
+const excelTimeout: number = 12_000
+function previewKind(file: FileResource): PreviewKind {
   if (['png', 'jpg', 'jpeg', 'gif', 'bmp'].includes(file.extension)) return 'image'
   if (['mp4', 'avi', 'rmvb'].includes(file.extension)) return 'video'
   if (['xls', 'xlsx'].includes(file.extension)) return 'excel'
@@ -592,7 +603,7 @@ function previewKind(file: FileResource) {
 }
 
 let thumbnailRequest: AbortController | undefined
-function clearThumbs() {
+function clearThumbs(): void {
   thumbnailRequest?.abort()
   thumbnailRequest = undefined
   for (const url of Object.values<string>(thumbs.value)) {
@@ -601,17 +612,17 @@ function clearThumbs() {
   thumbs.value = {}
 }
 
-watch([view, rows], async (_values: unknown, _previous: unknown, cleanup: (fn: () => void) => void) => {
+watch([view, rows], async (_values: unknown, _previous: unknown, cleanup: (fn: () => void) => void): Promise<void> => {
   clearThumbs()
   if (view.value !== 'grid' || trash.value || !can('download')) return
-  const ids = rows.value.filter((file: FileResource) => previewKind(file) === 'image').map((f: FileResource) => f.fileId)
+  const ids: string[] = rows.value.filter((file: FileResource): boolean => previewKind(file) === 'image').map((f: FileResource): string => f.fileId)
   if (!ids.length) return
-  const controller = thumbnailRequest = new AbortController()
+  const controller: AbortController = thumbnailRequest = new AbortController()
   cleanup(clearThumbs)
   try {
-    const result = await fileLinks(ids, true, controller.signal)
-    await Promise.allSettled(Array.from(result, async ([id, entry]) => {
-      const url = await previewLink(entry, controller.signal)
+    const result: Map<string, FileLink> = await fileLinks(ids, true, controller.signal)
+    await Promise.allSettled(Array.from(result, async ([id, entry]: [string, FileLink]): Promise<void> => {
+      const url: string = await previewLink(entry, controller.signal)
       if (!controller.signal.aborted && active) thumbs.value[id] = url
       else if (url.startsWith('blob:')) URL.revokeObjectURL(url)
     }))
@@ -621,7 +632,7 @@ watch([view, rows], async (_values: unknown, _previous: unknown, cleanup: (fn: (
   }
 })
 
-function closePreview() {
+function closePreview(): void {
   previewRequest?.abort()
   previewRequest = undefined
   worker?.terminate()
@@ -632,12 +643,12 @@ function closePreview() {
   sheetRows.value = []
   previewLoading.value = false
 }
-function previewFailed() {
+function previewFailed(): void {
   closePreview()
   previewError.value = '无法预览，请下载后查看'
 }
 
-async function openFile(file: FileResource) {
+async function openFile(file: FileResource): Promise<void> {
   if (file.trashTime || !can('download') || !previewKind(file)) return details(file)
   closePreview()
   selectedFile.value = file
@@ -645,18 +656,19 @@ async function openFile(file: FileResource) {
   previewOpen.value = true
   previewLoading.value = true
   previewError.value = ''
-  const current = previewRequest = new AbortController()
+  const current: AbortController = previewRequest = new AbortController()
   try {
     if (kind.value === 'excel' && (file.fileSize || 0) > excelLimit) {
       previewError.value = '仅支持预览 5 MB 以内的 Excel 文件'
       previewLoading.value = false
       return
     }
-    const signed = await fileLinks([file.fileId], true, current.signal)
+    const signed: Map<string, FileLink> = await fileLinks([file.fileId], true, current.signal)
     if (current.signal.aborted) return
-    const entry = signed.get(file.fileId)!
+    const entry: FileLink | undefined = signed.get(file.fileId)
+    if (!entry) return previewFailed()
     if (kind.value !== 'excel') {
-      const url = await previewLink(entry, current.signal)
+      const url: string = await previewLink(entry, current.signal)
       if (current.signal.aborted) {
         if (url.startsWith('blob:')) URL.revokeObjectURL(url)
         return
@@ -665,18 +677,18 @@ async function openFile(file: FileResource) {
       previewLoading.value = false
       return
     }
-    const body = await readObject(entry, current.signal, excelLimit)
+    const body: ArrayBuffer = await readObject(entry, current.signal, excelLimit)
     if (current.signal.aborted) return
     worker = new Worker(new URL('./sheetPreview.worker.ts', import.meta.url), {type: 'module'})
     worker.onerror = previewFailed
     previewTimer = window.setTimeout(previewFailed, excelTimeout)
-    worker.onmessage = ({data}: MessageEvent<{sheet: string, values: string[][]} | null>) => {
+    worker.onmessage = ({data}: MessageEvent<{sheet: string, values: string[][]} | null>): void => {
       if (current.signal.aborted) return
       if (!data?.values.length) return previewFailed()
       sheetName.value = data.sheet
-      sheetColumns.value = data.values[0].map((_value, i) => ({key: 'c' + i, title: String.fromCharCode(65 + i)}))
-      sheetRows.value = data.values.map((cells, index) => ({
-        index, ...Object.fromEntries(cells.map((value, i) => ['c' + i, value]))
+      sheetColumns.value = data.values[0].map((_value: string, i: number): SheetColumn => ({key: 'c' + i, title: String.fromCharCode(65 + i)}))
+      sheetRows.value = data.values.map((cells: string[], index: number): SheetRow => ({
+        index, ...Object.fromEntries(cells.map((value: string, i: number): [string, string] => ['c' + i, value]))
       }))
       worker?.terminate()
       window.clearTimeout(previewTimer)
@@ -688,50 +700,52 @@ async function openFile(file: FileResource) {
   }
 }
 
-const downloading = ref(false)
-const downloadProgress = ref('')
-const maxFiles = 100
-const packLimit = 200 * 1024 * 1024
+const downloading: Ref<boolean> = ref<boolean>(false)
+const downloadProgress: Ref<string> = ref<string>('')
+const maxFiles: number = 100
+const packLimit: number = 200 * 1024 * 1024
 
-async function download(files: FileResource[], archive = false) {
+async function download(files: FileResource[], archive: boolean = false): Promise<MessageHandler | undefined> {
   if (!files.length || downloading.value) return
-  const size = files.reduce((sum, f) => sum + (f.fileSize || 0), 0)
+  const size: number = files.reduce((sum: number, f: FileResource): number => sum + (f.fileSize || 0), 0)
   if (archive && (files.length > maxFiles || size > packLimit)) return ElMessage.warning('打包下载最多 100 个文件、200 MB')
-  const requestedRevision = revision
+  const requestedRevision: number = revision
   downloading.value = true
   const failed: string[] = []
   const chunks: Blob[] = []
-  const names = new Set<string>()
-  let used = 0
-  let complete = 0
+  const names: Set<string> = new Set<string>()
+  let used: number = 0
+  let complete: number = 0
   try {
     downloadProgress.value = '正在获取下载地址'
-    const zip = archive ? await import('fflate') : null
+    const zip: typeof import('fflate') | null = archive ? await import('fflate') : null
     // 以原始字节流写入 ZIP，按文件依次读取，不在内存中同时保留全部源文件。
-    const writer = zip ? new zip.Zip((error, part) => {
+    const writer: Zip | null = zip ? new zip.Zip((error: FlateError | null, part: Uint8Array<ArrayBuffer>): void => {
       if (error) throw error
       chunks.push(new Blob([new Uint8Array(part)]))
     }) : null
-    let signed = await fileLinks(files.map(f => f.fileId), false)
+    let signed: Map<string, FileLink> = await fileLinks(files.map((f: FileResource): string => f.fileId), false)
     for (const [i, file] of files.entries()) {
       downloadProgress.value = (archive ? '打包下载 ' : '下载 ') + (i + 1) + ' / ' + files.length
-      const controller = new AbortController()
-      const timeout = window.setTimeout(() => controller.abort(), 120_000)
+      const controller: AbortController = new AbortController()
+      const timeout: number = window.setTimeout((): void => controller.abort(), 120_000)
       try {
-        const entry = signed.get(file.fileId)
+        const entry: FileLink | undefined = signed.get(file.fileId)
         if (!entry || entry.expiresAt <= Date.now()) {
-          signed = await fileLinks(files.slice(i).map(f => f.fileId), false, controller.signal)
+          signed = await fileLinks(files.slice(i).map((f: FileResource): string => f.fileId), false, controller.signal)
         }
-        const data = await readObject(signed.get(file.fileId)!, controller.signal, archive ? packLimit - used : Infinity)
+        const link: FileLink | undefined = signed.get(file.fileId)
+        if (!link) throw new Error('文件下载失败')
+        const data: ArrayBuffer = await readObject(link, controller.signal, archive ? packLimit - used : Infinity)
         if (file.fileSize != null && data.byteLength !== file.fileSize) throw new Error('文件大小不一致')
-        let name = file.fileName
-        const dot = name.lastIndexOf('.')
-        for (let index = 2; names.has(name.toLowerCase()); index++) {
+        let name: string = file.fileName
+        const dot: number = name.lastIndexOf('.')
+        for (let index: number = 2; names.has(name.toLowerCase()); index++) {
           name = file.fileName.slice(0, dot) + ' (' + index + ')' + file.fileName.slice(dot)
         }
         names.add(name.toLowerCase())
         if (writer && zip) {
-          const item = new zip.ZipPassThrough(name)
+          const item: ZipPassThrough = new zip.ZipPassThrough(name)
           writer.add(item)
           item.push(new Uint8Array(data), true)
           used += data.byteLength
@@ -752,9 +766,9 @@ async function download(files: FileResource[], archive = false) {
     if (failed.length) {
       await ElMessageBox.alert(failed.join('、'), '下载失败（' + failed.length + '）', {
         type: 'warning', confirmButtonText: '确定', customClass: 'file-download-errors'
-      }).catch(() => undefined)
+      }).catch((): undefined => undefined)
     }
-  } catch (error) {
+  } catch (error: unknown) {
     if (axios.isCancel(error)) return
     if (error instanceof Error && 'notified' in error && error.notified) {
       // 链接签发整批拒绝时刷新当前列表，仅保留仍可见的选择，等待用户重新发起下载。

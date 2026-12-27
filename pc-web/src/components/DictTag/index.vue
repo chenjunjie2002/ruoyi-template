@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef} from 'vue'
 import {statusTone} from '@shared/button-actions'
 import type {DictOption} from '@/store/modules/dict'
 
@@ -23,22 +24,22 @@ interface Props {
   separator?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
+const props: Readonly<Props & Required<Pick<Props, 'showValue' | 'separator'>>> = withDefaults(defineProps<Props>(), {
   showValue: true,
   separator: ','
 })
 
-const values = computed(() => {
-  const value = props.value
+const values: ComputedRef<string[]> = computed<string[]>((): string[] => {
+  const value: string | number | (string | number)[] | undefined = props.value
   if (value == null || value === '') return []
   return Array.isArray(value) ? value.map(String) : String(value).split(props.separator)
 })
-const matched = computed(() => props.options?.filter(item => values.value.includes(String(item.value))) ?? [])
-const unmatched = computed(() => props.options?.length
-    ? values.value.filter(value => !matched.value.some(item => String(item.value) === value))
+const matched: ComputedRef<DictOption[]> = computed<DictOption[]>((): DictOption[] => props.options?.filter((item: DictOption): boolean => values.value.includes(String(item.value))) ?? [])
+const unmatched: ComputedRef<string[]> = computed<string[]>((): string[] => props.options?.length
+    ? values.value.filter((value: string): boolean => !matched.value.some((item: DictOption): boolean => String(item.value) === value))
     : [])
 
-function tagType(type?: string) {
+function tagType(type?: string): 'warning' | 'primary' | 'success' | 'info' | 'danger' | undefined {
   if (type === 'success' || type === 'warning' || type === 'info' || type === 'danger' || type === 'primary') return type
 }
 </script>

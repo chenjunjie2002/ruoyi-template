@@ -77,7 +77,7 @@
         </template>
         <el-empty v-else-if="!detailLoading" role="status"
                   :description="detailFailure === 'forbidden' ? '无权限访问' : detailFailure ? '加载失败' : '暂无数据'">
-          <async-button v-if="detailFailure === 'failed'" kind="retry" :action="() => loadDetail(detailPage)"/>
+          <async-button v-if="detailFailure === 'failed'" kind="retry" :action="(): Promise<void> => loadDetail(detailPage)"/>
         </el-empty>
       </div>
       <template #footer><async-button kind="close" @click="visible = false"/></template>
@@ -86,32 +86,34 @@
 </template>
 
 <script setup lang="ts" name="ChangeLog">
+import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
+import type {PageRes, R, FilterControls, ChangeLog, ChangeLogQuery, ChangeOption, ChangeOptions, TableColumnMenu} from '@/types'
+import type {Ref, TemplateRef} from 'vue'
 import {queryFailure} from '@/utils/ruoyi'
 import {Lock} from '@element-plus/icons-vue'
 import {changeOptions, listChanges} from '@/api/monitor/operlog'
-import type {ChangeLog, ChangeLogQuery, ChangeOption, ChangeOptions, TableColumnMenu} from '@/types'
 
-const route = useRoute()
-const router = useRouter()
-const source = route.meta.changeSource as string | undefined
-const objectId = route.params.objectId as string | undefined
-const backPath = source === 'data' && typeof route.query.dictId === 'string' && /^\d+$/.test(route.query.dictId)
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
+const source: string | undefined = route.meta.changeSource as string | undefined
+const objectId: string | undefined = route.params.objectId as string | undefined
+const backPath: string = source === 'data' && typeof route.query.dictId === 'string' && /^\d+$/.test(route.query.dictId)
     ? '/system/dict-data/index/' + route.query.dictId : String(route.meta.activeMenu || '/system/dict')
 const context: Partial<ChangeLogQuery> = objectId ? {objectType: source, objectId}
     : source === 'data' ? {sourceKey: 'dict', objectType: 'data'} : source ? {sourceKey: source} : {}
-const query = reactive<ChangeLogQuery>({pageNum: 1, pageSize: 10})
+const query: ChangeLogQuery = reactive<ChangeLogQuery>({pageNum: 1, pageSize: 10})
 if (!source && typeof route.query.operationId === 'string' && /^\d{1,20}$/.test(route.query.operationId)) {
   query.operationId = route.query.operationId
 }
-const filters = useTemplateRef('filters')
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const options = ref<ChangeOptions>()
-const showSearch = ref(true)
-const loading = ref(false)
-const failure = ref<'forbidden' | 'failed'>()
-const rows = ref<(ChangeLog & {rowKey: string})[]>([])
-const total = ref(0)
-const columns = [
+const filters: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('filters')
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const options: Ref<ChangeOptions | undefined> = ref<ChangeOptions>()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const loading: Ref<boolean> = ref<boolean>(false)
+const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+const rows: Ref<(ChangeLog & {rowKey: string})[]> = ref<(ChangeLog & {rowKey: string})[]>([])
+const total: Ref<number> = ref<number>(0)
+const columns: ({ key: string; title: string; weight: number } | { key: string; title: string; weight?: undefined })[] = [
   {key: 'actorName', title: '操作人员', weight: 1.08},
   {key: 'actionName', title: '变更动作', weight: 1.05},
   {key: 'sourceName', title: '发起功能'},
@@ -122,81 +124,81 @@ const columns = [
   {key: 'actions', title: '操作', weight: .9}
 ]
 
-const visible = ref(false)
-const detailLoading = ref(false)
-const detailFailure = ref<'forbidden' | 'failed'>()
-const detail = ref<ChangeLog>()
-const detailPage = ref(1)
-const detailTotal = ref(0)
-const applied = ref<ChangeLogQuery>({...query})
+const visible: Ref<boolean> = ref<boolean>(false)
+const detailLoading: Ref<boolean> = ref<boolean>(false)
+const detailFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+const detail: Ref<ChangeLog | undefined> = ref<ChangeLog>()
+const detailPage: Ref<number> = ref<number>(1)
+const detailTotal: Ref<number> = ref<number>(0)
+const applied: Ref<ChangeLogQuery> = ref<ChangeLogQuery>({...query})
 // 从操作日志进入时，清除或更换操作编号也同步到地址和页签，刷新后沿用当前条件。
-watch(() => applied.value.operationId, (operationId?: string) => {
+watch((): string | undefined => applied.value.operationId, (operationId?: string): void => {
   if (!source && route.query.operationId && route.query.operationId !== operationId) {
     router.replace({path: route.path, query: {...route.query, operationId: operationId || undefined}})
   }
 })
 
 let selectedId: string | undefined
-let listRequest = 0
-let detailRequest = 0
+let listRequest: number = 0
+let detailRequest: number = 0
 
-function optionLabel(kind: 'objects' | 'sources', key?: string) {
-  return options.value?.[kind].find((item: ChangeOption) => item.value === key)?.label
+function optionLabel(kind: 'objects' | 'sources', key?: string): string | undefined {
+  return options.value?.[kind].find((item: ChangeOption): boolean => item.value === key)?.label
 }
 
-function actionTone(label: string) {
-  const key = options.value?.actions.find((item: ChangeOption) => item.label === label)?.value
+function actionTone(label: string): 'warning' | 'primary' | 'success' | 'danger' {
+  const key: string | undefined = options.value?.actions.find((item: ChangeOption): boolean => item.label === label)?.value
   if (key === 'delete' || key === 'revoke') return 'danger'
   if (key === 'create' || key === 'grant') return 'success'
   if (key === 'resetPassword' || key === 'scope') return 'warning'
   return 'primary'
 }
 
-function display(value: string | null) {
+function display(value: string | null): string {
   if (value === null) return '—'
   return value === '' ? '""' : value
 }
 
-function byActor(row: ChangeLog) {
+function byActor(row: ChangeLog): void {
   query.actorName = undefined
   query.actorId = row.actorId
   showSearch.value = true
   search()
 }
 
-function search() {
+function search(): void {
   query.pageNum = 1
   applied.value = {...query, ...context}
   getList()
 }
 
-function removeFilter(key: 'actorId' | 'operationId') {
+function removeFilter(key: 'actorId' | 'operationId'): void {
   delete query[key]
   delete applied.value[key]
   query.pageNum = 1
   getList()
 }
 
-function reset() {
+function reset(): void {
   filters.value?.resetFields()
   search()
 }
 
-async function getList() {
-  const request = ++listRequest
+async function getList(): Promise<void> {
+  const request: number = ++listRequest
   failure.value = undefined
   loading.value = true
   try {
     if (!options.value) {
-      const response = await changeOptions()
+      const response: R<ChangeOptions> = await changeOptions()
       if (request !== listRequest) return
       options.value = response.data
     }
-    const result = await listChanges({...applied.value, pageNum: query.pageNum, pageSize: query.pageSize})
+    const result: PageRes<ChangeLog> = await listChanges({...applied.value, pageNum: query.pageNum, pageSize: query.pageSize})
     if (request !== listRequest) return
-    rows.value = result.data.map((row, i) => ({...row, rowKey: row.eventId || 'deleted-' + i}))
+    rows.value = result.data.map((row: ChangeLog, i: number): ChangeLog & {rowKey: string} => ({...row, rowKey: row.eventId || 'deleted-' + i}))
     total.value = result.total
-  } catch (error) {
+  } catch (error: unknown) {
     if (request !== listRequest) return
     failure.value = queryFailure(error)
     rows.value = []
@@ -206,32 +208,32 @@ async function getList() {
   }
 }
 
-function openEvent(row: ChangeLog) {
+function openEvent(row: ChangeLog): void {
   if (!row.eventId) return
   selectedId = row.eventId
   visible.value = true
   loadDetail(1)
 }
 
-function clearDetail() {
+function clearDetail(): void {
   ++detailRequest
   selectedId = undefined
   detail.value = undefined
   detailLoading.value = false
 }
 
-async function loadDetail(page: number) {
+async function loadDetail(page: number): Promise<void> {
   if (!selectedId) return
-  const request = ++detailRequest
+  const request: number = ++detailRequest
   detailLoading.value = true
   detailFailure.value = undefined
   try {
-    const result = await listChanges({...applied.value, eventId: selectedId, pageNum: page, pageSize: 1})
+    const result: PageRes<ChangeLog> = await listChanges({...applied.value, eventId: selectedId, pageNum: page, pageSize: 1})
     if (request !== detailRequest) return
     detail.value = result.data[0]
     detailTotal.value = result.total
     detailPage.value = page
-  } catch (error) {
+  } catch (error: unknown) {
     if (request !== detailRequest) return
     detail.value = undefined
     detailPage.value = page

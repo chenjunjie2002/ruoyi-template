@@ -11,22 +11,23 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef, TemplateRef} from 'vue'
 import {useResizeObserver} from '@vueuse/core'
 
-const emit = defineEmits(['scroll', 'resize'])
-const scrollContainer = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
-const scrollWrapper = computed(() => scrollContainer.value!.wrapRef)
+const emit: (event: 'scroll' | 'resize') => void = defineEmits(['scroll', 'resize'])
+const scrollContainer: TemplateRef<{wrapRef: HTMLElement}> = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
+const scrollWrapper: ComputedRef<HTMLElement> = computed<HTMLElement>((): HTMLElement => scrollContainer.value!.wrapRef)
 
 // 侧栏开合、字号或页签内容改变时，只有可视宽度和标签实际占宽可靠。
 useResizeObserver([
-  computed(() => scrollContainer.value?.wrapRef),
-  computed(() => scrollContainer.value?.wrapRef?.querySelector<HTMLElement>('.el-scrollbar__view'))
-], () => emit('resize'))
+  computed((): HTMLElement | undefined => scrollContainer.value?.wrapRef),
+  computed((): HTMLElement | null | undefined => scrollContainer.value?.wrapRef?.querySelector<HTMLElement>('.el-scrollbar__view'))
+], (): void => emit('resize'))
 
 function handleScroll(e: WheelEvent): void {
   if (e.ctrlKey || scrollWrapper.value.scrollWidth <= scrollWrapper.value.clientWidth) return
   e.preventDefault()
-  const distance = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+  const distance: number = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
   scrollWrapper.value.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? distance * 16 : distance
 }
 
@@ -39,13 +40,13 @@ function smoothScrollTo(target: number): void {
 
 function moveToTarget(currentTag: { path: string }): void {
   const wrapper: HTMLElement = scrollWrapper.value
-  const active = Array.from(wrapper.querySelectorAll<HTMLElement>('.tags-view-item'))
-      .find(tag => tag.dataset.path === currentTag.path)
+  const active: HTMLElement | undefined = Array.from(wrapper.querySelectorAll<HTMLElement>('.tags-view-item'))
+      .find((tag: HTMLElement): boolean => tag.dataset.path === currentTag.path)
   if (!active) return
-  const viewport = wrapper.getBoundingClientRect()
-  const tag = active.getBoundingClientRect()
+  const viewport: DOMRect = wrapper.getBoundingClientRect()
+  const tag: DOMRect = active.getBoundingClientRect()
   // 窄屏无法同时容纳相邻三个标签时，优先完整显示当前标签。
-  const padding = 4
+  const padding: number = 4
   if (tag.left < viewport.left) {
     smoothScrollTo(wrapper.scrollLeft + tag.left - viewport.left - padding)
   } else if (tag.right > viewport.right) {
@@ -58,12 +59,12 @@ function scrollToStart(): void {
 }
 
 function scrollToEnd(): void {
-  const $scrollWrapper = scrollWrapper.value
+  const $scrollWrapper: HTMLElement = scrollWrapper.value
   smoothScrollTo($scrollWrapper.scrollWidth - $scrollWrapper.clientWidth)
 }
 
 function getScrollState(): { canLeft: boolean; canRight: boolean } {
-  const $scrollWrapper = scrollWrapper.value
+  const $scrollWrapper: HTMLElement = scrollWrapper.value
   return {
     canLeft: $scrollWrapper.scrollLeft > 0,
     canRight: $scrollWrapper.scrollLeft < $scrollWrapper.scrollWidth - $scrollWrapper.clientWidth - 1

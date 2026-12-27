@@ -60,6 +60,9 @@
 </template>
 
 <script setup lang="ts" name="Profile">
+import type {RouteLocationNormalizedLoaded} from 'vue-router'
+import type {UserProfileResult, R} from '@/types'
+import type {Ref} from 'vue'
 import {formatPhone} from '@shared/ui-fields'
 import {protectEditor} from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
@@ -70,9 +73,9 @@ import resetPwd from "./resetPwd.vue"
 import {getUserProfile} from "@/api/system/user"
 import type {SysUser} from '@/types/api/system/user'
 
-const route = useRoute()
-const account = useUserStore()
-const selectedTab = ref<string>("userinfo")
+const route: RouteLocationNormalizedLoaded = useRoute()
+const account: ReturnType<typeof useUserStore> = useUserStore()
+const selectedTab: Ref<string> = ref<string>("userinfo")
 
 interface UserProfileState {
   user: SysUser
@@ -80,32 +83,40 @@ interface UserProfileState {
   postGroup: string
 }
 
-const state = reactive<UserProfileState>({
+const state: UserProfileState = reactive<UserProfileState>({
   user: {} as SysUser,
   roleGroup: '',
   postGroup: ''
 })
 
-const info = ref()
-const password = ref()
-const avatar = ref()
-const editors = () => [info.value, password.value, avatar.value]
-protectEditor(() => editors().some(editor => editor?.changed()), () => editors().some(editor => editor?.saving),
-  () => editors().forEach(editor => editor?.reset()))
+interface ProfileEditor {
+  changed(): boolean
+  saving: boolean
+  reset(): void
+}
+const info: Ref<ProfileEditor | undefined> = ref<ProfileEditor>()
+const password: Ref<ProfileEditor | undefined> = ref<ProfileEditor>()
+const avatar: Ref<ProfileEditor | undefined> = ref<ProfileEditor>()
+function editors(): (ProfileEditor | undefined)[] {
+  return [info.value, password.value, avatar.value]
+}
+protectEditor((): boolean => editors().some((editor: ProfileEditor | undefined): boolean | undefined => editor?.changed()),
+  (): boolean => editors().some((editor: ProfileEditor | undefined): boolean | undefined => editor?.saving),
+  (): void => editors().forEach((editor: ProfileEditor | undefined): void => editor?.reset()))
 
-const loading = ref(false)
-const failure = ref<'forbidden' | 'failed'>()
-async function getUser(afterAccountChange = false) {
+const loading: Ref<boolean> = ref<boolean>(false)
+const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+async function getUser(afterAccountChange: boolean = false): Promise<void> {
   if (loading.value) return
   loading.value = true
   failure.value = undefined
   try {
-    const {data} = await getUserProfile()
+    const {data}: R<UserProfileResult> = await getUserProfile()
     if (data.user.userId !== account.id || data.user.version < (state.user.version ?? 0)) return
     if (afterAccountChange && info.value?.changed()) {
       // 头像和密码也会递增版本。基本资料仍与编辑前一致时可沿用草稿。
-      const fields = ['nickName', 'phonenumber', 'email', 'sex'] as const
-      if (fields.every(key => data.user[key] === state.user[key])) state.user.version = data.user.version
+      const fields: readonly ["nickName", "phonenumber", "email", "sex"] = ['nickName', 'phonenumber', 'email', 'sex'] as const
+      if (fields.every((key: 'nickName' | 'email' | 'phonenumber' | 'sex'): boolean => data.user[key] === state.user[key])) state.user.version = data.user.version
       return
     }
     account.nickName = data.user.nickName ?? ''
@@ -113,19 +124,19 @@ async function getUser(afterAccountChange = false) {
     state.user = data.user
     state.roleGroup = data.roleGroup
     state.postGroup = data.postGroup
-  } catch (error) {
+  } catch (error: unknown) {
     if (!state.user.userId) failure.value = queryFailure(error)
   } finally {
     loading.value = false
   }
 }
 
-watch(() => route.params.activeTab, activeTab => {
+watch((): string | string[] => route.params.activeTab, (activeTab: string | string[]): void => {
   if (route.name !== 'Profile') return
   selectedTab.value = activeTab === 'profile' || activeTab === 'resetPwd' ? activeTab : 'userinfo'
 }, {immediate: true})
 
-onMounted(() => getUser())
+onMounted((): Promise<void> => getUser())
 </script>
 
 <style scoped lang="scss">

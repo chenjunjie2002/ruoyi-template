@@ -1,6 +1,8 @@
 package com.ruoyi;
 
 import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.write.metadata.WriteSheet;
 import com.ruoyi.common.constant.OperLogConstants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysConfigConverter;
@@ -23,6 +25,7 @@ import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysOperLogPartPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.enums.OperatorType;
@@ -50,7 +53,7 @@ class ExcelContractTest {
 
     @Test
     void importUsesTemplateHeadersAndPreservesDepartmentAndPhoneAsText() throws IOException {
-        var template = new MockHttpServletResponse();
+        MockHttpServletResponse template = new MockHttpServletResponse();
         new SysUserController().importTemplate(new SysUserImportTemplateDto(), template);
         assertThat(template.getHeader("Content-Disposition")).contains(".xlsx");
         List<Map<Integer, String>> rows = EasyExcel.read(new ByteArrayInputStream(template.getContentAsByteArray()))
@@ -58,8 +61,8 @@ class ExcelContractTest {
         assertThat(rows).hasSize(1);
         assertThat(rows.getFirst().values()).containsExactly("部门编号", "登录名称", "用户名称", "用户邮箱", "手机号码", "用户性别", "账号状态");
 
-        var input = new SysUserImportPojo(ID, "alex", "小明", "a@example.test", "13800000000", "男", "正常");
-        var row = roundTrip(input);
+        SysUserImportPojo input = new SysUserImportPojo(ID, "alex", "小明", "a@example.test", "13800000000", "男", "正常");
+        SysUserImportPojo row = roundTrip(input);
         SysUser user = SysUserConverter.sysUserImportPojoToSysUser(row);
         assertThat(user.getSysDeptId()).isEqualTo(ID);
         assertThat(user.getUserName()).isEqualTo("alex");
@@ -70,7 +73,7 @@ class ExcelContractTest {
         user.setId(ID);
         user.setDept(new SysDept().setDeptName("研发部").setLeader("王先生"));
         user.setLoginDate(new Date());
-        var exported = roundTrip(SysUserConverter.sysUserToSysUserExportPojo(user));
+        SysUserExportPojo exported = roundTrip(SysUserConverter.sysUserToSysUserExportPojo(user));
         assertThat(exported.getUserId()).isEqualTo(ID);
         assertThat(exported.getSex()).isEqualTo("男");
         assertThat(exported.getStatus()).isEqualTo("正常");
@@ -83,30 +86,30 @@ class ExcelContractTest {
 
     @Test
     void managementExportsHaveReadableBusinessValues() throws IOException {
-        var config = new SysConfig().setId(ID).setConfigType(UserConstants.YES);
+        SysConfig config = new SysConfig().setId(ID).setConfigType(UserConstants.YES);
         assertThat(roundTrip(SysConfigConverter.sysConfigToSysConfigExportPojo(config)).getConfigType()).isEqualTo("是");
-        var data = new SysDictData().setId(ID).setIsDefault(UserConstants.YES);
+        SysDictData data = new SysDictData().setId(ID).setIsDefault(UserConstants.YES);
         assertThat(roundTrip(SysDictDataConverter.sysDictDataToSysDictDataExportPojo(data)).getIsDefault()).isEqualTo("是");
-        var type = new SysDictType().setId(ID).setStatus(UserConstants.NORMAL);
+        SysDictType type = new SysDictType().setId(ID).setStatus(UserConstants.NORMAL);
         assertThat(roundTrip(SysDictTypeConverter.sysDictTypeToSysDictTypeExportPojo(type)).getStatus()).isEqualTo("正常");
-        var post = new SysPost().setId(ID).setStatus(UserConstants.USER_DISABLE);
+        SysPost post = new SysPost().setId(ID).setStatus(UserConstants.USER_DISABLE);
         assertThat(roundTrip(SysPostConverter.sysPostToSysPostExportPojo(post)).getStatus()).isEqualTo("停用");
-        var role = new SysRole().setId(ID).setStatus(UserConstants.ROLE_DISABLE);
+        SysRole role = new SysRole().setId(ID).setStatus(UserConstants.ROLE_DISABLE);
         assertThat(roundTrip(SysRoleConverter.sysRoleToSysRoleExportPojo(role)).getStatus()).isEqualTo("停用");
-        var log = new SysLogininfor().setId(ID).setStatus(com.ruoyi.common.constant.Constants.SUCCESS);
+        SysLogininfor log = new SysLogininfor().setId(ID).setStatus(com.ruoyi.common.constant.Constants.SUCCESS);
         assertThat(roundTrip(SysLogininforConverter.sysLogininforToSysLogininforExportPojo(log)).getStatus()).isEqualTo("成功");
     }
 
     @Test
     void logSummariesAndDetailPartsKeepOrderAndUnicodeAcrossSheets() {
         String content = "a".repeat(OperLogConstants.CELL_TEXT_LIMIT - 1) + "😀结尾";
-        var out = new ByteArrayOutputStream();
-        try (var writer = EasyExcel.write(out).build()) {
-            var summary = SysOperLogServiceImplFacility.summarySheet(0);
-            var entry = new SysOperLog().setId(ID).setBusinessType(BusinessType.EXPORT.getValue())
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ExcelWriter writer = EasyExcel.write(out).build()) {
+            WriteSheet summary = SysOperLogServiceImplFacility.summarySheet(0);
+            SysOperLog entry = new SysOperLog().setId(ID).setBusinessType(BusinessType.EXPORT.getValue())
                     .setOperatorType(OperatorType.MANAGE.getValue()).setLogSource(OperLogConstants.CONTROLLER);
             writer.write(List.of(SysOperLogConverter.sysOperLogToSysOperLogExportPojo(entry)), summary);
-            var index = new AtomicLong(OperLogConstants.SHEET_DATA_ROWS - 1);
+            AtomicLong index = new AtomicLong(OperLogConstants.SHEET_DATA_ROWS - 1);
             SysOperLogServiceImplFacility.writeParts(writer, index, ID, "请求体", content);
             SysOperLogServiceImplFacility.writeParts(writer, index, ID, "响应体", null);
             writer.write(List.of(SysOperLogConverter.sysOperLogToSysOperLogExportPojo(entry.setId("2"))), summary);
@@ -116,8 +119,8 @@ class ExcelContractTest {
         assertThat(rows).extracting(SysOperLogExportPojo::getOperId).containsExactly(ID, "2");
         assertThat(rows.getFirst().getBusinessType()).isEqualTo("导出");
         assertThat(rows.getFirst().getOperatorType()).isEqualTo("后台用户");
-        var first = part(out, "报文明细1");
-        var last = part(out, "报文明细2");
+        SysOperLogPartPojo first = part(out, "报文明细1");
+        SysOperLogPartPojo last = part(out, "报文明细2");
         assertThat(first.getOperId()).isEqualTo(ID);
         assertThat(first.getPart()).isOne();
         assertThat(last.getPart()).isEqualTo(2);
@@ -132,7 +135,7 @@ class ExcelContractTest {
     }
 
     private <T> T roundTrip(T row) throws IOException {
-        var response = new MockHttpServletResponse();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         @SuppressWarnings("unchecked")
         Class<T> type = (Class<T>) row.getClass();
         FileUtils.writeExcel(response, "数据", type, List.of(row));

@@ -10,38 +10,38 @@ export interface UploadToken {
     fields: {name: string; value: string}[]
 }
 
-const uploadTimeout = 120_000
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+const uploadTimeout: number = 120_000
+const MAX_UPLOAD_BYTES: number = 10 * 1024 * 1024
 
-function checkSize(bytes: number) {
+function checkSize(bytes: number): void {
     if (bytes > 0 && bytes <= MAX_UPLOAD_BYTES) return
-    const message = '文件不能为空且大小不得超过 10 MiB'
+    const message: string = '文件不能为空且大小不得超过 10 MiB'
     toast(message)
     throw Object.assign(new Error(message), {notified: true})
 }
 
 async function readBase64(path: string): Promise<string> {
     // #ifdef H5
-    const blob = await (await fetch(path)).blob()
+    const blob: Blob = await (await fetch(path)).blob()
     checkSize(blob.size)
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(String(reader.result).split(',')[1])
-        reader.onerror = () => reject(reader.error)
+    return new Promise<string>((resolve: (value: string) => void, reject: (reason?: unknown) => void): void => {
+        const reader: FileReader = new FileReader()
+        reader.onload = (): void => resolve(String(reader.result).split(',')[1])
+        reader.onerror = (): void => reject(reader.error)
         reader.readAsDataURL(blob)
     })
     // #endif
     // #ifdef MP-WEIXIN
-    const fs = wx.getFileSystemManager()
-    const bytes = await new Promise<number>((resolve, reject) => {
-        fs.getFileInfo({filePath: path, success: result => resolve(result.size), fail: reject})
+    const fs: WechatMiniprogram.FileSystemManager = wx.getFileSystemManager()
+    const bytes: number = await new Promise<number>((resolve: (value: number) => void, reject: (reason?: unknown) => void): void => {
+        fs.getFileInfo({filePath: path, success: (result: WechatMiniprogram.GetFileInfoSuccessCallbackResult): void => resolve(result.size), fail: reject})
     })
     checkSize(bytes)
-    return new Promise((resolve, reject) => {
+    return new Promise<string>((resolve: (value: string) => void, reject: (reason?: unknown) => void): void => {
         fs.readFile({
             filePath: path,
             encoding: 'base64',
-            success: result => resolve(String(result.data)),
+            success: (result: WechatMiniprogram.ReadFileSuccessCallbackResult): void => resolve(String(result.data)),
             fail: reject
         })
     })
@@ -49,10 +49,10 @@ async function readBase64(path: string): Promise<string> {
 }
 
 // 本地存储使用凭证和文件内容，第三方存储使用签名表单。两种上传均不发送登录令牌。
-export default function upload(token: UploadToken, filePath: string) {
-    return guardRequest(async () => {
+export default function upload(token: UploadToken, filePath: string): Promise<void> {
+    return guardRequest<void>(async (): Promise<void> => {
         if (token.ticket) {
-            const {statusCode} = await uni.request({
+            const {statusCode}: UniApp.RequestSuccessCallbackResult = await uni.request({
                 url: token.host,
                 method: 'POST',
                 data: {ticket: token.ticket, file: await readBase64(filePath)},
@@ -61,8 +61,8 @@ export default function upload(token: UploadToken, filePath: string) {
             if (statusCode !== token.successActionStatus) throw new Error('上传失败')
             return
         }
-        const formData = Object.fromEntries(token.fields.map(({name, value}) => [name, value]))
-        const {statusCode} = await uni.uploadFile({
+        const formData: { [k: string]: string } = Object.fromEntries(token.fields.map(({name, value}: { name: string; value: string }): [string, string] => [name, value]))
+        const {statusCode}: UniApp.UploadFileSuccessCallbackResult = await uni.uploadFile({
             url: token.host,
             filePath,
             name: 'file',

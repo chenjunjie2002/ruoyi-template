@@ -1,6 +1,6 @@
 import autoImport from 'unplugin-auto-import/vite'
 
-export default function createAutoImport() {
+export default function createAutoImport(): ReturnType<typeof autoImport> {
     return autoImport({
         imports: [
             'vue',

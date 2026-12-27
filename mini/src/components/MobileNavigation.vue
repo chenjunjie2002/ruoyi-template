@@ -30,31 +30,42 @@
 
 <script setup lang="ts">
 import {colorIcon} from '@shared/color-icons'
-import {onBeforeUnmount, ref} from 'vue'
+import {onBeforeUnmount, ref, type PropType, type Ref} from 'vue'
 import tab from '@/plugins/tab'
 
-const props = defineProps({
+interface NavigationProps {
+  title: string
+  activeTab?: string
+  logo?: string
+  back: boolean
+  beforeBack?: () => boolean | Promise<boolean>
+  modified: boolean
+  fallbackTab?: string
+  auth: boolean
+}
+
+const props: Readonly<NavigationProps> = defineProps({
   title: {type: String, required: true},
   activeTab: String,
   logo: String,
   back: Boolean,
-  beforeBack: Function,
+  beforeBack: Function as PropType<NavigationProps['beforeBack']>,
   modified: Boolean,
   fallbackTab: String,
   auth: Boolean
 })
-const tabs = [
+const tabs: { path: string; label: string; icon: string }[] = [
   {path: '/pages/index', label: '首页', icon: colorIcon('home')},
   {path: '/pages/work/index', label: '工作台', icon: colorIcon('work')},
   {path: '/pages/mine/index', label: '我的', icon: colorIcon('person')}
 ]
-const barStyle = ref({})
+const barStyle: Ref<Record<string, string>> = ref<Record<string, string>>({})
 
 // #ifdef MP-WEIXIN
-function measureBar() {
-  const {statusBarHeight = 0, windowWidth} = uni.getWindowInfo()
-  const rect = uni.getMenuButtonBoundingClientRect()
-  const height = rect?.height ? Math.max(44, rect.height + 2 * (rect.top - statusBarHeight)) : 44
+function measureBar(): void {
+  const {statusBarHeight = 0, windowWidth}: UniApp.GetWindowInfoResult = uni.getWindowInfo()
+  const rect: UniApp.GetMenuButtonBoundingClientRectRes = uni.getMenuButtonBoundingClientRect()
+  const height: number = rect?.height ? Math.max(44, rect.height + 2 * (rect.top - statusBarHeight)) : 44
   barStyle.value = {
     '--mobile-status': statusBarHeight + 'px',
     '--mobile-bar': height + 'px',
@@ -63,12 +74,12 @@ function measureBar() {
 }
 measureBar()
 uni.onWindowResize(measureBar)
-onBeforeUnmount(() => uni.offWindowResize(measureBar))
+onBeforeUnmount((): void => uni.offWindowResize(measureBar))
 // #endif
 
 // 跳转或等待放弃修改确认时忽略重复点击，避免连退两页。
-let navigating = false
-async function goBack() {
+let navigating: boolean = false
+async function goBack(): Promise<void> {
   if (navigating) return
   navigating = true
   try {
@@ -81,7 +92,7 @@ async function goBack() {
   }
 }
 
-async function switchPage(path: string) {
+async function switchPage(path: string): Promise<void> {
   if (navigating || path === props.activeTab) return
   navigating = true
   try {

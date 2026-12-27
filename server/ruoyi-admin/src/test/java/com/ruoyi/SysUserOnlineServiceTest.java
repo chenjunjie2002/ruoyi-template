@@ -1,5 +1,6 @@
 package com.ruoyi;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.entity.SysUserOnline;
@@ -20,23 +21,23 @@ import static org.mockito.Mockito.when;
 class SysUserOnlineServiceTest {
     @Test
     void changingRedisOrderDoesNotRepeatOrSkipSessionsAcrossPages() {
-        var cache = mock(RedisCache.class);
-        var service = new SysUserOnlineServiceImpl();
+        RedisCache cache = mock(RedisCache.class);
+        SysUserOnlineServiceImpl service = new SysUserOnlineServiceImpl();
         ReflectionTestUtils.setField(service, "redisCache", cache);
-        var newest = session("a", 300L);
+        LoginUser newest = session("a", 300L);
         // 两个同毫秒登录的会话恰好跨页，必须用会话编号确定先后。
-        var firstTie = session("b", 200L);
-        var secondTie = session("c", 200L);
-        var unknown = session("d", null);
-        var keys = List.of("a", "b", "c", "d");
+        LoginUser firstTie = session("b", 200L);
+        LoginUser secondTie = session("c", 200L);
+        LoginUser unknown = session("d", null);
+        List<String> keys = List.of("a", "b", "c", "d");
         when(cache.keys(anyString())).thenReturn(keys).thenReturn(keys.reversed());
-        var sessions = List.of(newest, firstTie, secondTie, unknown);
+        List<LoginUser> sessions = List.of(newest, firstTie, secondTie, unknown);
         when(cache.<LoginUser>getCacheObjects(keys)).thenReturn(sessions);
         when(cache.<LoginUser>getCacheObjects(keys.reversed())).thenReturn(sessions.reversed());
 
-        var query = new SysUserOnlineListDto();
+        SysUserOnlineListDto query = new SysUserOnlineListDto();
         query.setPageSize(2);
-        var page = service.selectOnlineSessions(query);
+        IPage<SysUserOnline> page = service.selectOnlineSessions(query);
         assertThat(page.getTotal()).isEqualTo(4);
         assertThat(page.getRecords()).extracting(SysUserOnline::getTokenId).containsExactly("a", "b");
         query.setPageNum(2);
@@ -45,7 +46,7 @@ class SysUserOnlineServiceTest {
     }
 
     private LoginUser session(String token, Long time) {
-        var login = new LoginUser(new SysUser().setUserName("tester"), Set.of());
+        LoginUser login = new LoginUser(new SysUser().setUserName("tester"), Set.of());
         login.setToken(token);
         login.setLoginTime(time);
         return login;

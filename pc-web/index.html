@@ -11,6 +11,7 @@
     <!--[if lt IE 11]>
     <script>window.location.href = '/html/ie.html';</script><![endif]-->
     <script>
+        /** @type {string} */
         const appearanceMode = localStorage.getItem('vueuse-color-scheme') || 'auto'
         document.documentElement.classList.toggle('dark', appearanceMode === 'dark' ||
             (appearanceMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))

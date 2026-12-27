@@ -39,6 +39,10 @@
 </template>
 
 <script setup lang="ts" name="AuthUser">
+import type {RouteLocationNormalizedLoaded} from 'vue-router'
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {useEventBus} from '@vueuse/core'
 import {isVersionConflict} from '@shared/error-code'
@@ -50,17 +54,17 @@ import selectUser from "./selectUser.vue"
 import {allocatedUserList, authUserCancel, authUserCancelAll} from "@/api/system/role"
 import type {AuthUserQueryParams, SysUser} from '@/types/api/system/user'
 
-const roleChanges = useEventBus('user-roles-changed')
-const canAssign = checkPermi(['system:role:edit'])
+const roleChanges: import('@vueuse/core').UseEventBusReturn<void, void> = useEventBus<void, void>('user-roles-changed')
+const canAssign: boolean = checkPermi(['system:role:edit'])
 
-function rowActions(row: SysUser) {
+function rowActions(row: SysUser): RowActions {
   return {
-    revoke: canAssign && (() => cancelAuthUser(row))
+    revoke: canAssign && ((): Promise<void | undefined> => cancelAuthUser(row))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(canAssign ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
   {key: 'nickName', title: '用户昵称', align: 'left'},
@@ -71,19 +75,19 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.6}
 ]
 
-const route = useRoute()
-const queryRef = useTemplateRef('queryRef')
-const selectRef = useTemplateRef('selectRef')
-const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
+const route: RouteLocationNormalizedLoaded = useRoute()
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const selectRef: TemplateRef<InstanceType<typeof selectUser>> = useTemplateRef<InstanceType<typeof selectUser>>('selectRef')
+const {sys_normal_disable, sys_user_sex}: Record<"sys_normal_disable" | "sys_user_sex", ComputedRef<DictOption[]>> = useDict("sys_normal_disable", "sys_user_sex")
 
-const userList = ref<SysUser[]>([])
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const userIds = ref<string[]>([])
+const userList: Ref<SysUser[]> = ref<SysUser[]>([])
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const userIds: Ref<string[]> = ref<string[]>([])
 
-const queryParams = reactive<AuthUserQueryParams & {roleId: string}>({
+const queryParams: AuthUserQueryParams & {roleId: string} = reactive<AuthUserQueryParams & {roleId: string}>({
   pageNum: 1,
   pageSize: 10,
   roleId: String(route.params.roleId),
@@ -92,72 +96,72 @@ const queryParams = reactive<AuthUserQueryParams & {roleId: string}>({
 })
 
 /** 查询授权用户列表 */
-function getList() {
-  return loadTable(queryParams, () => allocatedUserList(queryParams), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams, (): Promise<PageRes<SysUser>> => allocatedUserList(queryParams), (response: PageRes<SysUser>): void => {
     userList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     userList.value = []
     total.value = 0
   })
 }
 
 /** 返回按钮 */
-function handleClose() {
-  const obj = {path: "/system/role"}
+function handleClose(): void {
+  const obj: { path: string } = {path: "/system/role"}
   tab.closeOpenPage(obj)
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysUser[]) {
-  userIds.value = selection.map(item => item.userId!)
+function handleSelectionChange(selection: SysUser[]): void {
+  userIds.value = selection.map((item: SysUser): string => item.userId!)
   multiple.value = !selection.length
 }
 
 /** 打开授权用户表弹窗 */
-function openSelectUser() {
+function openSelectUser(): void {
   selectRef.value?.show()
 }
 
-function handleGranted() {
+function handleGranted(): void {
   roleChanges.emit()
   handleQuery()
 }
 
-function handleRevoked() {
+function handleRevoked(): Promise<void> {
   roleChanges.emit()
   modal.msgSuccess("取消授权成功")
   return getList()
 }
 
-function handleRevokeError(error: unknown) {
+function handleRevokeError(error: unknown): Promise<void> | undefined {
   if (isVersionConflict(error)) return getList()
 }
 
 /** 取消授权按钮操作 */
-function cancelAuthUser(row: SysUser) {
-  return modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？').then(function () {
+function cancelAuthUser(row: SysUser): Promise<void | undefined> {
+  return modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？').then(function (): Promise<R<void>> {
     return authUserCancel({userId: row.userId!, roleId: queryParams.roleId})
   }).then(handleRevoked).catch(handleRevokeError)
 }
 
 /** 批量取消授权按钮操作 */
-function cancelAuthUserAll() {
-  const roleId = queryParams.roleId
-  const uIds = userIds.value
-  return modal.confirm("是否取消选中用户授权数据项?").then(function () {
+function cancelAuthUserAll(): Promise<void | undefined> {
+  const roleId: string = queryParams.roleId
+  const uIds: string[] = userIds.value
+  return modal.confirm("是否取消选中用户授权数据项?").then(function (): Promise<R<void>> {
     return authUserCancelAll({roleId: roleId, userIds: uIds})
   }).then(handleRevoked).catch(handleRevokeError)
 }

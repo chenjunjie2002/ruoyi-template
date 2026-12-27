@@ -8,11 +8,11 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, type ComputedRef} from 'vue'
 import {fieldIcon} from '@shared/field-icons'
 
-const props = defineProps({label: String, required: Boolean, form: Boolean})
-const icon = computed(() => fieldIcon(props.label))
+const props: Readonly<{form: boolean; required: boolean; label?: string}> = defineProps({label: String, required: Boolean, form: Boolean})
+const icon: ComputedRef<ReturnType<typeof fieldIcon>> = computed<ReturnType<typeof fieldIcon>>((): ReturnType<typeof fieldIcon> => fieldIcon(props.label))
 </script>
 
 <style scoped>

@@ -32,13 +32,13 @@ public class FileRequestBodyAdvice extends RequestBodyAdviceAdapter {
             throw tooLarge();
         }
         // 分块传输不一定包含 Content-Length，也必须有上限。
-        var builder = BoundedInputStream.builder();
+        BoundedInputStream.Builder builder = BoundedInputStream.builder();
         builder.setInputStream(input.getBody());
         builder.setMaxCount(FileConstants.MAX_FILE_BODY_BYTES);
-        builder.setOnMaxCount((limit, count) -> {
+        builder.setOnMaxCount((Long limit, Long count) -> {
             throw tooLarge();
         });
-        var stream = builder.get();
+        BoundedInputStream stream = builder.get();
         return new HttpInputMessage() {
             @Override
             public InputStream getBody() {

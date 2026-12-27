@@ -3,10 +3,10 @@ import type {R, OnlineQueryParams, SysUserOnline, PageRes} from '@/types'
 
 // 查询在线用户列表
 export function list(filters: OnlineQueryParams): Promise<PageRes<SysUserOnline>> {
-    return query('/monitor/online/list', filters)
+    return query<PageRes<SysUserOnline>>('/monitor/online/list', filters)
 }
 
 // 强退用户
 export function forceLogout(tokenId: string): Promise<R> {
-    return post('/monitor/online/remove', {tokenId})
+    return post<R>('/monitor/online/remove', {tokenId})
 }

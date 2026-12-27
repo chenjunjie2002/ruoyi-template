@@ -11,6 +11,7 @@ import com.ruoyi.common.core.domain.dto.SysMenuRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysMenuSortDto;
 import com.ruoyi.common.core.domain.dto.SysMenuTreeDto;
 import com.ruoyi.common.core.domain.dto.SysRoleMenuTreeDto;
+import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysMenuDetailVo;
 import com.ruoyi.common.core.domain.vo.SysMenuListVo;
 import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
@@ -45,7 +46,7 @@ public class SysMenuController {
     @PreAuthorize("@ss.hasPermi('system:menu:list')")
     @PostMapping("/list")
     public R<List<SysMenuListVo>> list(@Valid @RequestBody SysMenuListDto sysMenuListDto) {
-        var menu = SysMenuConverter.sysMenuListDtoToSysMenuQueryPojo(sysMenuListDto);
+        SysMenuQueryPojo menu = SysMenuConverter.sysMenuListDtoToSysMenuQueryPojo(sysMenuListDto);
         return R.ok(menuService.selectMenuList(menu, SecurityUtils.getUserId()).stream()
                 .map(SysMenuConverter::sysMenuToSysMenuListVo).toList());
     }
@@ -64,7 +65,7 @@ public class SysMenuController {
      */
     @PostMapping("/treeselect")
     public R<List<SysMenuTreeVo>> treeselect(@Valid @RequestBody SysMenuTreeDto sysMenuTreeDto) {
-        var menu = SysMenuConverter.sysMenuTreeDtoToSysMenuQueryPojo(sysMenuTreeDto);
+        SysMenuQueryPojo menu = SysMenuConverter.sysMenuTreeDtoToSysMenuQueryPojo(sysMenuTreeDto);
         return R.ok(menuService.treeOptions(menu, SecurityUtils.getUserId()));
     }
 

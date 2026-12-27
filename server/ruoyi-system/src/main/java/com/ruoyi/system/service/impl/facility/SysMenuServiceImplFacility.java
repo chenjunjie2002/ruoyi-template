@@ -127,7 +127,7 @@ public class SysMenuServiceImplFacility {
             }
         }
         Map<String, String> hierarchy = parents.stream().collect(Collectors.toMap(SysMenu::getId, SysMenu::getSysMenuId));
-        Set<String> visited = new HashSet<>();
+        Set<String> visited = new HashSet<String>();
         String current = menu.getSysMenuId();
         while (current != null && visited.add(current)) {
             if (current.equals(menu.getId())) {
@@ -154,7 +154,7 @@ public class SysMenuServiceImplFacility {
                 || menuIds.length != orderNums.length || menuIds.length != versions.length) {
             throw new ServiceException("排序记录、顺序和版本必须一一对应", HttpStatus.BAD_REQUEST);
         }
-        List<SysMenu> changes = new ArrayList<>(menuIds.length);
+        List<SysMenu> changes = new ArrayList<SysMenu>(menuIds.length);
         for (int i = 0; i < menuIds.length; i++) {
             if (StrUtil.isBlank(menuIds[i]) || !NumberUtil.isInteger(orderNums[i])
                     || versions[i] == null || versions[i] < 0) {
@@ -175,15 +175,15 @@ public class SysMenuServiceImplFacility {
 
     /** 一次按父节点建索引，保留列表中的原始顺序。 */
     public List<SysMenu> attachChildren(List<SysMenu> items, List<SysMenu> roots) {
-        Map<String, List<SysMenu>> children = new HashMap<>();
+        Map<String, List<SysMenu>> children = new HashMap<String, List<SysMenu>>();
         for (SysMenu item : items) {
-            children.computeIfAbsent(item.getSysMenuId(), ignored -> new ArrayList<>()).add(item);
+            children.computeIfAbsent(item.getSysMenuId(), (String ignored) -> new ArrayList<SysMenu>()).add(item);
         }
-        Deque<SysMenu> queue = new ArrayDeque<>(roots);
+        Deque<SysMenu> queue = new ArrayDeque<SysMenu>(roots);
         while (!queue.isEmpty()) {
             SysMenu item = queue.removeFirst();
             List<SysMenu> sub = children.remove(item.getId());
-            item.setChildren(sub == null ? new ArrayList<>() : sub);
+            item.setChildren(sub == null ? new ArrayList<SysMenu>() : sub);
             if (sub != null) {
                 queue.addAll(sub);
             }

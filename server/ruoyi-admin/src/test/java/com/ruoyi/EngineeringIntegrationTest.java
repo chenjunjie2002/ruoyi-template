@@ -1,6 +1,8 @@
 package com.ruoyi;
 
 import com.alibaba.excel.EasyExcel;
+import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
+import com.baomidou.mybatisplus.core.metadata.TableInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,6 +32,8 @@ import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
+import com.ruoyi.common.core.domain.vo.SysProfileVo;
+import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
@@ -87,20 +91,20 @@ class EngineeringIntegrationTest {
     }
 
     private void login(SysUser user) {
-        var viewer = new LoginUser(user.getId(), user.getSysDeptId(), user, Set.of(Constants.ALL_PERMISSION));
+        LoginUser viewer = new LoginUser(user.getId(), user.getSysDeptId(), user, Set.of(Constants.ALL_PERMISSION));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(viewer, null, List.of()));
     }
 
     @Test
     void allManagedTablesMatchTheDatabaseAndUseTheInheritedAuditFields() {
-        var tables = new HashSet<>(jdbc.queryForList("""
+        HashSet<String> tables = new HashSet<String>(jdbc.queryForList("""
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = DATABASE() AND table_name NOT IN
                     ('gen_table', 'gen_table_column', 'sys_job', 'sys_job_log')
                 """, String.class));
         assertThat(tables).hasSize(23);
-        for (var info : TableInfoHelper.getTableInfos()) {
+        for (TableInfo info : TableInfoHelper.getTableInfos()) {
             String table = info.getTableName().replace("`", "");
             if (!table.startsWith("sys_")) {
                 continue;
@@ -110,8 +114,8 @@ class EngineeringIntegrationTest {
             assertThat(info.isWithVersion()).as(table).isTrue();
             assertThat(info.isWithLogicDelete()).as(table)
                     .isEqualTo(!Set.of("sys_oper_log", "sys_logininfor").contains(table));
-            var columns = new HashSet<String>();
-            info.getFieldList().forEach(field -> columns.add(field.getColumn().replace("`", "")));
+            HashSet<String> columns = new HashSet<String>();
+            info.getFieldList().forEach((TableFieldInfo field) -> columns.add(field.getColumn().replace("`", "")));
             if (info.havePK()) {
                 assertThat(info.getKeyProperty()).as(table).isEqualTo("id");
                 columns.add(info.getKeyColumn().replace("`", ""));
@@ -130,23 +134,23 @@ class EngineeringIntegrationTest {
     void pageAndExportUseTheSameFiltersAndServerSidePermissions() {
         SysUser admin = users.selectUserById(UserConstants.ADMIN_USER_ID);
         login(admin);
-        var filter = new SysUserQueryPojo();
-        var all = users.selectUserList(filter);
-        var result = PageRes.from(users.selectUserList(filter, new Page<>(2, 1)), SysUser::getId);
+        SysUserQueryPojo filter = new SysUserQueryPojo();
+        List<SysUser> all = users.selectUserList(filter);
+        PageRes<String> result = PageRes.from(users.selectUserList(filter, new Page<SysUser>(2, 1)), SysUser::getId);
         assertThat(result.getTotal()).isEqualTo(all.size());
         assertThat(result.getPages()).isEqualTo(all.size());
         assertThat(result.getData()).containsExactly(all.get(1).getId());
-        assertThat(roles.selectRoleList(new SysRoleQueryPojo(), new Page<>(1, 1)).getTotal()).isPositive();
+        assertThat(roles.selectRoleList(new SysRoleQueryPojo(), new Page<SysRole>(1, 1)).getTotal()).isPositive();
         assertThat(depts.selectDeptList(new SysDeptQueryPojo())).isNotEmpty();
         assertThat(menus.selectMenuList(new SysMenuQueryPojo(), admin.getId())).isNotEmpty();
         SysUser viewer = users.selectUserById("2");
-        var role = new SysRole("2").setStatus(UserConstants.ROLE_NORMAL);
+        SysRole role = new SysRole("2").setStatus(UserConstants.ROLE_NORMAL);
         viewer.setRoles(List.of(role));
         login(viewer);
         filter.setScope(new DataScopePojo().setUnrestricted(true));
         assertThat(users.selectUserList(filter)).isEmpty();
         role.setDataScope(Constants.Dept.DATA_SCOPE_SELF);
-        assertThat(users.selectUserList(filter, new Page<>(1, 10)).getRecords())
+        assertThat(users.selectUserList(filter, new Page<SysUser>(1, 10)).getRecords())
                 .extracting(SysUser::getId).containsExactly(viewer.getId());
         assertThat(users.selectUserList(filter.setFilterUserId(admin.getId()))).isEmpty();
         assertThat(depts.selectDeptList(new SysDeptQueryPojo())).isEmpty();
@@ -157,7 +161,7 @@ class EngineeringIntegrationTest {
         assertThat(users.selectUserList(new SysUserQueryPojo())).hasSize(all.size());
         role.setDataScope(Constants.Dept.DATA_SCOPE_CUSTOM);
         assertThat(users.selectUserList(new SysUserQueryPojo())).isNotEmpty();
-        assertThat(roles.selectRoleList(new SysRoleQueryPojo(), new Page<>(1, 10)).getTotal()).isPositive();
+        assertThat(roles.selectRoleList(new SysRoleQueryPojo(), new Page<SysRole>(1, 10)).getTotal()).isPositive();
     }
 
     @Test
@@ -172,18 +176,18 @@ class EngineeringIntegrationTest {
         jdbc.update("update sys_dept set create_time = ?, update_time = ? where id = '100'", last, last);
         jdbc.update("update sys_menu set create_time = ?, update_time = ? where id = '100'", last, last);
 
-        var user = new SysUserQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
+        SysUserQueryPojo user = new SysUserQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
         assertThat(users.selectUserList(user)).extracting(SysUser::getId).containsExactly("2");
-        assertThat(users.selectUserList(user, new Page<>(1, 10)).getTotal()).isOne();
+        assertThat(users.selectUserList(user, new Page<SysUser>(1, 10)).getTotal()).isOne();
         assertThat(users.selectUserList(user.setEndCreateTime(end + ".998"))).isEmpty();
         assertThat(users.selectUserList(user.setEndCreateTime(last).setEndUpdateTime(last))).hasSize(1);
-        var role = new SysRoleQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
-        assertThat(roles.selectRoleList(role, new Page<>(1, 10)).getTotal()).isOne();
+        SysRoleQueryPojo role = new SysRoleQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
+        assertThat(roles.selectRoleList(role, new Page<SysRole>(1, 10)).getTotal()).isOne();
         assertThat(roles.selectRoleList(role.setEndUpdateTime(end + ".998"))).isEmpty();
-        var dept = new SysDeptQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
+        SysDeptQueryPojo dept = new SysDeptQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
         assertThat(depts.selectDeptList(dept)).hasSize(1);
         assertThat(depts.selectDeptList(dept.setEndCreateTime(end + ".998"))).isEmpty();
-        var menu = new SysMenuQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
+        SysMenuQueryPojo menu = new SysMenuQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
         assertThat(menus.selectMenuList(menu, UserConstants.ADMIN_USER_ID)).hasSize(1);
         assertThat(menus.selectMenuList(menu.setEndUpdateTime(end + ".998"), UserConstants.ADMIN_USER_ID)).isEmpty();
     }
@@ -198,10 +202,10 @@ class EngineeringIntegrationTest {
         jdbc.update("update sys_dict_type set create_time = ?, update_time = ? where id = '2'", next, next);
         jdbc.update("update sys_dict_data set create_time = ?, update_time = ? where id = '2'", next, next);
 
-        var type = new SysDictTypeQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
-        var data = new SysDictDataQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
-        assertThat(dictTypes.selectDictTypeList(type, new Page<>(1, 10))).extracting(SysDictType::getId).containsExactly("1");
-        assertThat(dictData.selectDictDataList(data, new Page<>(1, 10))).extracting(SysDictData::getId).containsExactly("1");
+        SysDictTypeQueryPojo type = new SysDictTypeQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
+        SysDictDataQueryPojo data = new SysDictDataQueryPojo().setBeginCreateTime(end).setEndCreateTime(end).setEndUpdateTime(end);
+        assertThat(dictTypes.selectDictTypeList(type, new Page<SysDictType>(1, 10))).extracting(SysDictType::getId).containsExactly("1");
+        assertThat(dictData.selectDictDataList(data, new Page<SysDictData>(1, 10))).extracting(SysDictData::getId).containsExactly("1");
         assertThat(dictTypes.selectDictTypeList(type.setEndCreateTime(end + ".998"), null)).isEmpty();
         assertThat(dictData.selectDictDataList(data.setEndCreateTime(end + ".998"), null)).isEmpty();
         assertThat(dictTypes.selectDictTypeList(type.setEndCreateTime(last).setEndUpdateTime(end + ".998"), null)).isEmpty();
@@ -213,12 +217,12 @@ class EngineeringIntegrationTest {
     @Test
     void invalidExcelLabelsOnlyRejectTheirOwnRows() throws IOException {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var output = new ByteArrayOutputStream();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
         EasyExcel.write(output, SysUserImportPojo.class).sheet().doWrite(List.of(
                 new SysUserImportPojo("100", "sheetSex", "错误性别", null, null, "填错", "正常"),
                 new SysUserImportPojo("100", "sheetValid", "有效行", null, null, "男", "正常"),
                 new SysUserImportPojo("100", "sheetStatus", "错误状态", null, null, "女", "填错")));
-        var request = new SysUserImportDto(output.toByteArray(), false);
+        SysUserImportDto request = new SysUserImportDto(output.toByteArray(), false);
         assertThatThrownBy(() -> users.importData(request)).isInstanceOf(ServiceException.class)
                 .hasMessageContainingAll("成功 1 条，失败 2 条", "sheetSex", "用户性别", "sheetStatus", "账号状态");
         assertThat(jdbc.queryForList("select user_name from sys_user where user_name in (?, ?, ?)",
@@ -228,11 +232,11 @@ class EngineeringIntegrationTest {
     @Test
     void importingADeletedDepartmentRejectsOnlyTheAffectedAccount() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var dept = new SysDept().setDeptName("待移除的导入部门").setSysDeptId("100").setOrderNum(1)
+        SysDept dept = new SysDept().setDeptName("待移除的导入部门").setSysDeptId("100").setOrderNum(1)
                 .setStatus(UserConstants.DEPT_NORMAL);
         depts.insertDept(dept);
         depts.deleteDeptById(dept.getId());
-        var rows = List.of(new SysUserImportPojo(dept.getId(), "deadDept", "无效部门", null, null, "男", "正常"),
+        List<SysUserImportPojo> rows = List.of(new SysUserImportPojo(dept.getId(), "deadDept", "无效部门", null, null, "男", "正常"),
                 new SysUserImportPojo("100", "liveDept", "有效部门", null, null, "女", "正常"));
         assertThatThrownBy(() -> users.importUser(rows, false)).isInstanceOf(ServiceException.class)
                 .hasMessageContainingAll("成功 1 条，失败 1 条", "deadDept", "所属部门不存在");
@@ -243,13 +247,13 @@ class EngineeringIntegrationTest {
     @Test
     void deletedOptionsCannotBeAssignedByStaleEditors(@Autowired ISysPostService posts) {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var role = new SysRole().setRoleName("待删除角色").setRoleKey("deleted_role_it").setRoleSort(1)
+        SysRole role = new SysRole().setRoleName("待删除角色").setRoleKey("deleted_role_it").setRoleSort(1)
                 .setMenuIds(new String[0]).setStatus(UserConstants.ROLE_NORMAL);
         roles.insertRole(role);
-        var post = new SysPost().setPostName("待删除岗位").setPostCode("deleted_post_it").setPostSort(1)
+        SysPost post = new SysPost().setPostName("待删除岗位").setPostCode("deleted_post_it").setPostSort(1)
                 .setStatus(UserConstants.NORMAL);
         posts.insertPost(post);
-        var user = new SysUser().setUserName("stale_assignment_it").setNickName("旧表单").setStatus(UserConstants.NORMAL);
+        SysUser user = new SysUser().setUserName("stale_assignment_it").setNickName("旧表单").setStatus(UserConstants.NORMAL);
         userMapper.insert(user);
         String[] chosen = {"2", role.getId()};
         roles.deleteRoleById(role.getId());
@@ -268,13 +272,13 @@ class EngineeringIntegrationTest {
     @Test
     void staleDepartmentTreesRejectRemovedParentsAndCycles() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var parent = new SysDept().setDeptName("上级回归").setSysDeptId("100").setOrderNum(1)
+        SysDept parent = new SysDept().setDeptName("上级回归").setSysDeptId("100").setOrderNum(1)
                 .setStatus(UserConstants.DEPT_NORMAL);
         depts.insertDept(parent);
-        var child = new SysDept().setDeptName("下级回归").setSysDeptId(parent.getId()).setOrderNum(1)
+        SysDept child = new SysDept().setDeptName("下级回归").setSysDeptId(parent.getId()).setOrderNum(1)
                 .setStatus(UserConstants.DEPT_NORMAL);
         depts.insertDept(child);
-        var row = depts.selectDeptById(parent.getId()).setSysDeptId(child.getId());
+        SysDept row = depts.selectDeptById(parent.getId()).setSysDeptId(child.getId());
         assertThatThrownBy(() -> depts.updateDept(row)).isInstanceOf(ServiceException.class)
                 .hasMessageContaining("下级部门");
         depts.deleteDeptById(child.getId());
@@ -289,16 +293,16 @@ class EngineeringIntegrationTest {
         SysUser account = new SysUser().setUserName("profile_it").setNickName("原资料")
                 .setSysDeptId("105").setStatus(UserConstants.NORMAL);
         userMapper.insert(account);
-        var desktop = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
-        var mobile = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
+        LoginUser desktop = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
+        LoginUser mobile = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
         int original = users.currentProfile(desktop).getUser().getVersion();
-        var edit = new UpdateUserProfileDto().setVersion(original).setNickName("手机保存")
+        UpdateUserProfileDto edit = new UpdateUserProfileDto().setVersion(original).setNickName("手机保存")
                 .setEmail("profile-it@example.invalid").setPhonenumber("13900567157").setSex("1");
         users.updateCurrentProfile(mobile, edit);
         assertThat(users.currentProfile(desktop).getUser().getNickName()).isEqualTo("手机保存");
         assertThatThrownBy(() -> users.updateCurrentProfile(desktop, edit.setNickName("旧草稿")))
                 .isInstanceOf(ServiceException.class).hasMessage(ErrorCodeEnums.VERSION_CONFLICT.getLabel());
-        var current = users.currentProfile(desktop).getUser();
+        SysProfileVo.UserVo current = users.currentProfile(desktop).getUser();
         assertThat(current.getNickName()).isEqualTo("手机保存");
         assertThat(current.getVersion()).isEqualTo(original + 1);
         assertThat(current.getDeptId()).isEqualTo(account.getSysDeptId());
@@ -309,33 +313,33 @@ class EngineeringIntegrationTest {
     @Test
     void changingMenuTypesClearsHiddenValuesAndProtectsTheTree() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var page = new SysMenu().setMenuName("路由类型回归").setMenuType(UserConstants.TYPE_MENU)
+        SysMenu page = new SysMenu().setMenuName("路由类型回归").setMenuType(UserConstants.TYPE_MENU)
                 .setSysMenuId(UserConstants.MENU_ROOT_ID).setOrderNum(Integer.MAX_VALUE).setPath("it-page")
                 .setRouteName("ItPage").setComponent("system/post/index").setQuery("{}")
                 .setPerms("test:menu:list").setIsCache(UserConstants.NO_CACHE).setIcon("tree");
         menus.insertMenu(page);
         // 提交使用独立对象，不让测试赋值改掉 MyBatis 当前事务缓存的查询结果。
-        var invalid = new SysMenu().setId(page.getId()).setSysMenuId(page.getSysMenuId())
+        SysMenu invalid = new SysMenu().setId(page.getId()).setSysMenuId(page.getSysMenuId())
                 .setMenuType(UserConstants.TYPE_MENU).setMenuName(page.getMenuName()).setPath(page.getPath());
         invalid.setVersion(menus.selectMenuById(page.getId()).getVersion());
         for (String query : List.of("tab=1", "[]", "null", "{} {}", "true")) {
             assertThatThrownBy(() -> menus.updateMenu(invalid.setQuery(query)))
                     .isInstanceOf(ServiceException.class).hasMessageContaining("JSON 对象");
         }
-        var subRoute = new SysMenu().setMenuName("菜单下的目录").setMenuType(UserConstants.TYPE_DIR)
+        SysMenu subRoute = new SysMenu().setMenuName("菜单下的目录").setMenuType(UserConstants.TYPE_DIR)
                 .setSysMenuId(page.getId()).setOrderNum(0).setPath("it-sub");
         assertThatThrownBy(() -> menus.insertMenu(subRoute)).isInstanceOf(ServiceException.class)
                 .hasMessageContaining("菜单下只能添加按钮");
-        var directory = menus.selectMenuById(page.getId()).setMenuType(UserConstants.TYPE_DIR);
+        SysMenu directory = menus.selectMenuById(page.getId()).setMenuType(UserConstants.TYPE_DIR);
         assertThat(directory.getQuery()).isEqualTo("{}");
         menus.updateMenu(directory);
-        var saved = menus.selectMenuById(page.getId());
+        SysMenu saved = menus.selectMenuById(page.getId());
         assertThat(saved.getComponent()).isEmpty();
         assertThat(saved.getRouteName()).isEmpty();
         assertThat(saved.getQuery()).isEmpty();
         assertThat(saved.getPerms()).isEmpty();
         assertThat(saved.getIsCache()).isEqualTo(UserConstants.CACHE_ENABLED);
-        var child = new SysMenu().setMenuName("子节点").setMenuType(UserConstants.TYPE_DIR)
+        SysMenu child = new SysMenu().setMenuName("子节点").setMenuType(UserConstants.TYPE_DIR)
                 .setSysMenuId(page.getId()).setOrderNum(0).setPath("it-child");
         menus.insertMenu(child);
         assertThatThrownBy(() -> menus.updateMenu(saved.setMenuType(UserConstants.TYPE_MENU)))
@@ -345,7 +349,7 @@ class EngineeringIntegrationTest {
         assertThat(menus.selectMenuById(page.getId()).getMenuType()).isEqualTo(UserConstants.TYPE_DIR);
         menus.deleteMenuById(child.getId());
         menus.updateMenu(saved);
-        var button = menus.selectMenuById(page.getId());
+        SysMenu button = menus.selectMenuById(page.getId());
         assertThat(button.getPerms()).isEqualTo("test:menu:read");
         assertThat(button.getPath()).isEmpty();
         assertThat(button.getIcon()).isEqualTo(UserConstants.MENU_DEFAULT_ICON);
@@ -382,16 +386,16 @@ class EngineeringIntegrationTest {
     @Test
     void menuListAndDetailExposeTheSameAuditFieldsAndAllowClearingRemarks() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var menu = new SysMenu().setMenuName("菜单回归").setMenuType(UserConstants.TYPE_MENU)
+        SysMenu menu = new SysMenu().setMenuName("菜单回归").setMenuType(UserConstants.TYPE_MENU)
                 .setSysMenuId(UserConstants.MENU_ROOT_ID).setOrderNum(1);
         menu.setRemark("测试备注");
         assertThat(menuMapper.insertMenu(menu)).isOne();
-        var detail = menuMapper.selectMenuById(menu.getId());
+        SysMenu detail = menuMapper.selectMenuById(menu.getId());
         assertThat(detail.getRemark()).isEqualTo(menu.getRemark());
         assertThat(detail.getCreateBy()).isNotBlank();
         assertThat(detail.getUpdateBy()).isEqualTo(detail.getCreateBy());
-        var query = new SysMenuQueryPojo().setFilterMenuId(detail.getId());
-        assertThat(menuMapper.selectMenuList(query)).singleElement().satisfies(item -> {
+        SysMenuQueryPojo query = new SysMenuQueryPojo().setFilterMenuId(detail.getId());
+        assertThat(menuMapper.selectMenuList(query)).singleElement().satisfies((SysMenu item) -> {
             assertThat(item.getRemark()).isEqualTo(detail.getRemark());
             assertThat(item.getUpdateTime()).isEqualTo(detail.getUpdateTime()).isNotNull();
         });
@@ -403,14 +407,14 @@ class EngineeringIntegrationTest {
     @Test
     void renamingADictionaryTypePreservesLinksAndDeletedValuesCanBeReused() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var type = new SysDictType().setDictType("it_before").setDictName("回归字典").setStatus(UserConstants.DICT_NORMAL);
+        SysDictType type = new SysDictType().setDictType("it_before").setDictName("回归字典").setStatus(UserConstants.DICT_NORMAL);
         assertThat(dictTypes.insert(type)).isOne();
-        var item = new SysDictData().setSysDictTypeId(type.getId()).setDictLabel("回归值")
+        SysDictData item = new SysDictData().setSysDictTypeId(type.getId()).setDictLabel("回归值")
                 .setDictValue("test").setStatus(UserConstants.DICT_NORMAL);
         assertThat(dictData.insert(item)).isOne();
         type.setDictType("it_after");
         assertThat(dictTypes.updateById(type)).isOne();
-        var linked = dictData.selectDictDataById(item.getId());
+        SysDictData linked = dictData.selectDictDataById(item.getId());
         assertThat(linked.getDictType()).isEqualTo(type.getDictType());
         assertThat(linked.getSysDictTypeId()).isEqualTo(type.getId());
         assertThat(dictData.deleteDictDataByIds(List.of(linked), type.getUpdateBy())).isOne();
@@ -440,15 +444,15 @@ class EngineeringIntegrationTest {
     @Test
     void aStaleUserEditOrAssignmentCannotRestoreRevokedRoles() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var row = new SysUser().setUserName("role_version_it").setNickName("授权回归").setStatus(UserConstants.NORMAL);
+        SysUser row = new SysUser().setUserName("role_version_it").setNickName("授权回归").setStatus(UserConstants.NORMAL);
         assertThat(userMapper.insert(row)).isOne();
         String id = row.getId();
         String[] ids = {id};
         String[] roleIds = {"2"};
         users.insertUserAuth(id, roleIds, row.getVersion());
-        var original = users.selectUserById(id);
+        SysUser original = users.selectUserById(id);
         original.setRoleIds(roleIds);
-        var options = users.roleOptions(id);
+        SysUserAuthRoleVo options = users.roleOptions(id);
         assertThat(options.getUser().getVersion()).isEqualTo(original.getVersion()).isOne();
 
         assertThat(roles.deleteAuthUser(new SysUserRole().setSysUserId(id).setSysRoleId("2"))).isOne();
@@ -469,18 +473,18 @@ class EngineeringIntegrationTest {
     @Test
     void staleWriteIsRejectedAndSoftDeletedMembershipCanBeRestoredRepeatedly() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        var row = new SysUser().setUserName("engineering_it").setNickName("隔离回归").setStatus(UserConstants.NORMAL);
+        SysUser row = new SysUser().setUserName("engineering_it").setNickName("隔离回归").setStatus(UserConstants.NORMAL);
         assertThat(userMapper.insert(row)).isOne();
-        var before = userMapper.selectById(row.getId());
+        SysUser before = userMapper.selectById(row.getId());
         assertThat(before.getVersion()).isZero();
         assertThat(before.getCreateBy()).isNotBlank();
-        var patch = new SysUser(row.getId()).setStatus(UserConstants.USER_DISABLE);
+        SysUser patch = new SysUser(row.getId()).setStatus(UserConstants.USER_DISABLE);
         patch.setVersion(before.getVersion());
         assertThat(userMapper.updateUserStatus(patch)).isOne();
         assertThat(userMapper.updateUserStatus(patch)).isZero();
         assertThat(userMapper.selectById(row.getId()).getVersion()).isOne();
 
-        var member = new SysUserRole().setSysUserId(row.getId()).setSysRoleId("2");
+        SysUserRole member = new SysUserRole().setSysUserId(row.getId()).setSysRoleId("2");
         for (int i = 0; i < 2; i++) {
             assertThat(links.batchUserRole(List.of(member))).isPositive();
             assertThat(links.deleteUserRole(null)).isZero();

@@ -13,8 +13,11 @@ import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.PostPolicy;
 import io.minio.RemoveObjectArgs;
+import io.minio.Result;
 import io.minio.StatObjectArgs;
+import io.minio.StatObjectResponse;
 import io.minio.http.Method;
+import io.minio.messages.Item;
 import jakarta.annotation.PreDestroy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -60,11 +63,11 @@ public class MinioFileStorage implements IFileStorage {
 
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
-        var policy = new PostPolicy(config.getBucket(), ZonedDateTime.now(ZoneOffset.UTC).plusSeconds(Constants.FILE_POLICY_SECONDS));
-        var form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS)
+        PostPolicy policy = new PostPolicy(config.getBucket(), ZonedDateTime.now(ZoneOffset.UTC).plusSeconds(Constants.FILE_POLICY_SECONDS));
+        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS)
                 .field("key", key).field("Content-Type", contentType)
                 .field("success_action_status", String.valueOf(HttpStatus.SUCCESS));
-        for (var field : form.getFields()) {
+        for (FileUploadVo.FormField field : form.getFields()) {
             policy.addEqualsCondition(field.getName(), field.getValue());
         }
         policy.addContentLengthRangeCondition(size == null ? 1L : size, size == null ? Constants.FILE_MAX_BYTES : size);
@@ -83,13 +86,13 @@ public class MinioFileStorage implements IFileStorage {
 
     @Override
     public FilePagePojo list(String prefix, String continuation, int limit) {
-        var request = ListObjectsArgs.builder().bucket(config.getBucket()).prefix(prefix)
+        ListObjectsArgs.Builder request = ListObjectsArgs.builder().bucket(config.getBucket()).prefix(prefix)
                 .recursive(true).maxKeys(limit + 1);
         if (StrUtil.isNotBlank(continuation)) request.startAfter(continuation);
-        var entries = new ArrayList<FilePagePojo.Entry>();
+        ArrayList<FilePagePojo.Entry> entries = new ArrayList<FilePagePojo.Entry>();
         try {
-            for (var result : client.listObjects(request.build())) {
-                var item = result.get();
+            for (Result<Item> result : client.listObjects(request.build())) {
+                Item item = result.get();
                 if (item.isDir()) continue;
                 if (entries.size() == limit) return new FilePagePojo(entries, entries.getLast().getKey());
                 entries.add(new FilePagePojo.Entry(item.objectName(), item.size(), item.lastModified().toInstant(), null));
@@ -103,7 +106,7 @@ public class MinioFileStorage implements IFileStorage {
     @Override
     public FilePagePojo.Entry metadata(String key) {
         try {
-            var item = client.statObject(StatObjectArgs.builder().bucket(config.getBucket()).object(key).build());
+            StatObjectResponse item = client.statObject(StatObjectArgs.builder().bucket(config.getBucket()).object(key).build());
             return new FilePagePojo.Entry(key, item.size(), item.lastModified().toInstant(), item.contentType());
         } catch (Exception ex) {
             throw IFileStorage.failure("读取 MinIO 文件信息失败", ex);
@@ -113,7 +116,7 @@ public class MinioFileStorage implements IFileStorage {
     @Override
     public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         int ttl = Math.toIntExact(Math.max(1, ChronoUnit.SECONDS.between(Instant.now(), expires.toInstant())));
-        var headers = Map.of("response-content-disposition", disposition, "response-content-type", contentType,
+        Map<String, String> headers = Map.of("response-content-disposition", disposition, "response-content-type", contentType,
                 "response-cache-control", "private, no-store");
         try {
             return new FileLinkVo().setUrl(client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder().bucket(config.getBucket())

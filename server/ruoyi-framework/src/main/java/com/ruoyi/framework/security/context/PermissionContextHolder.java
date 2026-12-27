@@ -7,7 +7,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 /** 请求内的鉴权标识随请求结束销毁，异步任务只传递标识本身。 */
 public class PermissionContextHolder {
     private static final String PERMISSION_CONTEXT_ATTRIBUTES = "PERMISSION_CONTEXT";
-    private static final ThreadLocal<String> ASYNC_PERMISSION = new ThreadLocal<>();
+    private static final ThreadLocal<String> ASYNC_PERMISSION = new ThreadLocal<String>();
 
     public static void setContext(String permission) {
         RequestAttributes request = RequestContextHolder.getRequestAttributes();

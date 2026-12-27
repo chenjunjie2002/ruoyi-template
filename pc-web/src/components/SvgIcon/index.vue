@@ -6,16 +6,18 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef} from 'vue'
 import {colorIcon} from '@shared/color-icons'
 
-const {iconClass, className = '', color = ''} = defineProps<{
+interface IconProps {
   iconClass: string
   className?: string
   color?: string
-}>()
-const artwork = computed(() => color ? '' : colorIcon(iconClass))
-const iconName = computed(() => '#icon-' + iconClass)
-const svgClass = computed(() => className ? 'svg-icon ' + className : 'svg-icon')
+}
+const {iconClass, className = '', color = ''}: Readonly<IconProps> = defineProps<IconProps>()
+const artwork: ComputedRef<string> = computed<string>((): string => color ? '' : colorIcon(iconClass))
+const iconName: ComputedRef<string> = computed<string>((): string => '#icon-' + iconClass)
+const svgClass: ComputedRef<string> = computed<string>((): string => className ? 'svg-icon ' + className : 'svg-icon')
 </script>
 
 <style lang="scss">

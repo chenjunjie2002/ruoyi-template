@@ -1,9 +1,11 @@
+import type {ToRefs, ComputedRef} from 'vue'
+import type {SetupStoreDefinition} from 'pinia'
 import defaultSettings from '@/settings'
 import {useColorMode} from '@vueuse/core'
 import {useDynamicTitle} from '@/utils/dynamicTitle'
 import {DEFAULT_THEME, handleThemeStyle} from '@/utils/theme'
 
-const appearance = useColorMode()
+const appearance: ReturnType<typeof useColorMode<'light' | 'dark' | 'auto'>> = useColorMode()
 
 const {
     sideTheme,
@@ -18,9 +20,9 @@ const {
     dynamicTitle,
     footerVisible,
     footerContent
-} = defaultSettings
+}: typeof defaultSettings = defaultSettings
 
-const storageSetting = JSON.parse(localStorage.getItem('layout-setting') || '{}') || {}
+const storageSetting: Partial<SettingsState> = JSON.parse(localStorage.getItem('layout-setting') || '{}') || {}
 
 interface SettingsState {
     title: string
@@ -39,8 +41,16 @@ interface SettingsState {
     footerContent: string
 }
 
-const useSettingsStore = defineStore('settings', () => {
-    const state = reactive<SettingsState>({
+type SettingsSetup = ToRefs<SettingsState> & {
+    isDark: ComputedRef<boolean>
+    appearanceMode: ComputedRef<'light' | 'dark' | 'auto'>
+    setTitle(title: string): void
+    setAppearance(mode: 'light' | 'dark' | 'auto'): void
+    toggleTheme(): void
+}
+
+const useSettingsStore: SetupStoreDefinition<'settings', SettingsSetup> = defineStore<'settings', SettingsSetup>('settings', (): SettingsSetup => {
+    const state: SettingsState = reactive<SettingsState>({
         title: '',
         theme: storageSetting.theme || DEFAULT_THEME,
         sideTheme: storageSetting.sideTheme || sideTheme,
@@ -56,22 +66,22 @@ const useSettingsStore = defineStore('settings', () => {
         footerVisible: storageSetting.footerVisible === undefined ? footerVisible : storageSetting.footerVisible,
         footerContent: footerContent
     })
-    const isDark = computed(() => appearance.value === 'dark')
-    const appearanceMode = computed(() => appearance.store.value)
+    const isDark: ComputedRef<boolean> = computed<boolean>((): boolean => appearance.value === 'dark')
+    const appearanceMode: ComputedRef<"light" | "dark" | "auto"> = computed<"light" | "dark" | "auto">((): 'light' | 'dark' | 'auto' => appearance.store.value)
 
     // 设置网页标题
-    function setTitle(title: string) {
+    function setTitle(title: string): void {
         state.title = title
         useDynamicTitle()
     }
 
-    function setAppearance(mode: 'light' | 'dark' | 'auto') {
+    function setAppearance(mode: 'light' | 'dark' | 'auto'): void {
         appearance.store.value = mode
     }
 
-    function toggleTheme() {
+    function toggleTheme(): void {
         setAppearance(isDark.value ? 'light' : 'dark')
-        nextTick(() => {
+        nextTick((): void => {
             handleThemeStyle(state.theme)
         })
     }

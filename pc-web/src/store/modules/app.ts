@@ -1,3 +1,5 @@
+import type {ComputedRef, ToRefs} from 'vue'
+import type {SetupStoreDefinition} from 'pinia'
 import Cookies from 'js-cookie'
 import {defineStore} from 'pinia'
 import axios from 'axios'
@@ -9,29 +11,29 @@ import {getToken} from '@/utils/auth'
 import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
 export {uploadSources, uploadStatuses} from '@shared/table-filters'
-export const uploadLimit = 10 * 1024 * 1024
-export const allowedExtensions = ['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+export const uploadLimit: number = 10 * 1024 * 1024
+export const allowedExtensions: string[] = ['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
     'txt', 'rar', 'zip', 'gz', 'bz2', 'mp4', 'avi', 'rmvb', 'pdf']
-const concurrency = 3
-const keepTime = 90 * 24 * 60 * 60 * 1000
-const namespace = ['ruoyi-uploads', import.meta.env.BASE_URL, import.meta.env.VITE_APP_BASE_API, import.meta.env.VITE_APP_TITLE].join(':')
-const session = bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
+const concurrency: number = 3
+const keepTime: number = 90 * 24 * 60 * 60 * 1000
+const namespace: string = ['ruoyi-uploads', import.meta.env.BASE_URL, import.meta.env.VITE_APP_BASE_API, import.meta.env.VITE_APP_TITLE].join(':')
+const session: string = bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
 
-export function isUploading(task: UploadTask) {
+export function isUploading(task: UploadTask): boolean {
     return task.status === 'waiting' || task.status === 'uploading'
 }
 
-export function uploadPercent(task: UploadTask) {
+export function uploadPercent(task: UploadTask): number {
     return task.status === 'done' ? 100 : Math.min(99, Math.floor(100 * task.loaded / task.size))
 }
 
 import {fileSizeLabel} from '@shared/ui-fields'
 export {fileSizeLabel}
 
-export function uploadTimeLeft(task: UploadTask) {
+export function uploadTimeLeft(task: UploadTask): string {
     if (task.status !== 'uploading' || !task.speed) return '—'
     if (task.loaded === task.size) return '等待确认'
-    const seconds = Math.ceil((task.size - task.loaded) / task.speed)
+    const seconds: number = Math.ceil((task.size - task.loaded) / task.speed)
     return seconds < 60 ? seconds + ' 秒' : Math.floor(seconds / 60) + ' 分 ' + seconds % 60 + ' 秒'
 }
 
@@ -45,58 +47,58 @@ interface UploadJob {
 }
 
 // File、控制器、回调仅在发起上传的标签页中存活，不能进入 Pinia 持久化状态。
-const jobs = new Map<string, UploadJob>()
-const retryFiles = new Map<string, File>()
-const slots = new Set<number>()
+const jobs: Map<string, UploadJob> = new Map<string, UploadJob>()
+const retryFiles: Map<string, File> = new Map<string, File>()
+const slots: Set<number> = new Set<number>()
 let history: Promise<IDBDatabase | null> = Promise.resolve(null)
 let releaseSession: (() => void) | undefined
-let warned = false
+let warned: boolean = false
 let sessionToken: string | undefined
 
-function storageUnavailable() {
+function storageUnavailable(): void {
     if (!warned) ElMessage.warning('浏览器无法保存上传记录')
     warned = true
 }
 
-function openHistory(owner: string) {
-    return new Promise<IDBDatabase | null>((resolve, reject) => {
-        const open = indexedDB.open(namespace + ':' + owner, 1)
-        open.onupgradeneeded = () => open.result.createObjectStore('tasks', {keyPath: 'id'})
-        open.onsuccess = () => resolve(open.result)
-        open.onerror = () => reject(open.error)
-        open.onblocked = () => reject()
-    }).catch(() => {
+function openHistory(owner: string): Promise<IDBDatabase | null> {
+    return new Promise<IDBDatabase | null>((resolve: (value: IDBDatabase | PromiseLike<IDBDatabase | null> | null) => void, reject: (reason?: unknown) => void): void => {
+        const open: IDBOpenDBRequest = indexedDB.open(namespace + ':' + owner, 1)
+        open.onupgradeneeded = (): IDBObjectStore => open.result.createObjectStore('tasks', {keyPath: 'id'})
+        open.onsuccess = (): void => resolve(open.result)
+        open.onerror = (): void => reject(open.error)
+        open.onblocked = (): void => reject()
+    }).catch((): null => {
         storageUnavailable()
         return null
     })
 }
 
-async function saveHistory(task: UploadTask, remove = false) {
+async function saveHistory(task: UploadTask, remove: boolean = false): Promise<void> {
     // 快照限定元数据字段，传输速率属于本次会话。
-    const {id, name, size, hash, modified, createdAt, updatedAt, source, status, loaded, error, session} = task
+    const {id, name, size, hash, modified, createdAt, updatedAt, source, status, loaded, error, session}: typeof task = task
     const record: UploadTask = {id, name, size, hash, modified, createdAt, updatedAt, source, status, loaded, error, session, speed: 0}
-    const db = await history
+    const db: IDBDatabase | null = await history
     if (!db) return
     try {
-        await new Promise<void>((resolve, reject) => {
-            const tx = db.transaction('tasks', 'readwrite')
-            const table = tx.objectStore('tasks')
+        await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void): void => {
+            const tx: IDBTransaction = db.transaction('tasks', 'readwrite')
+            const table: IDBObjectStore = tx.objectStore('tasks')
             if (remove) table.delete(id)
             else table.put(record)
-            tx.oncomplete = () => resolve()
-            tx.onabort = () => reject(tx.error)
+            tx.oncomplete = (): void => resolve()
+            tx.onabort = (): void => reject(tx.error)
         })
     } catch {
         storageUnavailable()
     }
 }
 
-async function digest(file: File) {
-    const buffer = await file.arrayBuffer()
+async function digest(file: File): Promise<string> {
+    const buffer: ArrayBuffer = await file.arrayBuffer()
     return bytesToHex(crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)) : sha256(new Uint8Array(buffer)))
 }
 
-function validateFile(file: File) {
+function validateFile(file: File): void {
     if (!file.size) throw new Error('不能上传空文件')
     if (file.size > uploadLimit) throw new Error('文件大小不能超过 10 MB')
     if (file.name.length > 255 || /[\/\\:*?"<>|\x00-\x1f]/.test(file.name)) throw new Error('文件名不正确')
@@ -106,10 +108,17 @@ function validateFile(file: File) {
 }
 
 
-interface SidebarState {
+export interface SidebarState {
     opened: boolean
     withoutAnimation: boolean
     hide: boolean
+}
+
+export type LayoutSize = 'large' | 'default' | 'small'
+
+export function getLayoutSize(): LayoutSize {
+    const size: string | undefined = Cookies.get('size')
+    return size === 'large' || size === 'small' ? size : 'default'
 }
 
 interface AppState {
@@ -118,11 +127,29 @@ interface AppState {
     uploadVersion: number
     sidebar: SidebarState
     device: string
-    size: string
+    size: LayoutSize
 }
 
-const useAppStore = defineStore('app', () => {
-    const state = reactive<AppState>({
+type AppSetup = ToRefs<AppState> & {
+    activeUploads: ComputedRef<UploadTask[]>
+    switchUploadUser(owner: string): Promise<void>
+    enqueueUpload(file: File, source: UploadSource, previous?: UploadTask): Promise<UploadFileResult>
+    runUploadQueue(): void
+    cancelUpload(task: UploadTask, interrupted?: boolean): void
+    needsUploadFile(task: UploadTask): boolean
+    needsAvatarCrop(task: UploadTask): boolean
+    removeAvatarTask(task: UploadTask): Promise<void>
+    retryUpload(task: UploadTask, selected?: File): Promise<UploadFileResult>
+    clearCompletedUploads(): void
+    toggleSideBar(withoutAnimation?: boolean): false | undefined
+    closeSideBar(options: {withoutAnimation?: boolean}): void
+    toggleDevice(device: string): void
+    setSize(size: LayoutSize): void
+    toggleSideBarHide(status: boolean): void
+}
+
+const useAppStore: SetupStoreDefinition<'app', AppSetup> = defineStore<'app', AppSetup>('app', (): AppSetup => {
+    const state: AppState = reactive<AppState>({
         uploadOwner: '',
         uploadTasks: [],
         uploadVersion: 0,
@@ -132,43 +159,43 @@ const useAppStore = defineStore('app', () => {
             hide: false
         },
         device: 'desktop',
-        size: Cookies.get('size') || 'default'
+        size: getLayoutSize()
     })
-    const activeUploads = computed(() => state.uploadTasks.filter(isUploading))
+    const activeUploads: ComputedRef<UploadTask[]> = computed<UploadTask[]>((): UploadTask[] => state.uploadTasks.filter(isUploading))
 
-    async function switchUploadUser(owner: string) {
+    async function switchUploadUser(owner: string): Promise<void> {
         if (owner === state.uploadOwner) return
         for (const task of state.uploadTasks.filter(isUploading)) cancelUpload(task, true)
         retryFiles.clear()
         releaseSession?.()
         releaseSession = undefined
-        void history.then(db => db?.close())
+        void history.then((db: IDBDatabase | null): void => db?.close())
         history = Promise.resolve(null)
         sessionToken = owner ? getToken() : undefined
         state.uploadOwner = owner
         state.uploadTasks = []
         state.uploadVersion = 0
         if (!owner) return
-        const opening = history = openHistory(owner)
-        const db = await opening
+        const opening: Promise<IDBDatabase | null> = history = openHistory(owner)
+        const db: IDBDatabase | null = await opening
         if (!db || opening !== history) return
         try {
             // 同一账号其他标签页仍在运行的任务不标成中断，也不抢占其上传。
-            const locks = navigator.locks
+            const locks: LockManager = navigator.locks
             if (locks) {
-                void locks.request(namespace + ':active:' + session, () => new Promise<void>(resolve => {
+                void locks.request(namespace + ':active:' + session, (): Promise<void> => new Promise<void>((resolve: (value: void | PromiseLike<void>) => void): void => {
                     if (opening !== history) return resolve()
                     releaseSession = resolve
                 }))
             }
-            const items = await new Promise<UploadTask[]>((resolve, reject) => {
-                const read = db.transaction('tasks').objectStore('tasks').getAll()
-                read.onsuccess = () => resolve(read.result)
-                read.onerror = () => reject(read.error)
+            const items: UploadTask[] = await new Promise<UploadTask[]>((resolve: (value: UploadTask[] | PromiseLike<UploadTask[]>) => void, reject: (reason?: unknown) => void): void => {
+                const read: IDBRequest<UploadTask[]> = db.transaction('tasks').objectStore('tasks').getAll()
+                read.onsuccess = (): void => resolve(read.result)
+                read.onerror = (): void => reject(read.error)
             })
-            const held = (await locks?.query())?.held || []
+            const held: LockInfo[] = (await locks?.query())?.held || []
             if (opening !== history || owner !== state.uploadOwner) return
-            const known = new Set(state.uploadTasks.map((t: UploadTask) => t.id))
+            const known: Set<string> = new Set<string>(state.uploadTasks.map((t: UploadTask): string => t.id))
             for (const item of items) {
                 if (known.has(item.id)) continue
                 if (Date.now() - item.updatedAt > keepTime) {
@@ -176,13 +203,13 @@ const useAppStore = defineStore('app', () => {
                     continue
                 }
                 if (isUploading(item)) {
-                    if (held.some(lock => lock.name === namespace + ':active:' + item.session)) continue
+                    if (held.some((lock: LockInfo): boolean => lock.name === namespace + ':active:' + item.session)) continue
                     item.status = 'interrupted'
                     void saveHistory(item)
                 }
                 state.uploadTasks.push(item)
             }
-            state.uploadTasks.sort((a: UploadTask, b: UploadTask) => b.createdAt - a.createdAt)
+            state.uploadTasks.sort((a: UploadTask, b: UploadTask): number => b.createdAt - a.createdAt)
         } catch {
             if (owner === state.uploadOwner) storageUnavailable()
         }
@@ -191,7 +218,7 @@ const useAppStore = defineStore('app', () => {
     async function enqueueUpload(file: File, source: UploadSource, previous?: UploadTask): Promise<UploadFileResult> {
         validateFile(file)
         if (!state.uploadOwner || !sessionToken || sessionToken !== getToken()) throw new Error('请重新登录')
-        const id = previous?.id || bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
+        const id: string = previous?.id || bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
         if (previous && (previous.status === 'done' || jobs.has(id) || !state.uploadTasks.includes(previous))) {
             throw new Error('任务状态已变更')
         }
@@ -202,26 +229,26 @@ const useAppStore = defineStore('app', () => {
                 createdAt: Date.now(), updatedAt: Date.now()
             })
         }
-        const task = previous || state.uploadTasks[0]
+        const task: UploadTask = previous || state.uploadTasks[0]
         Object.assign(task, {session, status: 'waiting', updatedAt: Date.now(), error: '', speed: 0, loaded: 0})
         retryFiles.delete(id)
         void saveHistory(task)
-        return new Promise<UploadFileResult>((resolve, reject) => {
+        return new Promise<UploadFileResult>((resolve: (value: UploadFileResult | PromiseLike<UploadFileResult>) => void, reject: (reason?: unknown) => void): void => {
             jobs.set(id, {file, controller: new AbortController(), retry: !!previous, resolve, reject})
             runUploadQueue()
         })
     }
 
-    function runUploadQueue() {
-        for (let slot = 0; slot < concurrency; slot++) {
+    function runUploadQueue(): void {
+        for (let slot: number = 0; slot < concurrency; slot++) {
             if (slots.has(slot)) continue
-            const task = [...state.uploadTasks].reverse().find(t => t.status === 'waiting' && jobs.has(t.id) && !jobs.get(t.id)!.started)
+            const task: UploadTask | undefined = [...state.uploadTasks].reverse().find((t: UploadTask): boolean => t.status === 'waiting' && jobs.has(t.id) && !jobs.get(t.id)!.started)
             if (!task) break
-            const job = jobs.get(task.id)!
+            const job: UploadJob = jobs.get(task.id)!
             job.started = true
             slots.add(slot)
-            const {signal} = job.controller
-            const execute = async () => {
+            const {signal}: typeof job.controller = job.controller
+            const execute: () => Promise<UploadFileResult> = async (): Promise<UploadFileResult> => {
                 signal.throwIfAborted()
                 task.status = 'uploading'
                 if (!task.hash) task.hash = await digest(job.file)
@@ -229,23 +256,23 @@ const useAppStore = defineStore('app', () => {
                 await saveHistory(task)
                 signal.throwIfAborted()
                 if (sessionToken !== getToken()) throw new Error('请重新登录')
-                const start = performance.now()
-                return transferFile(task, job.file, job.retry, signal, loaded => {
+                const start: number = performance.now()
+                return transferFile(task, job.file, job.retry, signal, (loaded: number): void => {
                     if (signal.aborted || task.status !== 'uploading') return
                     task.loaded = loaded
                     task.speed = Math.round(loaded * 1000 / Math.max(1, performance.now() - start))
                 })
             }
-            const run = navigator.locks
+            const run: Promise<UploadFileResult> | Promise<Promise<UploadFileResult>> = navigator.locks
                 ? navigator.locks.request(namespace + ':slot:' + slot, {signal}, execute)
                 : execute()
-            void run.then(async result => {
+            void run.then(async (result: UploadFileResult | Promise<UploadFileResult>): Promise<void> => {
                 if (signal.aborted) return
                 task.loaded = task.size
                 task.status = 'done'
                 if (task.source === 'resource') state.uploadVersion++
                 job.resolve(await result)
-            }).catch(error => {
+            }).catch((error: unknown): void => {
                 if (signal.aborted) return
                 task.status = 'failed'
                 task.error = axios.isAxiosError(error)
@@ -253,7 +280,7 @@ const useAppStore = defineStore('app', () => {
                     : error instanceof Error ? error.message : '上传失败'
                 retryFiles.set(task.id, job.file)
                 job.reject(new Error(task.error))
-            }).finally(() => {
+            }).finally((): void => {
                 if (jobs.get(task.id) === job) {
                     jobs.delete(task.id)
                     task.updatedAt = Date.now()
@@ -266,8 +293,8 @@ const useAppStore = defineStore('app', () => {
         }
     }
 
-    function cancelUpload(task: UploadTask, interrupted = false) {
-        const job = jobs.get(task.id)
+    function cancelUpload(task: UploadTask, interrupted: boolean = false): void {
+        const job: UploadJob | undefined = jobs.get(task.id)
         if (!job || !isUploading(task)) return
         jobs.delete(task.id)
         job.controller.abort()
@@ -279,24 +306,24 @@ const useAppStore = defineStore('app', () => {
         job.reject(new axios.CanceledError('上传已取消'))
     }
 
-    function needsUploadFile(task: UploadTask) {
+    function needsUploadFile(task: UploadTask): boolean {
         return !retryFiles.has(task.id)
     }
 
     // 头像仅在本次会话持有裁剪后的 PNG，刷新后无法用原图重建同一文件。
-    function needsAvatarCrop(task: UploadTask) {
+    function needsAvatarCrop(task: UploadTask): boolean {
         return task.source === 'avatar' && !isUploading(task) && task.status !== 'done' && needsUploadFile(task)
     }
 
-    async function removeAvatarTask(task: UploadTask) {
+    async function removeAvatarTask(task: UploadTask): Promise<void> {
         if (!needsAvatarCrop(task) || !state.uploadTasks.includes(task)) return
         await saveHistory(task, true)
-        const index = state.uploadTasks.indexOf(task)
+        const index: number = state.uploadTasks.indexOf(task)
         if (index >= 0) state.uploadTasks.splice(index, 1)
     }
 
-    async function retryUpload(task: UploadTask, selected?: File) {
-        const file = selected || retryFiles.get(task.id)
+    async function retryUpload(task: UploadTask, selected?: File): Promise<UploadFileResult> {
+        const file: File | undefined = selected || retryFiles.get(task.id)
         if (!file || task.name !== file.name || task.size !== file.size
                 || (task.hash ? task.hash !== await digest(file) : task.modified !== file.lastModified)) {
             throw new Error('请选择原文件')
@@ -304,12 +331,12 @@ const useAppStore = defineStore('app', () => {
         return enqueueUpload(file, task.source, task)
     }
 
-    function clearCompletedUploads() {
-        for (const task of state.uploadTasks.filter((t: UploadTask) => t.status === 'done')) void saveHistory(task, true)
-        state.uploadTasks = state.uploadTasks.filter((t: UploadTask) => t.status !== 'done')
+    function clearCompletedUploads(): void {
+        for (const task of state.uploadTasks.filter((t: UploadTask): boolean => t.status === 'done')) void saveHistory(task, true)
+        state.uploadTasks = state.uploadTasks.filter((t: UploadTask): boolean => t.status !== 'done')
     }
 
-    function toggleSideBar(withoutAnimation?: boolean) {
+    function toggleSideBar(withoutAnimation?: boolean): false | undefined {
         if (state.sidebar.hide) {
             return false
         }
@@ -322,22 +349,22 @@ const useAppStore = defineStore('app', () => {
         }
     }
 
-    function closeSideBar({withoutAnimation}: { withoutAnimation?: boolean }) {
+    function closeSideBar({withoutAnimation}: { withoutAnimation?: boolean }): void {
         Cookies.set('sidebarStatus', '0')
         state.sidebar.opened = false
         state.sidebar.withoutAnimation = withoutAnimation || false
     }
 
-    function toggleDevice(device: string) {
+    function toggleDevice(device: string): void {
         state.device = device
     }
 
-    function setSize(size: string) {
+    function setSize(size: LayoutSize): void {
         state.size = size
         Cookies.set('size', size)
     }
 
-    function toggleSideBarHide(status: boolean) {
+    function toggleSideBarHide(status: boolean): void {
         state.sidebar.hide = status
     }
 

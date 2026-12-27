@@ -33,63 +33,64 @@
 </template>
 
 <script setup lang="ts">
-import type {CSSProperties} from 'vue'
+import type {TemplateRef, Ref, CSSProperties} from 'vue'
+import type {R} from '@/types'
 import ImageCropper from '@/components/ImageCropper.vue'
 import modal, {allowDiscard} from '@/plugins/modal'
 import {uploadAvatar} from "@/api/system/user"
 import axios from 'axios'
 import useUserStore from "@/store/modules/user"
 
-const emit = defineEmits<{saved: []}>()
-const userStore = useUserStore()
-const cropper = useTemplateRef('cropper')
+const emit: (evt: 'saved') => void = defineEmits<{saved: []}>()
+const userStore: ReturnType<typeof useUserStore> = useUserStore()
+const cropper: TemplateRef<InstanceType<typeof ImageCropper>> = useTemplateRef<InstanceType<typeof ImageCropper>>('cropper')
 
-const open = ref<boolean>(false)
-let visible = false
-const uploading = ref(false)
-const title = ref<string>("修改头像")
+const open: Ref<boolean> = ref<boolean>(false)
+let visible: boolean = false
+const uploading: Ref<boolean> = ref<boolean>(false)
+const title: Ref<string> = ref<string>("修改头像")
 
-const image = ref('')
-let loadingImage = false
+const image: Ref<string> = ref<string>('')
+let loadingImage: boolean = false
 let pendingFile: File | undefined
-const previews = ref<{url?: string, img?: CSSProperties}>({})
+const previews: Ref<{url?: string, img?: CSSProperties}> = ref<{url?: string, img?: CSSProperties}>({})
 
-function releaseImage() {
+function releaseImage(): void {
   if (image.value.startsWith('blob:')) URL.revokeObjectURL(image.value)
   image.value = ''
 }
 onBeforeUnmount(releaseImage)
 
 /** 编辑头像 */
-function editCropper() {
+function editCropper(): void {
   if (uploading.value) return
   open.value = true
 }
 
 /** 打开弹出层结束时的回调 */
-function modalOpened() {
+function modalOpened(): void {
   visible = true
   loadImage()
 }
 
 /** 向左旋转 */
-function rotateLeft() {
+function rotateLeft(): void {
   cropper.value?.rotateLeft()
 }
 
 /** 向右旋转 */
-function rotateRight() {
+function rotateRight(): void {
   cropper.value?.rotateRight()
 }
 
 /** 图片缩放 */
-function changeScale(num: number) {
+function changeScale(num: number): void {
   num = num || 1
   cropper.value?.changeScale(num)
 }
 
 /** 上传预处理 */
-function beforeUpload(file: File) {
+function beforeUpload(file: File): boolean {
   if (!["image/jpeg", "image/png"].includes(file.type)) {
     modal.msgError("文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。")
     return false
@@ -102,7 +103,7 @@ function beforeUpload(file: File) {
 }
 
 // 裁剪器加载期间仍会读取容器尺寸。等本次加载完成再替换实例，只保留最后一次选择。
-function loadImage() {
+function loadImage(): void {
   ready.value = false
   previews.value = {}
   if (!visible || loadingImage) return
@@ -112,7 +113,7 @@ function loadImage() {
   loadingImage = !!image.value
 }
 
-function imageLoaded(status: string) {
+function imageLoaded(status: string): void {
   loadingImage = false
   if (!visible || !open.value) return releaseImage()
   if (pendingFile || (!dirty.value && image.value !== userStore.avatar)) return loadImage()
@@ -122,42 +123,42 @@ function imageLoaded(status: string) {
   }
 }
 
-const ready = ref(false)
-const dirty = ref(false)
-function changed() {
+const ready: Ref<boolean> = ref<boolean>(false)
+const dirty: Ref<boolean> = ref<boolean>(false)
+function changed(): boolean {
   return open.value && dirty.value
 }
-async function requestClose(done: () => void) {
+async function requestClose(done: () => void): Promise<void> {
   if (!uploading.value && (!changed() || await allowDiscard())) done()
 }
-defineExpose({saving: uploading, changed, reset: () => { open.value = false }})
+defineExpose({saving: uploading, changed, reset: (): void => { open.value = false }})
 
-async function uploadImg() {
+async function uploadImg(): Promise<void> {
   if (uploading.value || !ready.value || !cropper.value) return
-  const owner = userStore.id
+  const owner: string = userStore.id
   uploading.value = true
   try {
-    const data = await cropper.value.getCropBlob()
-    const response = await uploadAvatar(data)
+    const data: Blob = await cropper.value.getCropBlob()
+    const response: R<{ url: string }> = await uploadAvatar(data)
     if (owner !== userStore.id) return
     open.value = false
     userStore.avatar = response.data.url
     emit('saved')
     modal.msgSuccess("修改成功")
-  } catch (error: any) {
-    if (!axios.isCancel(error) && !error?.notified) modal.msgError("上传图片失败")
+  } catch (error: unknown) {
+    if (!axios.isCancel(error) && !(error && typeof error === 'object' && 'notified' in error && error.notified)) modal.msgError("上传图片失败")
   } finally {
     uploading.value = false
   }
 }
 
 /** 实时预览 */
-function realTime(data: typeof previews.value) {
+function realTime(data: typeof previews.value): void {
   if (visible && !loadingImage) previews.value = data
 }
 
 /** 关闭窗口 */
-function closeDialog() {
+function closeDialog(): void {
   ready.value = false
   dirty.value = false
   previews.value = {}

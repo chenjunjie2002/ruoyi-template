@@ -5,13 +5,16 @@
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded} from 'vue-router'
+import type {AppRoute} from '@/types'
+import type {ComputedRef} from 'vue'
 import SidebarItem from '../Sidebar/SidebarItem.vue'
 import usePermissionStore from '@/store/modules/permission'
 
-const route = useRoute()
-const permissionStore = usePermissionStore()
-const topMenus = computed(() => permissionStore.sidebarRouters.filter(item => !item.hidden))
-const activeMenu = computed(() => String(route.meta.activeMenu || route.path))
+const route: RouteLocationNormalizedLoaded = useRoute()
+const permissionStore: ReturnType<typeof usePermissionStore> = usePermissionStore()
+const topMenus: ComputedRef<AppRoute[]> = computed<AppRoute[]>((): AppRoute[] => permissionStore.sidebarRouters.filter((item: AppRoute): boolean => !item.hidden))
+const activeMenu: ComputedRef<string> = computed<string>((): string => String(route.meta.activeMenu || route.path))
 </script>
 
 <style lang="scss">

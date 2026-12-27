@@ -15,23 +15,28 @@ export interface Region extends RegionOption {
     children?: Region[]
 }
 
-const path = '/system/region'
+const path: string = '/system/region'
 
 export function listRegions(): Promise<R<Region[]>> {
-    return query(path + '/list')
+    return query<R<Region[]>>(path + '/list')
 }
 
 export function regionOptions(): Promise<R<RegionOption[]>> {
-    return query(path + '/options')
+    return query<R<RegionOption[]>>(path + '/options')
 }
 
 export function regionDetail(regionCode: string): Promise<R<Region>> {
-    return query(path + '/detail', {regionCode})
+    return query<R<Region>>(path + '/detail', {regionCode})
 }
 
 export function saveRegion(form: Region, editing: boolean): Promise<R> {
-    const {regionCode, parentCode, regionName, regionLevel, orderNum, remark, version, status} = form
-    const common = {
+    const {regionCode, parentCode, regionName, regionLevel, orderNum, remark, version, status}: typeof form = form
+    const common: Pick<Region, 'parentCode' | 'regionName' | 'regionLevel' | 'orderNum' | 'remark'> & {
+        regionAbbr: string | null
+        postalCode: string | null
+        centerLongitude: Region['centerLongitude'] | null
+        centerLatitude: Region['centerLatitude'] | null
+    } = {
         parentCode, regionName, regionLevel, orderNum, remark,
         regionAbbr: form.regionAbbr?.trim() || null,
         postalCode: form.postalCode?.trim() || null,
@@ -39,10 +44,10 @@ export function saveRegion(form: Region, editing: boolean): Promise<R> {
         centerLatitude: form.centerLatitude ?? null
     }
     return editing
-        ? post(path + '/edit', {...common, regionCode, version})
-        : post(path + '/add', {...common, regionCode, status})
+        ? post<R>(path + '/edit', {...common, regionCode, version})
+        : post<R>(path + '/add', {...common, regionCode, status})
 }
 
 export function toggleRegion({regionCode, version}: Region, status: string): Promise<R> {
-    return post(path + '/status', {regionCode, status, version})
+    return post<R>(path + '/status', {regionCode, status, version})
 }

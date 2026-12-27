@@ -38,6 +38,9 @@
 </template>
 
 <script setup lang="ts" name="AuthRole">
+import type {RouteLocationNormalizedLoaded} from 'vue-router'
+import type {UserAuthRoleResult, R, TableColumn} from '@/types'
+import type {Ref, ComputedRef} from 'vue'
 import tab from '@/plugins/tab'
 import {useEventBus} from '@vueuse/core'
 import {isVersionConflict} from '@shared/error-code'
@@ -47,7 +50,7 @@ import {getAuthRole, updateAuthRole} from "@/api/system/user"
 import type {SysRole} from '@/types/api/system/role'
 import type {SysUser} from '@/types/api/system/user'
 
-const tableColumns = [
+const tableColumns: TableColumn[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'selection', weight: 0.46},
   {key: 'roleId', title: '角色编号'},
@@ -56,24 +59,24 @@ const tableColumns = [
   {key: 'createTime', title: '创建时间', weight: 1.65}
 ]
 
-const route = useRoute()
-const roleChanges = useEventBus('user-roles-changed')
+const route: RouteLocationNormalizedLoaded = useRoute()
+const roleChanges: import('@vueuse/core').UseEventBusReturn<void, void> = useEventBus<void, void>('user-roles-changed')
 
 interface SysRoleWithFlag extends SysRole {
   /** 用户是否存在此角色标识 */
   flag: boolean;
 }
 
-const {loading, failure, loadTable} = useTableQuery()
-const saving = ref(false)
-const total = ref<number>(0)
-const pageNum = ref<number>(1)
-const pageSize = ref<number>(10)
-const selectedRoles = ref<SysRole[]>([])
-const roleIds = computed(() => selectedRoles.value.map((row: SysRole) => row.roleId!))
-const roles = ref<SysRoleWithFlag[]>([])
-const pageRoles = computed(() => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value))
-const form = ref<SysUser>({
+const {loading, failure, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const saving: Ref<boolean> = ref<boolean>(false)
+const total: Ref<number> = ref<number>(0)
+const pageNum: Ref<number> = ref<number>(1)
+const pageSize: Ref<number> = ref<number>(10)
+const selectedRoles: Ref<SysRole[]> = ref<SysRole[]>([])
+const roleIds: ComputedRef<string[]> = computed<string[]>((): string[] => selectedRoles.value.map((row: SysRole): string => row.roleId!))
+const roles: Ref<SysRoleWithFlag[]> = ref<SysRoleWithFlag[]>([])
+const pageRoles: ComputedRef<SysRole[]> = computed<SysRole[]>((): SysRole[] => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value))
+const form: Ref<SysUser> = ref<SysUser>({
   nickName: undefined,
   userName: undefined,
   userId: undefined
@@ -85,22 +88,22 @@ function checkSelectable(row: SysRole): boolean {
 }
 
 /** 关闭按钮 */
-function close() {
-  const obj = {path: "/system/user"}
+function close(): void {
+  const obj: { path: string } = {path: "/system/user"}
   tab.closeOpenPage(obj)
 }
 
-const currentIds = () => [...roleIds.value].sort().join(',')
-let original = ''
-protectEditor(() => currentIds() !== original, () => saving.value && currentIds() !== original, () => {
-  selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
+const currentIds: () => string = (): string => [...roleIds.value].sort().join(',')
+let original: string = ''
+protectEditor((): boolean => currentIds() !== original, (): boolean => saving.value && currentIds() !== original, (): void => {
+  selectedRoles.value = roles.value.filter((row: SysRoleWithFlag): boolean => row.flag)
 })
 
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!form.value.userId || loading.value || failure.value) return
   try {
     await updateAuthRole({userId: form.value.userId, roleIds: roleIds.value, version: form.value.version!})
-  } catch (error) {
+  } catch (error: unknown) {
     if (!isVersionConflict(error)) throw error
     roleChanges.emit()
     return getList()
@@ -111,15 +114,15 @@ async function submitForm() {
   close()
 }
 
-function getList() {
-  const userId = String(route.params.userId)
-  return loadTable({}, () => getAuthRole(userId), ({data}) => {
+function getList(): Promise<void> {
+  const userId: string = String(route.params.userId)
+  return loadTable({}, (): Promise<R<UserAuthRoleResult>> => getAuthRole(userId), ({data}: R<UserAuthRoleResult>): void => {
     form.value = data.user
     roles.value = data.roles
     total.value = roles.value.length
-    selectedRoles.value = roles.value.filter((row: SysRoleWithFlag) => row.flag)
+    selectedRoles.value = roles.value.filter((row: SysRoleWithFlag): boolean => row.flag)
     original = currentIds()
-  }, () => {
+  }, (): void => {
     total.value = 0
     roles.value = []
     selectedRoles.value = []

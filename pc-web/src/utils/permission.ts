@@ -7,11 +7,11 @@ import useUserStore from '@/store/modules/user'
  */
 export function checkPermi(value: string[]): boolean {
     if (value && value instanceof Array && value.length > 0) {
-        const permissions = useUserStore().permissions
-        const permissionDatas = value
-        const all_permission = "*:*:*"
+        const permissions: string[] = useUserStore().permissions
+        const permissionDatas: string[] = value
+        const all_permission: string = "*:*:*"
 
-        const hasPermission = permissions.some((permission: string) => {
+        const hasPermission: boolean = permissions.some((permission: string): boolean => {
             return all_permission === permission || permissionDatas.includes(permission)
         })
 
@@ -32,11 +32,11 @@ export function checkPermi(value: string[]): boolean {
  */
 export function checkRole(value: string[]): boolean {
     if (value && value instanceof Array && value.length > 0) {
-        const roles = useUserStore().roles
-        const permissionRoles = value
-        const super_admin = "admin"
+        const roles: string[] = useUserStore().roles
+        const permissionRoles: string[] = value
+        const super_admin: string = "admin"
 
-        const hasRole = roles.some((role: string) => {
+        const hasRole: boolean = roles.some((role: string): boolean => {
             return super_admin === role || permissionRoles.includes(role)
         })
 

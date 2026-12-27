@@ -1,3 +1,5 @@
+import type {RouteRecordRaw, RouteLocationRaw, RouteLocationNormalizedGeneric, RouteLocationNormalizedLoadedGeneric} from 'vue-router'
+import type {AppRoute} from '@/types'
 import router from './router'
 import {ElMessage} from 'element-plus'
 import NProgress from 'nprogress'
@@ -12,23 +14,23 @@ import usePermissionStore from '@/store/modules/permission'
 
 NProgress.configure({showSpinner: false})
 
-const whiteList = ['/login', '/register']
+const whiteList: string[] = ['/login', '/register']
 
-const isWhiteList = (path: string): boolean => {
-    return whiteList.some((pattern: string) => isPathMatch(pattern, path))
+const isWhiteList: (path: string) => boolean = (path: string): boolean => {
+    return whiteList.some((pattern: string): boolean => isPathMatch(pattern, path))
 }
 
-router.beforeEach(async (to, from) => {
+router.beforeEach(async (to: RouteLocationNormalizedGeneric, _from: RouteLocationNormalizedLoadedGeneric): Promise<boolean | RouteLocationRaw> => {
     NProgress.start()
-    const token = getToken()
+    const token: string | undefined = getToken()
     if (token) {
-        const user = useUserStore()
+        const user: ReturnType<typeof useUserStore> = useUserStore()
         if (token !== user.token) {
             location.reload()
             return false
         }
         to.meta.title && useSettingsStore().setTitle(to.meta.title as string)
-        const isLock = useLockStore().isLock
+        const isLock: boolean = useLockStore().isLock
         if (to.path === '/login') {
             NProgress.done()
             return {path: '/'}
@@ -50,15 +52,15 @@ router.beforeEach(async (to, from) => {
                 // 拉取user_info信息
                 await user.getInfo()
                 // 根据roles权限生成可访问的路由
-                const accessRoutes = await usePermissionStore().generateRoutes()
-                accessRoutes.forEach((route: any) => {
+                const accessRoutes: AppRoute[] = await usePermissionStore().generateRoutes()
+                accessRoutes.forEach((route: AppRoute): void => {
                     if (!isHttp(route.path)) {
-                        router.addRoute(route)
+                        router.addRoute(route as RouteRecordRaw)
                     }
                 })
                 // 重新导航到目标路由，确保动态路由已注册
                 return {...to, replace: true}
-            } catch (err) {
+            } catch (err: unknown) {
                 if (token !== getToken() || token !== user.token) {
                     location.reload()
                     return false
@@ -80,7 +82,7 @@ router.beforeEach(async (to, from) => {
             return true
         }
         NProgress.done()
-        const login = {path: '/login', query: {redirect: to.fullPath}, replace: true}
+        const login: { path: string; query: { redirect: string }; replace: boolean } = {path: '/login', query: {redirect: to.fullPath}, replace: true}
         // 会话在操作中失效时，重新进入登录页需卸载上一账号的动态路由和页面缓存。
         if (usePermissionStore().routes.length) {
             location.replace(router.resolve(login).href)
@@ -90,6 +92,6 @@ router.beforeEach(async (to, from) => {
     }
 })
 
-router.afterEach(() => {
+router.afterEach((): void => {
     NProgress.done()
 })

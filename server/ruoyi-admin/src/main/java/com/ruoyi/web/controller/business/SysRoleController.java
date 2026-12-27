@@ -22,6 +22,8 @@ import com.ruoyi.common.core.domain.dto.SysRoleStatusDto;
 import com.ruoyi.common.core.domain.dto.SysRoleUnallocatedUserListDto;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.pojo.SysRoleExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysRoleAllocatedUserListVo;
 import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
 import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
@@ -66,7 +68,7 @@ public class SysRoleController {
     @PreAuthorize("@ss.hasPermi('system:role:list')")
     @PostMapping("/list")
     public PageRes<SysRoleListVo> list(@Valid @RequestBody SysRoleListDto sysRoleListDto) {
-        var role = SysRoleConverter.sysRoleListDtoToSysRoleQueryPojo(sysRoleListDto);
+        SysRoleQueryPojo role = SysRoleConverter.sysRoleListDtoToSysRoleQueryPojo(sysRoleListDto);
         return PageRes.from(roleService.selectRoleList(role, sysRoleListDto.toPage()), SysRoleConverter::sysRoleToSysRoleListVo);
     }
 
@@ -74,8 +76,8 @@ public class SysRoleController {
     @PreAuthorize("@ss.hasPermi('system:role:export')")
     @PostMapping("/export")
     public void export(HttpServletResponse response, @Valid @RequestBody SysRoleExportDto sysRoleExportDto) throws IOException {
-        var role = SysRoleConverter.sysRoleExportDtoToSysRoleQueryPojo(sysRoleExportDto);
-        var rows = roleService.selectRoleList(role).stream()
+        SysRoleQueryPojo role = SysRoleConverter.sysRoleExportDtoToSysRoleQueryPojo(sysRoleExportDto);
+        List<SysRoleExportPojo> rows = roleService.selectRoleList(role).stream()
                 .map(SysRoleConverter::sysRoleToSysRoleExportPojo).toList();
         FileUtils.writeExcel(response, "角色数据", SysRoleExportPojo.class, rows);
     }
@@ -157,7 +159,7 @@ public class SysRoleController {
     @PreAuthorize("@ss.hasPermi('system:role:list')")
     @PostMapping("/authUser/allocatedList")
     public PageRes<SysRoleAllocatedUserListVo> allocatedList(@Valid @RequestBody SysRoleAllocatedUserListDto sysRoleAllocatedUserListDto) {
-        var user = SysUserConverter.sysRoleAllocatedUserListDtoToSysUserQueryPojo(sysRoleAllocatedUserListDto);
+        SysUserQueryPojo user = SysUserConverter.sysRoleAllocatedUserListDtoToSysUserQueryPojo(sysRoleAllocatedUserListDto);
         return PageRes.from(userService.selectAllocatedList(user, sysRoleAllocatedUserListDto.toPage()), SysUserConverter::sysUserToSysRoleAllocatedUserListVo);
     }
 
@@ -167,7 +169,7 @@ public class SysRoleController {
     @PreAuthorize("@ss.hasPermi('system:role:list')")
     @PostMapping("/authUser/unallocatedList")
     public PageRes<SysRoleUnallocatedUserListVo> unallocatedList(@Valid @RequestBody SysRoleUnallocatedUserListDto sysRoleUnallocatedUserListDto) {
-        var user = SysUserConverter.sysRoleUnallocatedUserListDtoToSysUserQueryPojo(sysRoleUnallocatedUserListDto);
+        SysUserQueryPojo user = SysUserConverter.sysRoleUnallocatedUserListDtoToSysUserQueryPojo(sysRoleUnallocatedUserListDto);
         return PageRes.from(userService.selectUnallocatedList(user, sysRoleUnallocatedUserListDto.toPage()), SysUserConverter::sysUserToSysRoleUnallocatedUserListVo);
     }
 

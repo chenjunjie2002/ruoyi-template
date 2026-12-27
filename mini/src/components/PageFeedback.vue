@@ -24,44 +24,44 @@
 </template>
 
 <script setup lang="ts">
-import {messages, prompt, decide} from '@/plugins/modal'
+import {messages, prompt, decide, type Prompt} from '@/plugins/modal'
 // #ifdef H5
-import {nextTick, watch, onBeforeUnmount, ref, type ComponentPublicInstance} from 'vue'
+import {nextTick, watch, onBeforeUnmount, ref, type ComponentPublicInstance, type Ref} from 'vue'
 // #endif
 defineProps({showTop: Boolean, aboveActions: Boolean})
-const icons = {info: 'info-filled', success: 'checkbox-filled', error: 'clear', warning: 'info-filled'}
+const icons: { info: string; success: string; error: string; warning: string } = {info: 'info-filled', success: 'checkbox-filled', error: 'clear', warning: 'info-filled'}
 
-function toTop() {
-  let duration = 220
+function toTop(): void {
+  let duration: number = 220
   // #ifdef H5
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0
   // #endif
   uni.pageScrollTo({scrollTop: 0, duration})
 }
-function cancel() {
+function cancel(): void {
   if (prompt.value?.showCancel) decide(false)
 }
 // #ifdef H5
-const dialog = ref<HTMLElement | ComponentPublicInstance>()
+const dialog: Ref<HTMLElement | ComponentPublicInstance | undefined> = ref<HTMLElement | ComponentPublicInstance>()
 let trigger: HTMLElement | null = null
 
-function dialogButtons() {
-  const panel = dialog.value instanceof HTMLElement ? dialog.value : dialog.value?.$el as HTMLElement | undefined
+function dialogButtons(): HTMLElement[] {
+  const panel: HTMLElement | undefined = dialog.value instanceof HTMLElement ? dialog.value : dialog.value?.$el as HTMLElement | undefined
   if (!panel?.offsetWidth) return []
   return [...panel.querySelectorAll<HTMLElement>('.confirm-buttons uni-button')]
 }
 
-function onDialogKey(event: KeyboardEvent) {
+function onDialogKey(event: KeyboardEvent): void {
   if (!prompt.value || event.isComposing) return
-  const buttons = dialogButtons()
+  const buttons: HTMLElement[] = dialogButtons()
   if (!buttons.length) return
-  const current = buttons.findIndex(button => button === document.activeElement)
+  const current: number = buttons.findIndex((button: HTMLElement): boolean => button === document.activeElement)
   if (event.key === 'Escape') {
     event.preventDefault()
     cancel()
   } else if (event.key === 'Tab') {
     event.preventDefault()
-    const index = current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length
+    const index: number = current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length
     buttons[index].focus()
   } else if ((event.key === 'Enter' || event.key === ' ') && current >= 0) {
     event.preventDefault()
@@ -69,25 +69,25 @@ function onDialogKey(event: KeyboardEvent) {
   }
 }
 
-watch(prompt, async active => {
+watch(prompt, async (active: Prompt | null): Promise<void> => {
   document.removeEventListener('keydown', onDialogKey)
   if (!active) {
-    const previous = trigger
+    const previous: HTMLElement | null = trigger
     trigger = null
     await nextTick()
     if (!prompt.value && previous?.isConnected) previous.focus({preventScroll: true})
     return
   }
-  const previous = document.activeElement
+  const previous: Element | null = document.activeElement
   await nextTick()
   // 同时挂载的缓存页也能收到弹窗状态，仅当前可见页面接管键盘。
-  const [first] = dialogButtons()
+  const [first]: HTMLElement[] = dialogButtons()
   if (!first || active !== prompt.value) return
   trigger = previous instanceof HTMLElement ? previous : null
   document.addEventListener('keydown', onDialogKey)
   first.focus({preventScroll: true})
 })
-onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
+onBeforeUnmount((): void => document.removeEventListener('keydown', onDialogKey))
 // #endif
 </script>
 

@@ -6,37 +6,39 @@
  * 然后设置 H5_TEST_DIST、H5_TEST_API（回环地址）、H5_TEST_USER、H5_TEST_PASSWORD，
  * 执行 node tests/h5.mts。注册和验证码应维持关闭，管理员需要全部功能权限。
  */
+import type {Route, Page, Response} from 'playwright-core'
+import type {EditablePage} from '../src/utils/constant.ts'
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
-import {controls, launch, required} from './h5-browser.mts'
+import {controls, launch, required, type Controls, type BrowserSession} from './h5-browser.mts'
 import {verifyAccount, verifyPublic} from './h5-account.mts'
 import {verifyFilters, verifyLayout, verifyLogs, verifyOperationLog} from './h5-lists.mts'
-import {workspace} from './h5-work.mts'
+import {workspace, type Workspace} from './h5-work.mts'
 import {verifySharedSession, verifyVersion} from './h5-session.mts'
 
-const user = required('H5_TEST_USER')
-const password = required('H5_TEST_PASSWORD')
+const user: string = required('H5_TEST_USER')
+const password: string = required('H5_TEST_PASSWORD')
 delete process.env.H5_TEST_PASSWORD
-const id = 'qa' + randomBytes(5).toString('hex')
-const tempPassword = randomBytes(8).toString('hex') + 'Ab1'
-const app = await launch()
-const page = await app.open()
-const {login, tab, logout, show} = controls(page)
-const selected = process.argv.slice(2)
-const run = (key: string) => !selected.length || selected.includes(key)
+const id: string = 'qa' + randomBytes(5).toString('hex')
+const tempPassword: string = randomBytes(8).toString('hex') + 'Ab1'
+const app: BrowserSession = await launch()
+const page: Page = await app.open()
+const {login, tab, logout, show}: Controls = controls(page)
+const selected: string[] = process.argv.slice(2)
+const run: (key: string) => boolean = (key: string): boolean => !selected.length || selected.includes(key)
 
 try {
     console.log('开始 H5 验证', id)
     if (run('public')) await verifyPublic(page)
     if (run('login')) {
-        const {fill, field, response, click} = controls(page)
-        await page.route('**/qa-api/getInfo', route => route.fulfill({
+        const {fill, field, response, click}: Controls = controls(page)
+        await page.route('**/qa-api/getInfo', (route: Route): Promise<void> => route.fulfill({
             json: {code: 500, msg: '测试登录后读取个人信息失败'}
         }), {times: 1})
         await fill('username', user)
         await fill('password', password)
-        await response('/getInfo', () => response('/login', () => click('.login-btn')), false)
+        await response('/getInfo', (): Promise<Response> => response('/login', (): Promise<void> => click('.login-btn')), false)
         await show('.login-btn:not([disabled])').waitFor()
         await page.reload()
         await field('username').waitFor()
@@ -47,14 +49,14 @@ try {
         console.log('已登录刷新、已失效会话缓存和重新登录')
         await page.reload()
         await show('.home-page').waitFor()
-        const snapshot = await page.evaluate(() => Object.entries(localStorage))
+        const snapshot: [string, string][] = await page.evaluate((): [string, string][] => Object.entries(localStorage))
         assert(snapshot.length > 0)
         await logout()
-        await page.evaluate(pairs => {
+        await page.evaluate((pairs: [string, string][]): void => {
             for (const [key, value] of pairs) localStorage.setItem(key, value)
         }, snapshot)
-        const [failure] = await Promise.all([
-            page.waitForResponse(r => r.url().endsWith('/system/notice/listTop')), page.reload()
+        const [failure]: [Response, Response | null] = await Promise.all([
+            page.waitForResponse((r: Response): boolean => r.url().endsWith('/system/notice/listTop')), page.reload()
         ])
         assert.equal((await failure.json()).code, 401)
         await show('#field-username input').waitFor()
@@ -65,36 +67,38 @@ try {
     assert.equal(await page.locator('.work-entry:visible').count(), 9)
     if (run('filters')) await verifyFilters(page)
     if (run('layout')) await verifyLayout(page)
-    const work = workspace(page, id, tempPassword)
+    const work: Workspace = workspace(page, id, tempPassword)
     if (run('version')) await verifyVersion(page, workspace(page, id + 'v', tempPassword))
     if (run('pagination')) await work.verifyLastPage()
-    for (const key of ['post', 'dept', 'menu', 'dict', 'config', 'notice'] as const) {
+    const resources: EditablePage[] = ['post', 'dept', 'menu', 'dict', 'config', 'notice']
+    for (const key of resources) {
         if (run(key)) await work.exercise(key)
     }
-    const usedAccount = run('account') || run('session')
+    const usedAccount: boolean = run('account') || run('session')
     if (usedAccount) {
         await work.exercise('role')
         await work.exercise('user')
-        const account = await app.open(375, 760)
+        const account: Page = await app.open(375, 760)
         try {
             if (run('account')) await verifyAccount(account, id, tempPassword, app.open)
             console.log('退出后访问个人页与跨账号切换')
-            const next = controls(account)
+            const next: Controls = controls(account)
             await account.goto(new URL('/#/pages/mine/info/index', account.url()).href)
-            await account.waitForFunction(() => location.hash === '#/' || location.hash === '#/pages/login')
+            await account.waitForFunction((): boolean => location.hash === '#/' || location.hash === '#/pages/login')
             await next.field('username').waitFor()
             await next.login(user, password)
             await next.tab('我的')
             assert.equal(await next.show('.profile-info .user-name').innerText(), user)
-            const profile = await next.response('/system/user/profile/detail', () => next.click('.profile-info'))
+            const profile: Response = await next.response('/system/user/profile/detail', (): Promise<void> => next.click('.profile-info'))
             assert.equal((await profile.json()).data.user.userName, user)
             await next.back()
             await next.logout()
             if (run('session')) await verifySharedSession(account, user, password, id, tempPassword)
-        } catch (error) {
+        } catch (error: unknown) {
             console.error('临时账号状态', new URL(account.url()).hash,
                 await account.locator('.uni-forms-item__error:visible, .feedback-toast:visible, .page-state:visible').allInnerTexts(),
-                await account.locator('input:visible').evaluateAll(items => items.map(item => (item as HTMLInputElement).value.length)))
+                await account.locator('input:visible').evaluateAll((items: (HTMLElement | SVGElement)[]): number[] =>
+                    items.map((item: HTMLElement | SVGElement): number => (item as HTMLInputElement).value.length)))
             throw error
         } finally {
             await account.context().close()
@@ -107,15 +111,17 @@ try {
     await logout()
     assert.deepEqual(app.errors, [])
     if (!selected.length) {
-        const manifest = readFileSync(new URL('../src/pages.json', import.meta.url), 'utf8')
-        const {pages} = JSON.parse(manifest.replace(/^\s*\/\/.*$/gm, '')) as {pages: {path: string}[]}
-        const enabled = pages.map(item => item.path).filter(path => path !== 'pages/register')
+        const manifest: string = readFileSync(new URL('../src/pages.json', import.meta.url), 'utf8')
+        const {pages}: {pages: {path: string}[]} = JSON.parse(manifest.replace(/^\s*\/\/.*$/gm, ''))
+        const enabled: string[] = pages.map((item: { path: string }): string => item.path).filter((path: string): boolean => path !== 'pages/register')
         assert.deepEqual([...app.routes].sort(), enabled.sort())
     }
     console.log('通过', app.routes.size, '个路由', app.paths.size, '个接口')
-} catch (error) {
-    const failure = error as Error
-    console.error('失败', failure.name, failure.message.replaceAll(password, '[redacted]').replaceAll(tempPassword, '[redacted]').split('\n')[0].slice(0, 180), failure.stack?.split('\n').filter(line => line.includes('.mts:')))
+} catch (error: unknown) {
+    const failure: Error = error instanceof Error ? error : new Error(String(error))
+    console.error('失败', failure.name,
+        failure.message.replaceAll(password, '[redacted]').replaceAll(tempPassword, '[redacted]').split('\n')[0].slice(0, 180),
+        failure.stack?.split('\n').filter((line: string): boolean => line.includes('.mts:')))
     console.error('路由', new URL(page.url()).hash, '最近接口', [...app.paths].slice(-5), app.errors)
     console.error('页面状态', await page.locator('.page-state:visible, .query-label:visible, .feedback-toast:visible, .mobile-title:visible').allInnerTexts())
     process.exitCode = 1

@@ -1,11 +1,11 @@
 import {strict as assert} from 'node:assert'
 import {randomBytes} from 'node:crypto'
-import type {Page} from 'playwright-core'
+import type {Page, Route, Locator, FileChooser, Response} from 'playwright-core'
 import {VERSION_CONFLICT_CODE} from '../../shared/error-code.ts'
-import {controls, whileSaving} from './h5-browser.mts'
+import {controls, whileSaving, type Controls} from './h5-browser.mts'
 
-export async function verifyPublic(page: Page) {
-    const {click, text, checkWidth, show, back, fill, field} = controls(page)
+export async function verifyPublic(page: Page): Promise<void> {
+    const {click, text, checkWidth, show, back, fill, field}: Controls = controls(page)
     console.log('登录校验、协议、主题')
     await click('.login-btn')
     await text('请输入账号').waitFor()
@@ -17,15 +17,16 @@ export async function verifyPublic(page: Page) {
     await click('.appearance-button')
     await show('.platinum-dark').waitFor()
     await click('.appearance-button')
-    for (const label of ['《用户协议》', '《隐私协议》']) {
+    const agreements: string[] = ['《用户协议》', '《隐私协议》']
+    for (const label of agreements) {
         await text(label).click()
         await show('.browser-content iframe').waitFor()
-        const url = await show('.browser-content iframe').getAttribute('src')
+        const url: string | null = await show('.browser-content iframe').getAttribute('src')
         assert(url?.startsWith('https://'))
         if (label === '《隐私协议》') {
-            await page.evaluate(() => history.back())
+            await page.evaluate((): void => history.back())
             await field('username').waitFor()
-            await page.evaluate(() => history.forward())
+            await page.evaluate((): void => history.forward())
             await show('.browser-content iframe').waitFor()
             await page.reload()
             await show('.browser-content iframe').waitFor()
@@ -35,14 +36,14 @@ export async function verifyPublic(page: Page) {
     }
 }
 
-export async function verifyAccount(page: Page, id: string, password: string, open: (width: number, height: number) => Promise<Page>) {
-    const {login, logout, show, click, text, checkWidth, field, fill, tab, response, back, confirm, chooseImage} = controls(page)
-    const updated = randomBytes(8).toString('hex') + 'Bc2'
+export async function verifyAccount(page: Page, id: string, password: string, open: (width: number, height: number) => Promise<Page>): Promise<void> {
+    const {login, logout, show, click, text, checkWidth, field, fill, tab, response, back, confirm, chooseImage}: Controls = controls(page)
+    const updated: string = randomBytes(8).toString('hex') + 'Bc2'
 
-    function saveWithDelay(path: string, keys: string[]) {
-        return whileSaving(page, path, () => response(path, () => click('.mobile-panel .primary')), async () => {
+    function saveWithDelay(path: string, keys: string[]): Promise<Response> {
+        return whileSaving(page, path, (): Promise<Response> => response(path, (): Promise<void> => click('.mobile-panel .primary')), async (): Promise<void> => {
             for (const key of keys) assert(!await field(key).isEditable(), key + ' 保存期间不能编辑')
-            assert(await show('.mobile-panel').evaluate(el => el.hasAttribute('inert')))
+            assert(await show('.mobile-panel').evaluate((el: HTMLElement | SVGElement): boolean => el.hasAttribute('inert')))
         })
     }
 
@@ -55,8 +56,9 @@ export async function verifyAccount(page: Page, id: string, password: string, op
     await show('.summary').waitFor()
     await back()
     await show('.work-entry').waitFor()
-    for (const [route, container] of [['list', '.work-list'], ['edit', '.edit-page']]) {
-        const hash = '#/pages/work/' + route + '?type=user'
+    const routes: [string, string][] = [['list', '.work-list'], ['edit', '.edit-page']]
+    for (const [route, container] of routes) {
+        const hash: string = '#/pages/work/' + route + '?type=user'
         await page.goto(new URL('/' + hash, page.url()).href)
         await show(container + ' .page-state:has-text("当前操作没有权限")').waitFor()
         assert.equal(new URL(page.url()).hash, hash)
@@ -68,18 +70,18 @@ export async function verifyAccount(page: Page, id: string, password: string, op
 
     console.log('资料校验、未保存提醒、保存与回显')
     // 登录本身可能更新用户的最后登录信息，两个会话均登录后再读取同一版资料。
-    const other = await open(320, 640)
-    const stale = controls(other)
+    const other: Page = await open(320, 640)
+    const stale: Controls = controls(other)
     await stale.login(id, password)
-    await page.route('**/qa-api/system/user/profile/detail', route => route.fulfill({
+    await page.route('**/qa-api/system/user/profile/detail', (route: Route): Promise<void> => route.fulfill({
         json: {code: 500, msg: '测试读取资料失败'}
     }), {times: 1})
-    await response('/system/user/profile/detail', () => text('编辑资料').click(), false)
+    await response('/system/user/profile/detail', (): Promise<void> => text('编辑资料').click(), false)
     await show('.page-retry').waitFor()
-    const primaryProfile = await response('/system/user/profile/detail', () => click('.page-retry'))
-    const phone = '139' + String(randomBytes(4).readUInt32LE() % 100000000).padStart(8, '0')
-    const nickname = '移动用户' + id
-    const finalNickname = nickname + '新'
+    const primaryProfile: Response = await response('/system/user/profile/detail', (): Promise<void> => click('.page-retry'))
+    const phone: string = '139' + String(randomBytes(4).readUInt32LE() % 100000000).padStart(8, '0')
+    const nickname: string = '移动用户' + id
+    const finalNickname: string = nickname + '新'
     await fill('nickName', nickname)
     await fill('phonenumber', '123')
     await fill('email', id + '@example.invalid')
@@ -92,36 +94,36 @@ export async function verifyAccount(page: Page, id: string, password: string, op
     await fill('email', id + '@example.invalid')
     await page.locator('#field-sex .checklist-box:visible').first().click()
     await show('.edit-indicator').waitFor()
-    await page.evaluate(() => history.back())
+    await page.evaluate((): void => history.back())
     await click('.confirm-cancel')
-    await page.route('**/qa-api/system/user/profile/edit', route => route.fulfill({
+    await page.route('**/qa-api/system/user/profile/edit', (route: Route): Promise<void> => route.fulfill({
         json: {code: 500, msg: '测试保存资料失败'}
     }), {times: 1})
-    await response('/system/user/profile/edit', () => click('.mobile-panel .primary'), false)
+    await response('/system/user/profile/edit', (): Promise<void> => click('.mobile-panel .primary'), false)
     assert.equal(await field('nickName').inputValue(), nickname)
     assert.equal(await field('phonenumber').inputValue(), phone)
     await show('.edit-indicator').waitFor()
     console.log('个人资料双窗口修改冲突、保留草稿与重新加载')
     try {
-        const detail = '/system/user/profile/detail'
-        const edit = '/system/user/profile/edit'
+        const detail: string = '/system/user/profile/detail'
+        const edit: string = '/system/user/profile/edit'
         await stale.tab('我的')
         await stale.text('编辑资料').click()
         await stale.field('nickName').waitFor()
-        const initial = await stale.response(detail, () => other.reload())
-        const version = (await initial.json()).data.user.version
+        const initial: Response = await stale.response(detail, (): Promise<Response | null> => other.reload())
+        const version: number = (await initial.json()).data.user.version
         assert(Number.isInteger(version))
         assert.equal((await primaryProfile.json()).data.user.version, version)
-        const draft = '草稿' + id
+        const draft: string = '草稿' + id
         await stale.fill('nickName', draft)
         await stale.fill('phonenumber', phone)
         await stale.fill('email', id + '@example.invalid')
-        const saved = await saveWithDelay(edit, ['nickName', 'phonenumber', 'email'])
+        const saved: Response = await saveWithDelay(edit, ['nickName', 'phonenumber', 'email'])
         assert.equal(saved.request().postDataJSON().version, version)
-        const firstSession = saved.request().headers().authorization
+        const firstSession: string = saved.request().headers().authorization
         assert(firstSession && firstSession !== initial.request().headers().authorization)
-        const conflict = async () => {
-            const result = await stale.response(edit, () => stale.click('.mobile-panel .primary'), false)
+        const conflict: () => Promise<void> = async (): Promise<void> => {
+            const result: Response = await stale.response(edit, (): Promise<void> => stale.click('.mobile-panel .primary'), false)
             assert.equal(result.request().postDataJSON().version, version)
             assert.equal((await result.json()).code, VERSION_CONFLICT_CODE)
             await stale.show('.confirm-buttons .primary:has-text("重新加载")').waitFor()
@@ -130,20 +132,20 @@ export async function verifyAccount(page: Page, id: string, password: string, op
         await stale.click('.confirm-cancel:has-text("继续编辑")')
         assert.equal(await stale.field('nickName').inputValue(), draft)
         await conflict()
-        await other.route('**/qa-api' + detail, route => route.fulfill({
+        await other.route('**/qa-api' + detail, (route: Route): Promise<void> => route.fulfill({
             json: {code: 500, msg: '测试重读失败'}
         }), {times: 1})
         await stale.response(detail, stale.confirm, false)
         assert.equal(await stale.field('nickName').inputValue(), draft)
         await stale.show('.edit-indicator').waitFor()
         await conflict()
-        const latest = await stale.response(detail, stale.confirm)
+        const latest: Response = await stale.response(detail, stale.confirm)
         assert.equal((await latest.json()).data.user.version, version + 1)
         await stale.show('.edit-indicator').waitFor({state: 'hidden'})
         assert.equal(await stale.field('nickName').inputValue(), nickname)
         await stale.checkWidth()
         await stale.fill('nickName', finalNickname)
-        const fresh = await stale.response(edit, () => stale.click('.mobile-panel .primary'))
+        const fresh: Response = await stale.response(edit, (): Promise<void> => stale.click('.mobile-panel .primary'))
         assert.equal(fresh.request().postDataJSON().version, version + 1)
         await stale.show('.mine-container').waitFor()
         await stale.logout()
@@ -161,40 +163,41 @@ export async function verifyAccount(page: Page, id: string, password: string, op
     await show('.crop-box').waitFor()
     await page.reload()
     await show('.crop-box').waitFor()
-    const pickAvatar = '.crop-actions .mobile-action:has-text("选择头像")'
-    const [picker] = await Promise.all([page.waitForEvent('filechooser'), click(pickAvatar)])
+    const pickAvatar: string = '.crop-actions .mobile-action:has-text("选择头像")'
+    const [picker]: [FileChooser, void] = await Promise.all([page.waitForEvent('filechooser'), click(pickAvatar)])
     await picker.setFiles({name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('invalid image')})
     await page.getByText('图片无法读取，请重新选择', {exact: true}).first().waitFor({timeout: 5000})
     assert.equal(await page.locator('.crop-image:visible').count(), 0)
-    assert(await show('.crop-actions .primary').evaluate(el => el.hasAttribute('disabled')), '坏图不能提交旧头像')
+    assert(await show('.crop-actions .primary').evaluate((el: HTMLElement | SVGElement): boolean => el.hasAttribute('disabled')), '坏图不能提交旧头像')
     await chooseImage(pickAvatar)
     await show('.crop-image img[src^="blob:"]').waitFor()
     await click('[aria-label="向左旋转"]')
     await click('[aria-label="向右旋转"]')
-    const corner = await show('.crop-box .corner').boundingBox()
+    const corner: { x: number; y: number; width: number; height: number } | null = await show('.crop-box .corner').boundingBox()
     assert(corner)
-    const size = await show('.crop-box').boundingBox()
+    const size: { x: number; y: number; width: number; height: number } | null = await show('.crop-box').boundingBox()
     await page.mouse.move(corner.x + 5, corner.y + 5)
     await page.mouse.down()
     await page.mouse.move(corner.x - 35, corner.y - 35, {steps: 4})
     await page.mouse.up()
-    const cropped = await show('.crop-box').boundingBox()
+    const cropped: { x: number; y: number; width: number; height: number } | null = await show('.crop-box').boundingBox()
     assert(cropped && size && cropped.width < size.width)
-    await page.route('**/qa-api/common/uploadToken', route => route.fulfill({
+    await page.route('**/qa-api/common/uploadToken', (route: Route): Promise<void> => route.fulfill({
         json: {code: 500, msg: '测试申请上传凭证失败'}
     }), {times: 1})
-    await response('/common/uploadToken', () => click('.crop-actions .primary'), false)
+    await response('/common/uploadToken', (): Promise<void> => click('.crop-actions .primary'), false)
     await show('.edit-indicator').waitFor()
     assert.equal((await show('.crop-box').boundingBox())?.width, cropped.width)
-    await response('/system/user/profile/avatar', () => click('.crop-actions .primary'))
+    await response('/system/user/profile/avatar', (): Promise<void> => click('.crop-actions .primary'))
     await show('.profile-avatar').waitFor()
 
     console.log('帮助、文本页、关于、主题与缓存')
     await text('常见问题').click()
-    for (const category of ['若依问题', '其他问题']) {
+    const categories: string[] = ['若依问题', '其他问题']
+    for (const category of categories) {
         await text(category).click()
-        const questions = page.locator('.question:visible')
-        const labels = await questions.allInnerTexts()
+        const questions: Locator = page.locator('.question:visible')
+        const labels: string[] = await questions.allInnerTexts()
         assert(labels.length)
         for (const question of labels) {
             await text(question.trim()).click()
@@ -210,22 +213,23 @@ export async function verifyAccount(page: Page, id: string, password: string, op
     await text('版本信息').waitFor()
     await back()
     await text('应用设置').click()
-    for (const label of ['深色', '浅色', '跟随系统']) {
+    const appearances: string[] = ['深色', '浅色', '跟随系统']
+    for (const label of appearances) {
         await click('.appearance-choice uni-label:has-text("' + label + '")')
         await show('.appearance-choice .chosen:has-text("' + label + '")').waitFor()
-        assert.equal(await page.evaluate(() => document.body.classList.contains('platinum-dark')), label === '深色')
+        assert.equal(await page.evaluate((): boolean => document.body.classList.contains('platinum-dark')), label === '深色')
     }
     await page.emulateMedia({colorScheme: 'dark'})
-    await page.waitForFunction(() => document.body.classList.contains('platinum-dark'))
+    await page.waitForFunction((): boolean => document.body.classList.contains('platinum-dark'))
     await page.emulateMedia({colorScheme: 'light'})
-    await page.waitForFunction(() => !document.body.classList.contains('platinum-dark'))
+    await page.waitForFunction((): boolean => !document.body.classList.contains('platinum-dark'))
     await text('清理缓存').click()
     await text('清理成功').waitFor()
     await click('.logout')
     await click('.confirm-cancel')
 
     console.log('临时用户密码校验、修改、重登和恢复')
-    async function change(old: string, next: string, reload = false) {
+    async function change(old: string, next: string, reload: boolean = false): Promise<void> {
         await text('修改密码').click()
         await field('oldPassword').waitFor()
         if (reload) await page.reload()

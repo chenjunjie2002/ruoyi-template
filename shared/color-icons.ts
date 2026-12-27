@@ -128,7 +128,7 @@ const icons: Record<string, string> = {
   radio: checkmarkCircle
 }
 
-export function colorIcon(name?: string) {
-  const key = name?.toLowerCase() ?? ''
+export function colorIcon(name?: string): string {
+  const key: string = name?.toLowerCase() ?? ''
   return Object.prototype.hasOwnProperty.call(icons, key) ? icons[key] : ''
 }

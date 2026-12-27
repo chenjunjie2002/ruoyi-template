@@ -44,7 +44,7 @@ public class SysHolidayEventServiceImplFacility {
             entry(MonthDay.of(12, 24), "南方小年"));
 
     public List<SysHolidayEvent> calendarEvents(SysHoliday row) {
-        var events = new ArrayList<SysHolidayEvent>();
+        ArrayList<SysHolidayEvent> events = new ArrayList<SysHolidayEvent>();
         LocalDate date = row.getHolidayDate();
         String id = row.getId();
         MonthDay day = MonthDay.from(date);
@@ -81,7 +81,7 @@ public class SysHolidayEventServiceImplFacility {
     }
 
     public SysHolidayEvent event(String holidayId, int type, String name) {
-        var row = new SysHolidayEvent().setSysHolidayId(holidayId).setEventType(type)
+        SysHolidayEvent row = new SysHolidayEvent().setSysHolidayId(holidayId).setEventType(type)
                 .setEventName(name.strip());
         row.setDelFlag(Constants.NOT_DELETED);
         return row;

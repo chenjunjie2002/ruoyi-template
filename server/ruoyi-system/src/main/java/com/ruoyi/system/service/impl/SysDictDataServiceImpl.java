@@ -100,7 +100,9 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
         }
         // 支持跨类型移动。固定加锁顺序，提交后同时刷新原类型和新类型。
         List<SysDictType> types = dictTypeMapper.lockForMove(original.getSysDictTypeId(), data.getDictType());
-        SysDictType target = types.stream().filter(type -> type.getDictType().equals(data.getDictType())).findFirst().orElse(null);
+        SysDictType target = types.stream()
+                .filter((SysDictType type) -> type.getDictType().equals(data.getDictType()))
+                .findFirst().orElse(null);
         SysDictDataServiceImplFacility.bindType(data, target);
         checkUnique(data, false);
         try {
@@ -124,7 +126,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     private void refreshDictCache(List<String> types) {
         Map<String, List<SysDictData>> entries = baseMapper.selectEnabledByTypes(types, UserConstants.DICT_NORMAL)
                 .stream().collect(Collectors.groupingBy(SysDictData::getDictType));
-        SpringUtils.afterCommit(() -> types.forEach(type ->
+        SpringUtils.afterCommit(() -> types.forEach((String type) ->
                 DictUtils.setDictCache(type, entries.getOrDefault(type, List.of()))));
     }
 

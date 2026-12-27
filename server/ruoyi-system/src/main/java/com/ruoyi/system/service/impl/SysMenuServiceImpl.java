@@ -94,7 +94,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Override
     public Set<String> selectMenuPermsByUserId(String userId) {
         List<String> perms = menuMapper.selectMenuPermsByUserId(userId);
-        Set<String> permsSet = new HashSet<>();
+        Set<String> permsSet = new HashSet<String>();
         for (String perm : perms) {
             if (StringUtils.isNotEmpty(perm)) {
                 permsSet.addAll(Arrays.asList(perm.trim().split(",")));
@@ -105,14 +105,14 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
 
     @Override
     public Set<String> selectRolePermissions(List<SysRole> roles) {
-        Map<String, Set<String>> grants = new HashMap<>();
+        Map<String, Set<String>> grants = new HashMap<String, Set<String>>();
         for (SysRole role : roles) {
-            role.setPermissions(new HashSet<>());
+            role.setPermissions(new HashSet<String>());
             if (UserConstants.ROLE_NORMAL.equals(role.getStatus()) && !role.isAdmin()) {
                 grants.put(role.getId(), role.getPermissions());
             }
         }
-        Set<String> permissions = new HashSet<>();
+        Set<String> permissions = new HashSet<String>();
         if (!grants.isEmpty()) {
             for (SysViewerPermissionPojo row : menuMapper.selectRolePermissions(grants.keySet())) {
                 List<String> values = StrUtil.splitTrim(row.getPerms(), ',');
@@ -138,7 +138,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
             menus = menuMapper.selectMenuTreeByUserId(userId);
         }
         List<SysMenu> roots = menus.stream()
-                .filter(item -> UserConstants.MENU_ROOT_ID.equals(item.getSysMenuId())).toList();
+                .filter((SysMenu item) -> UserConstants.MENU_ROOT_ID.equals(item.getSysMenuId())).toList();
         return SysMenuServiceImplFacility.attachChildren(menus, roots);
     }
 
@@ -224,7 +224,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Override
     public List<SysMenu> buildMenuTree(List<SysMenu> menus) {
         Set<String> ids = menus.stream().map(SysMenu::getId).collect(Collectors.toSet());
-        List<SysMenu> roots = menus.stream().filter(item -> !ids.contains(item.getSysMenuId())).toList();
+        List<SysMenu> roots = menus.stream().filter((SysMenu item) -> !ids.contains(item.getSysMenuId())).toList();
         return roots.isEmpty() ? menus : SysMenuServiceImplFacility.attachChildren(menus, roots);
     }
 

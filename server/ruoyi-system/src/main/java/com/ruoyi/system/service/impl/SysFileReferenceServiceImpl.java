@@ -14,6 +14,7 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysFileReference;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
+import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -108,12 +109,12 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
     private void register(List<SysFileResource> files, String source) {
         // 重复打开或并发刷新不改写已有资源，唯一索引兜底并发发现同一对象的情况。
         List<String> keys = files.stream().map(SysFileResource::getObjectKey).toList();
-        Set<String> existing = new LambdaQueryChainWrapper<>(resourceMapper)
+        Set<String> existing = new LambdaQueryChainWrapper<SysFileResource>(resourceMapper)
                 .select(SysFileResource::getObjectKey)
                 .eq(SysFileResource::getBucketName, files.get(0).getBucketName())
                 .in(SysFileResource::getObjectKey, keys)
                 .list().stream().map(SysFileResource::getObjectKey).collect(Collectors.toSet());
-        List<SysFileResource> missing = files.stream().filter(f -> !existing.contains(f.getObjectKey()))
+        List<SysFileResource> missing = files.stream().filter((SysFileResource f) -> !existing.contains(f.getObjectKey()))
                 .sorted(Comparator.comparing(SysFileResource::getObjectKey)).toList();
         // 已登记的公告图片可复用，重新提交头像时始终验证图片元数据。
         if (AVATAR.equals(source) || NOTICE.equals(source)) {
@@ -154,7 +155,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         }
         String host = storage.getResourceHost() + "/";
         String uploadHost = storage.getUploadHost() + "/";
-        Map<String, SysFileResource> files = new TreeMap<>();
+        Map<String, SysFileResource> files = new TreeMap<String, SysFileResource>();
         List<String> urls = AVATAR.equals(type) ? List.of(content) : ReUtil.findAllGroup1(IMAGE_URL, content);
         for (String url : urls) {
             String prefix = url.startsWith(host) ? host : uploadHost;
@@ -177,7 +178,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
             if (!ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, extension)) {
                 continue;
             }
-            files.computeIfAbsent(key, ignored -> new SysFileResource()
+            files.computeIfAbsent(key, (String ignored) -> new SysFileResource()
                     .setObjectKey(key).setFileName(avatar ? AVATAR_NAME : name)
                     .setExtension(extension).setSysUserId(owner)
                     .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(storage.getBucket()));
@@ -186,17 +187,17 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         if (files.isEmpty()) {
             return;
         }
-        register(new ArrayList<>(files.values()), type);
+        register(new ArrayList<SysFileResource>(files.values()), type);
         // 与回收及彻底删除申请同一行锁，避免在检查引用之后又新增关联。
-        List<SysFileResource> stored = resourceMapper.lockObjects(storage.getBucket(), new ArrayList<>(files.keySet()));
+        List<SysFileResource> stored = resourceMapper.lockObjects(storage.getBucket(), new ArrayList<String>(files.keySet()));
         SysFileReferenceServiceImplFacility.checkStored(files.size(), stored);
-        var links = stored.stream().map(file -> new SysFileReference().setSysFileResourceId(file.getId())
+        List<SysFileReference> links = stored.stream().map((SysFileResource file) -> new SysFileReference().setSysFileResourceId(file.getId())
                 .setBusinessType(type).setBusinessId(id)).toList();
         baseMapper.linkObjects(links);
     }
 
     private void loadImageMetadata(SysFileResource file) {
-        var metadata = storage.metadata(file.getObjectKey());
+        FilePagePojo.Entry metadata = storage.metadata(file.getObjectKey());
         SysFileReferenceServiceImplFacility.checkImage(file.getSourceKey(), metadata.getContentType(), metadata.getSize());
         file.setFileSize(metadata.getSize())
                 .setUploadTime(LocalDateTime.ofInstant(metadata.getModified(), ZoneId.systemDefault()));

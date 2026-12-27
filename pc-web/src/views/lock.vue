@@ -39,42 +39,44 @@
 </template>
 
 <script setup lang="ts">
+import type {Router} from 'vue-router'
+import type {Ref} from 'vue'
 import {useRouter} from 'vue-router'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
 import {unlockScreen} from '@/api/login'
 import defAva from '@/assets/images/profile.jpg'
 
-const router = useRouter()
-const userStore = useUserStore()
-const lockStore = useLockStore()
+const router: Router = useRouter()
+const userStore: ReturnType<typeof useUserStore> = useUserStore()
+const lockStore: ReturnType<typeof useLockStore> = useLockStore()
 
-const password = ref<string>('')
-const loading = ref<boolean>(false)
-const errorMsg = ref<string>('')
-const isShaking = ref<boolean>(false)
-const currentTime = ref<string>('')
-const currentDate = ref<string>('')
-const passwordInput = ref<HTMLInputElement | null>(null)
+const password: Ref<string> = ref<string>('')
+const loading: Ref<boolean> = ref<boolean>(false)
+const errorMsg: Ref<string> = ref<string>('')
+const isShaking: Ref<boolean> = ref<boolean>(false)
+const currentTime: Ref<string> = ref<string>('')
+const currentDate: Ref<string> = ref<string>('')
+const passwordInput: Ref<HTMLInputElement | null> = ref<HTMLInputElement | null>(null)
 let timer: ReturnType<typeof setInterval>
 
-const onAvatarError = (e: Event) => {
+const onAvatarError: (e: Event) => void = (e: Event): void => {
   (e.target as HTMLImageElement).src = defAva
 }
 
-const startClock = () => {
-  const update = () => {
-    const now = new Date()
-    const pad = (n: number) => String(n).padStart(2, '0')
+const startClock: () => void = (): void => {
+  const update: () => void = (): void => {
+    const now: Date = new Date()
+    const pad: (n: number) => string = (n: number): string => String(n).padStart(2, '0')
     currentTime.value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
-    const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+    const days: string[] = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
     currentDate.value = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${days[now.getDay()]}`
   }
   update()
   timer = setInterval(update, 1000)
 }
 
-const handleUnlock = async () => {
+const handleUnlock: () => Promise<void> = async (): Promise<void> => {
   if (loading.value) return
   if (!password.value) {
     showError('请输入密码')
@@ -84,45 +86,45 @@ const handleUnlock = async () => {
   errorMsg.value = ''
   try {
     await unlockScreen(password.value)
-    const lockPath = lockStore.lockPath
+    const lockPath: string = lockStore.lockPath
     lockStore.unlockScreen()
     router.replace(lockPath)
-  } catch (err: any) {
-    const msg = err.message || err.toString()
+  } catch (err: unknown) {
+    const msg: string = err instanceof Error && err.message || String(err)
     showError(msg)
     password.value = ''
-    nextTick(() => passwordInput.value?.focus())
+    nextTick((): void => passwordInput.value?.focus())
   } finally {
     loading.value = false
   }
 }
 
-const showError = (msg: string) => {
+const showError: (msg: string) => void = (msg: string): void => {
   errorMsg.value = msg
   isShaking.value = true
-  setTimeout(() => {
+  setTimeout((): void => {
     isShaking.value = false
   }, 600)
 }
 
-const goLogin = async () => {
+const goLogin: () => Promise<void> = async (): Promise<void> => {
   if (loading.value) return
   loading.value = true
   try {
     await userStore.logOut()
-  } catch (error: any) {
-    if (!error?.notified) throw error
+  } catch (error: unknown) {
+    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
   } finally {
     location.replace(import.meta.env.BASE_URL + 'login')
   }
 }
 
-onMounted(() => {
+onMounted((): void => {
   startClock()
-  nextTick(() => passwordInput.value?.focus())
+  nextTick((): void => passwordInput.value?.focus())
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount((): void => {
   clearInterval(timer)
 })
 </script>

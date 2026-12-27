@@ -2,7 +2,7 @@ import type {FormField} from './config'
 
 export const drawingDefaultValue: FormField[] = []
 
-export function initDrawingDefaultValue() {
+export function initDrawingDefaultValue(): void {
     if (drawingDefaultValue.length === 0) {
         drawingDefaultValue.push({
             layout: 'colFormItem',
@@ -34,6 +34,6 @@ export function initDrawingDefaultValue() {
     }
 }
 
-export function cleanDrawingDefaultValue() {
+export function cleanDrawingDefaultValue(): void {
     drawingDefaultValue.splice(0, drawingDefaultValue.length)
 }

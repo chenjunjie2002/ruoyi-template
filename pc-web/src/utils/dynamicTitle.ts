@@ -5,7 +5,7 @@ import useSettingsStore from '@/store/modules/settings'
  * 动态修改标题
  */
 export function useDynamicTitle(): void {
-    const settingsStore = useSettingsStore()
+    const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
     if (settingsStore.dynamicTitle) {
         document.title = settingsStore.title + ' - ' + defaultSettings.title
     } else {

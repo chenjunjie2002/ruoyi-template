@@ -20,7 +20,7 @@ public class XssFilter implements Filter {
     /**
      * 排除链接
      */
-    public List<String> excludes = new ArrayList<>();
+    public List<String> excludes = new ArrayList<String>();
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {

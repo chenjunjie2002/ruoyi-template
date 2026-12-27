@@ -23,22 +23,23 @@
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded} from 'vue-router'
 import copyright from "./Copyright/index.vue"
 import iframeToggle from "./IframeToggle/index.vue"
 import useTagsViewStore from '@/store/modules/tagsView'
 
 import useUserStore from '@/store/modules/user'
 
-const user = useUserStore()
-const title = import.meta.env.VITE_APP_TITLE
-const route = useRoute()
-const tagsViewStore = useTagsViewStore()
+const user: ReturnType<typeof useUserStore> = useUserStore()
+const title: string = import.meta.env.VITE_APP_TITLE
+const route: RouteLocationNormalizedLoaded = useRoute()
+const tagsViewStore: ReturnType<typeof useTagsViewStore> = useTagsViewStore()
 
-onMounted(() => {
+onMounted((): void => {
   addIframe()
 })
 
-watchEffect(() => {
+watchEffect((): void => {
   addIframe()
 })
 

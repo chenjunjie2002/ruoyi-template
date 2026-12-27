@@ -40,7 +40,7 @@ public class SysChangeLogServiceImplFacility {
     }
 
     public List<SysChangeLogVo.FieldChange> visibleFields(String objectType, String payload, boolean admin) {
-        List<SysChangeLogVo.FieldChange> fields = new ArrayList<>();
+        List<SysChangeLogVo.FieldChange> fields = new ArrayList<SysChangeLogVo.FieldChange>();
         for (String json : JSON.parseArray(payload, String.class)) {
             JSONObject changes = JSON.parseObject(json);
             for (String key : changes.keySet()) {
@@ -65,8 +65,8 @@ public class SysChangeLogServiceImplFacility {
         if (viewer.getUser().isAdmin()) {
             return OBJECTS;
         }
-        Map<String, String> allowed = new LinkedHashMap<>();
-        QUERY_PERMISSIONS.forEach((type, permission) -> {
+        Map<String, String> allowed = new LinkedHashMap<String, String>();
+        QUERY_PERMISSIONS.forEach((String type, String permission) -> {
             if (viewer.getPermissions().contains(permission)) {
                 allowed.put(type, OBJECTS.get(type));
             }
@@ -76,6 +76,6 @@ public class SysChangeLogServiceImplFacility {
 
     public List<SysChangeOptionsVo.Option> options(Map<String, String> labels) {
         return labels.entrySet().stream()
-                .map(entry -> new SysChangeOptionsVo.Option(entry.getKey(), entry.getValue())).toList();
+                .map((Map.Entry<String, String> entry) -> new SysChangeOptionsVo.Option(entry.getKey(), entry.getValue())).toList();
     }
 }

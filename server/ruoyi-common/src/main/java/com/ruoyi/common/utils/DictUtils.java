@@ -87,7 +87,9 @@ public class DictUtils {
         if (StringUtils.isNull(datas) || StringUtils.isEmpty(dictValue)) {
             return StringUtils.EMPTY;
         }
-        Map<String, String> dictMap = datas.stream().collect(HashMap::new, (map, dict) -> map.put(dict.getDictValue(), dict.getDictLabel()), Map::putAll);
+        Map<String, String> dictMap = datas.stream().collect(HashMap<String, String>::new,
+                (HashMap<String, String> map, SysDictData dict) -> map.put(dict.getDictValue(), dict.getDictLabel()),
+                Map<String, String>::putAll);
         if (!StringUtils.contains(dictValue, separator)) {
             return dictMap.getOrDefault(dictValue, StringUtils.EMPTY);
         }
@@ -113,7 +115,9 @@ public class DictUtils {
         if (StringUtils.isNull(datas) || StringUtils.isEmpty(dictLabel)) {
             return StringUtils.EMPTY;
         }
-        Map<String, String> dictMap = datas.stream().collect(HashMap::new, (map, dict) -> map.put(dict.getDictLabel(), dict.getDictValue()), Map::putAll);
+        Map<String, String> dictMap = datas.stream().collect(HashMap<String, String>::new,
+                (HashMap<String, String> map, SysDictData dict) -> map.put(dict.getDictLabel(), dict.getDictValue()),
+                Map<String, String>::putAll);
         if (!StringUtils.contains(dictLabel, separator)) {
             return dictMap.getOrDefault(dictLabel, StringUtils.EMPTY);
         }

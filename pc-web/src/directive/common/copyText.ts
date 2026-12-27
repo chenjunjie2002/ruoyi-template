@@ -2,27 +2,33 @@
  * v-copyText 复制文本内容
  * Copyright (c) 2022 ruoyi
  */
+interface CopyElement extends HTMLElement {
+    $copyCallback?: (text: string) => void
+    $copyValue: string
+    $destroyCopy?: () => void
+}
+
 export default {
-    beforeMount(el: HTMLElement, {value, arg}: DirectiveBinding) {
+    beforeMount(el: CopyElement, {value, arg}: DirectiveBinding): void {
         if (arg === "callback") {
-            (el as any).$copyCallback = value
+            el.$copyCallback = value
         } else {
-            (el as any).$copyValue = value
-            const handler = () => {
-                copyTextToClipboard((el as any).$copyValue)
-                if ((el as any).$copyCallback) {
-                    (el as any).$copyCallback((el as any).$copyValue)
+            el.$copyValue = value
+            const handler: () => void = (): void => {
+                copyTextToClipboard(el.$copyValue)
+                if (el.$copyCallback) {
+                    el.$copyCallback(el.$copyValue)
                 }
             }
             el.addEventListener("click", handler)
-            ;(el as any).$destroyCopy = () => el.removeEventListener("click", handler)
+            el.$destroyCopy = (): void => el.removeEventListener("click", handler)
         }
     }
 }
 
 function copyTextToClipboard(input: string, {target = document.body}: { target?: HTMLElement } = {}): boolean {
-    const element = document.createElement('textarea')
-    const previouslyFocusedElement = document.activeElement as HTMLElement
+    const element: HTMLTextAreaElement = document.createElement('textarea')
+    const previouslyFocusedElement: HTMLElement = document.activeElement as HTMLElement
 
     element.value = input
 
@@ -34,8 +40,8 @@ function copyTextToClipboard(input: string, {target = document.body}: { target?:
     element.style.left = '-9999px'
     element.style.fontSize = '12pt' // Prevent zooming on iOS
 
-    const selection = document.getSelection()
-    const originalRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
+    const selection: Selection | null = document.getSelection()
+    const originalRange: Range | null = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
 
     target.append(element)
     element.select()
@@ -44,7 +50,7 @@ function copyTextToClipboard(input: string, {target = document.body}: { target?:
     element.selectionStart = 0
     element.selectionEnd = input.length
 
-    let isSuccess = false
+    let isSuccess: boolean = false
     try {
         isSuccess = document.execCommand('copy')
     } catch {

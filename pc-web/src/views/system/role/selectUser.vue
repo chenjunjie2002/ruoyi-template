@@ -26,14 +26,17 @@
 </template>
 
 <script setup lang="ts" name="SelectUser">
+import type {PageRes, R, TableColumn, FilterControls} from '@/types'
+import type {Ref, ComputedRef, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 
-const {loading, failure, keywords, loadTable} = useTableQuery()
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
 import type {SysUser, AuthUserQueryParams} from '@/types/api/system/user'
 
-const tableColumns = [
+const tableColumns: TableColumn[] = [
   {key: 'selection', weight: 0.46},
   {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
   {key: 'nickName', title: '用户昵称', align: 'left'},
@@ -43,22 +46,22 @@ const tableColumns = [
   {key: 'createTime', title: '创建时间', weight: 1.65}
 ]
 
-const props = defineProps({
+const props: { readonly roleId?: string | undefined } = defineProps({
   roleId: {
     type: String
   }
 })
 
-const queryRef = useTemplateRef('queryRef')
-const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_normal_disable, sys_user_sex}: Record<"sys_normal_disable" | "sys_user_sex", ComputedRef<DictOption[]>> = useDict("sys_normal_disable", "sys_user_sex")
 
-const userList = ref<SysUser[]>([])
-const visible = ref<boolean>(false)
-const total = ref<number>(0)
-const selected = ref<SysUser[]>([])
-const userIds = computed(() => selected.value.map((item: SysUser) => item.userId!))
+const userList: Ref<SysUser[]> = ref<SysUser[]>([])
+const visible: Ref<boolean> = ref<boolean>(false)
+const total: Ref<number> = ref<number>(0)
+const selected: Ref<SysUser[]> = ref<SysUser[]>([])
+const userIds: ComputedRef<string[]> = computed<string[]>((): string[] => selected.value.map((item: SysUser): string => item.userId!))
 
-const queryParams = reactive<AuthUserQueryParams>({
+const queryParams: AuthUserQueryParams = reactive<AuthUserQueryParams>({
   pageNum: 1,
   pageSize: 10,
   roleId: undefined,
@@ -67,7 +70,7 @@ const queryParams = reactive<AuthUserQueryParams>({
 })
 
 // 显示弹框
-function show() {
+function show(): void {
   selected.value = []
   queryParams.roleId = props.roleId
   getList()
@@ -75,39 +78,39 @@ function show() {
 }
 
 // 查询表数据
-function getList() {
-  return loadTable(queryParams, () => unallocatedUserList(queryParams), res => {
+function getList(): Promise<void> {
+  return loadTable(queryParams, (): Promise<PageRes<SysUser>> => unallocatedUserList(queryParams), (res: PageRes<SysUser>): void => {
     userList.value = res.data
     total.value = res.total
-  }, () => {
+  }, (): void => {
     userList.value = []
     total.value = 0
   })
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-const emit = defineEmits(["ok"])
+const emit: (event: 'ok') => void = defineEmits(["ok"])
 
 /** 选择授权用户操作 */
-function handleSelectUser() {
-  const roleId = queryParams.roleId
-  const uIds = userIds.value
+function handleSelectUser(): Promise<void> | undefined {
+  const roleId: string | undefined = queryParams.roleId
+  const uIds: string[] = userIds.value
   if (!uIds.length) {
     modal.msgError("请选择要分配的用户")
     return
   }
-  return authUserSelectAll({roleId: roleId!, userIds: uIds}).then(res => {
+  return authUserSelectAll({roleId: roleId!, userIds: uIds}).then((res: R<void>): void => {
     modal.msgSuccess(res.msg)
     visible.value = false
     emit("ok")

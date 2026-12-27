@@ -3,15 +3,15 @@ interface CacheInterface {
 
     get(key: string): string | null
 
-    setJSON(key: string, jsonValue: any): void
+    setJSON(key: string, jsonValue: unknown): void
 
-    getJSON(key: string): any
+    getJSON<T = unknown>(key: string): T | null
 
     remove(key: string): void
 }
 
 const sessionCache: CacheInterface = {
-    set(key: string, value: string) {
+    set(key: string, value: string): void {
         if (!sessionStorage) {
             return
         }
@@ -28,25 +28,25 @@ const sessionCache: CacheInterface = {
         }
         return sessionStorage.getItem(key)
     },
-    setJSON(key: string, jsonValue: any) {
+    setJSON(key: string, jsonValue: unknown): void {
         if (jsonValue != null) {
             this.set(key, JSON.stringify(jsonValue))
         }
     },
-    getJSON(key: string): any {
-        const value = this.get(key)
+    getJSON<T = unknown>(key: string): T | null {
+        const value: string | null = this.get(key)
         if (value != null) {
             return JSON.parse(value)
         }
         return null
     },
-    remove(key: string) {
+    remove(key: string): void {
         sessionStorage.removeItem(key)
     }
 }
 
 const localCache: CacheInterface = {
-    set(key: string, value: string) {
+    set(key: string, value: string): void {
         if (!localStorage) {
             return
         }
@@ -63,19 +63,19 @@ const localCache: CacheInterface = {
         }
         return localStorage.getItem(key)
     },
-    setJSON(key: string, jsonValue: any) {
+    setJSON(key: string, jsonValue: unknown): void {
         if (jsonValue != null) {
             this.set(key, JSON.stringify(jsonValue))
         }
     },
-    getJSON(key: string): any {
-        const value = this.get(key)
+    getJSON<T = unknown>(key: string): T | null {
+        const value: string | null = this.get(key)
         if (value != null) {
             return JSON.parse(value)
         }
         return null
     },
-    remove(key: string) {
+    remove(key: string): void {
         localStorage.removeItem(key)
     }
 }

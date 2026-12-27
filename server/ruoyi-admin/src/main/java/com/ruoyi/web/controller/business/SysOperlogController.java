@@ -11,6 +11,7 @@ import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
 import com.ruoyi.common.core.domain.dto.SysOperLogListDto;
 import com.ruoyi.common.core.domain.dto.SysOperLogRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysOperLogTraceDto;
+import com.ruoyi.common.core.domain.pojo.SysOperLogQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
 import com.ruoyi.common.core.domain.vo.SysOperLogDetailVo;
@@ -52,7 +53,7 @@ public class SysOperlogController {
     @PreAuthorize("@ss.hasPermi('monitor:operlog:list')")
     @PostMapping("/list")
     public PageRes<SysOperLogListVo> list(@Valid @RequestBody SysOperLogListDto sysOperLogListDto) {
-        var filter = SysOperLogConverter.sysOperLogListDtoToSysOperLogQueryPojo(sysOperLogListDto);
+        SysOperLogQueryPojo filter = SysOperLogConverter.sysOperLogListDtoToSysOperLogQueryPojo(sysOperLogListDto);
         return PageRes.from(operLogService.selectOperLogList(filter, sysOperLogListDto.toPage()), SysOperLogConverter::sysOperLogToSysOperLogListVo);
     }
 

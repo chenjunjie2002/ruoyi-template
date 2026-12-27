@@ -1,3 +1,4 @@
+import type {AxiosResponse, AxiosInstance} from 'axios'
 import {post} from '@/utils/request'
 import axios from 'axios'
 import useAppStore from '@/store/modules/app'
@@ -15,23 +16,23 @@ interface FileUploadToken {
 }
 
 // 存储服务仅接收签名凭据，不携带应用的登录令牌。
-const storage = axios.create({timeout: 120_000, withCredentials: false, withXSRFToken: false})
+const storage: AxiosInstance = axios.create({timeout: 120_000, withCredentials: false, withXSRFToken: false})
 
 export function uploadFile({file}: {file: File}, source: UploadSource = 'attachment'): Promise<UploadFileResult> {
     return useAppStore().enqueueUpload(file, source)
 }
 
-function fileContent(file: File, signal?: AbortSignal) {
-    return new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        const abort = () => reader.abort()
-        reader.onload = () => {
-            const url = String(reader.result)
+function fileContent(file: File, signal?: AbortSignal): Promise<string> {
+    return new Promise<string>((resolve: (value: string | PromiseLike<string>) => void, reject: (reason?: unknown) => void): void => {
+        const reader: FileReader = new FileReader()
+        const abort: () => void = (): void => reader.abort()
+        reader.onload = (): void => {
+            const url: string = String(reader.result)
             resolve(url.slice(url.indexOf(',') + 1))
         }
-        reader.onerror = () => reject(reader.error)
-        reader.onabort = () => reject(new axios.CanceledError('上传已取消'))
-        reader.onloadend = () => signal?.removeEventListener('abort', abort)
+        reader.onerror = (): void => reject(reader.error)
+        reader.onabort = (): void => reject(new axios.CanceledError('上传已取消'))
+        reader.onloadend = (): void => signal?.removeEventListener('abort', abort)
         signal?.throwIfAborted()
         signal?.addEventListener('abort', abort, {once: true})
         reader.readAsDataURL(file)
@@ -39,23 +40,23 @@ function fileContent(file: File, signal?: AbortSignal) {
 }
 
 export async function importExcel(url: string, file: File, updateSupport: boolean, onBusinessError: (msg: string) => void): Promise<R> {
-    return post(url, {file: await fileContent(file), updateSupport}, {timeout: 120000, repeatable: true, onBusinessError})
+    return post<R>(url, {file: await fileContent(file), updateSupport}, {timeout: 120000, repeatable: true, onBusinessError})
 }
 
 export async function transferFile(task: UploadTask, file: File, retry: boolean, signal: AbortSignal,
                                    progress: (loaded: number) => void): Promise<UploadFileResult> {
-    const {data: token} = await post<R<FileUploadToken>>('/common/uploadToken', {
+    const {data: token}: R<FileUploadToken> = await post<R<FileUploadToken>>('/common/uploadToken', {
         fileName: file.name, fileSize: file.size, sourceKey: task.source, uploadId: task.id
     }, {signal, repeatable: true})
-    const result = {url: token.url || '', key: token.key}
+    const result: { url: string; key: string } = {url: token.url || '', key: token.key}
     // 上次请求可能已成功而浏览器没有收到响应。只在明确不存在时才补传。
-    async function alreadyUploaded() {
-        const options = {signal, validateStatus: (status: number) => status === 200 || status === 404}
-        const response = token.probeTicket
-            ? await storage.post(token.probeUrl, {ticket: token.probeTicket}, options)
-            : await storage.head(token.probeUrl, options)
+    async function alreadyUploaded(): Promise<boolean> {
+        const options: { signal: AbortSignal; validateStatus: (status: number) => status is 200 | 404 } = {signal, validateStatus: (status: number): status is 200 | 404 => status === 200 || status === 404}
+        const response: AxiosResponse<R<number>> = token.probeTicket
+            ? await storage.post<R<number>>(token.probeUrl, {ticket: token.probeTicket}, options)
+            : await storage.head<R<number>>(token.probeUrl, options)
         if (response.status === 404) return false
-        const size = token.probeTicket ? response.data.data : Number(response.headers['content-length'])
+        const size: number = token.probeTicket ? response.data.data : Number(response.headers['content-length'])
         if (size !== task.size) throw new Error('已上传文件大小不一致')
         return true
     }
@@ -70,13 +71,13 @@ export async function transferFile(task: UploadTask, file: File, retry: boolean,
         for (const {name, value} of token.fields) body.append(name, value)
         body.append('file', file)
     }
-    const response = await storage.post(token.host, body, {
+    const response: AxiosResponse<unknown> = await storage.post<unknown>(token.host, body, {
         signal,
-        onUploadProgress: (event: {loaded: number, total?: number}) => {
+        onUploadProgress: (event: {loaded: number, total?: number}): void => {
             // 请求包含签名字段或 Base64 编码，换算到文件字节数。存储服务返回成功前不显示完成。
             if (event.total) progress(Math.min(task.size, Math.round(task.size * event.loaded / event.total)))
         },
-        validateStatus: (status: number) => status === token.successActionStatus || status === 409
+        validateStatus: (status: number): boolean => status === token.successActionStatus || status === 409
     })
     if (response.status === 409 && !await alreadyUploaded()) throw new Error('文件上传冲突')
     return result

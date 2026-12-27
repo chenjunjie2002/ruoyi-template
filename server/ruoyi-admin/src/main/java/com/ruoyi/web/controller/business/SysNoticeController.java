@@ -13,6 +13,8 @@ import com.ruoyi.common.core.domain.dto.SysNoticeMarkAllDto;
 import com.ruoyi.common.core.domain.dto.SysNoticeMarkReadDto;
 import com.ruoyi.common.core.domain.dto.SysNoticeReadListDto;
 import com.ruoyi.common.core.domain.dto.SysNoticeRemoveDto;
+import com.ruoyi.common.core.domain.pojo.SysNoticeQueryPojo;
+import com.ruoyi.common.core.domain.pojo.SysNoticeReadQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysNoticeDetailVo;
 import com.ruoyi.common.core.domain.vo.SysNoticeListVo;
 import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
@@ -50,7 +52,7 @@ public class SysNoticeController {
     @PreAuthorize("@ss.hasPermi('system:notice:list')")
     @PostMapping("/list")
     public PageRes<SysNoticeListVo> list(@Valid @RequestBody SysNoticeListDto sysNoticeListDto) {
-        var notice = SysNoticeConverter.sysNoticeListDtoToSysNoticeQueryPojo(sysNoticeListDto);
+        SysNoticeQueryPojo notice = SysNoticeConverter.sysNoticeListDtoToSysNoticeQueryPojo(sysNoticeListDto);
         return PageRes.from(noticeService.selectNoticeList(notice, sysNoticeListDto.toPage()), SysNoticeConverter::sysNoticeToSysNoticeListVo);
     }
 
@@ -114,7 +116,7 @@ public class SysNoticeController {
     @PreAuthorize("@ss.hasPermi('system:notice:list')")
     @PostMapping("/readUsers/list")
     public PageRes<SysNoticeReadUserVo> readUsersList(@Valid @RequestBody SysNoticeReadListDto sysNoticeReadListDto) {
-        var filter = SysNoticeReadConverter.sysNoticeReadListDtoToSysNoticeReadQueryPojo(sysNoticeReadListDto);
+        SysNoticeReadQueryPojo filter = SysNoticeReadConverter.sysNoticeReadListDtoToSysNoticeReadQueryPojo(sysNoticeReadListDto);
         return PageRes.from(noticeReadService.selectReadUsersByNoticeId(filter, sysNoticeReadListDto.toPage()));
     }
 

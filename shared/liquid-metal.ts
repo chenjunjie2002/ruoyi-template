@@ -13,7 +13,7 @@ interface ShaderLibrary {
 }
 
 function createLiquidMetal(element: HTMLElement, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}: ShaderLibrary,
-                           speed: number, pixelLimit: number) {
+                           speed: number, pixelLimit: number): Shader {
     return new ShaderMount(element, liquidMetalFragmentShader, {
         u_fit: 1, u_scale: .82, u_rotation: -20, u_originX: .5, u_originY: .5,
         u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
@@ -25,16 +25,16 @@ function createLiquidMetal(element: HTMLElement, {ShaderMount, liquidMetalFragme
 }
 
 // 仅在登录和注册挂载，隐藏时由 ShaderMount 暂停。加载失败或设备不支持 WebGL2 时显示同一帧静态图。
-export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixelLimit: number) {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixelLimit: number): () => void {
+    const media: MediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)')
     let mount: Shader | undefined
-    function speed() {
+    function speed(): 0 | 0.16 {
         return media.matches ? 0 : .16
     }
-    function update() {
+    function update(): void {
         mount?.setSpeed(speed())
     }
-    function release() {
+    function release(): void {
         media.removeEventListener('change', update)
         mount?.canvasElement.removeEventListener('webglcontextlost', release)
         mount?.dispose()
@@ -52,19 +52,19 @@ export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixe
 }
 
 // 同心折射线在文字下方扩散。选中切换时从实时的 --liquid-image 读取曲面，避免按下前的底图盖住新状态。
-export function playGlassRipple(item: HTMLElement, event: PointerEvent) {
-    const rect = item.getBoundingClientRect()
+export function playGlassRipple(item: HTMLElement, event: PointerEvent): void {
+    const rect: DOMRect = item.getBoundingClientRect()
     if (!rect.width || !rect.height || !window.CSS?.registerProperty || !item.animate) return
-    item.getAnimations().find(a => a.id === 'mac-ripple')?.cancel()
-    const x = event.clientX - rect.left
-    const y = event.clientY - rect.top
-    const radius = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y))
-    const style = getComputedStyle(item)
-    const base = style.getPropertyValue('--liquid-image') ? 'none' : style.backgroundImage
-    const crest = 'color-mix(in srgb, var(--wave-crest) var(--wave-ink), transparent)'
-    const trough = 'color-mix(in srgb, var(--wave-trough) var(--wave-ink), transparent)'
-    const echo = 'color-mix(in srgb, var(--wave-crest) calc(var(--wave-ink) * .55), transparent)'
-    const backgroundImage = `radial-gradient(circle at ${x}px ${y}px,
+    item.getAnimations().find((a: Animation): boolean => a.id === 'mac-ripple')?.cancel()
+    const x: number = event.clientX - rect.left
+    const y: number = event.clientY - rect.top
+    const radius: number = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y))
+    const style: CSSStyleDeclaration = getComputedStyle(item)
+    const base: string = style.getPropertyValue('--liquid-image') ? 'none' : style.backgroundImage
+    const crest: string = 'color-mix(in srgb, var(--wave-crest) var(--wave-ink), transparent)'
+    const trough: string = 'color-mix(in srgb, var(--wave-trough) var(--wave-ink), transparent)'
+    const echo: string = 'color-mix(in srgb, var(--wave-crest) calc(var(--wave-ink) * .55), transparent)'
+    const backgroundImage: string = `radial-gradient(circle at ${x}px ${y}px,
         transparent calc(var(--wave-size) * .67 - 3px), ${echo} calc(var(--wave-size) * .67),
         transparent calc(var(--wave-size) * .67 + 2px), transparent calc(var(--wave-size) - 8px),
         ${trough} calc(var(--wave-size) - 2px), ${crest} var(--wave-size),

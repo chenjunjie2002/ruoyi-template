@@ -85,167 +85,136 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, WritableComputedRef, Component, ComponentInternalInstance} from 'vue'
+import type {TreeOptionProps} from 'element-plus/es/components/tree/src/tree.type'
 import {useMediaQuery} from '@vueuse/core'
 
-const props = defineProps({
-  // 树形数据
-  treeData: {
-    type: Array as PropType<Record<string, unknown>[]>,
-    default: () => []
-  },
-  // 标题
-  title: {
-    type: String,
-    default: '树形结构'
-  },
-  // 标题图标
-  titleIcon: {
-    type: [String, Object],
-    default: 'OfficeBuilding'
-  },
-  // 是否显示搜索框
-  showSearch: {
-    type: Boolean,
-    default: true
-  },
-  // 搜索框占位符
-  searchPlaceholder: {
-    type: String,
-    default: '请输入名称'
-  },
-  // 是否默认收起侧边栏
-  defaultCollapsed: {
-    type: Boolean,
-    default: false
-  },
-  // 树配置项
-  treeProps: {
-    type: Object,
-    default: () => ({
-      children: "children",
-      label: "label"
-    })
-  },
-  // 节点唯一标识字段
-  nodeKey: {
-    type: String,
-    default: 'id'
-  },
-  // 是否在点击节点时展开或收起
-  expandOnClickNode: {
-    type: Boolean,
-    default: false
-  },
-  // 是否显示复选框
-  showCheckbox: {
-    type: Boolean,
-    default: false
-  },
-  // 是否严格的遵循父子不互相关联
-  checkStrictly: {
-    type: Boolean,
-    default: false
-  },
-  // 是否默认展开所有节点
-  defaultExpandAll: {
-    type: Boolean,
-    default: false
-  },
-  // 默认展开的节点的key数组
-  defaultExpandedKeys: {
-    type: Array as PropType<(string | number)[]>,
-    default: () => []
-  },
-  // 默认宽度
-  defaultWidth: {
-    type: Number,
-    default: 220
-  },
-  // 收起时的宽度
-  collapsedWidth: {
-    type: Number,
-    default: 44
-  },
-  // 最小宽度
-  minWidth: {
-    type: Number,
-    default: 180
-  },
-  // 最大宽度
-  maxWidth: {
-    type: Number,
-    default: 400
-  },
-  // 本地存储的宽度key
-  storageKey: {
-    type: String,
-    default: 'tree-sidebar-width'
-  },
-  // 是否启用本地存储宽度
-  enableStorage: {
-    type: Boolean,
-    default: true
-  },
-  // 自定义过滤方法
-  filterMethod: {
-    type: Function,
-    default: null
-  }
+type TreeKey = string | number
+interface TreeData {
+  id?: string
+  label?: string
+  children?: TreeData[]
+}
+
+interface TreePanelProps {
+  treeData?: TreeData[]
+  title?: string
+  titleIcon?: string | Component
+  showSearch?: boolean
+  searchPlaceholder?: string
+  defaultCollapsed?: boolean
+  treeProps?: TreeOptionProps
+  nodeKey?: string
+  expandOnClickNode?: boolean
+  showCheckbox?: boolean
+  checkStrictly?: boolean
+  defaultExpandAll?: boolean
+  defaultExpandedKeys?: TreeKey[]
+  defaultWidth?: number
+  collapsedWidth?: number
+  minWidth?: number
+  maxWidth?: number
+  storageKey?: string
+  enableStorage?: boolean
+  filterMethod?: ((value: string, data: TreeData) => boolean) | null
+}
+
+const props: Readonly<Required<TreePanelProps>> = withDefaults(defineProps<TreePanelProps>(), {
+  treeData: (): TreeData[] => [],
+  title: '树形结构',
+  titleIcon: 'OfficeBuilding',
+  showSearch: true,
+  searchPlaceholder: '请输入名称',
+  defaultCollapsed: false,
+  treeProps: (): TreeOptionProps => ({children: 'children', label: 'label'}),
+  nodeKey: 'id',
+  expandOnClickNode: false,
+  showCheckbox: false,
+  checkStrictly: false,
+  defaultExpandAll: false,
+  defaultExpandedKeys: (): TreeKey[] => [],
+  defaultWidth: 220,
+  collapsedWidth: 44,
+  minWidth: 180,
+  maxWidth: 400,
+  storageKey: 'tree-sidebar-width',
+  enableStorage: true,
+  filterMethod: null
 })
 
-const emit = defineEmits([
-  'collapsed-change',
-  'expanded-all-change',
-  'refresh',
-  'node-click',
-  'check',
-  'node-expand',
-  'node-collapse',
-  'search'
-])
+interface CheckedInfo {
+  checkedNodes: TreeData[]
+  checkedKeys: TreeKey[]
+}
 
-const treeRef = ref<any>(null)
+interface TreePanelEvents {
+  (event: 'collapsed-change', value: boolean): void
+  (event: 'expanded-all-change', value: boolean): void
+  (event: 'refresh'): void
+  (event: 'node-click', data: TreeData, node: TreeNode, click: MouseEvent): void
+  (event: 'check', data: TreeData, checked: CheckedInfo): void
+  (event: 'node-expand', data: TreeData, node: TreeNode, instance: ComponentInternalInstance | null): void
+  (event: 'node-collapse', data: TreeData, node: TreeNode, instance: ComponentInternalInstance | null): void
+  (event: 'search', keyword: string): void
+}
+
+const emit: TreePanelEvents = defineEmits<TreePanelEvents>()
+interface TreeNode {
+  expanded?: boolean
+  childNodes?: TreeNode[]
+}
+interface TreeControl {
+  root: TreeNode
+  filter: (value: string) => void
+  setCurrentKey: (key: TreeKey | null) => void
+  getCurrentKey: () => TreeKey | null
+  getCurrentNode: () => TreeData | null
+  setCheckedKeys: (keys: TreeKey[]) => void
+  getCheckedKeys: () => TreeKey[]
+  getCheckedNodes: () => TreeData[]
+}
+const treeRef: Ref<TreeControl | null> = ref<TreeControl | null>(null)
 
 // 响应式数据
-const searchKeyword = ref<string>('')
-const compact = useMediaQuery('(max-width: 768px)')
-const desktopCollapsed = ref(props.defaultCollapsed)
-const phoneCollapsed = ref(true)
-const collapsed = computed({
-  get: () => compact.value ? phoneCollapsed.value : desktopCollapsed.value,
-  set: (value: boolean) => {
+const searchKeyword: Ref<string> = ref<string>('')
+const compact: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 768px)')
+const desktopCollapsed: Ref<boolean> = ref<boolean>(props.defaultCollapsed)
+const phoneCollapsed: Ref<boolean> = ref<boolean>(true)
+const collapsed: WritableComputedRef<boolean> = computed<boolean>({
+  get: (): boolean => compact.value ? phoneCollapsed.value : desktopCollapsed.value,
+  set: (value: boolean): void => {
     if (compact.value) phoneCollapsed.value = value
     else desktopCollapsed.value = value
   }
 })
-const sidebarWidth = ref<number>(collapsed.value ? props.collapsedWidth : props.defaultWidth)
-const isResizing = ref<boolean>(false)
-const startX = ref<number>(0)
-const startWidth = ref<number>(0)
-const saveWidthTimer = ref<NodeJS.Timeout | null>(null)
-const rafId = ref<number | null>(null)
-const isLoadingFromStorage = ref<boolean>(false)
-const expandedAll = ref<boolean>(props.defaultExpandAll)
+const sidebarWidth: Ref<number> = ref<number>(collapsed.value ? props.collapsedWidth : props.defaultWidth)
+const isResizing: Ref<boolean> = ref<boolean>(false)
+const startX: Ref<number> = ref<number>(0)
+const startWidth: Ref<number> = ref<number>(0)
+const saveWidthTimer: Ref<NodeJS.Timeout | null> = ref<NodeJS.Timeout | null>(null)
+const rafId: Ref<number | null> = ref<number | null>(null)
+const isLoadingFromStorage: Ref<boolean> = ref<boolean>(false)
+const expandedAll: Ref<boolean> = ref<boolean>(props.defaultExpandAll)
 
 // 计算属性
-const isExpandedAll = computed<boolean>({
-  get: () => expandedAll.value,
-  set: (val: boolean) => {
+const isExpandedAll: WritableComputedRef<boolean> = computed<boolean>({
+  get: (): boolean => expandedAll.value,
+  set: (val: boolean): void => {
     expandedAll.value = val
   }
 })
 
 // 节点过滤方法
-const filterNodeMethod = (value: string, data: any): boolean => {
+function filterNodeMethod(value: string, data: TreeData): boolean {
   if (props.filterMethod) {
     return props.filterMethod(value, data)
   }
   if (!value) return true
-  return data.label && data.label.indexOf(value) !== -1
+  return !!data.label && data.label.indexOf(value) !== -1
 }
 
 // 监听折叠状态
-watch(collapsed, (newVal: boolean, oldVal: boolean) => {
+watch(collapsed, (newVal: boolean, oldVal: boolean): void => {
   if (newVal !== oldVal) {
     handleCollapseChange(newVal)
     emit('collapsed-change', newVal)
@@ -253,8 +222,8 @@ watch(collapsed, (newVal: boolean, oldVal: boolean) => {
 })
 
 // 监听内部展开状态变化，触发实际树的展开/收起
-watch(expandedAll, (newVal: boolean) => {
-  nextTick(() => {
+watch(expandedAll, (newVal: boolean): void => {
+  nextTick((): void => {
     if (newVal) {
       expandAllNodes()
     } else {
@@ -265,7 +234,7 @@ watch(expandedAll, (newVal: boolean) => {
 })
 
 // 监听搜索关键词
-watch(searchKeyword, (val: string) => {
+watch(searchKeyword, (val: string): void => {
   if (treeRef.value) {
     treeRef.value.filter(val)
     emit('search', val)
@@ -273,7 +242,7 @@ watch(searchKeyword, (val: string) => {
 })
 
 // 清理定时器和动画帧
-const cleanup = (): void => {
+function cleanup(): void {
   if (rafId.value) {
     cancelAnimationFrame(rafId.value)
     rafId.value = null
@@ -285,60 +254,60 @@ const cleanup = (): void => {
 }
 
 // 处理收起/展开状态变化
-const handleCollapseChange = (isCollapsed: boolean): void => {
+function handleCollapseChange(isCollapsed: boolean): void {
   if (isCollapsed) {
     saveWidthToStorage()
     sidebarWidth.value = props.collapsedWidth
   } else {
-    const savedWidth = getSavedWidth()
+    const savedWidth: number | null = getSavedWidth()
     sidebarWidth.value = savedWidth !== null ? savedWidth : props.defaultWidth
   }
 }
 
 // 获取保存的宽度
-const getSavedWidth = (): number | null => {
+function getSavedWidth(): number | null {
   if (!props.enableStorage) {
     return null
   }
   try {
-    const savedWidth = localStorage.getItem(props.storageKey)
+    const savedWidth: string | null = localStorage.getItem(props.storageKey)
     if (savedWidth) {
-      const width = parseInt(savedWidth, 10)
+      const width: number = parseInt(savedWidth, 10)
       if (!isNaN(width) && width >= props.minWidth && width <= props.maxWidth) {
         return width
       }
     }
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn(`Failed to load sidebar width from storage with key ${props.storageKey}:`, error)
   }
   return null
 }
 
 // 保存宽度到本地存储
-const saveWidthToStorage = (): void => {
+function saveWidthToStorage(): void {
   if (collapsed.value || !props.enableStorage) return
   try {
     localStorage.setItem(props.storageKey, sidebarWidth.value.toString())
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn(`Failed to save sidebar width to storage with key ${props.storageKey}:`, error)
   }
 }
 
 // 切换侧边栏收起/展开状态
-const toggleCollapsed = (): void => {
+function toggleCollapsed(): void {
   collapsed.value = !collapsed.value
 }
 
 // 切换展开/折叠所有节点
-const toggleExpandAll = (): void => {
+function toggleExpandAll(): void {
   expandedAll.value = !expandedAll.value
 }
 
 // 展开所有节点
-const expandAllNodes = (): void => {
+function expandAllNodes(): void {
   if (!treeRef.value) return
-  const allNodes = getAllNodes(treeRef.value.root)
-  allNodes.forEach(node => {
+  const allNodes: TreeNode[] = getAllNodes(treeRef.value.root)
+  allNodes.forEach((node: TreeNode): void => {
     if (node.expanded !== undefined && !node.expanded) {
       node.expanded = true
     }
@@ -346,13 +315,13 @@ const expandAllNodes = (): void => {
 }
 
 // 获取所有节点
-const getAllNodes = (rootNode: any): any[] => {
-  const nodes: any[] = []
-  const traverse = (node: any): void => {
+function getAllNodes(rootNode: TreeNode): TreeNode[] {
+  const nodes: TreeNode[] = []
+  function traverse(node: TreeNode): void {
     if (!node) return
     nodes.push(node)
     if (node.childNodes && node.childNodes.length) {
-      node.childNodes.forEach((child: any) => traverse(child))
+      node.childNodes.forEach((child: TreeNode): void => traverse(child))
     }
   }
   traverse(rootNode)
@@ -360,10 +329,10 @@ const getAllNodes = (rootNode: any): any[] => {
 }
 
 // 收起所有节点
-const collapseAllNodes = (): void => {
+function collapseAllNodes(): void {
   if (!treeRef.value) return
-  const allNodes = getAllNodes(treeRef.value.root)
-  allNodes.forEach(node => {
+  const allNodes: TreeNode[] = getAllNodes(treeRef.value.root)
+  allNodes.forEach((node: TreeNode): void => {
     if (node.expanded !== undefined && node.expanded) {
       node.expanded = false
     }
@@ -371,86 +340,86 @@ const collapseAllNodes = (): void => {
 }
 
 // 处理刷新操作
-const handleRefresh = (): void => {
+function handleRefresh(): void {
   emit('refresh')
 }
 
 // 节点点击事件
-const onNodeClick = (data: any, node: any, _instance: unknown, e: MouseEvent): void => {
+function onNodeClick(data: TreeData, node: TreeNode, _instance: ComponentInternalInstance | null, e: MouseEvent): void {
   emit('node-click', data, node, e)
 }
 
 // 复选框选中事件
-const onCheck = (data: any, checkedInfo: any): void => {
+function onCheck(data: TreeData, checkedInfo: CheckedInfo): void {
   emit('check', data, checkedInfo)
 }
 
 // 节点展开事件
-const onNodeExpand = (data: any, node: any, e: unknown): void => {
-  emit('node-expand', data, node, e)
+function onNodeExpand(data: TreeData, node: TreeNode, instance: ComponentInternalInstance | null): void {
+  emit('node-expand', data, node, instance)
 }
 
 // 节点折叠事件
-const onNodeCollapse = (data: any, node: any, e: unknown): void => {
-  emit('node-collapse', data, node, e)
+function onNodeCollapse(data: TreeData, node: TreeNode, instance: ComponentInternalInstance | null): void {
+  emit('node-collapse', data, node, instance)
 }
 
-const setCurrentKey = (key: string | number | null): void => {
+function setCurrentKey(key: TreeKey | null): void {
   if (treeRef.value) {
     treeRef.value.setCurrentKey(key)
   }
 }
 
-const getCurrentNode = (): any | null => {
+function getCurrentNode(): TreeData | null {
   if (treeRef.value) {
     return treeRef.value.getCurrentNode()
   }
   return null
 }
 
-const getCurrentKey = (): string | number | null => {
+function getCurrentKey(): TreeKey | null {
   if (treeRef.value) {
     return treeRef.value.getCurrentKey()
   }
   return null
 }
 
-const setCheckedKeys = (keys: (string | number)[]): void => {
+function setCheckedKeys(keys: TreeKey[]): void {
   if (treeRef.value && props.showCheckbox) {
     treeRef.value.setCheckedKeys(keys)
   }
 }
 
-const getCheckedKeys = (): (string | number)[] => {
+function getCheckedKeys(): TreeKey[] {
   if (treeRef.value && props.showCheckbox) {
     return treeRef.value.getCheckedKeys()
   }
   return []
 }
 
-const getCheckedNodes = (): any[] => {
+function getCheckedNodes(): TreeData[] {
   if (treeRef.value && props.showCheckbox) {
     return treeRef.value.getCheckedNodes()
   }
   return []
 }
 
-const clearSearch = (): void => {
+function clearSearch(): void {
   searchKeyword.value = ""
   if (treeRef.value) {
     treeRef.value.filter("")
   }
 }
 
-const filter = (value: string): void => {
+function filter(value: string): void {
   searchKeyword.value = value
 }
 
-const startResize = (e: MouseEvent | TouchEvent): void => {
+function startResize(e: MouseEvent | TouchEvent): void {
   e.preventDefault()
   e.stopPropagation()
   isResizing.value = true
-  startX.value = e.type === 'mousedown' ? (e as MouseEvent).clientX : (e as TouchEvent).touches[0].clientX
+  startX.value = 'touches' in e ? e.touches[0].clientX : e.clientX
   startWidth.value = sidebarWidth.value
 
   if (e.type === 'mousedown') {
@@ -463,25 +432,25 @@ const startResize = (e: MouseEvent | TouchEvent): void => {
   disableUserSelect()
 }
 
-const handleResizeMove = (e: MouseEvent | TouchEvent): void => {
+function handleResizeMove(e: MouseEvent | TouchEvent): void {
   if (!isResizing.value) return
   if (rafId.value) {
     cancelAnimationFrame(rafId.value)
   }
-  rafId.value = requestAnimationFrame(() => {
+  rafId.value = requestAnimationFrame((): void => {
     e.preventDefault()
     e.stopPropagation()
-    const clientX = e.type === 'mousemove' ? (e as MouseEvent).clientX : (e as TouchEvent).touches[0].clientX
-    const deltaX = clientX - startX.value
-    const newWidth = startWidth.value + deltaX
-    const clampedWidth = Math.max(props.minWidth, Math.min(props.maxWidth, newWidth))
+    const clientX: number = 'touches' in e ? e.touches[0].clientX : e.clientX
+    const deltaX: number = clientX - startX.value
+    const newWidth: number = startWidth.value + deltaX
+    const clampedWidth: number = Math.max(props.minWidth, Math.min(props.maxWidth, newWidth))
     if (Math.abs(clampedWidth - sidebarWidth.value) >= 1) {
       sidebarWidth.value = clampedWidth
     }
   })
 }
 
-const stopResize = (): void => {
+function stopResize(): void {
   if (!isResizing.value) return
   isResizing.value = false
   if (rafId.value) {
@@ -498,32 +467,33 @@ const stopResize = (): void => {
   saveWidthToStorage()
 }
 
-const disableUserSelect = (): void => {
-  const bodyStyle: any = document.body.style
+type SelectionStyle = CSSStyleDeclaration & {mozUserSelect?: string, msUserSelect?: string}
+function disableUserSelect(): void {
+  const bodyStyle: SelectionStyle = document.body.style
   bodyStyle.userSelect = 'none'
   bodyStyle.webkitUserSelect = 'none'
   bodyStyle.mozUserSelect = 'none'
   bodyStyle.msUserSelect = 'none'
 }
 
-const enableUserSelect = (): void => {
-  const bodyStyle: any = document.body.style
+function enableUserSelect(): void {
+  const bodyStyle: SelectionStyle = document.body.style
   bodyStyle.userSelect = ''
   bodyStyle.webkitUserSelect = ''
   bodyStyle.mozUserSelect = ''
   bodyStyle.msUserSelect = ''
 }
 
-const resetWidth = (): void => {
+function resetWidth(): void {
   sidebarWidth.value = props.defaultWidth
   saveWidthToStorage()
 }
 
-const getCurrentWidth = (): number => {
+function getCurrentWidth(): number {
   return sidebarWidth.value
 }
 
-const setWidth = (width: number): void => {
+function setWidth(width: number): void {
   if (typeof width === 'number' && width >= props.minWidth && width <= props.maxWidth) {
     sidebarWidth.value = width
     if (!collapsed.value) {
@@ -550,25 +520,25 @@ defineExpose({
   treeRef
 })
 
-onMounted(() => {
+onMounted((): void => {
   isLoadingFromStorage.value = true
   if (!collapsed.value && props.enableStorage) {
-    const savedWidth = getSavedWidth()
+    const savedWidth: number | null = getSavedWidth()
     if (savedWidth !== null) {
       sidebarWidth.value = savedWidth
     }
   }
-  nextTick(() => {
+  nextTick((): void => {
     isLoadingFromStorage.value = false
   })
   if (expandedAll.value) {
-    nextTick(() => {
+    nextTick((): void => {
       expandAllNodes()
     })
   }
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount((): void => {
   cleanup()
 })
 </script>

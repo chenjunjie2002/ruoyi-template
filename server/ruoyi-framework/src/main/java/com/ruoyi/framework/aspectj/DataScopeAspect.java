@@ -47,7 +47,7 @@ public class DataScopeAspect {
     }
 
     static DataScopePojo visibility(SysUser user, String permission) {
-        DataScopePojo scope = new DataScopePojo().setRoleIds(new ArrayList<>());
+        DataScopePojo scope = new DataScopePojo().setRoleIds(new ArrayList<String>());
         if (user.isAdmin()) {
             return scope.setUnrestricted(true);
         }

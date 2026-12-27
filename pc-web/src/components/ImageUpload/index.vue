@@ -47,11 +47,12 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef, TemplateRef, Reactive} from 'vue'
 import modal from '@/plugins/modal'
 import axios from 'axios'
 import type {UploadFile, UploadRawFile} from 'element-plus/es/components/upload'
 import {uploadFile} from '@/api/common'
-import Sortable from 'sortablejs'
+import Sortable, {type SortableEvent} from 'sortablejs'
 import type {UploadFileResult} from '@/types/api/common'
 
 interface UploadImageItem {
@@ -60,64 +61,56 @@ interface UploadImageItem {
   url: string;
 }
 
-const props = defineProps({
-  modelValue: [String, Object, Array],
-  // 图片数量限制
-  limit: {
-    type: Number,
-    default: 5
-  },
-  // 大小限制(MB)
-  fileSize: {
-    type: Number,
-    default: 5
-  },
-  // 文件类型, 例如['png', 'jpg', 'jpeg']
-  fileType: {
-    type: Array as () => string[],
-    default: () => ["png", "jpg", "jpeg"]
-  },
-  // 是否显示提示
-  isShowTip: {
-    type: Boolean,
-    default: true
-  },
-  // 禁用组件（仅查看图片）
-  disabled: {
-    type: Boolean,
-    default: false
-  },
-  // 拖动排序
-  drag: {
-    type: Boolean,
-    default: true
-  }
+type UploadValue = string | UploadImageItem | (string | UploadImageItem)[]
+interface UploadProps {
+  modelValue?: UploadValue
+  limit?: number
+  fileSize?: number
+  fileType?: string[]
+  isShowTip?: boolean
+  disabled?: boolean
+  drag?: boolean
+}
+
+interface UploadEvents {
+  (event: 'uploading', busy: boolean): void
+  (event: 'update:modelValue', value: string): void
+}
+
+type ResolvedUploadProps = Required<Omit<UploadProps, 'modelValue'>> & Pick<UploadProps, 'modelValue'>
+const props: Readonly<ResolvedUploadProps> = withDefaults(defineProps<UploadProps>(), {
+  limit: 5,
+  fileSize: 5, // MB
+  fileType: (): string[] => ["png", "jpg", "jpeg"],
+  isShowTip: true,
+  disabled: false,
+  drag: true
 })
 
-const imageUpload = useTemplateRef<{$el: HTMLElement}>('imageUpload')
-const emit = defineEmits()
+const imageUpload: TemplateRef<{$el: HTMLElement}> = useTemplateRef<{$el: HTMLElement}>('imageUpload')
+const emit: UploadEvents = defineEmits<UploadEvents>()
 // 只接受当前表单发起的上传回调，切换记录后旧文件仍可在任务列表完成。
-const pending = reactive(new Set<number>())
-onBeforeUnmount(() => pending.clear())
-const uploading = computed(() => pending.size > 0)
-watch(uploading, (busy: boolean) => emit('uploading', busy))
+const pending: Reactive<Set<number>> = reactive<Set<number>>(new Set<number>())
+onBeforeUnmount((): void => pending.clear())
+const uploading: ComputedRef<boolean> = computed<boolean>((): boolean => pending.size > 0)
+watch(uploading, (busy: boolean): void => emit('uploading', busy))
 defineExpose({uploading})
-const uploadList = ref<UploadImageItem[]>([])
-const dialogImageUrl = ref("")
-const dialogVisible = ref(false)
-const fileList = ref<UploadImageItem[]>([])
-const showTip = computed(
-    () => props.isShowTip && (props.fileType || props.fileSize)
+const uploadList: Ref<UploadImageItem[]> = ref<UploadImageItem[]>([])
+const dialogImageUrl: Ref<string> = ref<string>("")
+const dialogVisible: Ref<boolean> = ref<boolean>(false)
+const fileList: Ref<UploadImageItem[]> = ref<UploadImageItem[]>([])
+const showTip: ComputedRef<boolean> = computed<boolean>(
+    (): boolean => props.isShowTip && Boolean(props.fileType || props.fileSize)
 )
 
-watch(() => props.modelValue, (val: any) => {
+watch((): UploadValue | undefined => props.modelValue, (val: UploadValue | undefined): void => {
   pending.clear()
   uploadList.value = []
   if (val) {
     // 首先将值转为数组
-    const list = Array.isArray(val) ? val : typeof val === 'string' ? val.split(',') : [val]
+    const list: (string | UploadImageItem)[] = Array.isArray(val) ? val : typeof val === 'string' ? val.split(',') : [val]
     // 然后将数组转为对象数组
-    fileList.value = list.map((item: any) => {
+    fileList.value = list.map((item: string | UploadImageItem): UploadImageItem => {
       if (typeof item === "string") {
         item = {name: item, url: item}
       }
@@ -125,14 +118,13 @@ watch(() => props.modelValue, (val: any) => {
     })
   } else {
     fileList.value = []
-    return []
   }
 }, {deep: true, immediate: true})
 
 // 上传前校验
 function handleBeforeUpload(file: UploadRawFile): boolean {
-  const extension = file.name.split('.').pop()?.toLowerCase()
-  const allowed = !props.fileType.length || props.fileType.some((type: string) => type.toLowerCase() === extension)
+  const extension: string | undefined = file.name.split('.').pop()?.toLowerCase()
+  const allowed: boolean = !props.fileType.length || props.fileType.some((type: string): boolean => type.toLowerCase() === extension)
   if (!allowed || !file.name.includes('.') || (file.type && !file.type.startsWith('image/'))) {
     modal.msgError(`文件格式不正确，请上传${props.fileType.join("/")}图片格式文件!`)
     return false
@@ -142,7 +134,7 @@ function handleBeforeUpload(file: UploadRawFile): boolean {
     return false
   }
   if (props.fileSize) {
-    const isLt = file.size <= props.fileSize * 1024 * 1024
+    const isLt: boolean = file.size <= props.fileSize * 1024 * 1024
     if (!isLt) {
       modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
       return false
@@ -172,7 +164,7 @@ function handleDelete(file: UploadFile): boolean {
     return true
   }
   if (uploading.value) return false
-  const findex = fileList.value.map((f: UploadImageItem) => f.name).indexOf(file.name)
+  const findex: number = fileList.value.map((f: UploadImageItem): string => f.name).indexOf(file.name)
   if (findex > -1) {
     fileList.value.splice(findex, 1)
     emit("update:modelValue", listToString(fileList.value))
@@ -184,7 +176,7 @@ function handleDelete(file: UploadFile): boolean {
 // 上传结束处理
 function uploadedSuccessfully(): void {
   if (!uploading.value && uploadList.value.length) {
-    fileList.value = fileList.value.filter((f: UploadImageItem) => f.url !== undefined).concat(uploadList.value)
+    fileList.value = fileList.value.filter((f: UploadImageItem): boolean => f.url !== undefined).concat(uploadList.value)
     uploadList.value = []
     emit("update:modelValue", listToString(fileList.value))
   }
@@ -198,14 +190,14 @@ function handleUploadError(error: Error, file: UploadFile): void {
 }
 
 // 预览
-function handlePictureCardPreview(file: any): void {
+function handlePictureCardPreview(file: UploadFile): void {
   dialogImageUrl.value = file.url || ''
   dialogVisible.value = true
 }
 
 // 对象转成指定字符串分隔
 function listToString(list: UploadImageItem[], separator?: string): string {
-  let strs = ""
+  let strs: string = ""
   separator = separator || ","
   for (let i in list) {
     if (undefined !== list[i].url && list[i].url.indexOf("blob:") !== 0) {
@@ -216,15 +208,15 @@ function listToString(list: UploadImageItem[], separator?: string): string {
 }
 
 // 初始化拖拽排序
-onMounted(() => {
+onMounted((): void => {
   if (props.drag && !props.disabled) {
-    nextTick(() => {
-      const element = imageUpload.value?.$el?.querySelector('.el-upload-list') as HTMLElement
+    nextTick((): void => {
+      const element: HTMLElement | null | undefined = imageUpload.value?.$el.querySelector<HTMLElement>('.el-upload-list')
       if (element) {
         Sortable.create(element, {
-          onMove: () => !uploading.value,
-          onEnd: (evt: any) => {
-            const movedItem = fileList.value.splice(evt.oldIndex, 1)[0]
+          onMove: (): boolean => !uploading.value,
+          onEnd: (evt: SortableEvent): void => {
+            const movedItem: UploadImageItem = fileList.value.splice(evt.oldIndex, 1)[0]
             fileList.value.splice(evt.newIndex, 0, movedItem)
             emit('update:modelValue', listToString(fileList.value))
           }

@@ -2,8 +2,11 @@ package com.ruoyi;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import org.slf4j.Marker;
 import org.springframework.boot.ansi.AnsiColor;
 import org.springframework.boot.logging.logback.ColorConverter;
+
+import java.util.List;
 
 import static com.ruoyi.common.constant.OperLogConstants.*;
 
@@ -13,7 +16,7 @@ public class ConsoleColorConverter extends ColorConverter {
     @Override
     protected String transform(ILoggingEvent event, String in) {
         if ("message".equals(getFirstOption())) {
-            var markers = event.getMarkerList();
+            List<Marker> markers = event.getMarkerList();
             if (markers == null || markers.isEmpty()) {
                 return in;
             }

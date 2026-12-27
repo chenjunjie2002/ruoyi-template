@@ -14,16 +14,16 @@
 import frames from '@/platinum-flow.webp'
 // #endif
 // #ifdef H5
-import {onMounted, onBeforeUnmount, ref} from 'vue'
+import {onMounted, onBeforeUnmount, ref, type Ref} from 'vue'
 import {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes} from '@paper-design/shaders'
 import {attachLiquidMetal} from '@shared/liquid-metal'
 
-const surface = ref<{$el: HTMLElement}>()
+const surface: Ref<{$el: HTMLElement} | undefined> = ref<{$el: HTMLElement}>()
 let release: ReturnType<typeof attachLiquidMetal>
-onMounted(() => {
+onMounted((): void => {
   release = attachLiquidMetal(surface.value!.$el, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 240000)
 })
-onBeforeUnmount(() => release?.())
+onBeforeUnmount((): void => release?.())
 // #endif
 </script>
 

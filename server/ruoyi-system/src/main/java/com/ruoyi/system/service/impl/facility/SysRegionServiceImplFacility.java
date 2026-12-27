@@ -5,10 +5,12 @@ import com.ruoyi.common.core.domain.dto.RegionCreateDto;
 import com.ruoyi.common.core.domain.entity.SysRegion;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.experimental.UtilityClass;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.ruoyi.common.constant.RegionConstants.*;
 
@@ -16,11 +18,12 @@ import static com.ruoyi.common.constant.RegionConstants.*;
 public class SysRegionServiceImplFacility {
     // 三种地区写操作共用注解校验。编号错误优先返回对应业务码。
     public <T> void checkParameters(Validator validator, T dto) {
-        var errors = validator.validate(dto);
+        Set<ConstraintViolation<T>> errors = validator.validate(dto);
         if (errors.isEmpty()) {
             return;
         }
-        if (errors.stream().anyMatch(error -> RegionCreateDto.Fields.regionCode.equals(error.getPropertyPath().toString()))) {
+        if (errors.stream().anyMatch((ConstraintViolation<T> error) ->
+                RegionCreateDto.Fields.regionCode.equals(error.getPropertyPath().toString()))) {
             throw new ServiceException(ErrorCodeEnums.REGION_CODE_INVALID);
         }
         throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT).setMessage(errors.iterator().next().getMessage());
@@ -48,19 +51,19 @@ public class SysRegionServiceImplFacility {
     /** 校验当前行、父行，返回本次是否修改了层级。 */
     public boolean validateHierarchy(SysRegion region, List<SysRegion> rows, boolean create) {
         String code = region.getId();
-        SysRegion current = rows.stream().filter(r -> code.equals(r.getId())).findFirst().orElse(null);
+        SysRegion current = rows.stream().filter((SysRegion r) -> code.equals(r.getId())).findFirst().orElse(null);
         if (create && current != null) {
             throw new ServiceException(ErrorCodeEnums.REGION_CODE_EXISTS);
         }
         if (!create) {
             requireRegion(current);
         }
-        SysRegion parent = rows.stream().filter(r -> region.getSysRegionId().equals(r.getId())).findFirst().orElse(null);
+        SysRegion parent = rows.stream().filter((SysRegion r) -> region.getSysRegionId().equals(r.getId())).findFirst().orElse(null);
         checkParent(region, parent);
         // 停用路径仍可用于原有记录的回显、改名，不允许后续新增或迁入。
         if (parent != null && (current == null || !parent.getId().equals(current.getSysRegionId()))) {
             boolean activePath = ROOT.equals(parent.getSysRegionId()) || rows.stream()
-                    .anyMatch(row -> row.getId().equals(parent.getSysRegionId()) && ENABLED.equals(row.getStatus()));
+                    .anyMatch((SysRegion row) -> row.getId().equals(parent.getSysRegionId()) && ENABLED.equals(row.getStatus()));
             if (!ENABLED.equals(parent.getStatus()) || !activePath) {
                 throw new ServiceException(ErrorCodeEnums.REGION_PARENT_NOT_FOUND).setMessage("上级地区已停用，请重新选择");
             }

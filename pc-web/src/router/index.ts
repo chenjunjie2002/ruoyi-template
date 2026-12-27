@@ -1,3 +1,11 @@
+import type {
+    RouteRecordRaw,
+    RouteLocationNormalizedGeneric,
+    Router,
+    RouteLocationNormalizedLoadedGeneric,
+    RouteComponent
+} from 'vue-router'
+import type {AppRoute} from '@/types'
 import {createRouter, createWebHistory} from 'vue-router'
 /* Layout */
 import Layout from '@/layout/index.vue'
@@ -12,7 +20,7 @@ import Layout from '@/layout/index.vue'
  *                                  // 你可以设置 alwaysShow: true，这样它就会忽略之前定义的规则，一直显示根路由
  * redirect: noRedirect             // 当设置 noRedirect 的时候该路由在面包屑导航中不可被点击
  * name:'router-name'               // 设定路由的名字，一定要填写不然使用<keep-alive>时会出现各种问题
- * query: '{"id": 1, "name": "ry"}' // 访问路由的默认传递参数
+ * query: '{"id": 1, "name": 'ry'}' // 访问路由的默认传递参数
  * roles: ['admin', 'common']       // 访问路由的角色权限
  * permissions: ['a:a:a', 'b:b:b']  // 访问路由的菜单权限
  * meta : {
@@ -25,7 +33,7 @@ import Layout from '@/layout/index.vue'
  */
 
 // 公共路由
-export const constantRoutes = [
+export const constantRoutes: AppRoute[] = [
     {
         path: '/redirect',
         component: Layout,
@@ -33,28 +41,28 @@ export const constantRoutes = [
         children: [
             {
                 path: '/redirect/:path(.*)',
-                component: () => import('@/views/redirect/index.vue')
+                component: (): Promise<{default: RouteComponent}> => import('@/views/redirect/index.vue')
             }
         ]
     },
     {
         path: '/login',
-        component: () => import('@/views/login.vue'),
+        component: (): Promise<{default: RouteComponent}> => import('@/views/login.vue'),
         hidden: true
     },
     {
         path: '/register',
-        component: () => import('@/views/register.vue'),
+        component: (): Promise<{default: RouteComponent}> => import('@/views/register.vue'),
         hidden: true
     },
     {
         path: "/:pathMatch(.*)*",
-        component: () => import('@/views/error/404.vue'),
+        component: (): Promise<{default: RouteComponent}> => import('@/views/error/404.vue'),
         hidden: true
     },
     {
         path: '/401',
-        component: () => import('@/views/error/401.vue'),
+        component: (): Promise<{default: RouteComponent}> => import('@/views/error/401.vue'),
         hidden: true
     },
     {
@@ -64,7 +72,7 @@ export const constantRoutes = [
         children: [
             {
                 path: '/index',
-                component: () => import('@/views/index.vue'),
+                component: (): Promise<{default: RouteComponent}> => import('@/views/index.vue'),
                 name: 'Index',
                 meta: {title: '首页', icon: 'dashboard', affix: true}
             }
@@ -72,7 +80,7 @@ export const constantRoutes = [
     },
     {
         path: '/lock',
-        component: () => import('@/views/lock.vue'),
+        component: (): Promise<{default: RouteComponent}> => import('@/views/lock.vue'),
         hidden: true,
         meta: {title: '锁定屏幕'}
     },
@@ -84,7 +92,7 @@ export const constantRoutes = [
         children: [
             {
                 path: 'profile/:activeTab?',
-                component: () => import('@/views/system/user/profile/index.vue'),
+                component: (): Promise<{default: RouteComponent}> => import('@/views/system/user/profile/index.vue'),
                 name: 'Profile',
                 meta: {title: '个人中心', icon: 'user'}
             }
@@ -93,7 +101,7 @@ export const constantRoutes = [
 ]
 
 // 字典数据沿用字典管理的查询权限和菜单，保留独立的记录历史入口。
-const changePages = [
+const changePages: { resource: string; key: string; title: string }[] = [
     {key: 'user', title: '用户变更日志'},
     {key: 'role', title: '角色变更日志'},
     {key: 'menu', title: '菜单变更日志'},
@@ -103,13 +111,13 @@ const changePages = [
     {key: 'data', title: '字典数据变更日志'},
     {key: 'config', title: '参数变更日志'},
     {key: 'notice', title: '公告变更日志'}
-].map(page => ({...page, resource: page.key === 'data' ? 'dict' : page.key}))
+].map((page: { key: string; title: string }): { resource: string; key: string; title: string } => ({...page, resource: page.key === 'data' ? 'dict' : page.key}))
 
-export const changePermissions = [...new Set(changePages.map(page => 'system:' + page.resource + ':query'))]
+export const changePermissions: string[] = [...new Set<string>(changePages.map((page: { resource: string; key: string; title: string }): string => 'system:' + page.resource + ':query'))]
 
 // 动态路由，基于用户权限动态去加载
-export const dynamicRoutes = [
-    ...changePages.map(({key, title, resource}) => ({
+export const dynamicRoutes: AppRoute[] = [
+    ...changePages.map(({key, title, resource}: { resource: string; key: string; title: string }): AppRoute => ({
         path: '/system/' + key + '-changes',
         component: Layout,
         hidden: true,
@@ -117,7 +125,7 @@ export const dynamicRoutes = [
         children: [
             {
                 path: 'index/:objectId(\\d+)?',
-                component: () => import('@/views/monitor/operlog/changes.vue'),
+                component: (): Promise<{default: RouteComponent}> => import('@/views/monitor/operlog/changes.vue'),
                 name: key.charAt(0).toUpperCase() + key.slice(1) + 'Changes',
                 meta: {title, activeMenu: '/system/' + resource, changeSource: key, noCache: true}
             }
@@ -131,7 +139,7 @@ export const dynamicRoutes = [
         children: [
             {
                 path: 'role/:userId(\\d+)',
-                component: () => import('@/views/system/user/authRole.vue'),
+                component: (): Promise<{default: RouteComponent}> => import('@/views/system/user/authRole.vue'),
                 name: 'AuthRole',
                 meta: {title: '分配角色', activeMenu: '/system/user'}
             }
@@ -145,7 +153,7 @@ export const dynamicRoutes = [
         children: [
             {
                 path: 'user/:roleId(\\d+)',
-                component: () => import('@/views/system/role/authUser.vue'),
+                component: (): Promise<{default: RouteComponent}> => import('@/views/system/role/authUser.vue'),
                 name: 'AuthUser',
                 meta: {title: '分配用户', activeMenu: '/system/role'}
             }
@@ -159,7 +167,7 @@ export const dynamicRoutes = [
         children: [
             {
                 path: 'index/:dictId(\\d+)',
-                component: () => import('@/views/system/dict/data.vue'),
+                component: (): Promise<{default: RouteComponent}> => import('@/views/system/dict/data.vue'),
                 name: 'Data',
                 meta: {title: '字典数据', activeMenu: '/system/dict'}
             }
@@ -167,10 +175,10 @@ export const dynamicRoutes = [
     }
 ]
 
-const router = createRouter({
+const router: Router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
-    routes: constantRoutes,
-    scrollBehavior(to, from, savedPosition) {
+    routes: constantRoutes as RouteRecordRaw[],
+    scrollBehavior(_to: RouteLocationNormalizedGeneric, _from: RouteLocationNormalizedLoadedGeneric, savedPosition: {left: number, top: number} | null): {left: number, top: number} | { top: number } {
         if (savedPosition) {
             return savedPosition
         }

@@ -1,9 +1,27 @@
+import type {RouteComponent, RouteMeta} from 'vue-router'
+
+/** 页面菜单已将服务端组件路径解析为 Vue 组件。 */
+export interface AppRoute {
+    path: string
+    name?: string
+    component?: RouteComponent | (() => Promise<{default: RouteComponent}>)
+    redirect?: string
+    meta?: RouteMeta & MetaVo & {affix?: boolean, activeMenu?: string}
+    children?: AppRoute[]
+    hidden?: boolean
+    alwaysShow?: boolean
+    query?: string
+    parentPath?: string
+    roles?: string[]
+    permissions?: string[]
+}
+
 /** 路由信息 */
 export interface RouterVo {
     /** 路由名字 */
     name?: string;
     /** 路由地址 */
-    path?: string;
+    path: string;
     /** 是否隐藏路由，当设置 true 的时候该路由不会再侧边栏出现 */
     hidden?: boolean;
     /** 重定向地址，当设置 noRedirect 的时候该路由在面包屑导航中不可被点击 */

@@ -60,10 +60,13 @@
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded, Router, LocationQueryRaw} from 'vue-router'
+import type {FuseResult} from 'fuse.js'
+import type {Ref, ComputedRef} from 'vue'
 import Fuse from 'fuse.js'
 import type {InputInstance, ScrollbarInstance} from 'element-plus'
-import type {LocationQueryRaw} from 'vue-router'
-import type {RouterVo} from '@/types/api/menu'
+import type {View} from '@/store/modules/tagsView'
+import type {AppRoute} from '@/types/api/menu'
 import {textParts} from '@shared/ui-fields'
 import {getNormalPath} from '@/utils/ruoyi'
 import {isExternal} from '@/utils/validate'
@@ -78,42 +81,42 @@ interface SearchItem {
   query?: LocationQueryRaw
 }
 
-const route = useRoute()
-const router = useRouter()
-const permissions = usePermissionStore()
-const tabs = useTagsViewStore()
-const listId = useId()
-const trigger = ref<HTMLButtonElement>()
-const searchInput = ref<InputInstance>()
-const scrollbar = ref<ScrollbarInstance>()
-const show = ref(false)
-const search = ref('')
-const activeIndex = ref(-1)
-const keyword = computed(() => search.value.trim())
-const openedPaths = computed(() => new Set(tabs.visitedViews.map(view => view.path)))
-const searchPool = computed(() => generateRoutes(permissions.defaultRoutes))
-const fuse = computed(() => new Fuse(searchPool.value, {
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
+const permissions: ReturnType<typeof usePermissionStore> = usePermissionStore()
+const tabs: ReturnType<typeof useTagsViewStore> = useTagsViewStore()
+const listId: string = useId()
+const trigger: Ref<HTMLButtonElement | undefined> = ref<HTMLButtonElement>()
+const searchInput: Ref<InputInstance | undefined> = ref<InputInstance>()
+const scrollbar: Ref<ScrollbarInstance | undefined> = ref<ScrollbarInstance>()
+const show: Ref<boolean> = ref<boolean>(false)
+const search: Ref<string> = ref<string>('')
+const activeIndex: Ref<number> = ref<number>(-1)
+const keyword: ComputedRef<string> = computed<string>((): string => search.value.trim())
+const openedPaths: ComputedRef<Set<string>> = computed<Set<string>>((): Set<string> => new Set<string>(tabs.visitedViews.map((view: View): string => view.path)))
+const searchPool: ComputedRef<SearchItem[]> = computed<SearchItem[]>((): SearchItem[] => generateRoutes(permissions.defaultRoutes))
+const fuse: ComputedRef<Fuse<SearchItem>> = computed<Fuse<SearchItem>>((): Fuse<SearchItem> => new Fuse(searchPool.value, {
   threshold: .2, ignoreLocation: true,
   keys: [{name: 'title', weight: .75}, {name: 'subtitle', weight: .25}]
 }))
 
-const options = computed(() => {
+const options: ComputedRef<SearchItem[]> = computed<SearchItem[]>((): SearchItem[] => {
   if (!keyword.value) return searchPool.value
-  const term = keyword.value.toLowerCase()
-  const exact = searchPool.value.filter(item => item.path.toLowerCase().includes(term))
-  const matches = fuse.value.search(keyword.value).map(result => result.item)
-  return [...new Set([...exact, ...matches])]
+  const term: string = keyword.value.toLowerCase()
+  const exact: SearchItem[] = searchPool.value.filter((item: SearchItem): boolean => item.path.toLowerCase().includes(term))
+  const matches: SearchItem[] = fuse.value.search(keyword.value).map((result: FuseResult<SearchItem>): SearchItem => result.item)
+  return [...new Set<SearchItem>([...exact, ...matches])]
 })
 
 // 从有权限的菜单生成入口。父级与路径保留在副标题中，优先展示可打开的页面名。
-function generateRoutes(routes: RouterVo[], base = '', ancestors: string[] = []): SearchItem[] {
+function generateRoutes(routes: AppRoute[], base: string = '', ancestors: string[] = []): SearchItem[] {
   const items: SearchItem[] = []
   for (const r of routes) {
     if (r.hidden || r.path == null) continue
-    const path = isExternal(r.path) ? r.path : getNormalPath(base + '/' + r.path)
-    const title = r.meta?.title
+    const path: string = isExternal(r.path) ? r.path : getNormalPath(base + '/' + r.path)
+    const title: string | undefined = r.meta?.title
     if (title && r.redirect !== 'noRedirect') {
-      const icon = r.meta?.icon
+      const icon: string | undefined = r.meta?.icon
       const item: SearchItem = {
         path, title, icon: icon && icon !== '#' ? icon : 'dashboard',
         subtitle: ancestors.length ? ancestors.join(' / ') + ' · ' + path : path
@@ -132,78 +135,78 @@ function generateRoutes(routes: RouterVo[], base = '', ancestors: string[] = [])
   return items
 }
 
-watch([show, options], () => {
+watch([show, options], (): void => {
   if (!show.value) return
   activeIndex.value = keyword.value && options.value.length ? 0 : -1
   scrollbar.value?.setScrollTop(0)
 }, {flush: 'post'})
 
-function open() {
+function open(): void {
   show.value = true
 }
 
-function focusSearch() {
+function focusSearch(): void {
   // Element Plus 在 open-auto-focus 之后的微任务中聚焦弹窗容器。
-  requestAnimationFrame(() => {
+  requestAnimationFrame((): void => {
     if (show.value) searchInput.value?.focus()
   })
 }
 
-function resetSearch() {
+function resetSearch(): void {
   search.value = ''
   focusSearch()
 }
 
-function onClosed() {
+function onClosed(): void {
   search.value = ''
   activeIndex.value = -1
   if (document.activeElement === document.body) trigger.value?.focus({preventScroll: true})
 }
 
-function choose(item: SearchItem) {
+function choose(item: SearchItem): void {
   show.value = false
   if (isExternal(item.path)) window.open(item.path, '_blank', 'noopener')
   else router.push({path: item.path, query: item.query})
 }
 
-function activatePointer(index: number, event: PointerEvent) {
+function activatePointer(index: number, event: PointerEvent): void {
   if (event.pointerType === 'mouse') activeIndex.value = index
 }
 
-function onInputKey(event: Event) {
+function onInputKey(event: Event): void {
   if (!(event instanceof KeyboardEvent)) return
   // 中文输入法的确认键只上屏，不跳转页面。
   if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return
-  const count = options.value.length
+  const count: number = options.value.length
   if (!count) return
   if (event.key === 'Enter') {
     event.preventDefault()
-    const item = options.value[activeIndex.value]
+    const item: SearchItem = options.value[activeIndex.value]
     if (item && !event.repeat) choose(item)
   } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault()
-    const down = event.key === 'ArrowDown'
+    const down: boolean = event.key === 'ArrowDown'
     activeIndex.value = activeIndex.value < 0 ? (down ? 0 : count - 1)
       : (activeIndex.value + (down ? 1 : -1) + count) % count
-    nextTick(() => document.getElementById(listId + '-' + activeIndex.value)?.scrollIntoView({block: 'nearest'}))
+    nextTick((): void => document.getElementById(listId + '-' + activeIndex.value)?.scrollIntoView({block: 'nearest'}))
   }
 }
 
-const isMac = /Mac/.test(navigator.platform)
-const shortcutLabel = isMac ? '⌘ K' : 'Ctrl K'
+const isMac: boolean = /Mac/.test(navigator.platform)
+const shortcutLabel: "⌘ K" | "Ctrl K" = isMac ? '⌘ K' : 'Ctrl K'
 
-function handleShortcut(event: KeyboardEvent) {
+function handleShortcut(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
       event.key.toLowerCase() !== 'k' || !(isMac ? event.metaKey : event.ctrlKey)) return
-  if (!show.value && Array.from(document.querySelectorAll('[aria-modal="true"]')).some(el => el.getClientRects().length)) return
+  if (!show.value && Array.from(document.querySelectorAll('[aria-modal="true"]')).some((el: Element): number => el.getClientRects().length)) return
   event.preventDefault()
   if (event.repeat) return
   if (show.value) searchInput.value?.select()
   else open()
 }
 
-onMounted(() => window.addEventListener('keydown', handleShortcut))
-onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
+onMounted((): void => window.addEventListener('keydown', handleShortcut))
+onBeforeUnmount((): void => window.removeEventListener('keydown', handleShortcut))
 </script>
 
 <style lang="scss" scoped>

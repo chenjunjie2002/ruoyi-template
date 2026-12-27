@@ -5,8 +5,11 @@
 </template>
 
 <script setup lang="ts">
+import type {PropType} from 'vue'
+import type {TreeRow} from '@shared/tree-branches'
+
 defineOptions({options: {virtualHost: true}})
-defineProps({branch: {type: Object, required: true}, active: Boolean, dot: Boolean})
+defineProps({branch: {type: Object as PropType<Pick<TreeRow<unknown>, 'lines' | 'open'>>, required: true}, active: Boolean, dot: Boolean})
 </script>
 
 <style scoped lang="scss">

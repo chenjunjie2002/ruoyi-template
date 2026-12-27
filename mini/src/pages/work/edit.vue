@@ -96,8 +96,10 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/utils/request'
+import type {DictOption} from '@/store/modules/dict'
 import TreeGuides from '@/components/TreeGuides.vue'
-import {listedTreeRows, treeRows} from '@shared/tree-branches'
+import {listedTreeRows, treeRows, type TreeRow} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
@@ -106,10 +108,10 @@ import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
 import {isMenuQuery, maxSortOrder, menuPayload, pageSelection} from '@shared/ui-fields'
 import {buttonActions, statusTone} from '@shared/button-actions'
 import {mobilePattern, emailPattern} from '@/utils/validate'
-import {computed, nextTick, ref, shallowRef} from 'vue'
+import {computed, nextTick, ref, shallowRef, type Ref, type ComputedRef, type ShallowRef} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
-import Quill from 'quill'
+import Quill, {type Range} from 'quill'
 import 'quill/dist/quill.core.css'
 import {uploadFile} from '@/api/common'
 // #endif
@@ -123,8 +125,8 @@ import {
   workPages,
   yesNo
 } from '@/utils/constant'
-import type {Menu, TreeOption, UserDetail, WorkForm, WorkRow} from '@/api/system/work'
-import type {EditablePage} from '@/utils/constant'
+import type {Menu, TreeOption, UserDetail, WorkForm, WorkRow, Department} from '@/api/system/work'
+import type {EditablePage, WorkPageConfig} from '@/utils/constant'
 import {getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
 import {useDict} from '@/utils/dict'
 import useDictStore from '@/store/modules/dict'
@@ -153,56 +155,60 @@ interface Choice {
   menuType?: string
   branch?: WorkRow['branch']
 }
-type MenuNode = ReturnType<typeof flattenTree>[number]
+interface MenuNode extends Choice {
+  disabled: boolean
+  parentIds: string[]
+  branch: NonNullable<Choice['branch']>
+}
 type Selection = 'all' | 'invert' | 'clear'
 
-const navigationTitle = ref('系统管理')
-const type = ref<EditablePage>('user')
-const authorized = ref(false)
-const id = ref('')
-const dictType = ref('')
-const loading = ref(true)
-const failed = ref<false | ReturnType<typeof loadFailure>>(false)
-const saving = ref(false)
+const navigationTitle: Ref<string> = ref<string>('系统管理')
+const type: Ref<EditablePage> = ref<EditablePage>('user')
+const authorized: Ref<boolean> = ref<boolean>(false)
+const id: Ref<string> = ref<string>('')
+const dictType: Ref<string> = ref<string>('')
+const loading: Ref<boolean> = ref<boolean>(true)
+const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
+const saving: Ref<boolean> = ref<boolean>(false)
 // #ifndef H5
-const editorFocused = ref(false)
+const editorFocused: Ref<boolean> = ref<boolean>(false)
 // #endif
-const uploading = ref(false)
-const form = ref<WorkForm>({})
+const uploading: Ref<boolean> = ref<boolean>(false)
+const form: Ref<WorkForm> = ref<WorkForm>({})
 let originalMenu: WorkForm | undefined
-const touched = ref(new Set<string>())
-const submitted = ref(false)
-const focusKey = ref('')
-const loadedOptions = ref<Record<string, Choice[]>>({})
-const options = computed<Record<string, Choice[]>>(() => {
-  const choices = loadedOptions.value
+const touched: Ref<Set<string>> = ref<Set<string>>(new Set<string>())
+const submitted: Ref<boolean> = ref<boolean>(false)
+const focusKey: Ref<string> = ref<string>('')
+const loadedOptions: Ref<Record<string, Choice[]>> = ref<Record<string, Choice[]>>({})
+const options: ComputedRef<Record<string, Choice[]>> = computed<Record<string, Choice[]>>((): Record<string, Choice[]> => {
+  const choices: Record<string, Choice[]> = loadedOptions.value
   if (type.value !== 'menu' || !choices.parentId) return choices
   // 菜单页下只能挂按钮。保留完整树和当前选择，改选目录或主类目后恢复其他类型。
   if (form.value.menuType !== menuType.button) {
-    return {...choices, parentId: choices.parentId.map(parent =>
+    return {...choices, parentId: choices.parentId.map((parent: Choice): Choice =>
         parent.menuType === menuType.page ? {...parent, disabled: true} : parent)}
   }
-  const parent = choices.parentId.find(item => item.value === form.value.parentId)
+  const parent: Choice | undefined = choices.parentId.find((item: Choice): boolean => item.value === form.value.parentId)
   if (parent?.menuType !== menuType.page) return choices
-  return {...choices, menuType: choices.menuType.map(item =>
+  return {...choices, menuType: choices.menuType.map((item: Choice): Choice =>
       item.value === menuType.button ? item : {...item, disabled: true})}
 })
-const menuTree = shallowRef<TreeOption[]>([])
-const menuNodes = computed(() => flattenTree(menuTree.value))
-const menuSearch = ref('')
-const selectedMenus = ref(new Set<string>())
-const activeTab = ref(0)
-const editorGuard = protectEditor(() => JSON.stringify([
+const menuTree: ShallowRef<TreeOption[]> = shallowRef<TreeOption[]>([])
+const menuNodes: ComputedRef<MenuNode[]> = computed<MenuNode[]>((): MenuNode[] => flattenTree(menuTree.value))
+const menuSearch: Ref<string> = ref<string>('')
+const selectedMenus: Ref<Set<string>> = ref<Set<string>>(new Set<string>())
+const activeTab: Ref<number> = ref<number>(0)
+const editorGuard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON.stringify([
   {...form.value, postIds: form.value.postIds?.slice().sort(), roleIds: form.value.roleIds?.slice().sort()},
   [...selectedMenus.value].sort()
-]), () => saving.value || uploading.value)
-const page = computed(() => workPages[type.value])
+]), (): boolean => saving.value || uploading.value)
+const page: ComputedRef<WorkPageConfig> = computed<WorkPageConfig>((): WorkPageConfig => workPages[type.value])
 
-const assignmentChoices = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}].map(withTone)
-const status = {key: 'status', label: '状态', dict: 'sys_normal_disable', initial: normalStatus}
-const remark = {key: 'remark', label: '备注', input: 'textarea', max: 500}
-const order = {key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true}
-const email = {key: 'email', label: '邮箱', max: 50}
+const assignmentChoices: (Choice & {tagClass: string})[] = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}].map(withTone)
+const status: FormField = {key: 'status', label: '状态', dict: 'sys_normal_disable', initial: normalStatus}
+const remark: FormField = {key: 'remark', label: '备注', input: 'textarea', max: 500}
+const order: FormField = {key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true}
+const email: FormField = {key: 'email', label: '邮箱', max: 50}
 const fields: Record<EditablePage, FormField[]> = {
   user: [
     {key: 'userName', label: '用户名称', required: true, max: 20},
@@ -284,85 +290,87 @@ const fields: Record<EditablePage, FormField[]> = {
   ]
 }
 
-const visibleFields = computed(() => fields[type.value].filter(({key}) => {
+const visibleFields: ComputedRef<FormField[]> = computed<FormField[]>((): FormField[] => fields[type.value].filter(({key}: FormField): boolean => {
   if (key === 'password') return !id.value
   if (type.value !== 'menu') return true
-  const kind = form.value.menuType
+  const kind: string | undefined = form.value.menuType
   if (key === 'perms') return kind !== menuType.directory
   if (['component', 'query', 'isCache', 'routeName'].includes(key)) return kind === menuType.page
   if (['path', 'isFrame', 'visible', 'icon'].includes(key)) return kind !== menuType.button
   return true
 }))
 
-function hasParent(option: Choice) {
+function hasParent(option: Choice): boolean {
   return !!option.branch?.lines.length
 }
 
-function flattenTree(nodes: TreeOption[]) {
-  return treeRows(nodes, node => node.id, node => node.children).map(({node, parents, lines, open}) => ({
-    value: node.id, text: node.label, disabled: !!node.disabled, parentIds: parents, branch: {lines, open}
-  }))
+function flattenTree(nodes: TreeOption[]): MenuNode[] {
+  return treeRows<TreeOption>(nodes, (node: TreeOption): string => node.id,
+      (node: TreeOption): TreeOption[] | undefined => node.children)
+      .map(({node, parents, lines, open}: TreeRow<TreeOption>): MenuNode => ({
+        value: node.id, text: node.label, disabled: !!node.disabled, parentIds: parents, branch: {lines, open}
+      }))
 }
 
-const visibleMenus = computed(() => {
-  const query = menuSearch.value.trim().toLowerCase()
+const visibleMenus: ComputedRef<MenuNode[]> = computed<MenuNode[]>((): MenuNode[] => {
+  const query: string = menuSearch.value.trim().toLowerCase()
   if (!query) return menuNodes.value
   // 命中父级时展开完整子树。其余祖先只标明路径，禁止由它勾选未展示的分支。
   function matches(nodes: TreeOption[]): TreeOption[] {
-    return nodes.flatMap(node => {
+    return nodes.flatMap((node: TreeOption): TreeOption[] => {
       if (node.label.toLowerCase().includes(query)) return [node]
-      const children = node.children ? matches(node.children) : []
+      const children: TreeOption[] = node.children ? matches(node.children) : []
       return children.length ? [{...node, children, disabled: true}] : []
     })
   }
   return flattenTree(matches(menuTree.value))
 })
 
-function withTone(choice: Choice) {
+function withTone(choice: Choice): Choice & {tagClass: string} {
   return {...choice, tagClass: statusTone(choice.text)}
 }
 
-async function loadOptions(data?: UserDetail) {
+async function loadOptions(data?: UserDetail): Promise<void> {
   const choices: Record<string, Choice[]> = {}
-  const dictFields = fields[type.value].filter((item): item is FormField & {dict: string} => !!item.dict)
-  const dictionaries = await useDict(...dictFields.map(item => item.dict))
+  const dictFields: (FormField & { dict: string })[] = fields[type.value].filter((item: FormField): item is FormField & {dict: string} => !!item.dict)
+  const dictionaries: Record<string, DictOption[]> = await useDict(...dictFields.map((item: FormField & { dict: string }): string => item.dict))
   for (const item of dictFields) choices[item.key] = dictionaries[item.dict].map(withTone)
 
   if (data) {
-    const {data: departments} = await getDeptTree()
+    const {data: departments}: R<TreeOption[]> = await getDeptTree()
     choices.deptId = flattenTree(departments)
-    choices.postIds = data.posts.map(post => ({
+    choices.postIds = data.posts.map((post: { postId: string; postName: string; status: string }): { value: string; text: string; disabled: boolean } => ({
       value: post.postId, text: post.postName, disabled: post.status !== normalStatus
     }))
-    choices.roleIds = data.roles.map(role => ({
+    choices.roleIds = data.roles.map((role: { roleId: string; roleName: string; status: string }): { value: string; text: string; disabled: boolean } => ({
       value: role.roleId, text: role.roleName, disabled: role.status !== normalStatus
     }))
   }
   if (type.value === 'dept') {
-    const {data: departments} = id.value ? await getDeptParents(id.value) : await workApi.dept.list()
-    choices.parentId = listedTreeRows(departments, 'deptId').map(({node, lines, open}) => ({
+    const {data: departments}: R<Department[]> = id.value ? await getDeptParents(id.value) : await workApi.dept.list()
+    choices.parentId = listedTreeRows<'deptId', Department>(departments, 'deptId').map(({node, lines, open}: TreeRow<Department>): Choice => ({
       value: node.deptId, text: node.deptName, disabled: node.status !== normalStatus, branch: {lines, open}
     }))
     if (form.value.parentId === rootId) choices.parentId.unshift({text: '主类目', value: rootId})
   }
   if (type.value === 'role') {
-    const {data: tree} = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
+    const {data: tree}: R<TreeOption[]> | R<{ menus: TreeOption[]; checkedKeys: string[] }> = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
     menuTree.value = Array.isArray(tree) ? tree : tree.menus
-    const selected = new Set(Array.isArray(tree) ? [] : tree.checkedKeys)
+    const selected: Set<string> = new Set<string>(Array.isArray(tree) ? [] : tree.checkedKeys)
     if (form.value.menuCheckStrictly) {
       for (const node of menuNodes.value) {
-        if (selected.has(node.value)) node.parentIds.forEach(parent => selected.add(parent))
+        if (selected.has(node.value)) node.parentIds.forEach((parent: string): Set<string> => selected.add(parent))
       }
     }
     selectedMenus.value = selected
   }
   if (type.value === 'menu') {
-    const {data: menus} = await workApi.menu.list()
-    const byId = new Map(menus.map(menu => [menu.menuId, menu]))
-    const candidates = []
+    const {data: menus}: R<Menu[]> = await workApi.menu.list()
+    const byId: Map<string, Menu> = new Map<string, Menu>(menus.map((menu: Menu): [string, Menu] => [menu.menuId, menu]))
+    const candidates: Menu[] = []
     for (const menu of menus) {
       if (menu.menuType === menuType.button) continue
-      const path = new Set<string>()
+      const path: Set<string> = new Set<string>()
       let parent: Menu | undefined = menu
       while (parent && !path.has(parent.menuId)) {
         path.add(parent.menuId)
@@ -372,12 +380,12 @@ async function loadOptions(data?: UserDetail) {
         candidates.push(menu)
       }
     }
-    choices.parentId = [{text: '主类目', value: rootId}, ...listedTreeRows(candidates, 'menuId')
-        .map(({node, lines, open}) => ({value: node.menuId, text: node.menuName, menuType: node.menuType, branch: {lines, open}}))]
-    const children = id.value ? menus.filter(menu => menu.parentId === id.value) : []
+    choices.parentId = [{text: '主类目', value: rootId}, ...listedTreeRows<'menuId', Menu>(candidates, 'menuId')
+        .map(({node, lines, open}: TreeRow<Menu>): Choice => ({value: node.menuId, text: node.menuName, menuType: node.menuType, branch: {lines, open}}))]
+    const children: Menu[] = id.value ? menus.filter((menu: Menu): boolean => menu.parentId === id.value) : []
     choices.menuType = [
       {text: '目录', value: menuType.directory},
-      {text: '菜单', value: menuType.page, disabled: children.some(child => child.menuType !== menuType.button)},
+      {text: '菜单', value: menuType.page, disabled: children.some((child: Menu): boolean => child.menuType !== menuType.button)},
       {text: '按钮', value: menuType.button, disabled: children.length > 0}
     ]
     choices.isFrame = choices.isCache = [
@@ -394,47 +402,47 @@ async function loadOptions(data?: UserDetail) {
   loadedOptions.value = choices
 }
 
-const selectionButtons = [
+const selectionButtons: readonly (typeof buttonActions.all & {key: Selection})[] = [
   {key: 'all', ...buttonActions.all},
   {key: 'invert', ...buttonActions.invert},
   {key: 'clear', ...buttonActions.deselect}
 ] as const
 
-function assigned(key: string) {
-  const selected = form.value[key]
+function assigned(key: string): string[] {
+  const selected: string | number | boolean | string[] | undefined = form.value[key]
   return Array.isArray(selected) ? selected : []
 }
 
-function selectOptions(key: string, action: Selection) {
-  const enabled = options.value[key].filter(choice => !choice.disabled).map(choice => choice.value)
+function selectOptions(key: string, action: Selection): void {
+  const enabled: string[] = options.value[key].filter((choice: Choice): boolean => !choice.disabled).map((choice: Choice): string => choice.value)
   form.value[key] = pageSelection(assigned(key), enabled, action)
 }
 
-function selectMenus(action: Selection) {
+function selectMenus(action: Selection): void {
   if (menuSearch.value.trim()) return
-  const nodes = menuNodes.value.filter(node => !node.disabled)
-  const keys = nodes.map(node => node.value)
-  const selected = new Set(pageSelection([...selectedMenus.value], keys, action))
+  const nodes: MenuNode[] = menuNodes.value.filter((node: MenuNode): boolean => !node.disabled)
+  const keys: string[] = nodes.map((node: MenuNode): string => node.value)
+  const selected: Set<string> = new Set<string>(pageSelection([...selectedMenus.value], keys, action))
   if (form.value.menuCheckStrictly) {
-    const enabled = new Set(keys)
+    const enabled: Set<string> = new Set<string>(keys)
     for (const node of menuNodes.value) {
-      if (selected.has(node.value)) node.parentIds.forEach(id => { if (enabled.has(id)) selected.add(id) })
+      if (selected.has(node.value)) node.parentIds.forEach((id: string): void => { if (enabled.has(id)) selected.add(id) })
     }
   }
   selectedMenus.value = selected
 }
 
-function setAssignment(key: string, id: string, flag: string) {
-  const selected = new Set(assigned(key))
+function setAssignment(key: string, id: string, flag: string): void {
+  const selected: Set<string> = new Set<string>(assigned(key))
   if (flag === yesNo.yes) selected.add(id)
   else selected.delete(id)
   form.value[key] = [...selected]
 }
 
-function toggleMenu(node: MenuNode) {
+function toggleMenu(node: MenuNode): void {
   if (node.disabled) return
-  const selected = selectedMenus.value
-  const checked = !selected.has(node.value)
+  const selected: Set<string> = selectedMenus.value
+  const checked: boolean = !selected.has(node.value)
   if (checked) selected.add(node.value)
   else selected.delete(node.value)
   if (!form.value.menuCheckStrictly) return
@@ -444,8 +452,8 @@ function toggleMenu(node: MenuNode) {
     else selected.delete(child.value)
   }
   for (const parent of [...node.parentIds].reverse()) {
-    if (menuNodes.value.find(item => item.value === parent)?.disabled) continue
-    if (checked || menuNodes.value.some(item => item.parentIds.includes(parent) && selected.has(item.value))) {
+    if (menuNodes.value.find((item: MenuNode): boolean => item.value === parent)?.disabled) continue
+    if (checked || menuNodes.value.some((item: MenuNode): boolean => item.parentIds.includes(parent) && selected.has(item.value))) {
       selected.add(parent)
     } else {
       selected.delete(parent)
@@ -453,11 +461,11 @@ function toggleMenu(node: MenuNode) {
   }
 }
 
-async function loadForm() {
+async function loadForm(): Promise<void> {
   loading.value = true
   failed.value = false
   try {
-    const key = type.value
+    const key: EditablePage = type.value
     let data: UserDetail | undefined
     let record: WorkRow = {}
     if (key === 'user') {
@@ -473,7 +481,7 @@ async function loadForm() {
     const values: WorkForm = {}
     for (const field of fields[key]) {
       if (field.multiple || (field.key === 'password' && id.value)) continue
-      const value = record[field.key]
+      const value: unknown = record[field.key]
       values[field.key] = typeof value === 'string' || typeof value === 'number' ? value : field.initial ?? ''
     }
     if (id.value) {
@@ -497,20 +505,20 @@ async function loadForm() {
     if (type.value === 'notice') {
       loading.value = false
       await nextTick()
-      const root = document.getElementById('noticeEditor')
+      const root: HTMLElement | null = document.getElementById('noticeEditor')
       if (!root) return
       editor = new Quill(root, {
         modules: {toolbar: false, uploader: {mimetypes: imageMimeTypes, handler: insertImages}}
       })
-      const content = editor.clipboard.convert({html: values.noticeContent})
+      const content: ReturnType<typeof editor.clipboard.convert> = editor.clipboard.convert({html: values.noticeContent})
       editor.setContents(content, 'silent')
-      editor.on('text-change', () => {
+      editor.on('text-change', (): void => {
         form.value.noticeContent = editor.root.innerHTML
       })
     }
     // #endif
     editorGuard.begin()
-  } catch (error) {
+  } catch (error: unknown) {
     failed.value = loadFailure(error)
   } finally {
     loading.value = false
@@ -520,29 +528,29 @@ async function loadForm() {
 // #ifdef H5
 let editor: Quill
 
-function chooseImage() {
+function chooseImage(): void {
   if (!editor || uploading.value) return
-  const range = editor.getSelection() || {index: editor.getLength() - 1, length: 0}
+  const range: Range = editor.getSelection() || {index: editor.getLength() - 1, length: 0}
   uni.chooseImage({
     count: 1,
-    success: result => insertImages(range, result.tempFiles as File[])
+    success: (result: UniApp.ChooseImageSuccessCallbackResult): Promise<void> => insertImages(range, result.tempFiles as File[])
   })
 }
 
 // 选择、粘贴和拖放图片都复用直传，避免把图片二进制写入公告正文。
-async function insertImages(range: {index: number}, files: File[]) {
+async function insertImages(range: {index: number}, files: File[]): Promise<void> {
   if (saving.value || uploading.value) return
   uploading.value = true
-  let index = range.index
+  let index: number = range.index
   try {
     for (const file of files) {
       if (!imageMimeTypes.includes(file.type)) {
         modal.msgError('图片格式错误!')
         return
       }
-      const filePath = URL.createObjectURL(file)
+      const filePath: string = URL.createObjectURL(file)
       try {
-        const {url} = await uploadFile(filePath, file.name, false)
+        const {url}: { key: string; url: string } = await uploadFile(filePath, file.name, false)
         editor.insertEmbed(index, 'image', url, 'user')
         index++
       } finally {
@@ -550,7 +558,7 @@ async function insertImages(range: {index: number}, files: File[]) {
       }
     }
     editor.setSelection(index, 0)
-  } catch (error) {
+  } catch (error: unknown) {
     if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
   } finally {
     uploading.value = false
@@ -558,21 +566,21 @@ async function insertImages(range: {index: number}, files: File[]) {
 }
 
 // 图文混合粘贴不会经过 Quill 的文件上传回调，保存前处理内嵌图片。
-async function uploadInlineImages() {
-  const images = editor.root.querySelectorAll('img')
+async function uploadInlineImages(): Promise<boolean> {
+  const images: NodeListOf<HTMLImageElement> = editor.root.querySelectorAll('img')
   for (const image of images) {
-    const src = image.getAttribute('src') || ''
+    const src: string = image.getAttribute('src') || ''
     if (/^https?:\/\//i.test(src)) continue
-    const mime = /^data:(image\/[a-z]+);base64,/i.exec(src)?.[1]?.toLowerCase()
+    const mime: string | undefined = /^data:(image\/[a-z]+);base64,/i.exec(src)?.[1]?.toLowerCase()
     if (!mime || !imageMimeTypes.includes(mime)) {
       modal.msgError('图片格式错误!')
       return false
     }
     try {
-      const {url} = await uploadFile(src, 'notice.' + mime.split('/')[1], false)
+      const {url}: { key: string; url: string } = await uploadFile(src, 'notice.' + mime.split('/')[1], false)
       image.src = url
       form.value.noticeContent = editor.root.innerHTML
-    } catch (error) {
+    } catch (error: unknown) {
       if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
       return false
     }
@@ -583,9 +591,9 @@ async function uploadInlineImages() {
 // #endif
 
 // #ifndef H5
-function initEditor() {
+function initEditor(): void {
   if (!form.value.noticeContent) return
-  uni.createSelectorQuery().select('#noticeEditor').context(node => {
+  uni.createSelectorQuery().select('#noticeEditor').context((node: UniApp.NodeInfo | UniApp.NodeInfo[]): void => {
     if (!Array.isArray(node) && node.context && 'setContents' in node.context) {
       node.context.setContents({html: form.value.noticeContent})
     }
@@ -594,19 +602,19 @@ function initEditor() {
 
 // #endif
 
-function finishInput(key: string, value: string) {
+function finishInput(key: string, value: string): void {
   if (String(form.value[key] ?? '') !== value) form.value[key] = value
   touched.value.add(key)
   if (focusKey.value === key) focusKey.value = ''
 }
 
 // 失焦后只提示已编辑项。尝试提交后，所有当前可见字段随输入同步修正。
-const fieldErrors = computed(() => {
+const fieldErrors: ComputedRef<Record<string, string>> = computed<Record<string, string>>((): Record<string, string> => {
   const errors: Record<string, string> = {}
   for (const item of visibleFields.value) {
-    const key = item.key
+    const key: string = item.key
     if (!submitted.value && !touched.value.has(key)) continue
-    const value = String(form.value[key] ?? '')
+    const value: string = String(form.value[key] ?? '')
     if (item.required && !value.trim()) errors[key] = item.label + '不能为空'
     else if (item.input === 'number' && (!/^\d+$/.test(value) || Number(value) > maxSortOrder)) {
       errors[key] = item.label + '必须为 0 到 ' + maxSortOrder + ' 的整数'
@@ -623,10 +631,10 @@ const fieldErrors = computed(() => {
   return errors
 })
 
-async function submit() {
+async function submit(): Promise<void> {
   if (saving.value || uploading.value) return
   submitted.value = true
-  const [invalid] = Object.keys(fieldErrors.value)
+  const [invalid]: string[] = Object.keys(fieldErrors.value)
   if (invalid) {
     activeTab.value = 0
     await locateField(invalid)
@@ -634,8 +642,8 @@ async function submit() {
     return
   }
   saving.value = true
-  const api = workApi[type.value]
-  const data = type.value === 'menu' ? menuPayload(form.value, originalMenu) : {...form.value}
+  const api: typeof workApi[EditablePage] = workApi[type.value]
+  const data: WorkForm = type.value === 'menu' ? menuPayload(form.value, originalMenu) : {...form.value}
   for (const item of visibleFields.value) {
     if (item.input === 'number') data[item.key] = Number(data[item.key])
   }
@@ -664,20 +672,26 @@ async function submit() {
   }
 }
 
-async function cancel() {
+async function cancel(): Promise<void> {
   if (await editorGuard.leave()) back()
 }
 
-function back() {
+function back(): Promise<unknown> {
   return tab.navigateBack('/pages/work/index')
 }
 
-onLoad((params = {}) => {
-  const key = params.type as EditablePage
-  if (!Object.prototype.hasOwnProperty.call(fields, key)) return
+interface EditParams {
+  type?: EditablePage
+  id?: string
+  dictType?: string
+}
+
+onLoad((params: EditParams = {}): void => {
+  const key: EditablePage | undefined = params.type
+  if (!key || !Object.prototype.hasOwnProperty.call(fields, key)) return
   if (params.id && !/^[1-9]\d*$/.test(params.id)) return
   if (key === 'data' && !params.dictType) return
-  const permission = workPages[key].permission
+  const permission: string = workPages[key].permission
   if (!auth.hasPermi(permission + ':list')) return
   if (params.id && !auth.hasPermiAnd([permission + ':edit', permission + ':query'])) return
   if (!params.id && !auth.hasPermi(permission + ':add')) return
@@ -691,7 +705,7 @@ onLoad((params = {}) => {
   loadForm()
 })
 
-const {visible: showTop, scroll} = pageTop()
+const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
 </script>
 

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.converter.SysHolidayConverter;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
+import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
 import com.ruoyi.common.core.domain.vo.HolidayCalendarVo;
 import com.ruoyi.common.exception.ServiceException;
@@ -43,18 +44,18 @@ public class SysHolidayServiceImpl extends ServiceImpl<SysHolidayMapper, SysHoli
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public HolidayCalendarVo getYear(int year) {
         checkYear(year);
-        var rows = calendarDays(year);
-        var events = eventService.listEvents(rows);
+        List<SysHoliday> rows = calendarDays(year);
+        List<SysHolidayEvent> events = eventService.listEvents(rows);
         int length = Year.of(year).length();
-        boolean missingDates = rows.stream().filter(row -> row.getScheduleYear() == year).count() != length;
-        if (missingDates || events.stream().filter(event -> SOLAR_TERM.getValue().equals(event.getEventType())).count()
+        boolean missingDates = rows.stream().filter((SysHoliday row) -> row.getScheduleYear() == year).count() != length;
+        if (missingDates || events.stream().filter((SysHolidayEvent event) -> SOLAR_TERM.getValue().equals(event.getEventType())).count()
                 != SOLAR_TERMS_PER_YEAR) {
             // 按需补全日期和历法事件。普通查询始终不调用外部接口。
             if (missingDates) {
                 baseMapper.ensureDays(SysHolidayConverter.localDays(year));
             }
-            var locked = baseMapper.lockSchedule(year);
-            if (locked.stream().filter(day -> Constants.NOT_DELETED.equals(day.getDelFlag())
+            List<SysHoliday> locked = baseMapper.lockSchedule(year);
+            if (locked.stream().filter((SysHoliday day) -> Constants.NOT_DELETED.equals(day.getDelFlag())
                     && day.getHolidayDate().getYear() == year).count() != length) {
                 throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
             }
@@ -93,17 +94,17 @@ public class SysHolidayServiceImpl extends ServiceImpl<SysHolidayMapper, SysHoli
         }
         checkCalendar(year, calendar);
         // 外部公告通过校验后才锁定本年度，避免较慢的请求覆盖期间已提交的同步。
-        var previous = baseMapper.lockSchedule(year);
-        if (previous.stream().anyMatch(old -> old.getSyncedAt() != null && old.getSyncedAt().isAfter(startedAt))) {
+        List<SysHoliday> previous = baseMapper.lockSchedule(year);
+        if (previous.stream().anyMatch((SysHoliday old) -> old.getSyncedAt() != null && old.getSyncedAt().isAfter(startedAt))) {
             throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
         }
-        var syncedAt = LocalDateTime.now(TIME_ZONE).truncatedTo(ChronoUnit.MILLIS);
-        var rows = SysHolidayConverter.holidaySchedulePojoToSysHoliday(calendar, previous, syncedAt);
+        LocalDateTime syncedAt = LocalDateTime.now(TIME_ZONE).truncatedTo(ChronoUnit.MILLIS);
+        List<SysHoliday> rows = SysHolidayConverter.holidaySchedulePojoToSysHoliday(calendar, previous, syncedAt);
         if (baseMapper.saveSchedule(rows) < rows.size()) {
             throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
         }
         eventService.syncEvents(rows, calendar);
-        var current = calendarDays(year);
+        List<SysHoliday> current = calendarDays(year);
         return SysHolidayConverter.sysHolidayToHolidayCalendarVo(year, current, eventService.listEvents(current));
     }
 

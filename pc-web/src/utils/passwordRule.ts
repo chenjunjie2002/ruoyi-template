@@ -1,3 +1,5 @@
+import type {ComputedRef, Ref} from 'vue'
+import type {FormItemRule} from 'element-plus'
 /**
  * 密码强度规则
  * 根据参数 chrtype 动态生成校验规则
@@ -14,7 +16,7 @@ import {passwordLength, passwordPattern} from '@shared/ui-fields'
 import cache from '@/plugins/cache'
 
 // 密码限制类型
-const pwdChrType: Ref<string> = ref(cache.session.get('pwrChrtype') || '0')
+const pwdChrType: Ref<string> = ref<string>(cache.session.get('pwrChrtype') || '0')
 
 // 各类型对应的正则、错误提示
 const PWD_RULES: Record<string, { pattern: RegExp; message: string }> = {
@@ -28,10 +30,18 @@ const PWD_RULES: Record<string, { pattern: RegExp; message: string }> = {
     }
 }
 
-export function usePasswordRule() {
+interface PasswordRules {
+    pwdChrType: Ref<string>
+    pwdValidator: ComputedRef<FormItemRule[]>
+    infoPwdValidator: ComputedRef<FormItemRule[]>
+    registerPwdValidator: ComputedRef<FormItemRule[]>
+    pwdPromptValidator(value: string): string | true
+}
+
+export function usePasswordRule(): PasswordRules {
     // 默认密码校验
-    const pwdValidator = computed(() => {
-        const rule = PWD_RULES[pwdChrType.value] || PWD_RULES['0']
+    const pwdValidator: ComputedRef<FormItemRule[]> = computed<FormItemRule[]>((): FormItemRule[] => {
+        const rule: { pattern: RegExp; message: string } = PWD_RULES[pwdChrType.value] || PWD_RULES['0']
         return [
             {required: true, message: '密码不能为空', trigger: 'blur'},
             {...passwordLength, message: '密码长度必须介于 6 和 20 之间', trigger: 'blur'},
@@ -39,8 +49,8 @@ export function usePasswordRule() {
         ]
     })
     // 校验prompt的inputValidator函数
-    const pwdPromptValidator = (value: string) => {
-        const rule = PWD_RULES['0']
+    const pwdPromptValidator: (value: string) => string | true = (value: string): string | true => {
+        const rule: { pattern: RegExp; message: string } = PWD_RULES['0']
         if (!value || value.length < passwordLength.min || value.length > passwordLength.max) {
             return '密码长度必须介于 6 和 20 之间'
         }
@@ -50,8 +60,8 @@ export function usePasswordRule() {
         return true
     }
     // 个人中心密码校验
-    const infoPwdValidator = computed(() => {
-        const rule = PWD_RULES[pwdChrType.value] || PWD_RULES['0']
+    const infoPwdValidator: ComputedRef<FormItemRule[]> = computed<FormItemRule[]>((): FormItemRule[] => {
+        const rule: { pattern: RegExp; message: string } = PWD_RULES[pwdChrType.value] || PWD_RULES['0']
         return [
             {required: true, message: '新密码不能为空', trigger: 'blur'},
             {...passwordLength, message: '新密码长度必须介于 6 和 20 之间', trigger: 'blur'},
@@ -59,8 +69,8 @@ export function usePasswordRule() {
         ]
     })
     // 注册页面密码校验
-    const registerPwdValidator = computed(() => {
-        const rule = PWD_RULES['0']
+    const registerPwdValidator: ComputedRef<FormItemRule[]> = computed<FormItemRule[]>((): FormItemRule[] => {
+        const rule: { pattern: RegExp; message: string } = PWD_RULES['0']
         return [
             {required: true, message: '请输入您的密码', trigger: 'blur'},
             {...passwordLength, message: '用户密码长度必须介于 6 和 20 之间', trigger: 'blur'},

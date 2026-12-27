@@ -103,7 +103,7 @@ public class SysFileResourceServiceImplFacility {
     }
 
     public void checkTrash(List<SysFileResource> files, boolean restore) {
-        requireCurrentState(files.stream().allMatch(file -> restore == (file.getTrashTime() != null)));
+        requireCurrentState(files.stream().allMatch((SysFileResource file) -> restore == (file.getTrashTime() != null)));
     }
 
     public void requireCurrentState(boolean current) {

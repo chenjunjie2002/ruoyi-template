@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/utils/request'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
@@ -45,27 +46,28 @@ import {protectEditor, locateField, loadFailure} from '@/utils/common'
 import {forbiddenMessage, isVersionConflict} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {mobilePattern, emailPattern} from '@/utils/validate'
-import {getUserProfile, updateUserProfile} from "@/api/system/user"
+import {getUserProfile, updateUserProfile, type UserProfile} from "@/api/system/user"
 import type {DictOption} from '@/store/modules/dict'
 import {useDict} from '@/utils/dict'
-import {nextTick, ref} from "vue"
+import {nextTick, ref, type Ref} from "vue"
 
 import tab from '@/plugins/tab'
 import modal, {ask} from '@/plugins/modal'
-const form = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
+const form: Ref<{validate(): Promise<unknown>; setRules(rules: object): void} | undefined> = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
 let version: number | undefined
-const user = ref({
+const user: Ref<{ nickName: string; phonenumber: string; email: string; sex: string }> = ref<{ nickName: string; phonenumber: string; email: string; sex: string }>({
   nickName: "",
   phonenumber: "",
   email: "",
   sex: ""
 })
-const sexs = ref<DictOption[]>([])
-const submitting = ref(false)
-const loading = ref(false)
-const failed = ref<false | ReturnType<typeof loadFailure>>(false)
-const guard = protectEditor(() => JSON.stringify(user.value), () => submitting.value)
-const rules = ref({
+const sexs: Ref<DictOption[]> = ref<DictOption[]>([])
+const submitting: Ref<boolean> = ref<boolean>(false)
+const loading: Ref<boolean> = ref<boolean>(false)
+const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
+const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON.stringify(user.value), (): boolean => submitting.value)
+type ProfileRule = {required?: boolean; pattern?: RegExp; errorMessage: string}
+const rules: Ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRule[]}>> = ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRule[]}>>({
   nickName: {
     rules: [{
       required: true,
@@ -92,27 +94,27 @@ const rules = ref({
   }
 })
 
-async function getUser() {
+async function getUser(): Promise<void> {
   loading.value = true
   failed.value = false
   try {
-    const [profile, dict] = await Promise.all([getUserProfile(), useDict('sys_user_sex')])
-    const {nickName, phonenumber, email, sex, version: currentVersion} = profile.data.user
+    const [profile, dict]: [R<UserProfile>, Record<string, DictOption[]>] = await Promise.all([getUserProfile(), useDict('sys_user_sex')])
+    const {nickName, phonenumber, email, sex, version: currentVersion}: typeof profile.data.user = profile.data.user
     if (!Number.isInteger(currentVersion)) throw new Error('记录缺少版本号')
     version = currentVersion
     user.value = {nickName, phonenumber, email, sex}
     sexs.value = dict.sys_user_sex
     guard.begin()
-  } catch (error) {
+  } catch (error: unknown) {
     // 冲突后重新加载也可能失败，此时保留尚未保存的草稿。
-    const reason = loadFailure(error)
+    const reason: 'forbidden' | 'failed' = loadFailure(error)
     if (version === undefined || reason === 'forbidden') failed.value = reason
   } finally {
     loading.value = false
   }
 }
 
-async function submit() {
+async function submit(): Promise<void> {
   if (loading.value || submitting.value || version === undefined) return
   submitting.value = true
   try {
@@ -122,7 +124,7 @@ async function submit() {
     guard.finish()
     modal.msgSuccess('修改成功')
     tab.navigateBack('/pages/mine/index')
-  } catch (error) {
+  } catch (error: unknown) {
     if (Array.isArray(error)) await locateField(error[0]?.key)
     else if (isVersionConflict(error)) {
       if (await ask('重新加载会放弃修改并显示最新资料。', '个人资料已更新', true, '重新加载', '继续编辑')) {

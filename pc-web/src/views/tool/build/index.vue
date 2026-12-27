@@ -94,13 +94,14 @@ import modal from '@/plugins/modal'
 import draggable from "vuedraggable/dist/vuedraggable.common"
 import ClipboardJS from 'clipboard'
 import beautifier from 'js-beautify'
-import {type FormConfig, type FormField, type OutputType, formConf as formConfData, inputComponents, layoutComponents, selectComponents} from '@/utils/generator/config'
+import {type FormConfig, type FormField, type FieldTemplate, type FormSettings, type CodeOptions, formConf as formConfData, inputComponents, layoutComponents, selectComponents} from '@/utils/generator/config'
 import {beautifierConf} from '@/utils/index'
 import {cleanDrawingDefaultValue, drawingDefaultValue, initDrawingDefaultValue} from '@/utils/generator/drawingDefault'
 import {cssStyle, makeUpHtml, vueScript, vueTemplate} from '@/utils/generator/html'
 import {makeUpScript} from '@/utils/generator/script'
 import {makeUpCss} from '@/utils/generator/css'
 import Download from '@/plugins/download'
+import type {Ref} from 'vue'
 import {ElNotification} from 'element-plus'
 import DraggableItem from './DraggableItem.vue'
 import RightPanel from './RightPanel.vue'
@@ -108,20 +109,21 @@ import CodeTypeDialog from './CodeTypeDialog.vue'
 
 initDrawingDefaultValue()
 
-const workspaceTab = ref("canvas")
-const drawingList = ref<FormField[]>(drawingDefaultValue)
-const dialogVisible = ref<boolean>(false)
-const showFileName = ref<boolean>(false)
-const operationType = ref<string>('')
-const idGlobal = ref<number>(100)
-const activeData = ref<any>(drawingDefaultValue[0])
-const activeId = ref<number>(drawingDefaultValue[0].formId)
-const generateConf = ref<{type: OutputType, fileName?: string}>()
-const formConf = ref(formConfData)
+const workspaceTab: Ref<'canvas' | 'properties'> = ref<'canvas' | 'properties'>('canvas')
+const drawingList: Ref<FormField[]> = ref<FormField[]>(drawingDefaultValue)
+const dialogVisible: Ref<boolean> = ref<boolean>(false)
+const showFileName: Ref<boolean> = ref<boolean>(false)
+type Operation = '' | 'copy' | 'download'
+const operationType: Ref<Operation> = ref<Operation>('')
+const idGlobal: Ref<number> = ref<number>(100)
+const activeData: Ref<FormField> = ref<FormField>(drawingDefaultValue[0])
+const activeId: Ref<number> = ref<number>(drawingDefaultValue[0].formId)
+const generateConf: Ref<CodeOptions | undefined> = ref<CodeOptions>()
+const formConf: Ref<FormSettings> = ref<FormSettings>(formConfData)
 let oldActiveId: number
-let tempActiveData: any
+let tempActiveData: FormField
 
-function activeFormItem(element: any): void {
+function activeFormItem(element: FormField): void {
   activeData.value = element
   activeId.value = element.formId
 }
@@ -145,48 +147,50 @@ async function empty(): Promise<void> {
   cleanDrawingDefaultValue()
 }
 
-function onEnd(obj: any): void {
+function onEnd(obj: {from: HTMLElement, to: HTMLElement}): void {
   if (obj.from !== obj.to) {
     activeData.value = tempActiveData
     activeId.value = idGlobal.value
   }
 }
 
-function addComponent(item: any): void {
-  const clone = cloneComponent(item)
+function addComponent(item: FieldTemplate): void {
+  const clone: FormField = cloneComponent(item)
   drawingList.value.push(clone)
   activeFormItem(clone)
 }
 
-function cloneComponent(origin: any): any {
-  const clone = JSON.parse(JSON.stringify(origin)) as any
-  clone.formId = ++idGlobal.value
-  clone.span = formConf.value.span
-  clone.renderKey = +new Date() // 改变renderKey后可以实现强制更新组件
-  if (!clone.layout) clone.layout = 'colFormItem'
+function cloneComponent(origin: FieldTemplate): FormField {
+  const template: FieldTemplate = JSON.parse(JSON.stringify(origin))
+  const clone: FormField = {
+    ...template,
+    formId: ++idGlobal.value,
+    span: formConf.value.span,
+    renderKey: +new Date(), // 改变renderKey后可以实现强制更新组件
+    layout: template.layout ?? 'colFormItem'
+  }
   if (clone.layout === 'colFormItem') {
     clone.vModel = `field${idGlobal.value}`
     if (clone.placeholder !== undefined) {
       clone.placeholder += clone.label
     }
-    tempActiveData = clone
   } else if (clone.layout === 'rowFormItem') {
     delete clone.label
     clone.componentName = `row${idGlobal.value}`
     clone.gutter = formConf.value.gutter
-    tempActiveData = clone
   }
-  return tempActiveData
+  tempActiveData = clone
+  return clone
 }
 
-function drawingItemCopy(item: any, parent: any[]): void {
-  let clone = JSON.parse(JSON.stringify(item))
+function drawingItemCopy(item: FormField, parent: FormField[]): void {
+  let clone: FormField = JSON.parse(JSON.stringify(item))
   clone = createIdAndKey(clone)
   parent.push(clone)
   activeFormItem(clone)
 }
 
-function createIdAndKey(item: any): any {
+function createIdAndKey(item: FormField): FormField {
   item.formId = ++idGlobal.value
   item.renderKey = +new Date()
   if (item.layout === 'colFormItem') {
@@ -195,53 +199,51 @@ function createIdAndKey(item: any): any {
     item.componentName = `row${idGlobal.value}`
   }
   if (Array.isArray(item.children)) {
-    item.children = item.children.map((childItem: any) => createIdAndKey(childItem))
+    item.children = item.children.map((childItem: FormField): FormField => createIdAndKey(childItem))
   }
   return item
 }
 
-function drawingItemDelete(index: number, parent: any[]): void {
+function drawingItemDelete(index: number, parent: FormField[]): void {
   parent.splice(index, 1)
-  nextTick(() => {
-    const len = drawingList.value.length
+  nextTick((): void => {
+    const len: number = drawingList.value.length
     if (len) {
       activeFormItem(drawingList.value[len - 1])
     }
   })
 }
 
-function tagChange(newTag: any): void {
-  let clonedTag = cloneComponent(newTag)
+function tagChange(newTag: FieldTemplate): void {
+  const clonedTag: FormField = cloneComponent(newTag)
   clonedTag.vModel = activeData.value.vModel
   clonedTag.formId = activeId.value
   clonedTag.span = activeData.value.span
-  delete activeData.value.tag
-  delete activeData.value.tagIcon
-  delete activeData.value.document
-  Object.keys(clonedTag).forEach(key => {
-    if (activeData.value[key] !== undefined
-        && typeof activeData.value[key] === typeof clonedTag[key]) {
-      clonedTag[key] = activeData.value[key]
-    }
-  })
+  // 只沿用新控件支持的属性，标签、图标和文档来自新控件。
+  function copyProperty<K extends keyof FormField>(key: K): void {
+    if (key === 'tag' || key === 'tagIcon' || key === 'document') return
+    const value: FormField[K] = activeData.value[key]
+    if (value !== undefined && typeof value === typeof clonedTag[key]) clonedTag[key] = value
+  }
+  Object.keys(clonedTag).filter((key: string): key is keyof FormField => Object.hasOwn(clonedTag, key)).forEach(copyProperty)
   activeData.value = clonedTag
   updateDrawingList(clonedTag, drawingList.value)
 }
 
-function updateDrawingList(newTag: any, list: any[]): void {
-  const index = list.findIndex(item => item.formId === activeId.value)
+function updateDrawingList(newTag: FormField, list: FormField[]): void {
+  const index: number = list.findIndex((item: FormField): boolean => item.formId === activeId.value)
   if (index > -1) {
     list.splice(index, 1, newTag)
   } else {
-    list.forEach(item => {
+    list.forEach((item: FormField): void => {
       if (Array.isArray(item.children)) updateDrawingList(newTag, item.children)
     })
   }
 }
 
-function generate(data: any): void {
+function generate(data: CodeOptions): void {
   generateConf.value = data
-  nextTick(() => {
+  nextTick((): void => {
     switch (operationType.value) {
       case 'copy':
         execCopy()
@@ -255,14 +257,14 @@ function generate(data: any): void {
   })
 }
 
-function execDownload(data: any): void {
-  const codeStr = generateCode()
-  const blob = new Blob([codeStr], {type: 'text/plain;charset=utf-8'})
-  Download.saveAs(blob, data.fileName!)
+function execDownload(data: CodeOptions): void {
+  const codeStr: string = generateCode()
+  const blob: Blob = new Blob([codeStr], {type: 'text/plain;charset=utf-8'})
+  Download.saveAs(blob, data.fileName)
 }
 
 function execCopy(): void {
-  const copyNode = document.getElementById('copyNode') as HTMLElement
+  const copyNode: HTMLElement | null = document.getElementById('copyNode')
   if (copyNode) {
     copyNode.click()
   }
@@ -270,15 +272,15 @@ function execCopy(): void {
 
 function generateCode(): string {
   if (!generateConf.value) return ''
-  const {type} = generateConf.value
+  const {type}: CodeOptions = generateConf.value
   const config: FormConfig = {...formConf.value, fields: drawingList.value}
-  const script = vueScript(makeUpScript(config, type))
-  const html = vueTemplate(makeUpHtml(config, type))
-  const css = cssStyle(makeUpCss(config))
+  const script: string = vueScript(makeUpScript(config, type))
+  const html: string = vueTemplate(makeUpHtml(config, type))
+  const css: string = cssStyle(makeUpCss(config))
   return [beautifier.html(html, beautifierConf.html), script, css].join('\n\n')
 }
 
-watch(() => activeData.value.label, (val: string, oldVal: string) => {
+watch((): string | undefined => activeData.value.label, (val: string | undefined, oldVal: string | undefined): void => {
   if (
       activeData.value.placeholder === undefined
       || !activeData.value.tag
@@ -286,26 +288,26 @@ watch(() => activeData.value.label, (val: string, oldVal: string) => {
   ) {
     return
   }
-  activeData.value.placeholder = activeData.value.placeholder.replace(oldVal, '') + val
+  activeData.value.placeholder = activeData.value.placeholder.replace(String(oldVal), '') + val
 })
-watch(activeId, (val: number) => {
+watch(activeId, (val: number): void => {
   oldActiveId = val
 }, {immediate: true})
 
 let clipboard: ClipboardJS | null = null
-onMounted(() => {
+onMounted((): void => {
   clipboard = new ClipboardJS('#copyNode', {
-    text: (trigger: Element) => {
-      const codeStr = generateCode()
+    text: (_trigger: Element): string => {
+      const codeStr: string = generateCode()
       ElNotification({title: '成功', message: '代码已复制到剪切板，可粘贴。', type: 'success'})
       return codeStr
     }
   })
-  clipboard.on('error', () => {
+  clipboard.on('error', (): void => {
     modal.msgError('代码复制失败')
   })
 })
-onUnmounted(() => {
+onUnmounted((): void => {
   clipboard?.destroy()
 })
 </script>

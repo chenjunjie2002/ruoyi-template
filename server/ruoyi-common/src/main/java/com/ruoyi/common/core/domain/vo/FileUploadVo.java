@@ -29,7 +29,7 @@ public class FileUploadVo {
 
     private int successActionStatus;
 
-    private List<FormField> fields = new ArrayList<>();
+    private List<FormField> fields = new ArrayList<FormField>();
 
     public FileUploadVo field(String name, String value) {
         fields.add(new FormField(name, value));

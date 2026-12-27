@@ -49,26 +49,28 @@
 </template>
 
 <script setup lang="ts">
+import type {TemplateRef, Ref} from 'vue'
+import type {SysNoticeTopResult, R} from '@/types'
 import {useEventBus} from '@vueuse/core'
 import NoticeDetailView from './DetailView.vue'
 import {listNoticeTop, markNoticeRead, markNoticeReadAll} from '@/api/system/notice'
 import type {SysNotice} from '@/types/api/system/notice'
 
-const panel = ref<HTMLElement>()
-const noticeButton = ref<HTMLButtonElement>()
-const expanded = ref(false)
-const noticePopover = useTemplateRef('noticePopover')
-const noticeList = ref<SysNotice[]>([])
-const unreadCount = ref<number>(0)
-const noticeLoading = ref<boolean>(false)
-const noticeViewRef = useTemplateRef('noticeViewRef')
+const panel: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const noticeButton: Ref<HTMLButtonElement | undefined> = ref<HTMLButtonElement>()
+const expanded: Ref<boolean> = ref<boolean>(false)
+const noticePopover: TemplateRef<{hide(): void}> = useTemplateRef<{hide(): void}>('noticePopover')
+const noticeList: Ref<SysNotice[]> = ref<SysNotice[]>([])
+const unreadCount: Ref<number> = ref<number>(0)
+const noticeLoading: Ref<boolean> = ref<boolean>(false)
+const noticeViewRef: TemplateRef<InstanceType<typeof NoticeDetailView>> = useTemplateRef<InstanceType<typeof NoticeDetailView>>('noticeViewRef')
 
-let latest = 0
-async function loadNoticeTop() {
-  const current = ++latest
+let latest: number = 0
+async function loadNoticeTop(): Promise<void> {
+  const current: number = ++latest
   noticeLoading.value = true
   try {
-    const {data} = await listNoticeTop()
+    const {data}: R<SysNoticeTopResult> = await listNoticeTop()
     if (current !== latest) return
     noticeList.value = data.notices
     unreadCount.value = data.unreadCount
@@ -81,28 +83,28 @@ async function loadNoticeTop() {
 
 onMounted(loadNoticeTop)
 useEventBus('notice-list-changed').on(loadNoticeTop)
-function onOpen() {
+function onOpen(): void {
   expanded.value = true
   if (!noticeLoading.value) void loadNoticeTop()
 }
 
 // 继承 Popover 的回车和空格触发。鼠标悬停时保留页面原有焦点。
-function focusNotice() {
+function focusNotice(): void {
   if (noticeButton.value?.matches(':focus-visible')) panel.value?.focus({preventScroll: true})
 }
 
-function dismissNotice() {
+function dismissNotice(): void {
   noticePopover.value?.hide()
   noticeButton.value?.focus({preventScroll: true})
 }
 
-function onFocusOut(event: FocusEvent) {
+function onFocusOut(event: FocusEvent): void {
   if (event.relatedTarget instanceof Node && !panel.value?.contains(event.relatedTarget)) noticePopover.value?.hide()
 }
 
 // 写入确认后从服务端读取未读计数，失败时保持原状态。
-const marking = ref(false)
-async function markRead(ids: string[], all: boolean) {
+const marking: Ref<boolean> = ref<boolean>(false)
+async function markRead(ids: string[], all: boolean): Promise<void> {
   if (marking.value || !ids.length) return
   marking.value = true
   try {
@@ -116,15 +118,15 @@ async function markRead(ids: string[], all: boolean) {
   }
 }
 
-async function previewNotice(item: SysNotice) {
+async function previewNotice(item: SysNotice): Promise<void> {
   if (!item.noticeId) return
   noticePopover.value?.hide()
-  const opened = await noticeViewRef.value?.open(item.noticeId)
+  const opened: boolean | undefined = await noticeViewRef.value?.open(item.noticeId)
   if (opened && !item.isRead) void markRead([item.noticeId], false)
 }
 
-function markAllRead() {
-  const ids = noticeList.value.filter(item => !item.isRead).map(item => item.noticeId!)
+function markAllRead(): void {
+  const ids: string[] = noticeList.value.filter((item: SysNotice): boolean => !item.isRead).map((item: SysNotice): string => item.noticeId!)
   void markRead(ids, true)
 }
 </script>

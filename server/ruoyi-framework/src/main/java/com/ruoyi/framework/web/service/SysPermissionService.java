@@ -79,11 +79,11 @@ public class SysPermissionService {
      */
     public Set<String> getMenuPermission(SysUser user) {
         if (user.isAdmin()) {
-            return new HashSet<>(Set.of(Constants.ALL_PERMISSION));
+            return new HashSet<String>(Set.of(Constants.ALL_PERMISSION));
         }
         // 只过滤登录身份。用户授权表单仍可显示已分配但停用的角色。
-        List<SysRole> roles = user.getRoles() == null ? new ArrayList<>() : new ArrayList<>(user.getRoles());
-        roles.removeIf(role -> !UserConstants.ROLE_NORMAL.equals(role.getStatus()) || role.isAdmin());
+        List<SysRole> roles = user.getRoles() == null ? new ArrayList<SysRole>() : new ArrayList<SysRole>(user.getRoles());
+        roles.removeIf((SysRole role) -> !UserConstants.ROLE_NORMAL.equals(role.getStatus()) || role.isAdmin());
         user.setRoles(roles);
         return menuService.selectRolePermissions(roles);
     }

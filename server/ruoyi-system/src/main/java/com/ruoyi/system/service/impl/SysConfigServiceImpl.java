@@ -181,7 +181,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
         if (rows != ids.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
-        var keys = configs.stream().map(row -> SysConfigServiceImplFacility.getCacheKey(row.getConfigKey())).toList();
+        List<String> keys = configs.stream().map((SysConfig row) -> SysConfigServiceImplFacility.getCacheKey(row.getConfigKey())).toList();
         SpringUtils.afterCommit(() -> redisCache.deleteObject(keys));
     }
 

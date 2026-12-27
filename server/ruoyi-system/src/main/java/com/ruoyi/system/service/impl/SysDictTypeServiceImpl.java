@@ -90,14 +90,14 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         if (ids.isEmpty() || types.size() != ids.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
-        List<SysDictData> used = new LambdaQueryChainWrapper<>(dictDataMapper)
+        List<SysDictData> used = new LambdaQueryChainWrapper<SysDictData>(dictDataMapper)
                 .select(SysDictData::getSysDictTypeId).in(SysDictData::getSysDictTypeId, ids)
                 .groupBy(SysDictData::getSysDictTypeId).list();
         SysDictTypeServiceImplFacility.checkRemovable(types, used);
         if (baseMapper.deleteDictTypeByIds(types, SecurityUtils.getUsername()) != types.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
-        SpringUtils.afterCommit(() -> types.forEach(type -> DictUtils.removeDictCache(type.getDictType())));
+        SpringUtils.afterCommit(() -> types.forEach((SysDictType type) -> DictUtils.removeDictCache(type.getDictType())));
     }
 
     @Override

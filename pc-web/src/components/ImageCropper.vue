@@ -5,45 +5,59 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef, CSSProperties} from 'vue'
 import 'vue-cropper/dist/index.css'
 import {VueCropper} from 'vue-cropper'
 
-const props = defineProps<{src: string, ratio?: [number, number], fixedBox?: boolean}>()
-const emit = defineEmits<{realTime: [data: any], change: [], ready: [ready: boolean]}>()
-const cropper = ref()
-const initialWidth = 200
-const initialHeight = computed(() => props.ratio ? initialWidth * props.ratio[1] / props.ratio[0] : initialWidth)
-const ready = ref(false)
-watch(() => props.src, () => {
+interface CropPreview {url?: string, img?: CSSProperties}
+interface CropControl {
+  rotateLeft(): void
+  rotateRight(): void
+  changeScale(amount: number): void
+  getCropBlob(callback: (blob: Blob) => void): void
+}
+interface Props {src: string, ratio?: [number, number], fixedBox?: boolean}
+const props: Readonly<Props> = defineProps<Props>()
+interface CropEvents {
+  (event: 'change'): void
+  (event: 'realTime', data: CropPreview): void
+  (event: 'ready', ready: boolean): void
+}
+const emit: CropEvents = defineEmits<CropEvents>()
+const cropper: Ref<CropControl | undefined> = ref<CropControl>()
+const initialWidth: number = 200
+const initialHeight: ComputedRef<number> = computed<number>((): number => props.ratio ? initialWidth * props.ratio[1] / props.ratio[0] : initialWidth)
+const ready: Ref<boolean> = ref<boolean>(false)
+watch((): string => props.src, (): void => {
   ready.value = false
   emit('ready', false)
 })
-function preview(data: any) {
+function preview(data: CropPreview): void {
   if (data.url && !ready.value) {
     ready.value = true
     emit('ready', true)
   }
   emit('realTime', data)
 }
-function changed() {
+function changed(): void {
   if (ready.value) emit('change')
 }
-function rotateLeft() {
-  cropper.value.rotateLeft()
+function rotateLeft(): void {
+  cropper.value!.rotateLeft()
   changed()
 }
-function rotateRight() {
-  cropper.value.rotateRight()
+function rotateRight(): void {
+  cropper.value!.rotateRight()
   changed()
 }
-function changeScale(amount: number) {
-  cropper.value.changeScale(amount)
+function changeScale(amount: number): void {
+  cropper.value!.changeScale(amount)
   changed()
 }
-function getCropBlob() {
-  return new Promise<Blob>((resolve, reject) => {
+function getCropBlob(): Promise<Blob> {
+  return new Promise<Blob>((resolve: (value: Blob | PromiseLike<Blob>) => void, reject: (reason?: unknown) => void): void => {
     if (!ready.value) return reject(new Error('图片未加载'))
-    cropper.value.getCropBlob((blob: Blob) => blob?.size ? resolve(blob) : reject(new Error('图片生成失败')))
+    cropper.value!.getCropBlob((blob: Blob): void => blob?.size ? resolve(blob) : reject(new Error('图片生成失败')))
   })
 }
 defineExpose({rotateLeft, rotateRight, changeScale, getCropBlob})

@@ -14,7 +14,7 @@
         <async-button kind="changes" @click="router.push('/system/post-changes/index')"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:post:remove']">
-        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -72,9 +72,13 @@
 </template>
 
 <script setup lang="ts" name="Post">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {download} from '@/utils/request'
-import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
@@ -83,23 +87,23 @@ import type {TableColumnMenu} from '@/types/api/common'
 import {addPost, delPost, getPost, listPost, updatePost} from "@/api/system/post"
 import type {PostQueryParams, SysPost} from '@/types/api/system/post'
 
-const router = useRouter()
-const detailId = ref<string>()
-const canQuery = computed(() => checkPermi(['system:post:query']))
-function rowActions(row: SysPost) {
+const router: Router = useRouter()
+const detailId: Ref<string | undefined> = ref<string>()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:post:query']))
+function rowActions(row: SysPost): RowActions {
   return {
-    detail: canQuery.value && (() => {
+    detail: canQuery.value && ((): void => {
       reset()
       detailId.value = row.postId
     }),
-    edit: canQuery.value && checkPermi(['system:post:edit']) && (() => handleUpdate(row)),
-    history: canQuery.value && (() => router.push('/system/post-changes/index/' + row.postId)),
-    remove: checkPermi(['system:post:remove']) && (() => handleDelete([row.postId!]))
+    edit: canQuery.value && checkPermi(['system:post:edit']) && ((): Promise<void> => handleUpdate(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/post-changes/index/' + row.postId)),
+    remove: checkPermi(['system:post:remove']) && ((): Promise<void> => handleDelete([row.postId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:post:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'postId', title: '岗位编号'},
   {key: 'postCode', title: '岗位编码', weight: 1.3},
@@ -110,20 +114,21 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.84}
 ]
 
-const postRef = useTemplateRef<FormInstance>('postRef')
-const queryRef = useTemplateRef('queryRef')
-const {sys_normal_disable} = useDict("sys_normal_disable")
+const postRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('postRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_normal_disable}: Record<"sys_normal_disable", ComputedRef<DictOption[]>> = useDict("sys_normal_disable")
 
-const postList = ref<SysPost[]>([])
-const open = ref<boolean>(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const title = ref<string>("")
+const postList: Ref<SysPost[]> = ref<SysPost[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const title: Ref<string> = ref<string>("")
 
-const data = reactive({
+type FormState = {form: SysPost, rules: FormRules, queryParams: PostQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysPost,
   queryParams: {
     pageNum: 1,
@@ -133,27 +138,27 @@ const data = reactive({
     status: undefined
   } as PostQueryParams,
   rules: {
-    postName: [{required: true, whitespace: true, message: "岗位名称不能为空", trigger: "blur"}],
-    postCode: [{required: true, whitespace: true, message: "岗位编码不能为空", trigger: "blur"}],
+    postName: [{required: true, whitespace: true, message: "岗位名称不能为空", trigger: 'blur'}],
+    postCode: [{required: true, whitespace: true, message: "岗位编码不能为空", trigger: 'blur'}],
     postSort: [sortOrderRule],
   }
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询岗位列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listPost(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysPost>> => listPost(queryParams.value), (response: PageRes<SysPost>): void => {
     postList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     postList.value = []
     total.value = 0
   })
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -162,49 +167,49 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 表单重置 */
-function reset() {
+function reset(): void {
   form.value = {
     postId: undefined,
     postCode: undefined,
     postName: undefined,
     postSort: 0,
-    status: "0",
+    status: '0',
     remark: undefined
   }
   postRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysPost[]) {
-  ids.value = selection.map(item => item.postId!)
+function handleSelectionChange(selection: SysPost[]): void {
+  ids.value = selection.map((item: SysPost): string => item.postId!)
   multiple.value = !selection.length
 }
 
 /** 新增按钮操作 */
-function handleAdd() {
+function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加岗位"
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row: SysPost) {
+function handleUpdate(row: SysPost): Promise<void> {
   reset()
-  const postId = row.postId!
-  const draft = form.value
-  return getPost(postId).then(response => {
+  const postId: string = row.postId!
+  const draft: typeof form.value = form.value
+  return getPost(postId).then((response: R<SysPost>): void => {
     if (draft !== form.value) return
     form.value = response.data!
     open.value = true
@@ -213,9 +218,9 @@ function handleUpdate(row: SysPost) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(postRef.value)) return
-  const editing = form.value.postId != null
+  const editing: boolean = form.value.postId != null
   await (editing ? updatePost : addPost)(form.value)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
@@ -223,19 +228,19 @@ async function submitForm() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(postIds: string[]) {
+function handleDelete(postIds: string[]): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
     return delPost(postIds)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("system/post/export", {
     ...queryParams.value
   }, `post_${new Date().getTime()}.xlsx`)

@@ -9,18 +9,19 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps({
+import type {Ref, ComputedRef} from 'vue'
+const props: { readonly src: string } = defineProps({
   src: {
     type: String,
     required: true
   }
 })
 
-const loading = ref<boolean>(true)
-const url = computed(() => props.src)
+const loading: Ref<boolean> = ref<boolean>(true)
+const url: ComputedRef<string> = computed<string>((): string => props.src)
 
-onMounted(() => {
-  setTimeout(() => {
+onMounted((): void => {
+  setTimeout((): void => {
     loading.value = false
   }, 300)
 })

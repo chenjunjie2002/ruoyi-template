@@ -117,8 +117,8 @@ public class OperLogFilter extends OncePerRequestFilter {
             }
             entry.setChangeEventId((String) request.getAttribute(ChangeLogConstants.EVENT_ATTRIBUTE));
             entry.setHttpStatus(output.getStatus());
-            Map<String, Collection<String>> headers = new LinkedHashMap<>();
-            output.getHeaderNames().forEach(key -> headers.put(key, output.getHeaders(key)));
+            Map<String, Collection<String>> headers = new LinkedHashMap<String, Collection<String>>();
+            output.getHeaderNames().forEach((String key) -> headers.put(key, output.getHeaders(key)));
             entry.setResponseHeaders(logs.json(headers));
             entry.setJsonResult(output.body(logs));
         } catch (RuntimeException e) {
@@ -172,15 +172,15 @@ public class OperLogFilter extends OncePerRequestFilter {
             Parameters decoded = new Parameters();
             decoded.setLimit(parameterLimit);
             decoded.setCharset(Charset.forName(getCharacterEncoding()));
-            getRequest().getParameterMap().forEach((key, values) -> {
+            getRequest().getParameterMap().forEach((String key, String[] values) -> {
                 for (String value : values) {
                     decoded.addParameter(key, value);
                 }
             });
             byte[] bytes = getContentAsByteArray();
             decoded.processParameters(bytes, 0, bytes.length);
-            Map<String, String[]> result = new LinkedHashMap<>();
-            decoded.getParameterNames().asIterator().forEachRemaining(key -> result.put(key, decoded.getParameterValues(key)));
+            Map<String, String[]> result = new LinkedHashMap<String, String[]>();
+            decoded.getParameterNames().asIterator().forEachRemaining((String key) -> result.put(key, decoded.getParameterValues(key)));
             return Collections.unmodifiableMap(result);
         }
 

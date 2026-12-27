@@ -8,26 +8,29 @@
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded, Router, LocationQueryRaw} from 'vue-router'
+import type {ComputedRef} from 'vue'
+import type {AppRoute} from '@/types'
 import {constantRoutes} from "@/router"
 import {isHttp} from '@/utils/validate'
 import useAppStore from '@/store/modules/app'
 import usePermissionStore from '@/store/modules/permission'
 
 // 隐藏侧边栏路由
-const hideList = ['/index', '/user/profile']
+const hideList: string[] = ['/index', '/user/profile']
 
-const appStore = useAppStore()
-const permissionStore = usePermissionStore()
-const route = useRoute()
-const router = useRouter()
+const appStore: ReturnType<typeof useAppStore> = useAppStore()
+const permissionStore: ReturnType<typeof usePermissionStore> = usePermissionStore()
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
 
 // 所有的路由信息
-const routers = computed(() => permissionStore.topbarRouters)
+const routers: ComputedRef<AppRoute[]> = computed<AppRoute[]>((): AppRoute[] => permissionStore.topbarRouters)
 
 // 顶部显示菜单
-const topMenus = computed(() => {
-  const topMenus: any[] = []
-  routers.value.map((menu: any) => {
+const topMenus: ComputedRef<AppRoute[]> = computed<AppRoute[]>((): AppRoute[] => {
+  const topMenus: AppRoute[] = []
+  routers.value.map((menu: AppRoute): void => {
     if (menu.hidden !== true) {
       // 兼容顶部栏一级菜单内部跳转
       if (menu.path === '/' && menu.children) {
@@ -41,37 +44,37 @@ const topMenus = computed(() => {
 })
 
 // 设置子路由
-const childrenMenus = computed(() => {
-  const childrenMenus: any[] = []
-  routers.value.map((router: any) => {
-    for (const item in router.children) {
-      if (router.children[item].parentPath === undefined) {
+const childrenMenus: ComputedRef<AppRoute[]> = computed<AppRoute[]>((): AppRoute[] => {
+  const childrenMenus: AppRoute[] = []
+  routers.value.map((router: AppRoute): void => {
+    for (const child of router.children ?? []) {
+      if (child.parentPath === undefined) {
         if (router.path === "/") {
-          router.children[item].path = "/" + router.children[item].path
+          child.path = "/" + child.path
         } else {
-          if (!isHttp(router.children[item].path)) {
-            router.children[item].path = router.path + "/" + router.children[item].path
+          if (!isHttp(child.path)) {
+            child.path = router.path + "/" + child.path
           }
         }
-        router.children[item].parentPath = router.path
+        child.parentPath = router.path
       }
-      childrenMenus.push(router.children[item])
+      childrenMenus.push(child)
     }
   })
   return constantRoutes.concat(childrenMenus)
 })
 
 // 默认激活的菜单
-const activeMenu = computed(() => {
-  const path = route.path
-  let activePath = path
+const activeMenu: ComputedRef<string> = computed<string>((): string => {
+  const path: string = route.path
+  let activePath: string = path
   if (path !== undefined && path.lastIndexOf("/") > 0 && hideList.indexOf(path) === -1) {
-    const tmpPath = path.substring(1, path.length)
+    const tmpPath: string = path.substring(1, path.length)
     if (!route.meta.link) {
       activePath = "/" + tmpPath.substring(0, tmpPath.indexOf("/"))
       appStore.toggleSideBarHide(false)
     }
-  } else if (!(route as any).children) {
+  } else if (!('children' in route && route.children)) {
     activePath = path
     appStore.toggleSideBarHide(true)
   }
@@ -80,15 +83,15 @@ const activeMenu = computed(() => {
 })
 
 function handleSelect(key: string): void {
-  const route = routers.value.find((item: any) => item.path === key)
+  const route: AppRoute | undefined = routers.value.find((item: AppRoute): boolean => item.path === key)
   if (isHttp(key)) {
     // http(s):// 路径新窗口打开
     window.open(key, '_blank', 'noopener')
   } else if (!route || !route.children) {
     // 没有子路由路径内部打开
-    const routeMenu = childrenMenus.value.find((item: any) => item.path === key)
+    const routeMenu: AppRoute | undefined = childrenMenus.value.find((item: AppRoute): boolean => item.path === key)
     if (routeMenu && 'query' in routeMenu && typeof routeMenu.query === 'string' && routeMenu.query) {
-      const query = JSON.parse(routeMenu.query)
+      const query: LocationQueryRaw = JSON.parse(routeMenu.query)
       router.push({path: key, query: query})
     } else {
       router.push({path: key})
@@ -101,10 +104,10 @@ function handleSelect(key: string): void {
   }
 }
 
-function activeRoutes(key: string) {
-  const routes: any[] = []
+function activeRoutes(key: string): AppRoute[] {
+  const routes: AppRoute[] = []
   if (childrenMenus.value && childrenMenus.value.length > 0) {
-    childrenMenus.value.map((item: any) => {
+    childrenMenus.value.map((item: AppRoute): void => {
       if (key == item.parentPath || (key == "index" && "" == item.path)) {
         routes.push(item)
       }

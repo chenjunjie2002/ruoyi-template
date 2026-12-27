@@ -15,71 +15,59 @@
 </template>
 
 <script setup lang="ts">
+import type {WritableComputedRef} from 'vue'
 import {useMediaQuery} from '@vueuse/core'
 import {scrollTo} from '@/utils/scroll-to'
 
-const compact = useMediaQuery('(max-width: 991px)')
-const props = defineProps({
-  total: {
-    required: true,
-    type: Number
-  },
-  page: {
-    type: Number,
-    default: 1
-  },
-  limit: {
-    type: Number,
-    default: 20
-  },
-  pageSizes: {
-    type: Array as PropType<number[]>,
-    default() {
-      return [10, 20, 30, 50]
-    }
-  },
-  // 在紧凑布局中最多展示 5 个页码。
-  pagerCount: {
-    type: Number,
-    default: 7
-  },
-  layout: {
-    type: String,
-    default: 'total, sizes, prev, pager, next, jumper'
-  },
-  background: {
-    type: Boolean,
-    default: false
-  },
-  autoScroll: {
-    type: Boolean,
-    default: false
-  },
-  hidden: {
-    type: Boolean,
-    default: false
-  }
+const compact: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 991px)')
+interface PaginationProps {
+  total: number
+  page?: number
+  limit?: number
+  pageSizes?: number[]
+  pagerCount?: number
+  layout?: string
+  background?: boolean
+  autoScroll?: boolean
+  hidden?: boolean
+}
+
+interface PaginationEvents {
+  (event: 'update:page', value: number): void
+  (event: 'update:limit', value: number): void
+  (event: 'pagination', value: {page: number, limit: number}): void
+}
+
+const props: Readonly<Required<PaginationProps>> = withDefaults(defineProps<PaginationProps>(), {
+  page: 1,
+  limit: 20,
+  pageSizes: (): number[] => [10, 20, 30, 50],
+  pagerCount: 7, // 在紧凑布局中最多展示 5 个页码。
+  layout: 'total, sizes, prev, pager, next, jumper',
+  background: false,
+  autoScroll: false,
+  hidden: false
 })
 
-const emit = defineEmits()
-const currentPage = computed({
-  get() {
+const emit: PaginationEvents = defineEmits<PaginationEvents>()
+const currentPage: WritableComputedRef<number> = computed<number>({
+  get(): number {
     return props.page
   },
-  set(val: number) {
+  set(val: number): void {
     emit('update:page', val)
   }
 })
-const pageSize = computed({
-  get() {
+const pageSize: WritableComputedRef<number> = computed<number>({
+  get(): number {
     return props.limit
   },
-  set(val: number) {
+  set(val: number): void {
     emit('update:limit', val)
   }
 })
 
-function handleSizeChange(val: number) {
+function handleSizeChange(val: number): void {
   if (currentPage.value * val > props.total) {
     currentPage.value = 1
   }
@@ -89,7 +77,7 @@ function handleSizeChange(val: number) {
   }
 }
 
-function handleCurrentChange(val: number) {
+function handleCurrentChange(val: number): void {
   emit('pagination', {page: val, limit: pageSize.value})
   if (props.autoScroll) {
     scrollTo(0, 800)

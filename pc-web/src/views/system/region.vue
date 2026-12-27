@@ -26,7 +26,7 @@
       </template>
     </virtual-table>
 
-    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form" :selection="() => [longitude, latitude]" :submit="save">
+    <edit-dialog v-model="open" :title="editing ? '修改地区' : '新增地区'" :record="form" :selection="(): string[] => [longitude, latitude]" :submit="save">
       <el-form ref="editor" :model="form" :rules="rules" label-position="top" @submit.prevent>
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
@@ -100,6 +100,12 @@
 </template>
 
 <script setup lang="ts" name="Region">
+import type {FilterField} from '@shared/table-filters'
+import type {TableColumn, TableColumnMenu, R, RowActions, FilterControls} from '@/types'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {RegionIndex} from '@shared/ui-fields'
+import type {Ref, ShallowRef, ComputedRef, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {checkPermi} from '@/utils/permission'
 import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '@/api/system/region'
@@ -110,16 +116,16 @@ import {sortOrderRule} from '@/utils/validate'
 import {isVersionConflict} from '@shared/error-code'
 import {filterFields, filterValue} from '@shared/table-filters'
 
-const PROVINCE = regionLevels[0].value
-const COUNTY = regionLevels[2].value
-const normalStatus = '0'
-const {sys_normal_disable} = useDict('sys_normal_disable')
-const levels = regionLevels.map(item => ({value: String(item.value), label: item.label}))
-const levelName = new Map(regionLevels.map(item => [item.value, item.label]))
-const canEdit = computed(() => checkPermi(['system:region:edit']))
-const canQuery = computed(() => checkPermi(['system:region:query']))
-const canChange = computed(() => checkPermi(['system:region:status']))
-const columns = [
+const PROVINCE: number = regionLevels[0].value
+const COUNTY: number = regionLevels[2].value
+const normalStatus: '0' = '0'
+const {sys_normal_disable}: Record<"sys_normal_disable", ComputedRef<DictOption[]>> = useDict('sys_normal_disable')
+const levels: { value: string; label: string }[] = regionLevels.map((item: { value: number; label: string }): { value: string; label: string } => ({value: String(item.value), label: item.label}))
+const levelName: Map<number, string> = new Map<number, string>(regionLevels.map((item: { value: number; label: string }): [number, string] => [item.value, item.label]))
+const canEdit: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:region:edit']))
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:region:query']))
+const canChange: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:region:status']))
+const columns: TableColumn[] = [
   {key: 'regionName', title: '地区名称', icon: 'region', weight: 2.1, align: 'left'},
   {key: 'regionCode', title: '行政区划代码', weight: 1.58},
   {key: 'regionLevel', title: '行政级别'},
@@ -132,43 +138,43 @@ const columns = [
   {key: 'remark', title: '备注', weight: .66},
   {key: 'actions', title: '操作', weight: 2.28}
 ]
-const {loading, failure, loadTable} = useTableQuery()
-const filters = useTemplateRef('filters')
-function rowActions(row: Region) {
+const {loading, failure, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const filters: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('filters')
+function rowActions(row: Region): RowActions {
   return {
-    detail: canQuery.value && (() => viewRegion(row)),
-    edit: canEdit.value && (() => edit(row)),
-    add: row.regionLevel < COUNTY && checkPermi(['system:region:add']) && (parentDisabled(row) ? null : () => add(row))
+    detail: canQuery.value && ((): Promise<void> => viewRegion(row)),
+    edit: canEdit.value && ((): Promise<void> => edit(row)),
+    add: row.regionLevel < COUNTY && checkPermi(['system:region:add']) && (parentDisabled(row) ? null : (): void => add(row))
   }
 }
 
-const grid = ref()
-const showSearch = ref(true)
-const expanded = ref(false)
-const query = reactive<Record<string, string>>({})
-const applied = ref<Record<string, string>>({})
-const rows = shallowRef<Region[]>([])
-const index = computed(() => regionIndex<Region>(rows.value))
-const fields = filterFields('region')
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const expanded: Ref<boolean> = ref<boolean>(false)
+const query: Record<string, string> = reactive<Record<string, string>>({})
+const applied: Ref<Record<string, string>> = ref<Record<string, string>>({})
+const rows: ShallowRef<Region[]> = shallowRef<Region[]>([])
+const index: ComputedRef<RegionIndex<Region>> = computed<RegionIndex<Region>>((): RegionIndex<Region> => regionIndex<Region>(rows.value))
+const fields: FilterField[] = filterFields('region')
 
-function getList() {
-  return loadTable({}, listRegions, result => { rows.value = result.data ?? [] }, () => { rows.value = [] })
+function getList(): Promise<void> {
+  return loadTable({}, listRegions, (result: R<Region[]>): void => { rows.value = result.data ?? [] }, (): void => { rows.value = [] })
 }
-function search() {
+function search(): void {
   applied.value = {...query}
   expanded.value = Object.keys(applied.value).length > 0
 }
-function reset() {
-  filters.value.resetFields()
+function reset(): void {
+  filters.value?.resetFields()
   search()
 }
 
-function matches(row: Region) {
-  return fields.every(field => {
-    const filter = filterValue(applied.value, field)
-    const actual = row[field.key as keyof Region]
+function matches(row: Region): boolean {
+  return fields.every((field: FilterField): boolean => {
+    const filter: string = filterValue(applied.value, field)
+    const actual: string | number | Region[] | null | undefined = row[field.key as keyof Region]
     if (field.end) {
-      const end = filterValue(applied.value, field, true)
+      const end: string = filterValue(applied.value, field, true)
       return (!filter || String(actual) >= filter) && (!end || String(actual) <= end)
     }
     if (filter === '') return true
@@ -176,8 +182,8 @@ function matches(row: Region) {
     return field.kind === 'text' ? String(actual ?? '').toUpperCase().includes(filter.toUpperCase()) : String(actual) === filter
   })
 }
-const tree = computed(() => {
-  const visible = new Set<string>()
+const tree: ComputedRef<Region[]> = computed<Region[]>((): Region[] => {
+  const visible: Set<string> = new Set<string>()
   for (const row of rows.value) {
     if (matches(row)) for (const part of index.value.path(row.regionCode)) visible.add(part.regionCode)
   }
@@ -185,7 +191,7 @@ const tree = computed(() => {
     const result: Region[] = []
     for (const row of index.value.children.get(parent) ?? []) {
       if (!visible.has(row.regionCode)) continue
-      const items = children(row.regionCode)
+      const items: Region[] = children(row.regionCode)
       result.push(items.length ? {...row, children: items} : row)
     }
     return result
@@ -193,37 +199,37 @@ const tree = computed(() => {
   return children(rootRegion)
 })
 
-const open = ref(false)
-const showDetail = ref(false)
-const editing = ref(false)
-const changing = ref('')
-const editor = ref()
+const open: Ref<boolean> = ref<boolean>(false)
+const showDetail: Ref<boolean> = ref<boolean>(false)
+const editing: Ref<boolean> = ref<boolean>(false)
+const changing: Ref<string> = ref<string>('')
+const editor: Ref<FormInstance | null> = ref<FormInstance | null>(null)
 function blank(parent?: Region): Region {
   return {regionCode: '', regionName: '', parentCode: parent?.regionCode ?? rootRegion,
     regionLevel: parent ? parent.regionLevel + 1 : PROVINCE, orderNum: 0, version: 0, status: normalStatus, remark: ''}
 }
-const form = ref<Region>(blank())
-const longitude = ref('')
-const latitude = ref('')
+const form: Ref<Region> = ref<Region>(blank())
+const longitude: Ref<string> = ref<string>('')
+const latitude: Ref<string> = ref<string>('')
 
 // 坐标允许同时留空，清除最后一项时也要撤掉另一项上的成对填写提示。
-watch([longitude, latitude], ([lng, lat]) => {
+watch([longitude, latitude], ([lng, lat]: [string, string]): void => {
   if (!lng && !lat) editor.value?.clearValidate(['centerLongitude', 'centerLatitude'])
 })
 
-function coordinateText(value?: number | null) {
+function coordinateText(value?: number | null): string {
   return value == null ? '' : value.toFixed(8).replace(/\.?0+$/, '')
 }
 
-function centerValue(row: Region) {
+function centerValue(row: Region): string {
   return row.centerLongitude == null || row.centerLatitude == null ? '—'
     : coordinateText(row.centerLongitude) + ', ' + coordinateText(row.centerLatitude)
 }
 
-function coordinateRule(isLongitude: boolean) {
-  return {validator: (_rule: unknown, _value: unknown, done: (err?: Error) => void) => {
-    const value = isLongitude ? longitude.value : latitude.value
-    const limit = isLongitude ? 180 : 90
+function coordinateRule(isLongitude: boolean): { validator: (_rule: unknown, _value: unknown, done: (err?: Error) => void) => void; trigger: string } {
+  return {validator: (_rule: unknown, _value: unknown, done: (err?: Error) => void): void => {
+    const value: string = isLongitude ? longitude.value : latitude.value
+    const limit: 90 | 180 = isLongitude ? 180 : 90
     if (!value && (longitude.value || latitude.value)) return done(new Error('请同时填写经度和纬度'))
     if (value && (!/^-?\d{1,3}(\.\d{1,8})?$/.test(value) || Math.abs(Number(value)) > limit)) {
       return done(new Error('范围为 -' + limit + ' 至 ' + limit + '，最多8位小数'))
@@ -232,15 +238,15 @@ function coordinateRule(isLongitude: boolean) {
   }, trigger: 'blur'}
 }
 
-function startEditing(data: Region, existing: boolean) {
+function startEditing(data: Region, existing: boolean): void {
   form.value = data
   longitude.value = coordinateText(data.centerLongitude)
   latitude.value = coordinateText(data.centerLatitude)
   editing.value = existing
   open.value = true
-  nextTick(() => editor.value?.clearValidate())
+  nextTick((): void => editor.value?.clearValidate())
 }
-const rules = {
+const rules: FormRules = {
   postalCode: [{pattern: /^\d{6}$/, message: '默认邮编应为六位数字', trigger: 'blur'}],
   centerLongitude: [coordinateRule(true)],
   centerLatitude: [coordinateRule(false)],
@@ -252,51 +258,52 @@ const rules = {
   status: [{required: true, message: '请选择状态'}]
 }
 // 允许回显历史关系，但不能再向停用地区或其下级添加子项。
-function parentDisabled(row: Region) {
-  return index.value.path(row.regionCode).some(part => part.status !== normalStatus)
+function parentDisabled(row: Region): boolean {
+  return index.value.path(row.regionCode).some((part: Region): boolean => part.status !== normalStatus)
 }
-const parents = computed(() => rows.value
-  .filter((row: Region) => row.regionLevel < form.value.regionLevel &&
-    !index.value.path(row.regionCode).some((item: Region) => item.regionCode === form.value.regionCode))
-  .map((row: Region) => ({
+type ParentChoice = {value: string, label: string, disabled: boolean}
+const parents: ComputedRef<ParentChoice[]> = computed<ParentChoice[]>((): ParentChoice[] => rows.value
+  .filter((row: Region): boolean => row.regionLevel < form.value.regionLevel &&
+    !index.value.path(row.regionCode).some((item: Region): boolean => item.regionCode === form.value.regionCode))
+  .map((row: Region): ParentChoice => ({
     value: row.regionCode, label: index.value.label(row.regionCode) + ' · ' + row.regionCode, disabled: parentDisabled(row)
   })))
-function resetParent() {
+function resetParent(): void {
   form.value.parentCode = form.value.regionLevel === PROVINCE ? rootRegion : ''
 }
 // 新增、修改和详情共用 form，只有最近一次打开操作可以回填。
-let openRequest = 0
-onDeactivated(() => {
+let openRequest: number = 0
+onDeactivated((): void => {
   ++openRequest
   open.value = false
   showDetail.value = false
 })
-function add(parent?: Region) {
+function add(parent?: Region): void {
   ++openRequest
   startEditing(blank(parent), false)
 }
-async function viewRegion(row: Region) {
-  const request = ++openRequest
-  const {data} = await regionDetail(row.regionCode)
+async function viewRegion(row: Region): Promise<void> {
+  const request: number = ++openRequest
+  const {data}: R<Region> = await regionDetail(row.regionCode)
   if (request !== openRequest) return
   form.value = data!
   showDetail.value = true
 }
-async function edit(row: Region) {
-  const request = ++openRequest
-  const data = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
+async function edit(row: Region): Promise<void> {
+  const request: number = ++openRequest
+  const data: Region = canQuery.value ? (await regionDetail(row.regionCode)).data! : row
   if (request !== openRequest) return
   startEditing({...data, children: undefined}, true)
 }
-function detailValue(key: string) {
-  const data = form.value
+function detailValue(key: string): Region[keyof Region] | string | number {
+  const data: typeof form.value = form.value
   if (key === 'center') return centerValue(data)
   if (key === 'regionLevel') return levelName.get(data.regionLevel)
   if (key === 'parentCode') return index.value.byCode.get(data.parentCode)?.regionName || '—'
   if (key === 'status') return data.status === '0' ? '正常' : '停用'
   return data[key as keyof Region] || (key === 'orderNum' ? 0 : '—')
 }
-async function save() {
+async function save(): Promise<void> {
   if (!await validForm(editor.value)) return
   await saveRegion({...form.value,
     centerLongitude: longitude.value === '' ? null : Number(longitude.value),
@@ -306,19 +313,19 @@ async function save() {
   modal.msgSuccess(editing.value ? '修改成功' : '新增成功')
   await getList()
 }
-async function changeStatus(row: Region, state: string) {
+async function changeStatus(row: Region, state: string): Promise<void> {
   if (changing.value) return
   ++openRequest
   changing.value = row.regionCode
   try {
-    const verb = state === '0' ? '启用' : '停用'
-    if (!await modal.confirm('是否确认' + verb + '“' + row.regionName + '”？').then(() => true, () => false)) return
+    const verb: string = state === '0' ? '启用' : '停用'
+    if (!await modal.confirm('是否确认' + verb + '“' + row.regionName + '”？').then((): boolean => true, (): boolean => false)) return
     await toggleRegion(row, state)
     modal.msgSuccess(verb + '成功')
     await getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (isVersionConflict(error)) await getList()
-    if (!error?.notified) throw error
+    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
   } finally {
     changing.value = ''
   }

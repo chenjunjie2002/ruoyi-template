@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.ruoyi.common.enums.ErrorCodeEnums.HOLIDAY_SYNC_CONFLICT;
@@ -48,30 +49,31 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
         if (days.isEmpty()) {
             return;
         }
-        var existing = baseMapper.lockEvents(days.stream().map(SysHoliday::getId).toList(), CUSTOM.getValue());
-        var required = new LinkedHashMap<EventKey, SysHolidayEvent>();
-        var active = days.stream().filter(day -> Constants.NOT_DELETED.equals(day.getDelFlag())).toList();
-        for (var day : active) {
+        List<SysHolidayEvent> existing = baseMapper.lockEvents(days.stream().map(SysHoliday::getId).toList(), CUSTOM.getValue());
+        LinkedHashMap<EventKey, SysHolidayEvent> required = new LinkedHashMap<EventKey, SysHolidayEvent>();
+        List<SysHoliday> active = days.stream().filter((SysHoliday day) -> Constants.NOT_DELETED.equals(day.getDelFlag())).toList();
+        for (SysHoliday day : active) {
             // 跨年公告只保存调休，历法事件由实际日期所属年份维护。
             if (day.getHolidayDate().getYear() == day.getScheduleYear()) {
-                for (var event : calendarEvents(day)) {
+                for (SysHolidayEvent event : calendarEvents(day)) {
                     required.put(new EventKey(event), event);
                 }
             }
         }
         if (announcement != null) {
-            var dates = active.stream().collect(Collectors.toMap(day -> day.getHolidayDate().toString(), SysHoliday::getId));
-            for (var entry : announcement.getDays()) {
+            Map<String, String> dates = active.stream()
+                    .collect(Collectors.toMap((SysHoliday day) -> day.getHolidayDate().toString(), SysHoliday::getId));
+            for (HolidaySchedulePojo.Day entry : announcement.getDays()) {
                 int type = (entry.getIsOffDay() ? PUBLIC_HOLIDAY : MAKEUP).getValue();
                 for (String name : eventNames(entry.getName())) {
-                    var event = event(dates.get(entry.getDate()), type, name);
+                    SysHolidayEvent event = event(dates.get(entry.getDate()), type, name);
                     required.put(new EventKey(event), event);
                 }
             }
         }
-        var retire = new ArrayList<SysHolidayEvent>();
-        var restore = new ArrayList<SysHolidayEvent>();
-        for (var old : existing) {
+        ArrayList<SysHolidayEvent> retire = new ArrayList<SysHolidayEvent>();
+        ArrayList<SysHolidayEvent> restore = new ArrayList<SysHolidayEvent>();
+        for (SysHolidayEvent old : existing) {
             // 本地历法计算不调整公告事件，只有同步公告时才允许撤回或恢复。
             if (announcement == null && HolidayEventType.isAnnouncement(old.getEventType())) {
                 continue;
@@ -94,7 +96,7 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
         if (rows.isEmpty()) {
             return;
         }
-        var change = new SysHolidayEvent();
+        SysHolidayEvent change = new SysHolidayEvent();
         change.setDelFlag(next);
         if (baseMapper.changeVisibility(rows, change, previous) != rows.size()) {
             throw new ServiceException(HOLIDAY_SYNC_CONFLICT);

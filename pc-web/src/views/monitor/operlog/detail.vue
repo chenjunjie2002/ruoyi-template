@@ -111,6 +111,10 @@
 </template>
 
 <script setup lang="ts">
+import type {Router} from 'vue-router'
+import type {R} from '@/types'
+import type {Ref, ComputedRef, WritableComputedRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import {operLogSources, operLogClearable, operLogOperators} from '@shared/table-filters'
@@ -121,37 +125,39 @@ import {changePermissions} from '@/router'
 import type {SysOperLog} from '@/types/api/monitor/operlog'
 import {checkPermi} from '@/utils/permission'
 
-const props = defineProps<{visible: boolean, row: SysOperLog, initialTab: 'overview' | 'topology'}>()
-const emit = defineEmits<{ (e: 'update:visible', val: boolean): void }>()
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: (val: boolean) => emit('update:visible', val)
+interface Props {visible: boolean, row: SysOperLog, initialTab: 'overview' | 'topology'}
+const props: Readonly<Props> = defineProps<Props>()
+const emit: (event: 'update:visible', value: boolean) => void = defineEmits<{ (e: 'update:visible', val: boolean): void }>()
+const dialogVisible: WritableComputedRef<boolean> = computed<boolean>({
+  get: (): boolean => props.visible,
+  set: (val: boolean): void => emit('update:visible', val)
 })
-const {sys_oper_type} = useDict('sys_oper_type')
-const router = useRouter()
-const canOpenChanges = computed(() => router.hasRoute('ChangeLog') && checkPermi(changePermissions))
-const {copy} = useClipboard({legacy: true})
-const tab = ref('overview')
-const selectedId = ref('')
-const form = ref<SysOperLog>({})
-const nodes = ref<SysOperLog[]>([])
-const selected = computed(() => nodes.value.find((item: SysOperLog) => item.operId === selectedId.value))
-const isJob = computed(() => (form.value.logSource ?? selected.value?.logSource ?? props.row.logSource) === 'XXL_JOB')
-const loading = ref(false)
-const traceLoading = ref(false)
-const detailFailure = ref<'forbidden' | 'failed'>()
-const traceFailure = ref<'forbidden' | 'failed'>()
-let detailRequest = 0
-let traceRequest = 0
-const requestParts = [['operParam', '请求参数'], ['requestHeaders', '请求头'], ['requestBody', '请求体']] as const
-const responseParts = [['responseHeaders', '响应头'], ['jsonResult', '响应体']] as const
-const options = computed(() => tab.value === 'request' ? requestParts : responseParts)
-const part = ref<typeof requestParts[number][0] | typeof responseParts[number][0]>('operParam')
-const content = computed(() => (tab.value === 'error' ? form.value.errorMsg : form.value[part.value]) || '')
-const displayContent = computed(() => formatLogJson(content.value))
-const fields = computed(() => {
-  const item = form.value
-  const operator = operLogOperators[String(item.operatorType) as keyof typeof operLogOperators]
+const {sys_oper_type}: Record<"sys_oper_type", ComputedRef<DictOption[]>> = useDict('sys_oper_type')
+const router: Router = useRouter()
+const canOpenChanges: ComputedRef<boolean> = computed<boolean>((): boolean => router.hasRoute('ChangeLog') && checkPermi(changePermissions))
+const {copy}: import('@vueuse/core').UseClipboardReturn<false> = useClipboard({legacy: true})
+const tab: Ref<string> = ref<string>('overview')
+const selectedId: Ref<string> = ref<string>('')
+const form: Ref<SysOperLog> = ref<SysOperLog>({})
+const nodes: Ref<SysOperLog[]> = ref<SysOperLog[]>([])
+const selected: ComputedRef<SysOperLog | undefined> = computed<SysOperLog | undefined>((): SysOperLog | undefined => nodes.value.find((item: SysOperLog): boolean => item.operId === selectedId.value))
+const isJob: ComputedRef<boolean> = computed<boolean>((): boolean => (form.value.logSource ?? selected.value?.logSource ?? props.row.logSource) === 'XXL_JOB')
+const loading: Ref<boolean> = ref<boolean>(false)
+const traceLoading: Ref<boolean> = ref<boolean>(false)
+const detailFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+const traceFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+let detailRequest: number = 0
+let traceRequest: number = 0
+const requestParts: readonly [readonly ["operParam", "请求参数"], readonly ["requestHeaders", "请求头"], readonly ["requestBody", "请求体"]] = [['operParam', '请求参数'], ['requestHeaders', '请求头'], ['requestBody', '请求体']] as const
+const responseParts: readonly [readonly ["responseHeaders", "响应头"], readonly ["jsonResult", "响应体"]] = [['responseHeaders', '响应头'], ['jsonResult', '响应体']] as const
+const options: ComputedRef<typeof requestParts | typeof responseParts> = computed<typeof requestParts | typeof responseParts>((): typeof requestParts | typeof responseParts => tab.value === 'request' ? requestParts : responseParts)
+const part: Ref<typeof requestParts[number][0] | typeof responseParts[number][0]> = ref<typeof requestParts[number][0] | typeof responseParts[number][0]>('operParam')
+const content: ComputedRef<string> = computed<string>((): string => (tab.value === 'error' ? form.value.errorMsg : form.value[part.value]) || '')
+const displayContent: ComputedRef<string | null | undefined> = computed<string | null | undefined>((): string | null | undefined => formatLogJson(content.value))
+type LogField = readonly [string, string | number | undefined | null, boolean?]
+const fields: ComputedRef<readonly LogField[]> = computed<readonly LogField[]>((): readonly LogField[] => {
+  const item: typeof form.value = form.value
+  const operator: string = operLogOperators[String(item.operatorType) as keyof typeof operLogOperators]
   if (isJob.value) {
     return [
       ['日志编号', item.operId], ['触发方式', operator], ['调度平台', item.operName],
@@ -170,12 +176,12 @@ const fields = computed(() => {
   ] as const
 })
 
-function openChanges() {
+function openChanges(): void {
   dialogVisible.value = false
   router.push({name: 'ChangeLog', query: {operationId: form.value.changeEventId}})
 }
 
-async function copyText(text: string) {
+async function copyText(text: string): Promise<void> {
   try {
     await copy(text)
     modal.msgSuccess('已复制')
@@ -184,13 +190,13 @@ async function copyText(text: string) {
   }
 }
 
-function open() {
+function open(): void {
   selectedId.value = props.row.operId!
   tab.value = props.initialTab
   displayTab()
 }
 
-watch(dialogVisible, (visible: boolean) => {
+watch(dialogVisible, (visible: boolean): void => {
   if (!visible) {
     ++traceRequest
     traceFailure.value = undefined
@@ -201,14 +207,14 @@ watch(dialogVisible, (visible: boolean) => {
   }
 })
 watch(tab, displayTab)
-watch(selectedId, () => {
+watch(selectedId, (): void => {
   ++detailRequest
   detailFailure.value = undefined
   loading.value = false
   if (selectedId.value !== form.value.operId) form.value = {}
 }, {flush: 'sync'})
 
-function displayTab() {
+function displayTab(): void {
   if (!dialogVisible.value) return
   if (tab.value === 'topology') {
     if (!nodes.value.length && !traceLoading.value && !traceFailure.value) refreshTrace()
@@ -218,34 +224,34 @@ function displayTab() {
   if (selectedId.value !== form.value.operId && !loading.value && !detailFailure.value) loadDetail()
 }
 
-async function loadDetail() {
-  const id = selectedId.value
-  const request = ++detailRequest
+async function loadDetail(): Promise<void> {
+  const id: string = selectedId.value
+  const request: number = ++detailRequest
   detailFailure.value = undefined
   loading.value = true
   form.value = {}
   try {
-    const {data} = await getOperlog(id)
+    const {data}: R<SysOperLog> = await getOperlog(id)
     if (request === detailRequest) form.value = data || {}
-  } catch (error) {
+  } catch (error: unknown) {
     if (request === detailRequest) detailFailure.value = queryFailure(error)
   } finally {
     if (request === detailRequest) loading.value = false
   }
 }
 
-async function refreshTrace() {
-  const trace = props.row.traceId
+async function refreshTrace(): Promise<void> {
+  const trace: string | undefined = props.row.traceId
   if (!trace) return
-  const request = ++traceRequest
+  const request: number = ++traceRequest
   traceFailure.value = undefined
   traceLoading.value = true
   try {
-    const {data} = await getTrace(trace)
+    const {data}: R<SysOperLog[]> = await getTrace(trace)
     if (request !== traceRequest) return
     nodes.value = data || []
     if (!selected.value && nodes.value.length) selectedId.value = nodes.value[0].operId!
-  } catch (error) {
+  } catch (error: unknown) {
     if (request !== traceRequest) return
     traceFailure.value = queryFailure(error)
     nodes.value = []
@@ -262,32 +268,33 @@ interface Vertex {
   x: number
   y: number
 }
-const box = {width: 172, height: 80, gap: 46, rowGap: 22, padding: 17}
-const graph = computed(() => {
-  const vertices = new Map<string, Vertex>()
+const box: { width: number; height: number; gap: number; rowGap: number; padding: number } = {width: 172, height: 80, gap: 46, rowGap: 22, padding: 17}
+type TraceGraph = {vertices: Vertex[], edges: {id: string, d: string}[], width: number, height: number}
+const graph: ComputedRef<TraceGraph> = computed<TraceGraph>((): TraceGraph => {
+  const vertices: Map<string, Vertex> = new Map<string, Vertex>()
   function ensure(id: string): Vertex {
     if (!vertices.has(id)) vertices.set(id, {id, children: [], x: 0, y: 0})
     return vertices.get(id)!
   }
-  const children = new Set<string>()
+  const children: Set<string> = new Set<string>()
   for (const entry of nodes.value) {
     if (!entry.operId) continue
-    const vertex = ensure(entry.operId)
+    const vertex: Vertex = ensure(entry.operId)
     vertex.log = entry
-    const before = entry.previousOperId || entry.parentOperId
+    const before: string | undefined = entry.previousOperId || entry.parentOperId
     if (before && before !== vertex.id) {
       ensure(before).children.push(vertex)
       children.add(vertex.id)
     }
   }
   // 非递归遍历，长串行调用也无需占用 JS 调用栈。
-  const roots = [...vertices.values()].filter(node => !children.has(node.id))
-  const stack = roots.reverse()
+  const roots: Vertex[] = [...vertices.values()].filter((node: Vertex): boolean => !children.has(node.id))
+  const stack: Vertex[] = roots.reverse()
   const order: Vertex[] = []
-  let width = 0
-  let height = box.padding
+  let width: number = 0
+  let height: number = box.padding
   while (stack.length) {
-    const node = stack.pop()!
+    const node: Vertex = stack.pop()!
     if (!node.x) node.x = box.padding
     width = Math.max(width, node.x + box.width + box.padding)
     order.push(node)
@@ -301,27 +308,27 @@ const graph = computed(() => {
     }
   }
   const edges: {id: string, d: string}[] = []
-  for (let i = order.length - 1; i >= 0; i--) {
-    const node = order[i]
+  for (let i: number = order.length - 1; i >= 0; i--) {
+    const node: Vertex = order[i]
     if (!node.children.length) continue
     node.y = (node.children[0].y + node.children[node.children.length - 1].y) / 2
-    const x = node.x + box.width
-    const y = node.y + box.height / 2
-    const mid = x + box.gap / 2
+    const x: number = node.x + box.width
+    const y: number = node.y + box.height / 2
+    const mid: number = x + box.gap / 2
     for (const child of node.children) {
-      const end = child.y + box.height / 2
+      const end: number = child.y + box.height / 2
       edges.push({id: child.id, d: ['M', x, y, 'C', mid, y, mid, end, child.x - 4, end].join(' ')})
     }
   }
   return {vertices: order, edges, width, height: height + box.padding - box.rowGap}
 })
 
-const source = (item: SysOperLog) => item.logSource ? operLogSources[item.logSource] : '—'
-const duration = (item: SysOperLog) => item.costTime == null ? '—' : item.costTime + ' ms'
-const methodName = (item: SysOperLog) => item.method?.split('.').pop()
-function compact(value = '') {
-  let result = ''
-  let units = 0
+const source: (item: SysOperLog) => string = (item: SysOperLog): string => item.logSource ? operLogSources[item.logSource] : '—'
+const duration: (item: SysOperLog) => string = (item: SysOperLog): string => item.costTime == null ? '—' : item.costTime + ' ms'
+const methodName: (item: SysOperLog) => string | undefined = (item: SysOperLog): string | undefined => item.method?.split('.').pop()
+function compact(value: string = ''): string {
+  let result: string = ''
+  let units: number = 0
   for (const c of value) {
     units += c.charCodeAt(0) > 255 ? 2 : 1
     if (units > 17) return result + '…'
@@ -329,13 +336,13 @@ function compact(value = '') {
   }
   return result
 }
-function nodeLabel(node: Vertex) {
-  const item = node.log
+function nodeLabel(node: Vertex): string {
+  const item: SysOperLog | undefined = node.log
   if (!item) return '上游日志缺失 ' + node.id
   return [source(item), item.serviceName, item.title, item.method, duration(item),
     item.status === 0 ? '正常' : '异常', node.id].join(' ')
 }
-function choose(node: Vertex) {
+function choose(node: Vertex): void {
   if (!node.log) return
   selectedId.value = node.id
   tab.value = 'overview'

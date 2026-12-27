@@ -5,15 +5,15 @@
 import useUserStore from '@/store/modules/user'
 
 export default {
-    mounted(el: HTMLElement, binding: DirectiveBinding, vnode: any) {
-        const {value} = binding
-        const all_permission = "*:*:*"
-        const permissions = useUserStore().permissions
+    mounted(el: HTMLElement, binding: DirectiveBinding<string[]>): void {
+        const {value}: typeof binding = binding
+        const all_permission: string = "*:*:*"
+        const permissions: string[] = useUserStore().permissions
 
         if (value && value instanceof Array && value.length > 0) {
-            const permissionFlag = value
+            const permissionFlag: string[] = value
 
-            const hasPermissions = permissions.some((permission: string) => {
+            const hasPermissions: boolean = permissions.some((permission: string): boolean => {
                 return all_permission === permission || permissionFlag.includes(permission)
             })
 

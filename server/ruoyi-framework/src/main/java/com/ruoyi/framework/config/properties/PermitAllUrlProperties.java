@@ -22,14 +22,14 @@ import java.util.*;
 public class PermitAllUrlProperties implements InitializingBean, ApplicationContextAware {
     private ApplicationContext applicationContext;
 
-    private List<String> urls = new ArrayList<>();
+    private List<String> urls = new ArrayList<String>();
 
     @Override
     public void afterPropertiesSet() {
         RequestMappingHandlerMapping mapping = applicationContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> map = mapping.getHandlerMethods();
 
-        map.forEach((info, handler) -> {
+        map.forEach((RequestMappingInfo info, HandlerMethod handler) -> {
             if (AnnotationUtils.findAnnotation(handler.getMethod(), Anonymous.class) != null
                     || AnnotationUtils.findAnnotation(handler.getBeanType(), Anonymous.class) != null) {
                 urls.addAll(info.getPatternValues());

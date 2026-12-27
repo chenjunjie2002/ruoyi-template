@@ -25,10 +25,10 @@
 </template>
 
 <script setup lang="ts">
-import {computed, watch} from 'vue'
+import {computed, watch, type ComputedRef} from 'vue'
 
-const emit = defineEmits<{click: []}>()
-const props = withDefaults(defineProps<{
+const emit: (evt: 'click') => void = defineEmits<{click: []}>()
+interface SectionProps {
   title: string
   type?: 'line' | 'circle' | 'square'
   titleFontSize?: string
@@ -37,10 +37,13 @@ const props = withDefaults(defineProps<{
   subTitleFontSize?: string
   subTitleColor?: string
   padding?: boolean | string
-}>(), {titleFontSize: '14px', titleColor: '#333', subTitleFontSize: '12px', subTitleColor: '#999'})
+}
+const props: Readonly<SectionProps> = withDefaults(defineProps<SectionProps>(), {
+  titleFontSize: '14px', titleColor: '#333', subTitleFontSize: '12px', subTitleColor: '#999'
+})
 
-const contentPadding = computed(() => typeof props.padding === 'string' ? props.padding : props.padding ? '10px' : '')
-watch(() => props.title, title => {
+const contentPadding: ComputedRef<string> = computed<string>((): string => typeof props.padding === 'string' ? props.padding : props.padding ? '10px' : '')
+watch((): string => props.title, (title: string): void => {
   if (title) uni.report?.('title', title)
 })
 </script>

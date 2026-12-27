@@ -32,67 +32,70 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, shallowRef, onMounted} from 'vue'
+import {computed, ref, shallowRef, onMounted, type Ref, type ComputedRef, type ShallowRef} from 'vue'
 import {regionOptions} from '@/api/common'
 import {loadFailure} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code'
 import {type RegionOption, regionIndex, rootRegion} from '@shared/ui-fields'
 
-const props = defineProps({
+const props: { readonly modelValue: string; readonly disabled: boolean; readonly placeholder: string } = defineProps({
   modelValue: {type: String, default: ''},
   disabled: Boolean,
   placeholder: {type: String, default: '请选择地区'}
 })
-const emit = defineEmits(['update:modelValue', 'change'])
-const rows = shallowRef<RegionOption[]>([])
-const open = ref(false)
-const loading = ref(false)
-const failure = ref('')
-const keyword = ref('')
-const parent = ref(rootRegion)
-const index = computed(() => regionIndex(rows.value))
-const path = computed(() => index.value.path(parent.value))
-const options = computed(() => {
-  const data = index.value
+const emit: {
+  (event: 'update:modelValue', value: string): void
+  (event: 'change', option: RegionOption | null): void
+} = defineEmits(['update:modelValue', 'change'])
+const rows: ShallowRef<RegionOption[]> = shallowRef<RegionOption[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const loading: Ref<boolean> = ref<boolean>(false)
+const failure: Ref<string> = ref<string>('')
+const keyword: Ref<string> = ref<string>('')
+const parent: Ref<string> = ref<string>(rootRegion)
+const index: ComputedRef<ReturnType<typeof regionIndex>> = computed<ReturnType<typeof regionIndex>>((): ReturnType<typeof regionIndex> => regionIndex(rows.value))
+const path: ComputedRef<RegionOption[]> = computed<RegionOption[]>((): RegionOption[] => index.value.path(parent.value))
+const options: ComputedRef<RegionOption[]> = computed<RegionOption[]>((): RegionOption[] => {
+  const data: typeof index.value = index.value
   if (!keyword.value) return data.branches(parent.value)
-  return data.leaves.filter(row => data.matches(row.regionCode, keyword.value))
+  return data.leaves.filter((row: RegionOption): boolean => data.matches(row.regionCode, keyword.value))
 })
 
-async function load() {
+async function load(): Promise<void> {
   if (loading.value) return
   open.value = false
   loading.value = true
   try {
     rows.value = (await regionOptions()).data || []
     failure.value = ''
-  } catch (error) {
+  } catch (error: unknown) {
     failure.value = loadFailure(error)
   } finally {
     loading.value = false
   }
 }
 
-async function toggle() {
+async function toggle(): Promise<void> {
   if (open.value) {
     open.value = false
     return
   }
   if (failure.value) await load()
   if (failure.value) return
-  const selected = index.value.leaves.find(item => item.regionCode === props.modelValue)
+  const selected: RegionOption | undefined = index.value.leaves.find((item: RegionOption): boolean => item.regionCode === props.modelValue)
   browse(selected?.parentCode || rootRegion)
   open.value = true
 }
 
-function browse(code: string) {
+function browse(code: string): void {
   parent.value = code
   keyword.value = ''
 }
-function select(item: RegionOption) {
+function select(item: RegionOption): void {
   if (index.value.children.has(item.regionCode)) browse(item.regionCode)
   else choose(item.regionCode)
 }
-function choose(code: string) {
+function choose(code: string): void {
   emit('update:modelValue', code)
   emit('change', index.value.byCode.get(code) ?? null)
   open.value = false

@@ -43,14 +43,14 @@
                       @click="app.cancelUpload(row)">取消</async-button>
         <template v-else-if="app.needsAvatarCrop(row)">
           <async-button kind="retry" title="前往个人中心重新裁剪头像" aria-label="重新裁剪" :action="recropAvatar">重新裁剪</async-button>
-          <async-button kind="remove" title="移除记录" aria-label="移除记录" :action="() => removeAvatarTask(row)">移除记录</async-button>
+          <async-button kind="remove" title="移除记录" aria-label="移除记录" :action="(): Promise<void> => removeAvatarTask(row)">移除记录</async-button>
         </template>
         <async-button kind="retry" v-else-if="row.status !== 'done'" :title="retryLabel(row)"
                       :aria-label="retryLabel(row)" @click="retry(row)">
           {{ retryLabel(row) }}
         </async-button>
         <async-button kind="detail" v-else-if="row.source === 'resource'" v-hasPermi="['system:file:list']"
-                      title="查看" aria-label="查看" :action="() => showFile(row)">查看</async-button>
+                      title="查看" aria-label="查看" :action="(): Promise<MessageHandler | undefined> => showFile(row)">查看</async-button>
         <span v-else>—</span>
       </template>
     </virtual-table>
@@ -62,17 +62,18 @@
 
 <script setup lang="ts" name="UploadTasks">
 import {confirmAction} from '@/plugins/modal'
-import {ElMessage} from 'element-plus'
+import {ElMessage, type MessageBoxData, type MessageHandler} from 'element-plus'
+import type {ComputedRef, Ref, TemplateRef} from 'vue'
 import axios from 'axios'
 import {findUploadedFile} from '@/api/system/file'
 import CountValue from '@/components/CountValue.vue'
 import {formatPercent, parseTime} from '@/utils/ruoyi'
 import useAppStore, {fileSizeLabel, isUploading, uploadPercent, uploadSources, uploadStatuses, uploadTimeLeft} from '@/store/modules/app'
-import type {TableColumnMenu, UploadSource, UploadStatus, UploadTask} from '@/types/api/common'
+import type {FileResource, TableColumn, FilterControls, TableColumnMenu, UploadSource, UploadStatus, UploadTask} from '@/types/api/common'
 
-const app = useAppStore()
-const router = useRouter()
-const columns = [
+const app: ReturnType<typeof useAppStore> = useAppStore()
+const router: ReturnType<typeof useRouter> = useRouter()
+const columns: TableColumn[] = [
   {key: 'selection', weight: .46},
   {key: 'name', title: '文件名称', align: 'left', weight: 2.45},
   {key: 'size', title: '大小', weight: .98},
@@ -83,23 +84,23 @@ const columns = [
   {key: 'createdAt', title: '创建时间', weight: 2.0},
   {key: 'actions', title: '操作', weight: 1.08}
 ]
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const showSearch = ref(true)
-const filters = useTemplateRef('filters')
-const query = reactive<Record<string, string>>({})
-const applied = ref<Record<string, string>>({})
-const page = ref(1)
-const limit = ref(20)
-const selected = ref<UploadTask[]>([])
-const picker = ref<HTMLInputElement>()
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const filters: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('filters')
+const query: Record<string, string> = reactive<Record<string, string>>({})
+const applied: Ref<Record<string, string>> = ref<Record<string, string>>({})
+const page: Ref<number> = ref<number>(1)
+const limit: Ref<number> = ref<number>(20)
+const selected: Ref<UploadTask[]> = ref<UploadTask[]>([])
+const picker: Ref<HTMLInputElement | undefined> = ref<HTMLInputElement>()
 let retryTask: UploadTask | undefined
 let lookup: AbortController | undefined
 
-const waiting = computed(() => app.activeUploads.filter((t: UploadTask) => t.status === 'waiting').length)
-const completed = computed(() => app.uploadTasks.filter((t: UploadTask) => t.status === 'done').length)
-const filtered = computed(() => app.uploadTasks.filter((task: UploadTask) => {
-  const q = applied.value
-  const created = parseTime(task.createdAt) || ''
+const waiting: ComputedRef<number> = computed<number>((): number => app.activeUploads.filter((t: UploadTask): boolean => t.status === 'waiting').length)
+const completed: ComputedRef<number> = computed<number>((): number => app.uploadTasks.filter((t: UploadTask): boolean => t.status === 'done').length)
+const filtered: ComputedRef<UploadTask[]> = computed<UploadTask[]>((): UploadTask[] => app.uploadTasks.filter((task: UploadTask): boolean => {
+  const q: Record<string, string> = applied.value
+  const created: string = parseTime(task.createdAt) || ''
   return (!q.name || task.name.toLowerCase().includes(q.name.toLowerCase()))
       && (!q.size || task.size === Number(q.size))
       && (!q.source || task.source === q.source)
@@ -107,46 +108,46 @@ const filtered = computed(() => app.uploadTasks.filter((task: UploadTask) => {
       && (!q.beginCreatedAt || created >= q.beginCreatedAt)
       && (!q.endCreatedAt || created <= q.endCreatedAt)
 }))
-const paged = computed(() => filtered.value.slice((page.value - 1) * limit.value, page.value * limit.value))
-watch(() => filtered.value.length, (count: number) => {
+const paged: ComputedRef<UploadTask[]> = computed<UploadTask[]>((): UploadTask[] => filtered.value.slice((page.value - 1) * limit.value, page.value * limit.value))
+watch((): number => filtered.value.length, (count: number): void => {
   page.value = Math.min(page.value, Math.max(1, Math.ceil(count / limit.value)))
 })
 
-function extension(name: string) {
+function extension(name: string): string | undefined {
   return name.split('.').pop()?.toLowerCase()
 }
 
-function search() {
+function search(): void {
   selected.value = []
   applied.value = {...query}
   page.value = 1
 }
-function reset() {
+function reset(): void {
   filters.value?.resetFields()
   search()
 }
 
-async function clearCompleted() {
-  const confirmed = await confirmAction('清空已完成的上传记录？', '清空已完成', {
+async function clearCompleted(): Promise<void> {
+  const confirmed: boolean | MessageBoxData = await confirmAction('清空已完成的上传记录？', '清空已完成', {
     confirmButtonText: '清空', cancelButtonText: '取消', type: 'warning'
-  }).catch(() => false)
+  }).catch((): boolean => false)
   if (confirmed) {
     lookup?.abort()
     app.clearCompletedUploads()
   }
 }
 
-onDeactivated(() => lookup?.abort())
-onBeforeUnmount(() => lookup?.abort())
-async function showFile(task: UploadTask) {
+onDeactivated((): void | undefined => lookup?.abort())
+onBeforeUnmount((): void | undefined => lookup?.abort())
+async function showFile(task: UploadTask): Promise<MessageHandler | undefined> {
   lookup?.abort()
-  const controller = lookup = new AbortController()
+  const controller: AbortController = lookup = new AbortController()
   try {
-    const file = await findUploadedFile(task, controller.signal)
+    const file: FileResource | undefined = await findUploadedFile(task, controller.signal)
     if (controller.signal.aborted) return
     if (!file) return ElMessage.warning('文件已删除或无权查看')
     await router.push({path:'/tool/files', query:{fileId:file.fileId, scope:file.trashTime ? 'trash' : undefined}})
-  } catch (error) {
+  } catch (error: unknown) {
     if (!axios.isCancel(error) && !(error instanceof Error && 'notified' in error && error.notified)) {
       ElMessage.error('文件定位失败，请重试')
     }
@@ -155,41 +156,42 @@ async function showFile(task: UploadTask) {
   }
 }
 
-function cancelSelected() {
+function cancelSelected(): void {
   for (const item of selected.value) app.cancelUpload(item)
   selected.value = []
 }
 
-async function recropAvatar() {
+async function recropAvatar(): Promise<void> {
   await router.push({name: 'Profile', params: {activeTab: 'profile'}})
   ElMessage.info('请点击头像，重新选择原图并裁剪')
 }
 
-async function removeAvatarTask(task: UploadTask) {
-  const confirmed = await confirmAction('仅移除此浏览器中的上传记录，已上传的文件和当前头像均会保留。', '移除记录', {
+async function removeAvatarTask(task: UploadTask): Promise<void> {
+  const confirmed: boolean | MessageBoxData = await confirmAction('仅移除此浏览器中的上传记录，已上传的文件和当前头像均会保留。', '移除记录', {
     confirmButtonText: '移除记录', cancelButtonText: '取消', type: 'warning'
-  }).catch(() => false)
+  }).catch((): boolean => false)
   if (confirmed) await app.removeAvatarTask(task)
 }
 
-function retryLabel(task: UploadTask) {
+function retryLabel(task: UploadTask): '重选文件' | '重试' {
   return app.needsUploadFile(task) ? '重选文件' : '重试'
 }
 
-function retry(task: UploadTask, file?: File) {
+function retry(task: UploadTask, file?: File): void {
   if (!file && app.needsUploadFile(task)) {
     retryTask = task
     picker.value?.click()
     return
   }
-  app.retryUpload(task, file).catch((error: Error) => {
+  app.retryUpload(task, file).catch((error: Error): void => {
     if (!axios.isCancel(error)) ElMessage.error(error.message)
   })
 }
 
-function reselect(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
+function reselect(event: Event): void {
+  const input: EventTarget | null = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file: File | undefined = input.files?.[0]
   if (file && retryTask) retry(retryTask, file)
   input.value = ''
   retryTask = undefined

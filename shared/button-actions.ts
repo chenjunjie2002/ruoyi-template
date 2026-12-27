@@ -1,22 +1,38 @@
 // 同一动作在表格、工具栏和移动端共用名称与色调。图标分别取自 Element Plus 和 uni-icons。
-function action(label: string, tone: string, icon = '', mobileIcon = '') {
+export interface ActionStyle {
+  label: string
+  tone: string
+  icon: string
+  mobileIcon: string
+}
+
+function action(label: string, tone: string, icon: string = '', mobileIcon: string = ''): ActionStyle {
   return {label, tone: 'tone-' + tone, icon, mobileIcon}
 }
 
 // 只按完整的显示含义着色。各业务的字典值没有统一的正反顺序，不能据此推断颜色。
-const positive = new Set(['正常', '是', '成功', '启用', '已启用', '开启', '已开启', '显示', '缓存', '有效', '可用', '允许', '通过', '已完成', '在线'])
-const negative = new Set(['异常', '否', '失败', '停用', '已停用', '禁用', '已禁用', '关闭', '已关闭', '隐藏', '不缓存', '无效', '不可用', '不允许', '未通过', '离线'])
-const neutral = new Set(['其他', '其它', '全部', '未知'])
+const positive: Set<string> = new Set<string>(['正常', '是', '成功', '启用', '已启用', '开启', '已开启', '显示', '缓存', '有效', '可用', '允许', '通过', '已完成', '在线'])
+const negative: Set<string> = new Set<string>(['异常', '否', '失败', '停用', '已停用', '禁用', '已禁用', '关闭', '已关闭', '隐藏', '不缓存', '无效', '不可用', '不允许', '未通过', '离线'])
+const neutral: Set<string> = new Set<string>(['其他', '其它', '全部', '未知'])
 
-export function statusTone(label: unknown) {
-  const text = String(label ?? '').trim()
+export function statusTone(label: unknown): '' | 'tone-green' | 'tone-red' | 'tone-gray' {
+  const text: string = String(label ?? '').trim()
   if (positive.has(text)) return 'tone-green'
   if (negative.has(text)) return 'tone-red'
   if (neutral.has(text)) return 'tone-gray'
   return ''
 }
 
-export const buttonActions = {
+export type ButtonAction =
+  | 'add' | 'edit' | 'detail' | 'remove' | 'batchRemove' | 'clear' | 'logout' | 'import' | 'export'
+  | 'upload' | 'cancelUpload' | 'retry' | 'preview' | 'rename' | 'download' | 'archive' | 'trash' | 'purge'
+  | 'restore' | 'history' | 'changes' | 'assignRole' | 'assignUser' | 'revoke' | 'scope' | 'password'
+  | 'readers' | 'dictData' | 'run' | 'topology' | 'expand' | 'sort' | 'zoomIn' | 'zoomOut' | 'rotateLeft'
+  | 'rotateRight' | 'saveOrder' | 'filter' | 'collapse' | 'search' | 'reset' | 'refresh' | 'sync' | 'columns'
+  | 'all' | 'invert' | 'deselect' | 'more' | 'back' | 'copy' | 'unlock' | 'confirm' | 'save' | 'cancel'
+  | 'close' | 'destructive'
+
+export const buttonActions: Record<ButtonAction, ActionStyle> = {
   add: action('新增', 'green', 'Plus', 'plusempty'),
   edit: action('修改', 'yellow', 'Edit', 'compose'),
   detail: action('详情', 'blue', 'View', 'eye'),
@@ -76,16 +92,15 @@ export const buttonActions = {
 }
 
 // 调用方先按记录状态和权限过滤。单项业务操作直接展示，删除始终独立且排在末尾。
-export type ButtonAction = keyof typeof buttonActions
-
-export function rowActionOrder(available: ButtonAction[]) {
+export function rowActionOrder(available: ButtonAction[]): {visible: ButtonAction[], menu: ButtonAction[]} {
   const leading: ButtonAction[] = ['detail', 'edit', 'rename']
   const trailing: ButtonAction[] = ['remove', 'trash', 'purge', 'logout', 'revoke']
-  const business = available.filter(key => ![...leading, ...trailing].some(item => key === item))
-  const menu = business.length > 1 ? business : []
-  const visible = leading.filter(key => available.includes(key))
+  const business: ButtonAction[] = available.filter((key: ButtonAction): boolean =>
+    ![...leading, ...trailing].some((item: ButtonAction): boolean => key === item))
+  const menu: ButtonAction[] = business.length > 1 ? business : []
+  const visible: ButtonAction[] = leading.filter((key: ButtonAction): boolean => available.includes(key))
   if (menu.length) visible.push('more')
   else visible.push(...business)
-  visible.push(...trailing.filter(key => available.includes(key)))
+  visible.push(...trailing.filter((key: ButtonAction): boolean => available.includes(key)))
   return {visible, menu}
 }

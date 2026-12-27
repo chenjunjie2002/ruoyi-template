@@ -17,8 +17,10 @@ import com.ruoyi.common.core.domain.dto.SysUserListDto;
 import com.ruoyi.common.core.domain.dto.SysUserRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysUserResetPwdDto;
 import com.ruoyi.common.core.domain.dto.SysUserStatusDto;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.domain.vo.SysUserDeptTreeVo;
 import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
@@ -60,7 +62,7 @@ public class SysUserController {
     @PreAuthorize("@ss.hasPermi('system:user:list')")
     @PostMapping("/list")
     public PageRes<SysUserListVo> list(@Valid @RequestBody SysUserListDto sysUserListDto) {
-        var user = SysUserConverter.sysUserListDtoToSysUserQueryPojo(sysUserListDto);
+        SysUserQueryPojo user = SysUserConverter.sysUserListDtoToSysUserQueryPojo(sysUserListDto);
         return PageRes.from(userService.selectUserList(user, sysUserListDto.toPage()), SysUserConverter::sysUserToSysUserListVo);
     }
 
@@ -68,8 +70,8 @@ public class SysUserController {
     @PreAuthorize("@ss.hasPermi('system:user:export')")
     @PostMapping("/export")
     public void export(HttpServletResponse response, @Valid @RequestBody SysUserExportDto sysUserExportDto) throws IOException {
-        var user = SysUserConverter.sysUserExportDtoToSysUserQueryPojo(sysUserExportDto);
-        var rows = userService.selectUserList(user).stream()
+        SysUserQueryPojo user = SysUserConverter.sysUserExportDtoToSysUserQueryPojo(sysUserExportDto);
+        List<SysUserExportPojo> rows = userService.selectUserList(user).stream()
                 .map(SysUserConverter::sysUserToSysUserExportPojo).toList();
         FileUtils.writeExcel(response, "用户数据", SysUserExportPojo.class, rows);
     }
@@ -172,7 +174,7 @@ public class SysUserController {
     @PreAuthorize("@ss.hasPermi('system:user:list')")
     @PostMapping("/deptTree")
     public R<List<SysUserDeptTreeVo>> deptTree(@Valid @RequestBody SysUserDeptTreeDto sysUserDeptTreeDto) {
-        var dept = SysDeptConverter.sysUserDeptTreeDtoToSysDeptQueryPojo(sysUserDeptTreeDto);
+        SysDeptQueryPojo dept = SysDeptConverter.sysUserDeptTreeDtoToSysDeptQueryPojo(sysUserDeptTreeDto);
         return R.ok(deptService.selectDeptTreeList(dept).stream()
                 .map(SysDeptConverter::treeSelectToSysUserDeptTreeVo).toList());
     }

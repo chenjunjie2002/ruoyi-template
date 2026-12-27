@@ -9,10 +9,13 @@
 </template>
 
 <script setup lang="ts">
+import type {FieldIcon} from '@shared/field-icons'
+import type {ComputedRef} from 'vue'
 import {fieldIcon} from '@shared/field-icons'
 
-const props = defineProps<{label: string}>()
-const icon = computed(() => fieldIcon(props.label))
+interface Props {label: string}
+const props: Readonly<Props> = defineProps<Props>()
+const icon: ComputedRef<FieldIcon> = computed<FieldIcon>((): FieldIcon => fieldIcon(props.label))
 </script>
 
 <style scoped lang="scss">

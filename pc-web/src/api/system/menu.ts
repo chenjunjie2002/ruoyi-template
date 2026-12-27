@@ -3,22 +3,22 @@ import type {R, MenuQueryParams, MenuSortParams, RoleMenuTreeselectResult, SysMe
 
 // 查询菜单列表
 export function listMenu(filters?: MenuQueryParams): Promise<R<SysMenu[]>> {
-    return query('/system/menu/list', filters)
+    return query<R<SysMenu[]>>('/system/menu/list', filters)
 }
 
 // 查询菜单详细
 export function getMenu(menuId: string): Promise<R<SysMenu>> {
-    return query('/system/menu/detail', {menuId})
+    return query<R<SysMenu>>('/system/menu/detail', {menuId})
 }
 
 // 查询菜单下拉树结构
 export function treeselect(): Promise<R<TreeSelect[]>> {
-    return query('/system/menu/treeselect')
+    return query<R<TreeSelect[]>>('/system/menu/treeselect')
 }
 
 // 根据角色ID查询菜单下拉树结构
 export function roleMenuTreeselect(roleId: string): Promise<R<RoleMenuTreeselectResult>> {
-    return query('/system/menu/roleMenuTreeselect', {roleId})
+    return query<R<RoleMenuTreeselectResult>>('/system/menu/roleMenuTreeselect', {roleId})
 }
 
 // 新增菜单
@@ -26,8 +26,8 @@ export function addMenu(data: SysMenu): Promise<R> {
     const {
         menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache, menuType,
         visible, status, perms, icon, remark
-    } = data
-    return post('/system/menu/add', {
+    }: typeof data = data
+    return post<R>('/system/menu/add', {
         menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache, menuType,
         visible, status, perms, icon, remark
     })
@@ -38,8 +38,8 @@ export function updateMenu(data: SysMenu): Promise<R> {
     const {
         version, menuId, menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache,
         menuType, visible, status, perms, icon, remark
-    } = data
-    return post('/system/menu/edit', {
+    }: typeof data = data
+    return post<R>('/system/menu/edit', {
         version, menuId, menuName, parentId, orderNum, path, component, query, routeName, isFrame, isCache,
         menuType, visible, status, perms, icon, remark
     })
@@ -47,10 +47,10 @@ export function updateMenu(data: SysMenu): Promise<R> {
 
 // 保存菜单排序
 export function updateMenuSort(data: MenuSortParams): Promise<R> {
-    return post('/system/menu/updateSort', data)
+    return post<R>('/system/menu/updateSort', data)
 }
 
 // 删除菜单
 export function delMenu(menuId: string): Promise<R> {
-    return post('/system/menu/remove', {menuId})
+    return post<R>('/system/menu/remove', {menuId})
 }

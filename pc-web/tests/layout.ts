@@ -1,11 +1,12 @@
 /** 配置见 system/support.ts，所有偏好只保存在临时浏览器上下文。 */
+import type {Cookie, Page, Locator} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {action, api, hasRoute, modal, run} from './system/support.ts'
 
-await run(async page => {
-  const hidden = {state:'hidden'} as const
-  const home = page.locator('.home')
-  const theme = page.getByLabel('主题模式',{exact:true})
+await run(async (page: Page): Promise<void> => {
+  const hidden: {readonly state: 'hidden'} = {state: 'hidden'}
+  const home: Locator = page.locator('.home')
+  const theme: Locator = page.getByLabel('主题模式',{exact:true})
   await home.waitFor()
   await theme.click()
   await page.locator('html.dark').waitFor()
@@ -15,41 +16,41 @@ await run(async page => {
   await page.locator('html:not(.dark)').waitFor()
   for (const [label,size] of [['较大','large'],['稍小','small'],['默认','default']]) {
     await page.locator('#size-select .size-icon--style').click()
-    await api(page,'/getRouters',() => page.locator('.el-dropdown-menu:visible').getByText(label,{exact:true}).click())
+    await api(page,'/getRouters',(): Promise<void> => page.locator('.el-dropdown-menu:visible').getByText(label,{exact:true}).click())
     await home.waitFor()
-    assert.equal((await page.context().cookies()).find(c=>c.name==='size')?.value, size)
+    assert.equal((await page.context().cookies()).find((c: Cookie): boolean=>c.name==='size')?.value, size)
   }
   console.log('主题切换、刷新和三种尺寸通过')
-  const dialog = modal(page)
-  async function open() {
+  const dialog: Locator = modal(page)
+  async function open(): Promise<void> {
     await page.locator('.avatar-wrapper').click()
     await page.locator('.el-dropdown-menu:visible').getByText('布局设置',{exact:true}).click()
     await dialog.waitFor()
   }
-  async function close() {
+  async function close(): Promise<void> {
     await dialog.locator('.el-dialog__headerbtn').click()
     await dialog.waitFor(hidden)
   }
-  const tab = (name:string) => dialog.getByRole('tab',{name,exact:true}).click()
-  const select = (name:string) => dialog.getByText(name,{exact:true}).click()
-  const choose = (label:string,value:string) => dialog.locator('.el-form-item')
+  const tab: (name: string) => Promise<void> = (name:string): Promise<void> => dialog.getByRole('tab',{name,exact:true}).click()
+  const select: (name: string) => Promise<void> = (name:string): Promise<void> => dialog.getByText(name,{exact:true}).click()
+  const choose: (label: string, value: string) => Promise<void> = (label:string,value:string): Promise<void> => dialog.locator('.el-form-item')
     .filter({has:page.getByText(label,{exact:true})}).getByText(value,{exact:true}).click()
-  const sidebar = page.locator('.sidebar-container')
-  const post = '/system/post'
+  const sidebar: Locator = page.locator('.sidebar-container')
+  const post: string = '/system/post'
   if (hasRoute(post) && hasRoute('/system/role')) {
     await open()
     await tab('菜单导航设置')
     await select('混合菜单')
     await close()
     await page.locator('#topmenu-container').getByText('系统管理',{exact:true}).click()
-    await api(page,post+'/list',()=>sidebar.getByText('岗位管理',{exact:true}).click())
+    await api(page,post+'/list',(): Promise<void>=>sidebar.getByText('岗位管理',{exact:true}).click())
     await open()
     await tab('菜单导航设置')
     await select('顶部菜单')
     await close()
     await sidebar.waitFor(hidden)
     await page.locator('#topbar-container').getByText('系统管理',{exact:true}).hover()
-    await api(page,'/system/role/list',()=>page.locator('.el-menu--popup:visible').getByText('角色管理',{exact:true}).click())
+    await api(page,'/system/role/list',(): Promise<void>=>page.locator('.el-menu--popup:visible').getByText('角色管理',{exact:true}).click())
     await open()
     await tab('菜单导航设置')
     await select('左侧菜单')
@@ -89,7 +90,11 @@ await run(async page => {
   await action(dialog,'save').click()
   await page.locator('.el-loading-mask').first().waitFor(hidden)
   await close()
-  const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('layout-setting')!))
+  type LayoutSettings = {
+    tagsViewPersist: boolean, tagsIcon: boolean, tagsViewStyle: string, fixedHeader: boolean,
+    sidebarLogo: boolean, footerVisible: boolean, dynamicTitle: boolean
+  }
+  const saved: LayoutSettings = await page.evaluate((): LayoutSettings => JSON.parse(localStorage.getItem('layout-setting')!))
   assert.equal(saved.tagsViewPersist,true)
   assert.equal(saved.tagsIcon,false)
   assert.equal(saved.tagsViewStyle,'chrome')
@@ -97,7 +102,7 @@ await run(async page => {
   assert.equal(saved.sidebarLogo,false)
   assert.equal(saved.footerVisible,true)
   assert.equal(saved.dynamicTitle,true)
-  async function checkSettings() {
+  async function checkSettings(): Promise<void> {
     await page.locator('.tags-view-container--chrome').waitFor()
     await page.locator('.copyright').waitFor()
     assert.equal(await page.locator('.tags-view-item.has-icon,.window-toolbar.fixed-header,.sidebar-container.has-logo').count(),0)
@@ -106,7 +111,7 @@ await run(async page => {
   if (hasRoute(post)) {
     await sidebar.getByText('岗位管理',{exact:true}).click()
     await page.waitForURL('**'+post)
-    await page.waitForFunction(()=>document.title.includes('岗位管理'))
+    await page.waitForFunction((): boolean=>document.title.includes('岗位管理'))
     await page.locator('.tags-view-item[data-path="/index"]').click()
     await home.waitFor()
   }
@@ -114,22 +119,22 @@ await run(async page => {
   await checkSettings()
   if (hasRoute(post)) await page.locator('.tags-view-item[data-path="/system/post"]').waitFor()
   await open()
-  await api(page,'/getRouters',()=>action(dialog,'reset').click())
+  await api(page,'/getRouters',(): Promise<void>=>action(dialog,'reset').click())
   await home.waitFor()
-  assert.equal(await page.evaluate(()=>localStorage.getItem('layout-setting')),null)
+  assert.equal(await page.evaluate((): string | null=>localStorage.getItem('layout-setting')),null)
   await page.locator('.window-toolbar.fixed-header').waitFor()
   await page.locator('.copyright').waitFor(hidden)
   console.log('系统布局、动态标题、页签持久化和重置通过')
   for (const [width,height] of [[390,844],[844,390],[320,640]]) {
     await page.setViewportSize({width,height})
     await page.locator('.app-wrapper.mobile').waitFor()
-    const hamburger = page.locator('#hamburger-container')
+    const hamburger: Locator = page.locator('#hamburger-container')
     await hamburger.click()
     await page.locator('.mobile-navigation').waitFor()
     await hamburger.click()
     await page.locator('.mobile-navigation').waitFor(hidden)
-    const measure = await page.evaluate(()=>[document.documentElement.scrollWidth, document.querySelector('.avatar-wrapper')!.getBoundingClientRect().right])
-    assert.ok(measure.every(size=>size<=width+1), [width,...measure].join(','))
+    const measure: number[] = await page.evaluate((): number[]=>[document.documentElement.scrollWidth, document.querySelector('.avatar-wrapper')!.getBoundingClientRect().right])
+    assert.ok(measure.every((size: number): boolean=>size<=width+1), [width,...measure].join(','))
   }
   console.log('窄屏与横屏菜单、账号入口通过')
 })

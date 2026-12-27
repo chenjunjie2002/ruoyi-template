@@ -19,26 +19,29 @@
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded} from 'vue-router'
+import type {TemplateRef, Ref, ComputedRef} from 'vue'
 import {onClickOutside, onKeyStroke, useWindowSize} from '@vueuse/core'
 import type {ScrollbarInstance} from 'element-plus/es/components/scrollbar'
 import Sidebar from './components/Sidebar/index.vue'
 import {AppMain, Navbar, Settings, TagsView} from './components'
-import useAppStore from '@/store/modules/app'
+import useAppStore, {type SidebarState} from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 
-const workspace = ref<ScrollbarInstance>()
-const route = useRoute()
-watch(() => route.path, () => workspace.value?.setScrollTop(0))
+const workspace: Ref<ScrollbarInstance | undefined> = ref<ScrollbarInstance>()
+const route: RouteLocationNormalizedLoaded = useRoute()
+watch((): string => route.path, (): void => workspace.value?.setScrollTop(0))
 
-const settingsStore = useSettingsStore()
-const sidebar = computed(() => useAppStore().sidebar)
-const device = computed(() => useAppStore().device)
-const needTagsView = computed(() => settingsStore.tagsView)
-const fixedHeader = computed(() => settingsStore.fixedHeader)
-const mobileMenuOpen = ref(false)
-const menuOpen = computed(() => device.value === 'mobile' ? mobileMenuOpen.value : sidebar.value.opened)
+const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
+const sidebar: ComputedRef<SidebarState> = computed<SidebarState>((): SidebarState => useAppStore().sidebar)
+const device: ComputedRef<string> = computed<string>((): string => useAppStore().device)
+const needTagsView: ComputedRef<boolean> = computed<boolean>((): boolean => settingsStore.tagsView)
+const fixedHeader: ComputedRef<boolean> = computed<boolean>((): boolean => settingsStore.fixedHeader)
+const mobileMenuOpen: Ref<boolean> = ref<boolean>(false)
+const menuOpen: ComputedRef<boolean> = computed<boolean>((): boolean => device.value === 'mobile' ? mobileMenuOpen.value : sidebar.value.opened)
 
-const classObj = computed(() => ({
+type LayoutClasses = {hideSidebar: boolean, openSidebar: boolean, withoutAnimation: boolean, mobile: boolean}
+const classObj: ComputedRef<LayoutClasses> = computed<LayoutClasses>((): LayoutClasses => ({
   hideSidebar: !menuOpen.value,
   openSidebar: menuOpen.value,
   withoutAnimation: sidebar.value.withoutAnimation,
@@ -46,31 +49,31 @@ const classObj = computed(() => ({
 }))
 
 // 窄屏菜单仅在本次展开时显示，不覆盖桌面的菜单模式与收起偏好。
-const {width} = useWindowSize()
-watchEffect(() => useAppStore().toggleDevice(width.value <= 992 ? 'mobile' : 'desktop'))
-watch([device, () => route.fullPath, () => settingsStore.navType], () => { mobileMenuOpen.value = false })
+const {width}: ReturnType<typeof useWindowSize> = useWindowSize()
+watchEffect((): void => useAppStore().toggleDevice(width.value <= 992 ? 'mobile' : 'desktop'))
+watch([device, (): string => route.fullPath, (): number => settingsStore.navType], (): void => { mobileMenuOpen.value = false })
 
-const mobileNavigation = useTemplateRef('mobileNavigation')
-watch(mobileMenuOpen, async open => {
+const mobileNavigation: TemplateRef<{$el: HTMLElement}> = useTemplateRef<{$el: HTMLElement}>('mobileNavigation')
+watch(mobileMenuOpen, async (open: boolean): Promise<void> => {
   if (!open) return
   await nextTick()
-  const menu = mobileNavigation.value?.$el as HTMLElement | undefined
-  const link = menu?.querySelector<HTMLElement>('.el-menu-item.is-active')?.closest('a')
+  const menu: HTMLElement | undefined = mobileNavigation.value?.$el as HTMLElement | undefined
+  const link: HTMLAnchorElement | null | undefined = menu?.querySelector<HTMLElement>('.el-menu-item.is-active')?.closest('a')
     ?? menu?.querySelector<HTMLAnchorElement>('.el-menu a')
   link?.focus({preventScroll: true})
   link?.scrollIntoView({block: 'nearest', inline: 'nearest'})
 })
-onClickOutside(() => mobileNavigation.value?.$el as HTMLElement | undefined, () => { mobileMenuOpen.value = false }, {ignore: ['#hamburger-container']})
-onKeyStroke('Escape', event => {
+onClickOutside((): HTMLElement | undefined => mobileNavigation.value?.$el as HTMLElement | undefined, (): void => { mobileMenuOpen.value = false }, {ignore: ['#hamburger-container']})
+onKeyStroke('Escape', (event: KeyboardEvent): void => {
   if (!mobileMenuOpen.value || event.defaultPrevented || event.isComposing) return
   if ((event.target as Element)?.closest?.('[aria-modal="true"]')) return
   mobileMenuOpen.value = false
   document.getElementById('hamburger-container')?.focus({preventScroll: true})
 })
 
-const settingRef = useTemplateRef('settingRef')
+const settingRef: TemplateRef<{openSetting(): void}> = useTemplateRef<{openSetting(): void}>('settingRef')
 
-function setLayout() {
+function setLayout(): void {
   settingRef.value?.openSetting()
 }
 </script>

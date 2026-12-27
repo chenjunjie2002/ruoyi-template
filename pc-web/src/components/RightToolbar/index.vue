@@ -43,80 +43,95 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef, TemplateRef} from 'vue'
 import type {TableColumnMenu} from '@/types/api/common'
 import type {PopoverInstance} from 'element-plus/es/components/popover'
 
-const props = withDefaults(defineProps<{
+interface ToolbarProps {
   showSearch?: boolean
   columns?: TableColumnMenu
   search?: boolean
   refresh?: boolean
-}>(), {showSearch: true, search: true, refresh: true})
+}
 
-const emits = defineEmits(['update:showSearch', 'queryTable'])
-const open = ref(false)
-const columnPopover = ref<PopoverInstance>()
-const hiddenCount = computed(() => props.columns?.items.filter((item: TableColumnMenu['items'][number]) => !item.visible).length ?? 0)
-const toolbar = useTemplateRef<HTMLElement>('toolbar')
-const settings = useTemplateRef<HTMLElement>('settings')
+interface ToolbarEvents {
+  (event: 'update:showSearch', value: boolean): void
+  (event: 'queryTable'): void
+}
 
-function clearPage(event: MouseEvent) {
+type ToolbarSettings = Required<Omit<ToolbarProps, 'columns'>> & Pick<ToolbarProps, 'columns'>
+const props: Readonly<ToolbarSettings> = withDefaults(defineProps<ToolbarProps>(), {
+  showSearch: true,
+  search: true,
+  refresh: true
+})
+
+const emits: ToolbarEvents = defineEmits<ToolbarEvents>()
+const open: Ref<boolean> = ref<boolean>(false)
+const columnPopover: Ref<PopoverInstance | undefined> = ref<PopoverInstance>()
+const hiddenCount: ComputedRef<number> = computed<number>((): number => props.columns?.items.filter((item: TableColumnMenu['items'][number]): boolean => !item.visible).length ?? 0)
+const toolbar: TemplateRef<HTMLElement> = useTemplateRef<HTMLElement>('toolbar')
+const settings: TemplateRef<HTMLElement> = useTemplateRef<HTMLElement>('settings')
+
+function clearPage(event: MouseEvent): void {
   props.columns?.selection?.clearPage()
   if (!event.detail) toolbar.value?.querySelector<HTMLElement>('.el-button:not(:disabled)')?.focus({preventScroll: true})
 }
 
-function focusColumns() {
+function focusColumns(): void {
   if (toolbar.value?.querySelector('.column-trigger:focus-visible')) {
     settings.value?.querySelector<HTMLInputElement>('input[type=checkbox]:enabled')?.focus()
   }
 }
 
-function closeColumns() {
+function closeColumns(): void {
   open.value = false
   toolbar.value?.querySelector<HTMLElement>('.column-trigger')?.focus({preventScroll: true})
 }
 
 let transition: Animation | undefined
-function cancelTransition() {
+function cancelTransition(): void {
   transition?.cancel()
   transition = undefined
 }
-onDeactivated(() => {
+onDeactivated((): void => {
   open.value = false
   cancelTransition()
 })
 onBeforeUnmount(cancelTransition)
 
-async function toggleSearch(event: MouseEvent) {
+async function toggleSearch(event: MouseEvent): Promise<void> {
   // 连续切换时从当前位置反向播放，避免多个延迟回调互相覆盖显隐状态。
   if (transition) {
     transition.reverse()
     return
   }
-  let el = toolbar.value
+  let el: HTMLElement | null = toolbar.value
   let formEl: HTMLElement | null = null
   while (el && (el = el.parentElement) && el !== document.body) {
     if ((formEl = el.querySelector('.table-filters'))) break
   }
-  const hide = props.showSearch
+  const hide: boolean = props.showSearch
   if (!hide) {
     emits('update:showSearch', true)
     await nextTick()
   }
-  function finish(hidden: boolean) {
+  function finish(hidden: boolean): void {
     if (hidden) emits('update:showSearch', false)
     else if (!event.detail && toolbar.value?.querySelector('[data-action=search]:focus')) {
       formEl?.querySelector<HTMLInputElement>('input:enabled:not([type=hidden])')?.focus({preventScroll: true})
     }
-    if (open.value) nextTick(() => columnPopover.value?.popperRef?.popperInstanceRef?.update())
+    if (open.value) nextTick((): void => {
+      void columnPopover.value?.popperRef?.popperInstanceRef?.update()
+    })
   }
   if (!formEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish(hide)
-  const motion = formEl.animate([
+  const motion: Animation = formEl.animate([
     {maxHeight: '0px', opacity: 0, paddingBlock: '0px', marginBottom: '0px', overflow: 'hidden'},
     {maxHeight: formEl.offsetHeight + 'px', opacity: 1, overflow: 'hidden'}
   ], {duration: 220, easing: 'ease-in-out', direction: hide ? 'reverse' : 'normal', fill: 'both'})
   transition = motion
-  motion.onfinish = () => {
+  motion.onfinish = (): void => {
     if (transition !== motion) return
     finish(hide === (motion.playbackRate > 0))
     cancelTransition()

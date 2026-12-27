@@ -22,6 +22,7 @@ import com.ruoyi.common.core.domain.dto.TestUserUpdateDto;
 import com.ruoyi.common.core.domain.dto.UpdateAvatarDto;
 import com.ruoyi.common.core.domain.dto.UpdatePasswordDto;
 import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
+import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
@@ -86,7 +87,7 @@ import static com.ruoyi.common.constant.ChangeLogConstants.*;
 @Log4j2
 public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements ISysUserService {
     // Swagger 演示接口只操作独立的内存数据，禁止读写系统账号。
-    private final ConcurrentMap<Integer, SysUser> testUsers = new ConcurrentSkipListMap<>();
+    private final ConcurrentMap<Integer, SysUser> testUsers = new ConcurrentSkipListMap<Integer, SysUser>();
 
     {
         testUsers.put(1, SysUserConverter.testUserCreateDtoToSysUser(new TestUserCreateDto(1, "admin", "15888888888")));
@@ -634,8 +635,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         for (List<SysUserImportPojo> batch : ListUtil.partition(rows, UserConstants.IMPORT_BATCH_SIZE)) {
             // 成功的行单独提交并记审计。每批只读取一次帐号和当前操作人的数据范围。
             List<String> names = batch.stream().map(SysUserImportPojo::getUserName).filter(StrUtil::isNotBlank).distinct().toList();
-            Map<String, SysUser> accounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            Set<String> duplicates = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+            Map<String, SysUser> accounts = new TreeMap<String, SysUser>(String.CASE_INSENSITIVE_ORDER);
+            Set<String> duplicates = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
             if (!names.isEmpty()) {
                 List<SysUser> current = lambdaQuery().select(SysUser::getId, SysUser::getUserName, SysUser::getSysDeptId, SysUser::getVersion)
                         .in(SysUser::getUserName, names).list();
@@ -645,18 +646,18 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                     }
                 }
             }
-            Set<String> allowedUsers = new HashSet<>();
-            Set<String> allowedDepts = new HashSet<>();
+            Set<String> allowedUsers = new HashSet<String>();
+            Set<String> allowedDepts = new HashSet<String>();
             if (!admin) {
                 if (update && !accounts.isEmpty()) {
                     List<String> ids = accounts.values().stream().map(SysUser::getId).distinct().toList();
-                    proxy.selectUserList(new SysUserQueryPojo().setScopeIds(ids)).forEach(item -> allowedUsers.add(item.getId()));
+                    proxy.selectUserList(new SysUserQueryPojo().setScopeIds(ids)).forEach((SysUser item) -> allowedUsers.add(item.getId()));
                 }
                 List<String> deptIds = batch.stream().map(SysUserImportPojo::getDeptId).map(StrUtil::trim).filter(StrUtil::isNotBlank)
-                        .filter(id -> !UserConstants.KEEP_DEPT_ID.equals(id)).distinct().toList();
+                        .filter((String id) -> !UserConstants.KEEP_DEPT_ID.equals(id)).distinct().toList();
                 if (!deptIds.isEmpty()) {
                     deptService.selectDeptList(new SysDeptQueryPojo().setScopeIds(deptIds))
-                            .forEach(item -> allowedDepts.add(item.getId()));
+                            .forEach((SysDept item) -> allowedDepts.add(item.getId()));
                 }
             }
             for (SysUserImportPojo row : batch) {
@@ -763,7 +764,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             result.setRoleIds(user.getRoles().stream().map(SysRole::getId).toList());
         }
         result.setRoles(roleService.selectRoleAll().stream()
-                .filter(role -> SecurityUtils.isAdmin(userId) || !role.isAdmin())
+                .filter((SysRole role) -> SecurityUtils.isAdmin(userId) || !role.isAdmin())
                 .map(SysRoleConverter::sysRoleToSysUserDetailVoRoleVo).toList());
         result.setPosts(postService.selectPostAll().stream()
                 .map(SysPostConverter::sysPostToSysUserDetailVoPostVo).toList());
@@ -777,7 +778,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return new SysUserAuthRoleVo()
                 .setUser(SysUserConverter.sysUserToSysUserAuthRoleVoUserVo(user))
                 .setRoles(roleService.selectRolesByUserId(userId).stream()
-                        .filter(role -> SecurityUtils.isAdmin(userId) || !role.isAdmin())
+                        .filter((SysRole role) -> SecurityUtils.isAdmin(userId) || !role.isAdmin())
                         .map(SysRoleConverter::sysRoleToSysUserAuthRoleVoRoleVo).toList());
     }
 
@@ -865,7 +866,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Override
     public String importData(SysUserImportDto sysUserImportDto) throws IOException {
         List<SysUserImportPojo> rows;
-        try (var input = new ByteArrayInputStream(sysUserImportDto.getFile())) {
+        try (ByteArrayInputStream input = new ByteArrayInputStream(sysUserImportDto.getFile())) {
             rows = EasyExcel.read(input).head(SysUserImportPojo.class).sheet().doReadSync();
         } catch (ExcelAnalysisException ex) {
             ServiceException error = new ServiceException("无法读取导入文件，请使用用户导入模板");

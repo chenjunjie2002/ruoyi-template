@@ -21,7 +21,9 @@ import feign.Capability;
 import feign.Client;
 import feign.InvocationHandlerFactory;
 import feign.Request;
+import feign.RequestTemplate;
 import feign.Response;
+import feign.Target;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -60,11 +62,14 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -78,8 +83,8 @@ import static com.ruoyi.common.constant.OperLogConstants.*;
 @RequiredArgsConstructor
 public class LogAspect implements HandlerInterceptor, Capability, SmartInitializingSingleton {
     public static final String REQUEST_LOG = LogAspect.class.getName() + ".entry";
-    private static final ThreadLocal<CallContext> CALL = new ThreadLocal<>();
-    private static final ThreadLocal<SysOperLog> OUTBOUND = new ThreadLocal<>();
+    private static final ThreadLocal<CallContext> CALL = new ThreadLocal<CallContext>();
+    private static final ThreadLocal<SysOperLog> OUTBOUND = new ThreadLocal<SysOperLog>();
     private final AsyncFactory delivery;
     private final ObjectMapper mapper;
     private final ConfigurableListableBeanFactory beans;
@@ -113,7 +118,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
 
     @Override
     public void afterSingletonsInstantiated() {
-        Set<String> names = new LinkedHashSet<>(Arrays.asList(beans.getBeanDefinitionNames()));
+        Set<String> names = new LinkedHashSet<String>(Arrays.asList(beans.getBeanDefinitionNames()));
         names.addAll(Arrays.asList(beans.getSingletonNames()));
         for (String name : names) {
             Class<?> type = beans.getType(name, false);
@@ -128,7 +133,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             Class<?> userClass = ClassUtils.getUserClass(type);
             boolean controller = AnnotatedElementUtils.hasAnnotation(userClass, Controller.class);
             boolean feign = userClass.isInterface() && AnnotatedElementUtils.hasAnnotation(userClass, FeignClient.class);
-            ReflectionUtils.doWithMethods(userClass, method -> {
+            ReflectionUtils.doWithMethods(userClass, (Method method) -> {
                 if (!AnnotatedElementUtils.hasAnnotation(method, Log.class)) {
                     return;
                 }
@@ -252,16 +257,16 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             setCall(context.enter(entry.getId()));
             entry.setOperUrl(request.getRequestURI());
             entry.setRequestMethod(request.getMethod());
-            Map<String, List<String>> headers = new LinkedHashMap<>();
-            Collections.list(request.getHeaderNames()).forEach(key ->
+            Map<String, List<String>> headers = new LinkedHashMap<String, List<String>>();
+            Collections.list(request.getHeaderNames()).forEach((String key) ->
                     headers.put(key, Collections.list(request.getHeaders(key))));
             entry.setRequestHeaders(json(headers));
-            Map<String, Object> parameters = new LinkedHashMap<>();
+            Map<String, Object> parameters = new LinkedHashMap<String, Object>();
             parameters.put("path", request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE));
             parameters.put("params", request.getParameterMap());
             entry.setOperParam(json(parameters));
             if (StrUtil.startWithIgnoreCase(request.getContentType(), "multipart/")) {
-                List<Map<String, Object>> files = new ArrayList<>();
+                List<Map<String, Object>> files = new ArrayList<Map<String, Object>>();
                 for (Part part : request.getParts()) {
                     if (part.getSubmittedFileName() != null) {
                         files.add(file(part.getSubmittedFileName(), part.getContentType(), part.getSize()));
@@ -281,7 +286,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
     /** 文件导入只保留元数据，避免将整份表格的 Base64 内容写入操作日志。 */
     @Before("@annotation(com.ruoyi.common.annotation.Log) && args(importDto)")
     public void captureImport(SysUserImportDto importDto) {
-        var request = RequestContextHolder.getRequestAttributes();
+        RequestAttributes request = RequestContextHolder.getRequestAttributes();
         if (request != null && request.getAttribute(REQUEST_LOG, RequestAttributes.SCOPE_REQUEST) instanceof SysOperLog entry) {
             entry.setRequestBody(json(Map.of("size", importDto.getFile().length,
                     SysUserImportDto.Fields.updateSupport, importDto.isUpdateSupport())));
@@ -328,7 +333,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
     }
 
     private Map<String, Object> file(String name, String type, long size) {
-        Map<String, Object> info = new LinkedHashMap<>();
+        Map<String, Object> info = new LinkedHashMap<String, Object>();
         info.put("name", name);
         info.put("contentType", type);
         info.put("size", size);
@@ -361,9 +366,9 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
     /** 包住整个 Feign 方法，编码、连接及解码异常均记入同一个节点。 */
     @Override
     public InvocationHandlerFactory enrich(InvocationHandlerFactory factory) {
-        return (target, dispatch) -> {
-            var delegate = factory.create(target, dispatch);
-            return (proxy, method, args) -> {
+        return (Target target, Map<Method, InvocationHandlerFactory.MethodHandler> dispatch) -> {
+            InvocationHandler delegate = factory.create(target, dispatch);
+            return (Object proxy, Method method, Object[] args) -> {
                 Log annotation = method.getAnnotation(Log.class);
                 if (annotation == null) {
                     SysOperLog parent = OUTBOUND.get();
@@ -411,9 +416,9 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             return;
         }
         try {
-            Map<String, Object> path = new LinkedHashMap<>();
-            Map<String, Object> parts = new LinkedHashMap<>();
-            var params = method.getParameters();
+            Map<String, Object> path = new LinkedHashMap<String, Object>();
+            Map<String, Object> parts = new LinkedHashMap<String, Object>();
+            Parameter[] params = method.getParameters();
             for (int i = 0; i < params.length; i++) {
                 PathVariable variable = params[i].getAnnotation(PathVariable.class);
                 if (variable != null) {
@@ -450,10 +455,10 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             return file(upload.getName(), MediaType.APPLICATION_OCTET_STREAM_VALUE, upload.length());
         }
         if (value instanceof Object[] items) {
-            return Arrays.stream(items).map(item -> partInfo(name, item)).toList();
+            return Arrays.stream(items).map((Object item) -> partInfo(name, item)).toList();
         }
         if (value instanceof Collection<?> items) {
-            return items.stream().map(item -> partInfo(name, item)).toList();
+            return items.stream().map((Object item) -> partInfo(name, item)).toList();
         }
         return value;
     }
@@ -461,13 +466,13 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
     /** 装饰实际 HTTP 传输，保留已有编码器、解码器、超时和重试策略。 */
     @Override
     public Client enrich(Client client) {
-        return (request, options) -> {
+        return (Request request, Request.Options options) -> {
             CallContext context = currentCall();
             SysOperLog entry = OUTBOUND.get();
             if (context == null || entry == null) {
                 return execute(client, request, options);
             }
-            Map<String, Collection<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            Map<String, Collection<String>> headers = new TreeMap<String, Collection<String>>(String.CASE_INSENSITIVE_ORDER);
             headers.putAll(request.headers());
             headers.put(TRACE_HEADER, List.of(context.traceId()));
             Request outgoing = Request.create(request.httpMethod(), request.url(), headers,
@@ -476,14 +481,14 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 entry.setRequestMethod(request.httpMethod().name());
                 entry.setOperUrl(StrUtil.subBefore(request.url(), '?', false));
                 entry.setRequestHeaders(json(headers));
-                Map<String, Object> parameters = new LinkedHashMap<>();
+                Map<String, Object> parameters = new LinkedHashMap<String, Object>();
                 if (entry.getOperParam() != null) {
                     JsonNode path = mapper.readTree(entry.getOperParam()).get("path");
                     if (path != null) {
                         parameters.put("path", path);
                     }
                 }
-                var uri = UriComponentsBuilder.fromUriString(request.url()).build(true);
+                UriComponents uri = UriComponentsBuilder.fromUriString(request.url()).build(true);
                 parameters.put("params", uri.getQueryParams());
                 entry.setOperParam(json(parameters));
                 String type = header(headers, "Content-Type");
@@ -522,7 +527,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
 
     /** 彩色摘要关联 Trace ID。请求和响应详情由 OpenFeign 按 loggerLevel 输出。 */
     private Response execute(Client client, Request request, Request.Options options) throws IOException {
-        var template = request.requestTemplate();
+        RequestTemplate template = request.requestTemplate();
         String method = template == null || template.methodMetadata() == null
                 ? "-" : template.methodMetadata().configKey();
         String trace = StrUtil.blankToDefault(MDC.get(TRACE_ID), "-");
@@ -547,7 +552,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
     }
 
     private static String header(Map<String, Collection<String>> headers, String name) {
-        return headers.entrySet().stream().filter(e -> name.equalsIgnoreCase(e.getKey()))
-                .flatMap(e -> e.getValue().stream()).findFirst().orElse(null);
+        return headers.entrySet().stream().filter((Map.Entry<String, Collection<String>> e) -> name.equalsIgnoreCase(e.getKey()))
+                .flatMap((Map.Entry<String, Collection<String>> e) -> e.getValue().stream()).findFirst().orElse(null);
     }
 }

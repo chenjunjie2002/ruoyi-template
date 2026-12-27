@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/utils/request'
 import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
@@ -50,29 +51,29 @@ import {loadFailure, pageTop, environment} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
-import {ref} from 'vue'
+import {ref, type Ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getToken} from '@/utils/auth'
-import {type NoticeItem, listNoticeTop, markNoticeRead, workApi} from '@/api/system/work'
+import {type NoticeItem, listNoticeTop, markNoticeRead, workApi, type NoticeDetail} from '@/api/system/work'
 
-const notices = ref<NoticeItem[]>([])
-const unreadCount = ref(0)
-const selectedId = ref<string>()
-const content = ref('')
-const loading = ref(false)
-const reading = ref(false)
-const failed = ref<false | ReturnType<typeof loadFailure>>(false)
+const notices: Ref<NoticeItem[]> = ref<NoticeItem[]>([])
+const unreadCount: Ref<number> = ref<number>(0)
+const selectedId: Ref<string | undefined> = ref<string>()
+const content: Ref<string> = ref<string>('')
+const loading: Ref<boolean> = ref<boolean>(false)
+const reading: Ref<boolean> = ref<boolean>(false)
+const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
 
-async function loadNotices() {
+async function loadNotices(): Promise<void> {
   if (!getToken() || loading.value) return
   loading.value = true
   failed.value = false
   selectedId.value = undefined
   try {
-    const {data} = await listNoticeTop()
+    const {data}: R<{ notices: NoticeItem[]; unreadCount: number }> = await listNoticeTop()
     notices.value = data.notices
     unreadCount.value = data.unreadCount
-  } catch (error) {
+  } catch (error: unknown) {
     notices.value = []
     unreadCount.value = 0
     failed.value = loadFailure(error)
@@ -81,7 +82,7 @@ async function loadNotices() {
   }
 }
 
-async function openNotice(item: NoticeItem) {
+async function openNotice(item: NoticeItem): Promise<void> {
   if (reading.value) return
   if (selectedId.value === item.noticeId) {
     selectedId.value = undefined
@@ -90,7 +91,7 @@ async function openNotice(item: NoticeItem) {
   selectedId.value = item.noticeId
   reading.value = true
   try {
-    const {data} = await workApi.notice.get(item.noticeId)
+    const {data}: R<NoticeDetail> = await workApi.notice.get(item.noticeId)
     if (selectedId.value !== item.noticeId) return
     content.value = data.noticeContent
     if (!item.isRead) {
@@ -107,12 +108,12 @@ async function openNotice(item: NoticeItem) {
 }
 
 onShow(loadNotices)
-onPullDownRefresh(() => loadNotices().finally(() => uni.stopPullDownRefresh()))
+onPullDownRefresh((): Promise<void> => loadNotices().finally((): void => uni.stopPullDownRefresh()))
 // #ifdef MP-WEIXIN
-onShow(() => uni.hideTabBar({animation: false}))
+onShow((): Promise<unknown> => uni.hideTabBar({animation: false}))
 // #endif
 
-const {visible: showTop, scroll} = pageTop()
+const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
 </script>
 

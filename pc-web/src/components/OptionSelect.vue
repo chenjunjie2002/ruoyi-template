@@ -1,5 +1,5 @@
 <template>
-  <el-radio-group :disabled="disabled" v-if="!multiple && options.length <= 2" v-model="value">
+  <el-radio-group :disabled="disabled" v-if="!multiple && options.length <= 2" v-model="singleValue">
     <el-radio v-for="item in options" :class="statusTone(item.label)" :key="item.value" :value="item.value" :disabled="item.disabled">
       {{ item.label }}
     </el-radio>
@@ -17,23 +17,29 @@
 </template>
 
 <script setup lang="ts">
+import type {WritableComputedRef, Ref, ModelRef} from 'vue'
 import {statusTone} from '@shared/button-actions'
 import {pageSelection} from '@shared/ui-fields'
 
 type Key = number | string
 type Option = {value: Key, label: string, disabled?: boolean}
-const props = defineProps<{
+interface Props {
   options: Option[]
   multiple?: boolean
   disabled?: boolean
   placeholder?: string
-}>()
-const value = defineModel<any>()
-const menu = ref<{focus: () => void}>()
+}
+const props: Readonly<Props> = defineProps<Props>()
+const value: ModelRef<Key | Key[] | undefined> = defineModel<Key | Key[]>()
+const singleValue: WritableComputedRef<Key | undefined> = computed<Key | undefined>({
+  get: (): Key | undefined => Array.isArray(value.value) ? undefined : value.value,
+  set: (selected: Key | undefined): void => { value.value = selected }
+})
+const menu: Ref<{focus: () => void} | undefined> = ref<{focus: () => void}>()
 
-function select(action: 'all' | 'invert' | 'clear') {
-  const keys = props.options.filter((item: Option) => !item.disabled).map((item: Option) => item.value)
-  value.value = pageSelection(value.value ?? [], keys, action)
+function select(action: 'all' | 'invert' | 'clear'): void {
+  const keys: Key[] = props.options.filter((item: Option): boolean => !item.disabled).map((item: Option): Key => item.value)
+  value.value = pageSelection(Array.isArray(value.value) ? value.value : [], keys, action)
   menu.value?.focus()
 }
 </script>

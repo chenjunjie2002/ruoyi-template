@@ -35,21 +35,23 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/types'
+import type {Ref, ComputedRef} from 'vue'
 import modal from '@/plugins/modal'
 import {queryFailure} from '@/utils/ruoyi'
 import {getServer, type ServerInfo} from '@/api/monitor/server'
 
-const server = ref<Partial<ServerInfo>>({})
-const propertyColumns = [
+const server: Ref<Partial<ServerInfo>> = ref<Partial<ServerInfo>>({})
+const propertyColumns: ({ key: string; title: string; align: string; weight?: undefined } | { key: string; title: string; weight: number; align: string })[] = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'value', title: '值', weight: 3, align: 'left'}
 ]
-const memoryColumns = [
+const memoryColumns: ({ key: string; title: string; align: string } | { key: string; title: string; align?: undefined })[] = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'mem', title: '内存'},
   {key: 'jvm', title: 'JVM'}
 ]
-const diskColumns = [
+const diskColumns: ({ key: string; title: string; align: string; weight: number } | { key: string; title: string; align?: undefined; weight?: undefined })[] = [
   {key: 'dirName', title: '盘符路径', align: 'left', weight: 1.4},
   {key: 'sysTypeName', title: '文件系统'},
   {key: 'typeName', title: '盘符类型'},
@@ -58,8 +60,9 @@ const diskColumns = [
   {key: 'used', title: '已用大小'},
   {key: 'usage', title: '已用百分比'}
 ]
-const cpuRows = computed(() => {
-  const {cpu} = server.value
+type Metric = {name: string, value?: string | number}
+const cpuRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
+  const {cpu}: typeof server.value = server.value
   if (!cpu) return []
   return [
     {name: '核心数', value: cpu.cpuNum},
@@ -68,8 +71,9 @@ const cpuRows = computed(() => {
     {name: '当前空闲率', value: cpu.free + '%'}
   ]
 })
-const memoryRows = computed(() => {
-  const {mem, jvm} = server.value
+type MemoryRow = {name: string, mem?: string, jvm?: string, memWarning?: boolean, jvmWarning?: boolean}
+const memoryRows: ComputedRef<MemoryRow[]> = computed<MemoryRow[]>((): MemoryRow[] => {
+  const {mem, jvm}: typeof server.value = server.value
   if (!mem && !jvm) return []
   return [
     {name: '总内存', mem: mem && mem.total + 'G', jvm: jvm && jvm.total + 'M'},
@@ -81,8 +85,8 @@ const memoryRows = computed(() => {
     }
   ]
 })
-const serverRows = computed(() => {
-  const {sys} = server.value
+const serverRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
+  const {sys}: typeof server.value = server.value
   if (!sys) return []
   return [
     {name: '服务器名称', value: sys.computerName},
@@ -91,8 +95,8 @@ const serverRows = computed(() => {
     {name: '系统架构', value: sys.osArch}
   ]
 })
-const javaRows = computed(() => {
-  const {jvm, sys} = server.value
+const javaRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
+  const {jvm, sys}: typeof server.value = server.value
   if (!jvm && !sys) return []
   return [
     {name: 'Java名称', value: jvm?.name},
@@ -106,15 +110,15 @@ const javaRows = computed(() => {
 })
 
 
-const failure = ref<'forbidden' | 'failed'>()
-function getList() {
+const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+function getList(): void {
   failure.value = undefined
   modal.loading("正在加载服务监控数据，请稍候！")
-  getServer().then(response => {
+  getServer().then((response: R<ServerInfo>): void => {
     server.value = response.data
-  }).catch(error => {
+  }).catch((error: unknown): void => {
     failure.value = queryFailure(error)
-  }).finally(() => {
+  }).finally((): void => {
     modal.closeLoading()
   })
 }

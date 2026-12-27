@@ -1,7 +1,7 @@
 /** 模块类型声明 */
 declare module '*.vue' {
     import type {DefineComponent} from 'vue'
-    const component: DefineComponent<{}, {}, any>
+    const component: DefineComponent
     export default component
 }
 
@@ -10,6 +10,7 @@ interface ImportMetaEnv {
     readonly VITE_APP_TITLE: string
     readonly VITE_APP_BASE_API: string
     readonly VITE_APP_ENV: string
+    readonly VITE_RESOURCE_VERSION: string
 }
 
 interface ImportMeta {
@@ -52,12 +53,17 @@ declare module 'nprogress' {
 
 // js-cookie
 declare module 'js-cookie' {
+    const Cookies: {
+        get(key: string): string | undefined
+        set(key: string, value: string | boolean, options?: {expires?: number}): string | undefined
+        remove(key: string): void
+    }
     export default Cookies
 }
 
 // file-saver
 declare module 'file-saver' {
-    export function saveAs(data: Blob | string, filename?: string, options?: any): void
+    export function saveAs(data: Blob | string, filename?: string, options?: {autoBom?: boolean}): void
     export function saveAs(data: Blob | string, filename?: string, disableAutoBOM?: boolean): void
 
     export default saveAs
@@ -72,9 +78,6 @@ declare module 'jsencrypt/bin/jsencrypt.min' {
 declare module 'js-beautify' {
     export function html(source: string, options?: Record<string, unknown>): string
 }
-
-// vue-quill
-declare module '@vueup/vue-quill'
 
 // sortablejs
 declare module 'sortablejs' {

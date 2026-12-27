@@ -55,27 +55,29 @@
 </template>
 
 <script setup lang="ts">
+import type {R} from '@/utils/request'
 import {colorIcon} from '@shared/color-icons'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment, locateField} from '@/utils/common'
-import {ref} from "vue"
+import {ref, type Ref} from "vue"
 import {onLoad} from "@dcloudio/uni-app"
 import {getToken} from '@/utils/auth'
-import {getCodeImg} from '@/api/login'
+import type {AppConfig} from '@/config'
+import {type Credentials, type Captcha, getCodeImg} from '@/api/login'
 import {useConfigStore, useUserStore} from '@/store'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
-const globalConfig = useConfigStore().config
-const focusedField = ref("")
-const codeUrl = ref("")
+const globalConfig: AppConfig = useConfigStore().config
+const focusedField: Ref<string> = ref<string>("")
+const codeUrl: Ref<string> = ref<string>("")
 // 验证码开关
-const captchaEnabled = ref(true)
+const captchaEnabled: Ref<boolean> = ref<boolean>(true)
 // 用户注册开关
-const register = ref(false)
-const loginForm = ref({
+const register: Ref<boolean> = ref<boolean>(false)
+const loginForm: Ref<Credentials> = ref<Credentials>({
   username: "",
   password: "",
   code: "",
@@ -83,45 +85,45 @@ const loginForm = ref({
 })
 
 // 用户注册
-function handleUserRegister() {
+function handleUserRegister(): void {
   tab.redirectTo('/pages/register')
 }
 
 // 隐私协议
-function handlePrivacy() {
-  const site = globalConfig.appInfo.agreements[0]
+function handlePrivacy(): void {
+  const site: { title: string; url: string } = globalConfig.appInfo.agreements[0]
   tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
 }
 
 // 用户协议
-function handleUserAgrement() {
-  const site = globalConfig.appInfo.agreements[1]
+function handleUserAgrement(): void {
+  const site: { title: string; url: string } = globalConfig.appInfo.agreements[1]
   tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
 }
 
-const submitting = ref(false)
+const submitting: Ref<boolean> = ref<boolean>(false)
 
 // H5 的输入事件会节流。失焦和回车携带的是输入框内最新的值。
-function finishInput(key: 'username' | 'password', event: {detail: unknown}) {
+function finishInput(key: 'username' | 'password', event: {detail: unknown}): void {
   focusedField.value = ''
-  const detail = event.detail as {value: string}
+  const detail: {value: string} = event.detail as {value: string}
   loginForm.value[key] = detail.value
 }
 
-function confirmLogin(event: {detail: {value: string}}) {
+function confirmLogin(event: {detail: {value: string}}): Promise<void> {
   finishInput('password', event)
   return handleLogin()
 }
 
 let pendingCode: Promise<void> | undefined
 
-function getCode() {
-  return pendingCode ??= loadCode().finally(() => { pendingCode = undefined })
+function getCode(): Promise<void> {
+  return pendingCode ??= loadCode().finally((): void => { pendingCode = undefined })
 }
 
-async function loadCode() {
+async function loadCode(): Promise<void> {
   try {
-    const {data} = await getCodeImg()
+    const {data}: R<Captcha> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
     if (!captchaEnabled.value) return
     codeUrl.value = 'data:image/gif;base64,' + data.img
@@ -132,12 +134,12 @@ async function loadCode() {
   }
 }
 
-function invalid(key: string, message: string) {
+function invalid(key: string, message: string): void {
   locateField(key)
   modal.msgWarning(message)
 }
 
-async function handleLogin() {
+async function handleLogin(): Promise<void> {
   if (submitting.value) return
   if (!loginForm.value.username.trim()) return invalid('username', '请输入账号')
   if (!loginForm.value.password) return invalid('password', '请输入密码')
@@ -155,7 +157,7 @@ async function handleLogin() {
   }
 }
 
-onLoad(() => {
+onLoad((): Promise<unknown> | undefined => {
   if (getToken()) return tab.reLaunch('/pages/index')
   getCode()
 })

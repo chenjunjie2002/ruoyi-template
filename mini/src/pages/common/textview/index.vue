@@ -14,18 +14,18 @@
 
 <script setup lang="ts">
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {ref} from 'vue'
+import {ref, type Ref} from 'vue'
 import {onLoad, onPageScroll} from '@dcloudio/uni-app'
 import {pageTop} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 
 // H5 的原始路由参数会透传到根组件，不能让未解码的 title 覆盖 onLoad 中的标题。
 defineOptions({inheritAttrs: false})
-const navigationTitle = ref('浏览文本')
-const content = ref('')
-const {visible: showTop, scroll} = pageTop()
+const navigationTitle: Ref<string> = ref<string>('浏览文本')
+const content: Ref<string | undefined> = ref<string | undefined>('')
+const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
-onLoad((options = {}) => {
+onLoad((options: {title?: string; content?: string} = {}): void => {
   content.value = options.content
   navigationTitle.value = options.title || navigationTitle.value
   uni.setNavigationBarTitle({title: navigationTitle.value})

@@ -19,6 +19,7 @@ import com.ruoyi.common.core.domain.dto.FileUploadDto;
 import com.ruoyi.common.core.domain.entity.SysFileReference;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
+import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileSyncVo;
@@ -105,9 +106,9 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
         }
         FileAccessPojo access = references.access(new FileAccessPojo());
         String prefix = access.isManage() ? RESOURCE_PREFIX : RESOURCE_PREFIX + access.getUserId() + "/";
-        var result = storage.list(prefix, continuationToken, LIST_BATCH);
-        List<SysFileResource> files = new ArrayList<>();
-        for (var item : result.getObjects()) {
+        FilePagePojo result = storage.list(prefix, continuationToken, LIST_BATCH);
+        List<SysFileResource> files = new ArrayList<SysFileResource>();
+        for (FilePagePojo.Entry item : result.getObjects()) {
             Matcher match = RESOURCE_OBJECT.matcher(item.getKey());
             if (!item.getKey().startsWith(prefix) || !match.matches() || !NumberUtil.isLong(match.group(1))
                     || item.getSize() <= 0 || item.getSize() > Constants.FILE_MAX_BYTES) {
@@ -134,7 +135,7 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
         List<SysFileResource> files = baseMapper.selectReadableFiles(ids, references.access(new FileAccessPojo()));
         SysFileResourceServiceImplFacility.checkAccess(ids.size(), files.size(), false);
         Date expiration = Date.from(Instant.now().plusSeconds(SIGNED_SECONDS));
-        List<FileLinkVo> links = new ArrayList<>();
+        List<FileLinkVo> links = new ArrayList<FileLinkVo>();
         for (SysFileResource file : files) {
             SysFileResourceServiceImplFacility.verifyObject(file, storage.isConfigured(), storage.getBucket());
             String disposition = (request.isPreview() ? "inline" : "attachment")

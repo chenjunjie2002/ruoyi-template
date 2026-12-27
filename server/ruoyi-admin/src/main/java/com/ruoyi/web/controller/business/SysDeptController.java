@@ -10,6 +10,7 @@ import com.ruoyi.common.core.domain.dto.SysDeptExcludeChildDto;
 import com.ruoyi.common.core.domain.dto.SysDeptListDto;
 import com.ruoyi.common.core.domain.dto.SysDeptRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysDeptSortDto;
+import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDeptListVo;
 import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
@@ -42,7 +43,7 @@ public class SysDeptController {
     @PreAuthorize("@ss.hasPermi('system:dept:list')")
     @PostMapping("/list")
     public R<List<SysDeptListVo>> list(@Valid @RequestBody SysDeptListDto sysDeptListDto) {
-        var dept = SysDeptConverter.sysDeptListDtoToSysDeptQueryPojo(sysDeptListDto);
+        SysDeptQueryPojo dept = SysDeptConverter.sysDeptListDtoToSysDeptQueryPojo(sysDeptListDto);
         return R.ok(deptService.selectDeptList(dept).stream()
                 .map(SysDeptConverter::sysDeptToSysDeptListVo).toList());
     }

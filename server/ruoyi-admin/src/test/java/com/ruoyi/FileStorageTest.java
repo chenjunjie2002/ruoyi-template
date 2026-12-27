@@ -2,10 +2,12 @@ package com.ruoyi;
 
 import cn.hutool.core.codec.Base64;
 import cn.hutool.json.JSONUtil;
+import com.aliyun.oss.OSS;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.common.core.domain.dto.LocalFileProbeDto;
 import com.ruoyi.common.core.domain.dto.LocalFileReadDto;
 import com.ruoyi.common.core.domain.dto.LocalFileUploadDto;
+import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.filter.RepeatableFilter;
 import com.ruoyi.common.interf.IFileStorage;
@@ -20,9 +22,11 @@ import com.ruoyi.framework.web.service.OssFileStorage;
 import com.ruoyi.web.controller.business.LocalFileController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.invocation.InvocationOnMock;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.nio.file.Path;
@@ -45,15 +49,15 @@ class FileStorageTest {
 
     @Test
     void ossUsesExistingBucketAndV4() {
-        var config = new OssProperties();
+        OssProperties config = new OssProperties();
         config.setRegion("cn-hangzhou");
         config.setBucket(BUCKET);
         config.setAccessKeyId("test-only-id");
         config.setAccessKeySecret(SECRET);
         config.setDomain("cdn.example.com");
-        var client = new ServerConfig().ossClient(config);
+        OSS client = new ServerConfig().ossClient(config);
         try {
-            var storage = new OssFileStorage(config, client);
+            OssFileStorage storage = new OssFileStorage(config, client);
             assertThat(storage.getResourceHost()).isEqualTo("https://cdn.example.com");
             assertThat(storage.getBucket()).isEqualTo(BUCKET);
             String policy = verify(storage, "x-oss-signature");
@@ -65,14 +69,14 @@ class FileStorageTest {
 
     @Test
     void cosSignsPrivateUploadsAndReadHeaders() {
-        var config = new StorageProperties();
-        var cos = new StorageProperties.Cos();
+        StorageProperties config = new StorageProperties();
+        StorageProperties.Cos cos = new StorageProperties.Cos();
         cos.setBucket(BUCKET);
         cos.setRegion("ap-guangzhou");
         cos.setSecretId("test-only-id");
         cos.setSecretKey(SECRET);
         config.setCos(cos);
-        var storage = new CosFileStorage(config);
+        CosFileStorage storage = new CosFileStorage(config);
         try {
             assertThat(storage.getBucket()).isEqualTo("cos:" + BUCKET);
             String policy = verify(storage, "q-signature");
@@ -84,15 +88,15 @@ class FileStorageTest {
 
     @Test
     void minioUsesPathStyleAndPostPolicy() throws Exception {
-        var config = new StorageProperties();
-        var minio = new StorageProperties.Minio();
+        StorageProperties config = new StorageProperties();
+        StorageProperties.Minio minio = new StorageProperties.Minio();
         minio.setBucket(BUCKET);
         minio.setEndpoint("http://127.0.0.1:9000");
         minio.setRegion("us-east-1");
         minio.setAccessKey("test-only-id");
         minio.setSecretKey(SECRET);
         config.setMinio(minio);
-        var storage = new MinioFileStorage(config);
+        MinioFileStorage storage = new MinioFileStorage(config);
         try {
             assertThat(storage.getBucket()).isEqualTo("minio:" + BUCKET);
             assertThat(storage.getResourceHost()).endsWith("/" + BUCKET);
@@ -104,29 +108,29 @@ class FileStorageTest {
 
     @Test
     void localStorageAcceptsJsonTicketsAndProtectsBinaryReads(@TempDir Path directory) throws Exception {
-        var config = new StorageProperties();
+        StorageProperties config = new StorageProperties();
         config.setLocalUrl("https://storage.example.test");
-        var redis = mock(StringRedisTemplate.class);
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
         @SuppressWarnings("unchecked")
         ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
-        Map<String, String> tickets = new HashMap<>();
-        doAnswer(call -> {
+        Map<String, String> tickets = new HashMap<String, String>();
+        doAnswer((InvocationOnMock call) -> {
             tickets.put(call.getArgument(0), call.getArgument(1));
             return null;
         }).when(values).set(anyString(), anyString(), any(Duration.class));
-        when(values.get(anyString())).thenAnswer(call -> tickets.get(call.getArgument(0)));
-        when(values.getAndDelete(anyString())).thenAnswer(call -> tickets.remove(call.getArgument(0)));
+        when(values.get(anyString())).thenAnswer((InvocationOnMock call) -> tickets.get(call.getArgument(0)));
+        when(values.getAndDelete(anyString())).thenAnswer((InvocationOnMock call) -> tickets.remove(call.getArgument(0)));
 
-        var local = new LocalFileStorage(config, redis, directory.resolve("profile").toString());
-        var mvc = MockMvcBuilders.standaloneSetup(new LocalFileController(local))
+        LocalFileStorage local = new LocalFileStorage(config, redis, directory.resolve("profile").toString());
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new LocalFileController(local))
                 .setControllerAdvice(new FileRequestBodyAdvice()).addFilters(new RepeatableFilter()).build();
-        var token = local.signUpload(KEY, MediaType.APPLICATION_OCTET_STREAM_VALUE, 4L, true);
+        FileUploadVo token = local.signUpload(KEY, MediaType.APPLICATION_OCTET_STREAM_VALUE, 4L, true);
         assertThat(token.getHost()).endsWith("/common/storage/upload");
         assertThat(token.getProbeUrl()).endsWith("/common/storage/probe");
-        var json = new ObjectMapper();
-        var body = json.writeValueAsBytes(new LocalFileUploadDto(token.getTicket(), new byte[]{1, 2, 3, 4}));
-        var probe = json.writeValueAsBytes(new LocalFileProbeDto(token.getProbeTicket()));
+        ObjectMapper json = new ObjectMapper();
+        byte[] body = json.writeValueAsBytes(new LocalFileUploadDto(token.getTicket(), new byte[]{1, 2, 3, 4}));
+        byte[] probe = json.writeValueAsBytes(new LocalFileProbeDto(token.getProbeTicket()));
         mvc.perform(post("/common/storage/probe").contentType(MediaType.APPLICATION_JSON).content(probe))
                 .andExpect(status().isNotFound());
         mvc.perform(post("/common/storage/upload").servletPath("/common/storage/upload")
@@ -136,10 +140,10 @@ class FileStorageTest {
                 .andExpect(status().isForbidden());
         mvc.perform(post("/common/storage/probe").contentType(MediaType.APPLICATION_JSON).content(probe))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(4));
-        var link = local.signRead(KEY, "attachment", MediaType.APPLICATION_OCTET_STREAM_VALUE,
+        FileLinkVo link = local.signRead(KEY, "attachment", MediaType.APPLICATION_OCTET_STREAM_VALUE,
                 Date.from(Instant.now().plusSeconds(120)));
         assertThat(link.getUrl()).endsWith("/common/storage/read");
-        var read = json.writeValueAsBytes(new LocalFileReadDto(link.getTicket()));
+        byte[] read = json.writeValueAsBytes(new LocalFileReadDto(link.getTicket()));
         mvc.perform(post("/common/storage/read").contentType(MediaType.APPLICATION_JSON).content(read))
                 .andExpect(status().isOk()).andExpect(content().bytes(new byte[]{1, 2, 3, 4}));
         mvc.perform(post("/common/storage/read").contentType(MediaType.APPLICATION_JSON).content(read)
@@ -150,12 +154,14 @@ class FileStorageTest {
     }
 
     private String verify(IFileStorage storage, String signature) {
-        var token = storage.signUpload(KEY, "image/png", 1337L, true);
+        FileUploadVo token = storage.signUpload(KEY, "image/png", 1337L, true);
         assertThat(token.getProbeUrl()).isNotBlank();
         assertThat(token.getFields()).extracting(FileUploadVo.FormField::getName)
                 .contains("policy", "key", "success_action_status", signature).doesNotHaveDuplicates();
         assertThat(JSONUtil.toJsonStr(token)).doesNotContain(SECRET);
-        String encoded = token.getFields().stream().filter(f -> "policy".equals(f.getName())).findFirst().orElseThrow().getValue();
+        String encoded = token.getFields().stream()
+                .filter((FileUploadVo.FormField f) -> "policy".equals(f.getName()))
+                .findFirst().orElseThrow().getValue();
         String policy = JSONUtil.parseObj(Base64.decodeStr(encoded)).getJSONArray("conditions").toString();
         assertThat(policy).contains(BUCKET, "1337", "content-length-range", "image/png", KEY);
         assertThat(storage.signRead(KEY, "attachment", "image/png", Date.from(Instant.now().plusSeconds(120))).getUrl())

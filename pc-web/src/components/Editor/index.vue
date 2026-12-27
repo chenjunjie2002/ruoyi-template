@@ -16,57 +16,46 @@
 </template>
 
 <script setup lang="ts">
+import type {UploadFileResult} from '@/types'
+import type {Ref, ComputedRef} from 'vue'
 import modal from '@/plugins/modal'
+import type {default as Quill, QuillOptions} from 'quill'
+import type {default as Toolbar, ToolbarConfig} from 'quill/modules/toolbar'
 import {QuillEditor} from "@vueup/vue-quill"
 import "@vueup/vue-quill/dist/vue-quill.snow.css"
 import {uploadFile} from '@/api/common'
 import axios from 'axios'
 
-const emit = defineEmits(['update:modelValue', 'uploading'])
-const uploadRef = ref<HTMLInputElement>()
+interface EditorEvents {
+  (event: 'update:modelValue', value: string | undefined): void
+  (event: 'uploading', busy: boolean): void
+}
 
+interface EditorProps {
+  modelValue?: string
+  height?: number | null
+  minHeight?: number | null
+  readOnly?: boolean
+  fileSize?: number
+  type?: 'url' | 'base64'
+  showToolbar?: boolean
+}
 
-const quillEditorRef = ref()
+const emit: EditorEvents = defineEmits<EditorEvents>()
+const uploadRef: Ref<HTMLInputElement | undefined> = ref<HTMLInputElement>()
 
-const props = defineProps({
-  /* 编辑器的内容 */
-  modelValue: {
-    type: String
-  },
-  /* 高度 */
-  height: {
-    type: Number,
-    default: null
-  },
-  /* 最小高度 */
-  minHeight: {
-    type: Number,
-    default: null
-  },
-  /* 只读 */
-  readOnly: {
-    type: Boolean,
-    default: false
-  },
-  /* 上传文件大小限制(MB) */
-  fileSize: {
-    type: Number,
-    default: 5
-  },
-  /* 类型（base64格式、url格式） */
-  type: {
-    type: String,
-    default: "url"
-  },
-  // 是否显示工具栏
-  showToolbar: {
-    type: Boolean,
-    default: true
-  }
+type EditorSettings = Required<Omit<EditorProps, 'modelValue'>> & Pick<EditorProps, 'modelValue'>
+const props: Readonly<EditorSettings> = withDefaults(defineProps<EditorProps>(), {
+  height: null,
+  minHeight: null,
+  readOnly: false,
+  fileSize: 5, // MB
+  type: 'url',
+  showToolbar: true
 })
 
 // 工具栏配置
-const toolbarOptions = [
+const toolbarOptions: ToolbarConfig = [
   ['bold', 'italic', 'underline', 'strike'],
   ['blockquote', 'code-block'],
   [{list: 'ordered'}, {list: 'bullet'}],
@@ -79,7 +68,8 @@ const toolbarOptions = [
   ['link', 'image', 'video']
 ]
 
-const options = ref({
+type EditorOptions = Pick<QuillOptions, 'theme' | 'bounds' | 'debug' | 'modules' | 'placeholder' | 'readOnly'>
+const options: Ref<EditorOptions> = ref<EditorOptions>({
   theme: "snow",
   bounds: document.body,
   debug: "warn",
@@ -88,7 +78,7 @@ const options = ref({
   readOnly: props.readOnly
 })
 
-const styles = computed(() => {
+const styles: ComputedRef<Record<string, string>> = computed<Record<string, string>>((): Record<string, string> => {
   const style: Record<string, string> = {}
   if (props.minHeight) {
     style.minHeight = `${props.minHeight}px`
@@ -99,46 +89,48 @@ const styles = computed(() => {
   return style
 })
 
-const content = ref("")
-watch(() => props.modelValue, v => {
+const content: Ref<string> = ref<string>("")
+watch((): string | undefined => props.modelValue, (v: string | undefined): void => {
   if (v !== content.value) {
     content.value = v == undefined ? "<p></p>" : v
   }
 }, {immediate: true})
 
 // 如果设置了上传地址则自定义图片上传事件
-let quillInstance: any = null
-let quillRoot: any = null
-const pending: {index: number, url?: string}[] = []
+let quillInstance: Quill | null = null
+let quillRoot: HTMLElement | null = null
+interface PendingImage {index: number, url?: string}
+const pending: PendingImage[] = []
 
-function adjustInsertions(delta: {transformPosition: (index: number, priority: boolean) => number}) {
+function adjustInsertions(delta: {transformPosition: (index: number, priority: boolean) => number}): void {
   for (const item of pending) item.index = delta.transformPosition(item.index, true)
 }
 
-function chooseImages(event: Event) {
-  const input = event.target as HTMLInputElement
+function chooseImages(event: Event): void {
+  const input: EventTarget | null = event.target
+  if (!(input instanceof HTMLInputElement)) return
   Array.from(input.files || []).forEach(insertImage)
   input.value = ''
 }
 
 // 初始化时 Quill 会重排服务端 HTML，只有用户编辑才回写表单。
-let initialHtml = ''
+let initialHtml: string = ''
 let initialValue: string | undefined
-function contentChanged({source}: {source: string}) {
+function contentChanged({source}: {source: string}): void {
   if (!quillInstance || source !== 'user') return
   emit('update:modelValue', content.value === initialHtml ? initialValue : content.value)
 }
 
-function onQuillReady(quill: any) {
+function onQuillReady(quill: Quill): void {
   if (!quill) return
   quill.update('silent')
   initialHtml = quill.root.innerHTML
   initialValue = props.modelValue
   quillInstance = quill
   if (!props.readOnly && props.type === 'url') {
-    const toolbar = quill.getModule('toolbar')
+    const toolbar: Toolbar | undefined = quill.getModule('toolbar') as Toolbar | undefined
     if (props.showToolbar && toolbar) {
-      toolbar.addHandler('image', (value: any) => {
+      toolbar.addHandler('image', (value: boolean): void => {
         if (value) {
           uploadRef.value?.click()
         } else {
@@ -153,7 +145,7 @@ function onQuillReady(quill: any) {
   }
 }
 
-onBeforeUnmount(() => {
+onBeforeUnmount((): void => {
   quillInstance?.off('text-change', adjustInsertions)
   pending.length = 0
   quillInstance = null
@@ -165,14 +157,14 @@ onBeforeUnmount(() => {
 })
 
 // 上传前校检格式和大小
-function handleBeforeUpload(file: File) {
+function handleBeforeUpload(file: File): boolean {
   if (!["image/jpeg", "image/jpg", "image/png"].includes(file.type) || !/\.(jpe?g|png)$/i.test(file.name)) {
     modal.msgError(`图片格式错误!`)
     return false
   }
   // 校检文件大小
   if (props.fileSize) {
-    const isLt = file.size <= props.fileSize * 1024 * 1024
+    const isLt: boolean = file.size <= props.fileSize * 1024 * 1024
     if (!isLt) {
       modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`)
       return false
@@ -182,42 +174,43 @@ function handleBeforeUpload(file: File) {
 }
 
 // 复制粘贴图片处理
-function handlePasteCapture(e: ClipboardEvent | DragEvent) {
-  const clipboard = 'dataTransfer' in e ? e.dataTransfer : e.clipboardData
+function handlePasteCapture(e: ClipboardEvent | DragEvent): void {
+  const clipboard: DataTransfer | null = 'dataTransfer' in e ? e.dataTransfer : e.clipboardData
   if (clipboard && clipboard.items) {
-    for (let i = 0; i < clipboard.items.length; i++) {
-      const item = clipboard.items[i]
+    for (let i: number = 0; i < clipboard.items.length; i++) {
+      const item: DataTransferItem = clipboard.items[i]
       if (item.kind === 'file' && item.type.startsWith('image/')) {
         e.preventDefault()
         e.stopImmediatePropagation()
-        const file = item.getAsFile()
+        const file: File | null = item.getAsFile()
         if (file) insertImage(file)
       }
     }
   }
 }
 
-async function insertImage(file: File) {
-  const editor = quillInstance
+async function insertImage(file: File): Promise<void> {
+  const editor: Quill | null = quillInstance
   if (!editor || !handleBeforeUpload(file)) return
-  const insertion = {index: editor.getSelection()?.index ?? editor.selection.savedRange.index, url: undefined as string | undefined}
+  const insertion: PendingImage = {index: editor.getSelection()?.index ?? editor.selection.savedRange.index}
   pending.push(insertion)
   emit('uploading', true)
   try {
-    const {url} = await uploadFile({file}, 'notice')
+    const {url}: UploadFileResult = await uploadFile({file}, 'notice')
     insertion.url = url
-  } catch (error) {
+  } catch (error: unknown) {
     insertion.url = ''
     if (editor === quillInstance && !axios.isCancel(error)) modal.msgError('图片插入失败')
   }
   if (editor !== quillInstance) return
   // 并发上传按选择顺序落位，不把完成较晚的图片插入新的光标位置或其他公告。
   while (pending.length && pending[0].url !== undefined) {
-    const {index, url} = pending.shift()!
+    const {index, url}: PendingImage = pending[0]
+    pending.shift()
     if (!url) continue
-    const focused = editor.getSelection()?.index === index
+    const focused: boolean = editor.getSelection()?.index === index
     editor.insertEmbed(index, 'image', url, 'user')
-    pending.forEach(item => { if (item.index === index) item.index++ })
+    pending.forEach((item: PendingImage): void => { if (item.index === index) item.index++ })
     if (focused) editor.setSelection(index + 1, 0, 'silent')
   }
   emit('uploading', pending.length > 0)

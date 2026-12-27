@@ -17,8 +17,8 @@ defineProps({
   }
 })
 
-const emit = defineEmits()
-const toggleClick = () => {
+const emit: (event: 'toggleClick') => void = defineEmits<{toggleClick: []}>()
+function toggleClick(): void {
   emit('toggleClick')
 }
 </script>

@@ -23,11 +23,13 @@
 </template>
 
 <script setup lang="ts" name="ReadUsers">
+import type {PageRes, TableColumn, FilterControls} from '@/types'
+import type {Ref, TemplateRef} from 'vue'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 
-const tableColumns = [
+const tableColumns: TableColumn[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'userName', icon: 'user', title: '登录名称'},
   {key: 'nickName', title: '用户名称'},
@@ -36,22 +38,22 @@ const tableColumns = [
   {key: 'readTime', title: '阅读时间', weight: 1.65}
 ]
 
-const queryRef = useTemplateRef('queryRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
 
-const visible = ref(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const noticeTitle = ref("")
-const total = ref(0)
-const userList = ref<NoticeReadUser[]>([])
+const visible: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const noticeTitle: Ref<string> = ref<string>("")
+const total: Ref<number> = ref<number>(0)
+const userList: Ref<NoticeReadUser[]> = ref<NoticeReadUser[]>([])
 
-const queryParams = reactive<NoticeReadUserQueryParams>({
+const queryParams: NoticeReadUserQueryParams = reactive<NoticeReadUserQueryParams>({
   pageNum: 1,
   pageSize: 10,
   noticeId: undefined,
   keyword: undefined
 })
 
-function open(row: SysNotice) {
+function open(row: SysNotice): void {
   queryParams.noticeId = row.noticeId
   noticeTitle.value = row.noticeTitle ?? ""
   queryRef.value?.resetFields()
@@ -60,27 +62,27 @@ function open(row: SysNotice) {
   getList()
 }
 
-function getList() {
-  return loadTable(queryParams, () => listNoticeReadUsers(queryParams), res => {
+function getList(): Promise<void> {
+  return loadTable(queryParams, (): Promise<PageRes<NoticeReadUser>> => listNoticeReadUsers(queryParams), (res: PageRes<NoticeReadUser>): void => {
     userList.value = res.data
     total.value = res.total
-  }, () => {
+  }, (): void => {
     userList.value = []
     total.value = 0
   })
 }
 
-function handleQuery() {
+function handleQuery(): void {
   queryParams.pageNum = 1
   getList()
 }
 
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-function handleClose() {
+function handleClose(): void {
   userList.value = []
   total.value = 0
   queryRef.value?.resetFields()

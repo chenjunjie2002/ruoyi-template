@@ -9,6 +9,7 @@ import com.ruoyi.common.core.domain.dto.SysLogininforListDto;
 import com.ruoyi.common.core.domain.dto.SysLogininforRemoveDto;
 import com.ruoyi.common.core.domain.dto.SysLogininforUnlockDto;
 import com.ruoyi.common.core.domain.pojo.SysLogininforExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysLogininforListVo;
 import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.BusinessType;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * 系统访问记录
@@ -43,7 +45,7 @@ public class SysLogininforController {
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:list')")
     @PostMapping("/list")
     public PageRes<SysLogininforListVo> list(@Valid @RequestBody SysLogininforListDto sysLogininforListDto) {
-        var logininfor = SysLogininforConverter.sysLogininforListDtoToSysLogininforQueryPojo(sysLogininforListDto);
+        SysLogininforQueryPojo logininfor = SysLogininforConverter.sysLogininforListDtoToSysLogininforQueryPojo(sysLogininforListDto);
         return PageRes.from(logininforService.selectLogininforList(logininfor, sysLogininforListDto.toPage()), SysLogininforConverter::sysLogininforToSysLogininforListVo);
     }
 
@@ -51,8 +53,8 @@ public class SysLogininforController {
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:export')")
     @PostMapping("/export")
     public void export(HttpServletResponse response, @Valid @RequestBody SysLogininforExportDto sysLogininforExportDto) throws IOException {
-        var logininfor = SysLogininforConverter.sysLogininforExportDtoToSysLogininforQueryPojo(sysLogininforExportDto);
-        var rows = logininforService.selectLogininforList(logininfor).stream()
+        SysLogininforQueryPojo logininfor = SysLogininforConverter.sysLogininforExportDtoToSysLogininforQueryPojo(sysLogininforExportDto);
+        List<SysLogininforExportPojo> rows = logininforService.selectLogininforList(logininfor).stream()
                 .map(SysLogininforConverter::sysLogininforToSysLogininforExportPojo).toList();
         FileUtils.writeExcel(response, "登录日志", SysLogininforExportPojo.class, rows);
     }

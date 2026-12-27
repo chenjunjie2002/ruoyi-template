@@ -11,7 +11,7 @@
         <async-button kind="changes" @click="router.push('/system/notice-changes/index')"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:notice:remove']">
-        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -96,9 +96,13 @@
 </template>
 
 <script setup lang="ts" name="Notice">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {useEventBus} from '@vueuse/core'
-import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
@@ -108,22 +112,22 @@ import ReadUsersDialog from "./ReadUsers.vue"
 import {addNotice, delNotice, getNotice, listNotice, updateNotice} from "@/api/system/notice"
 import type {NoticeQueryParams, SysNotice} from '@/types/api/system/notice'
 
-const router = useRouter()
-const canQuery = computed(() => checkPermi(['system:notice:query']))
-const noticeChanges = useEventBus('notice-list-changed')
+const router: Router = useRouter()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:notice:query']))
+const noticeChanges: import('@vueuse/core').UseEventBusReturn<void, void> = useEventBus<void, void>('notice-list-changed')
 
-function rowActions(row: SysNotice) {
+function rowActions(row: SysNotice): RowActions {
   return {
-    detail: canQuery.value && (() => handleViewData(row)),
-    edit: checkPermi(['system:notice:edit']) && (() => handleUpdate(row)),
-    readers: checkPermi(['system:notice:list']) && (() => handleReadUsers(row)),
-    history: canQuery.value && (() => router.push('/system/notice-changes/index/' + row.noticeId)),
-    remove: checkPermi(['system:notice:remove']) && (() => handleDelete([row.noticeId!]))
+    detail: canQuery.value && ((): void => handleViewData(row)),
+    edit: checkPermi(['system:notice:edit']) && ((): Promise<void> => handleUpdate(row)),
+    readers: checkPermi(['system:notice:list']) && ((): void => handleReadUsers(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/notice-changes/index/' + row.noticeId)),
+    remove: checkPermi(['system:notice:remove']) && ((): Promise<void> => handleDelete([row.noticeId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:notice:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'noticeId', title: '序号'},
   {key: 'noticeTitle', icon: 'message', title: '公告标题', weight: 2.25},
@@ -134,24 +138,25 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.1}
 ]
 
-const noticeRef = useTemplateRef<FormInstance>('noticeRef')
-const queryRef = useTemplateRef('queryRef')
-const noticeViewRef = useTemplateRef('noticeViewRef')
-const readUsersRef = useTemplateRef('readUsersRef')
-const {sys_notice_status, sys_notice_type} = useDict("sys_notice_status", "sys_notice_type")
+const noticeRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('noticeRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const noticeViewRef: TemplateRef<InstanceType<typeof NoticeDetailView>> = useTemplateRef<InstanceType<typeof NoticeDetailView>>('noticeViewRef')
+const readUsersRef: TemplateRef<InstanceType<typeof ReadUsersDialog>> = useTemplateRef<InstanceType<typeof ReadUsersDialog>>('readUsersRef')
+const {sys_notice_status, sys_notice_type}: Record<"sys_notice_type" | "sys_notice_status", ComputedRef<DictOption[]>> = useDict("sys_notice_status", "sys_notice_type")
 
-const noticeList = ref<SysNotice[]>([])
-const open = ref<boolean>(false)
-const uploading = ref(false)
-watch(open, () => { uploading.value = false })
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const title = ref<string>("")
+const noticeList: Ref<SysNotice[]> = ref<SysNotice[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const uploading: Ref<boolean> = ref<boolean>(false)
+watch(open, (): void => { uploading.value = false })
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const title: Ref<string> = ref<string>("")
 
-const data = reactive({
+type FormState = {form: SysNotice, rules: FormRules, queryParams: NoticeQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysNotice,
   queryParams: {
     pageNum: 1,
@@ -161,26 +166,26 @@ const data = reactive({
     status: undefined
   } as NoticeQueryParams,
   rules: {
-    noticeTitle: [{required: true, whitespace: true, message: "公告标题不能为空", trigger: "blur"}],
-    noticeType: [{required: true, message: "公告类型不能为空", trigger: "change"}]
+    noticeTitle: [{required: true, whitespace: true, message: "公告标题不能为空", trigger: 'blur'}],
+    noticeType: [{required: true, message: "公告类型不能为空", trigger: 'change'}]
   },
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询公告列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listNotice(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysNotice>> => listNotice(queryParams.value), (response: PageRes<SysNotice>): void => {
     noticeList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     noticeList.value = []
     total.value = 0
   })
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -189,48 +194,48 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 表单重置 */
-function reset() {
+function reset(): void {
   form.value = {
     noticeId: undefined,
     noticeTitle: undefined,
     noticeType: undefined,
     noticeContent: undefined,
-    status: "0"
+    status: '0'
   }
   noticeRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysNotice[]) {
-  ids.value = selection.map(item => item.noticeId!)
+function handleSelectionChange(selection: SysNotice[]): void {
+  ids.value = selection.map((item: SysNotice): string => item.noticeId!)
   multiple.value = !selection.length
 }
 
 /** 新增按钮操作 */
-function handleAdd() {
+function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加公告"
 }
 
 /**修改按钮操作 */
-function handleUpdate(row: SysNotice) {
+function handleUpdate(row: SysNotice): Promise<void> {
   reset()
-  const noticeId = row.noticeId!
-  const draft = form.value
-  return getNotice(noticeId).then(response => {
+  const noticeId: string = row.noticeId!
+  const draft: typeof form.value = form.value
+  return getNotice(noticeId).then((response: R<SysNotice>): void => {
     if (draft !== form.value) return
     form.value = response.data!
     open.value = true
@@ -239,9 +244,9 @@ function handleUpdate(row: SysNotice) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(noticeRef.value)) return
-  const editing = form.value.noticeId != null
+  const editing: boolean = form.value.noticeId != null
   await (editing ? updateNotice : addNotice)(form.value)
   noticeChanges.emit()
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
@@ -250,27 +255,27 @@ async function submitForm() {
 }
 
 /** 查看公告详情 */
-function handleViewData(row: SysNotice) {
+function handleViewData(row: SysNotice): void {
   reset()
   if (row.noticeId) void noticeViewRef.value?.open(row.noticeId)
 }
 
 /** 查看已读用户 */
-function handleReadUsers(row: SysNotice) {
+function handleReadUsers(row: SysNotice): void {
   reset()
   readUsersRef.value?.open(row)
 }
 
 /** 删除按钮操作 */
-function handleDelete(noticeIds: string[]) {
+function handleDelete(noticeIds: string[]): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
     return delNotice(noticeIds)
-  }).then(() => {
+  }).then((): void => {
     getList()
     noticeChanges.emit()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 

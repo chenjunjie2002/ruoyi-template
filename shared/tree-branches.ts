@@ -9,16 +9,16 @@ export interface TreeRow<T, K = string> {
 }
 
 export function treeRows<T, K extends string | number = string>(roots: T[], keyOf: (node: T) => K,
-                                                               childrenOf: (node: T) => T[] | undefined) {
+                                                               childrenOf: (node: T) => T[] | undefined): TreeRow<T, K>[] {
     const rows: TreeRow<T, K>[] = []
-    function visit(nodes: T[], parents: K[], rails: BranchLine[]) {
-        nodes.forEach((node, index) => {
-            const more = index < nodes.length - 1
-            const children = childrenOf(node)
+    function visit(nodes: T[], parents: K[], rails: BranchLine[]): void {
+        nodes.forEach((node: T, index: number): void => {
+            const more: boolean = index < nodes.length - 1
+            const children: T[] | undefined = childrenOf(node)
             const lines: BranchLine[] = parents.length ? [...rails, more ? 'fork' : 'end'] : []
-            const open = !!children?.length
+            const open: boolean = !!children?.length
             rows.push({node, parents, lines, open})
-            if (open) visit(children, [...parents, keyOf(node)], parents.length ? [...rails, more ? 'rail' : 'gap'] : rails)
+            if (open) visit(children!, [...parents, keyOf(node)], parents.length ? [...rails, more ? 'rail' : 'gap'] : rails)
         })
     }
     visit(roots, [], [])
@@ -26,22 +26,22 @@ export function treeRows<T, K extends string | number = string>(roots: T[], keyO
 }
 
 // 菜单、部门接口返回平铺记录。保留同级顺序，筛选后没有可见父级的记录独立显示。
-export function listedTreeRows<K extends string, T extends Record<K, string> & {parentId?: string}>(list: T[], id: K) {
-    const ids = new Set<string>(list.map(node => node[id]))
+export function listedTreeRows<K extends string, T extends Record<K, string> & {parentId?: string}>(list: T[], id: K): TreeRow<T, string>[] {
+    const ids: Set<string> = new Set<string>(list.map((node: T): T[K] => node[id]))
     const roots: T[] = []
-    const children = new Map<string, T[]>()
+    const children: Map<string, T[]> = new Map<string, T[]>()
     for (const node of list) {
-        const parent = node.parentId
+        const parent: string | undefined = node.parentId
         if (parent === undefined || !ids.has(parent) || node[id] === parent) roots.push(node)
         else {
             if (!children.has(parent)) children.set(parent, [])
             children.get(parent)!.push(node)
         }
     }
-    const rows = treeRows<T>(roots, node => node[id], node => children.get(node[id]))
+    const rows: TreeRow<T, string>[] = treeRows<T, string>(roots, (node: T): T[K] => node[id], (node: T): T[] | undefined => children.get(node[id]))
     // 环形数据没有根节点，单独保留，避免隐藏记录或画出错误关系。
     if (rows.length !== list.length) {
-        const visible = new Set(rows.map(row => row.node))
+        const visible: Set<T> = new Set<T>(rows.map((row: TreeRow<T, string>): T => row.node))
         for (const node of list) {
             if (!visible.has(node)) rows.push({node, parents: [], lines: [], open: false})
         }

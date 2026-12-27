@@ -3,35 +3,35 @@ import type {CacheInfo, R, SysCache} from '@/types'
 
 // 查询缓存详细
 export function getCache(): Promise<R<CacheInfo>> {
-    return query('/monitor/cache')
+    return query<R<CacheInfo>>('/monitor/cache')
 }
 
 // 查询缓存名称列表
 export function listCacheName(): Promise<R<SysCache[]>> {
-    return query('/monitor/cache/getNames')
+    return query<R<SysCache[]>>('/monitor/cache/getNames')
 }
 
 // 查询缓存键名列表
 export function listCacheKey(cacheName: string): Promise<R<string[]>> {
-    return query('/monitor/cache/getKeys', {cacheName})
+    return query<R<string[]>>('/monitor/cache/getKeys', {cacheName})
 }
 
 // 查询缓存内容
 export function getCacheValue(cacheName: string, cacheKey: string): Promise<R<SysCache>> {
-    return query('/monitor/cache/getValue', {cacheName, cacheKey})
+    return query<R<SysCache>>('/monitor/cache/getValue', {cacheName, cacheKey})
 }
 
 // 清理指定名称缓存
 export function clearCacheName(cacheName: string): Promise<R> {
-    return post('/monitor/cache/clearCacheName', {cacheName})
+    return post<R>('/monitor/cache/clearCacheName', {cacheName})
 }
 
 // 清理指定键名缓存
 export function clearCacheKey(cacheKey: string): Promise<R> {
-    return post('/monitor/cache/clearCacheKey', {cacheKey})
+    return post<R>('/monitor/cache/clearCacheKey', {cacheKey})
 }
 
 // 清理全部缓存
 export function clearCacheAll(): Promise<R> {
-    return post('/monitor/cache/clearCacheAll')
+    return post<R>('/monitor/cache/clearCacheAll')
 }

@@ -33,17 +33,25 @@
 import draggable from "vuedraggable/dist/vuedraggable.common"
 import render from '@/utils/generator/render'
 
+import type {ComputedRef} from 'vue'
 import type {FormField} from '@/utils/generator/config'
 
-const props = defineProps<{
+interface ItemProps {
   element: FormField
   index: number
   drawingList: FormField[]
   activeId: number
   formConf: {span: number, unFocusedComponentBorder?: boolean}
-}>()
-const draggableItemRef = ref(null)
-const emits = defineEmits(['activeItem', 'copyItem', 'deleteItem'])
+}
+
+interface ItemEvents {
+  (event: 'activeItem', item: FormField): void
+  (event: 'copyItem', item: FormField, parent: FormField[]): void
+  (event: 'deleteItem', index: number, parent: FormField[]): void
+}
+
+const props: Readonly<ItemProps> = defineProps<ItemProps>()
+const emits: ItemEvents = defineEmits<ItemEvents>()
 
 function activeItem(item: FormField): void {
   emits('activeItem', item)
@@ -57,7 +65,7 @@ function deleteItem(item: number, parent?: FormField[]): void {
   emits('deleteItem', item, parent ?? props.drawingList)
 }
 
-function getComponentData(): Record<string, any> {
+function getComponentData(): Pick<FormField, 'gutter' | 'align' | 'justify'> {
   return {
     gutter: props.element.gutter,
     justify: props.element.justify,
@@ -65,7 +73,8 @@ function getComponentData(): Record<string, any> {
   }
 }
 
-const className = computed(() => [
+type ItemClass = [string, {'active-from-item': boolean, 'unfocus-bordered'?: boolean}]
+const className: ComputedRef<ItemClass> = computed<ItemClass>((): ItemClass => [
   props.element.layout === 'rowFormItem' ? 'drawing-row-item' : 'drawing-item',
   {'active-from-item': props.activeId === props.element.formId, 'unfocus-bordered': props.formConf.unFocusedComponentBorder}
 ])

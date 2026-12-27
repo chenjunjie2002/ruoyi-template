@@ -5,15 +5,15 @@
 import useUserStore from '@/store/modules/user'
 
 export default {
-    mounted(el: HTMLElement, binding: DirectiveBinding, vnode: any) {
-        const {value} = binding
-        const super_admin = "admin"
-        const roles = useUserStore().roles
+    mounted(el: HTMLElement, binding: DirectiveBinding<string[]>): void {
+        const {value}: typeof binding = binding
+        const super_admin: string = "admin"
+        const roles: string[] = useUserStore().roles
 
         if (value && value instanceof Array && value.length > 0) {
-            const roleFlag = value
+            const roleFlag: string[] = value
 
-            const hasRole = roles.some((role: string) => {
+            const hasRole: boolean = roles.some((role: string): boolean => {
                 return super_admin === role || roleFlag.includes(role)
             })
 

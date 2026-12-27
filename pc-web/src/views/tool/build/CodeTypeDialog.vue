@@ -21,17 +21,21 @@
 </template>
 
 <script setup lang="ts">
-const open = defineModel<boolean>({required: true})
-const props = defineProps({
+import type {FormInstance, FormRules} from 'element-plus'
+import type {Ref} from 'vue'
+import type {CodeOptions, OutputType} from '@/utils/generator/config'
+
+const open: Ref<boolean> = defineModel<boolean>({required: true})
+const props: Readonly<{showFileName: boolean}> = defineProps({
   showFileName: Boolean
 })
-const emit = defineEmits(['confirm'])
-const formData = ref({
+const emit: (event: 'confirm', data: CodeOptions) => void = defineEmits<{confirm: [data: CodeOptions]}>()
+const formData: Ref<CodeOptions> = ref<CodeOptions>({
   fileName: '',
   type: 'file'
 })
-const codeTypeForm = ref()
-const rules = {
+const codeTypeForm: Ref<FormInstance | undefined> = ref<FormInstance>()
+const rules: FormRules<CodeOptions> = {
   fileName: [{
     required: true,
     message: '请输入文件名',
@@ -43,7 +47,7 @@ const rules = {
     trigger: 'change'
   }]
 }
-const typeOptions = ref([
+const typeOptions: Ref<{label: string, value: OutputType}[]> = ref<{label: string, value: OutputType}[]>([
   {
     label: '页面',
     value: 'file'
@@ -65,7 +69,7 @@ function onClose(): void {
 }
 
 function handelConfirm(): void {
-  codeTypeForm.value?.validate((valid: boolean) => {
+  codeTypeForm.value?.validate((valid: boolean): void => {
     if (!valid) return
     emit('confirm', {...formData.value})
     onClose()

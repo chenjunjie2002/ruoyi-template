@@ -28,7 +28,7 @@ public class SysPostServiceImplFacility {
             return;
         }
         String postId = assigned.getFirst().getSysPostId();
-        String name = posts.stream().filter(post -> postId.equals(post.getId()))
+        String name = posts.stream().filter((SysPost post) -> postId.equals(post.getId()))
                 .map(SysPost::getPostName).findFirst().orElse(postId);
         throw new ServiceException(name + "已分配，不能删除");
     }

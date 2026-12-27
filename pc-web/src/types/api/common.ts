@@ -1,3 +1,22 @@
+import type {ButtonAction} from '@shared/button-actions'
+
+export interface TableColumn {
+    key: string
+    title?: string
+    icon?: string
+    weight?: number
+    sortable?: boolean
+    align?: string
+    class?: string
+}
+
+// false 隐藏无权限入口，null 表示操作暂不可用。
+export type RowActions = Partial<Record<ButtonAction, false | null | (() => unknown)>>
+export interface FilterControls {
+    resetFields: () => void
+    resetApplied: () => void
+}
+
 /** API 通用响应类型 */
 export interface R<T = void> {
     /** 状态码 */

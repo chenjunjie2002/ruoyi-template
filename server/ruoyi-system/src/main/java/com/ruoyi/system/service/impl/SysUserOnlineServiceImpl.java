@@ -146,7 +146,7 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
     public IPage<SysUserOnline> selectOnlineSessions(SysUserOnlineListDto sysUserOnlineListDto) {
         Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
         List<LoginUser> users = redisCache.getCacheObjects(keys);
-        List<SysUserOnline> result = new ArrayList<>();
+        List<SysUserOnline> result = new ArrayList<SysUserOnline>();
         for (LoginUser user : users) {
             SysUserOnline session = loginUserToUserOnline(user);
             if (SysUserOnlineServiceImplFacility.matchesSession(session, sysUserOnlineListDto)) {

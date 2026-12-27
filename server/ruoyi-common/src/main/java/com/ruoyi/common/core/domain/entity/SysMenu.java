@@ -135,7 +135,7 @@ public class SysMenu extends BaseEntity {
     private String parentName;
 
     @TableField(exist = false)
-    private List<SysMenu> children = new ArrayList<>();
+    private List<SysMenu> children = new ArrayList<SysMenu>();
 
     public static final String COL_ID = "id";
     public static final String COL_MENU_NAME = "menu_name";

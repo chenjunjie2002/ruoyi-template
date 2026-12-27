@@ -36,7 +36,8 @@
 </template>
 
 <script setup lang="ts">
-import {ElMessageBox} from 'element-plus'
+import type {Ref, ComputedRef, VNode} from 'vue'
+import {ElMessageBox, type UploadInstance} from 'element-plus'
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
 import type {UploadFile} from 'element-plus/es/components/upload'
@@ -45,50 +46,37 @@ import {uploadLimit} from '@/store/modules/app'
 import type {R} from '@/types/api/common'
 
 
-const props = defineProps({
-  // 对话框标题
-  title: {
-    type: String,
-    default: '数据导入'
-  },
-  // 上传接口地址（必传）
-  action: {
-    type: String,
-    required: true
-  },
-  // 模板下载接口地址，不传则不显示下载模板链接
-  templateAction: {
-    type: String,
-    default: ''
-  },
-  // 模板文件名前缀
-  templateFileName: {
-    type: String,
-    default: 'template'
-  },
-  // 覆盖更新勾选框的说明文字
-  updateSupportLabel: {
-    type: String,
-    default: '是否更新已经存在的数据'
-  }
+interface ImportProps {
+  title?: string
+  action: string
+  templateAction?: string
+  templateFileName?: string
+  updateSupportLabel?: string
+}
+
+const props: Readonly<Required<ImportProps>> = withDefaults(defineProps<ImportProps>(), {
+  title: '数据导入',
+  templateAction: '',
+  templateFileName: 'template',
+  updateSupportLabel: '是否更新已经存在的数据'
 })
 
-const emit = defineEmits(['complete'])
+const emit: (event: 'complete') => void = defineEmits<{complete: []}>()
 
-const uploadRef = ref<any>()
-const visible = ref<boolean>(false)
-const selectedFile = ref<UploadFile | null>(null)
-const isUploading = ref<boolean>(false)
-const updateSupport = ref<boolean>(false)
+const uploadRef: Ref<UploadInstance | undefined> = ref<UploadInstance>()
+const visible: Ref<boolean> = ref<boolean>(false)
+const selectedFile: Ref<UploadFile | null> = ref<UploadFile | null>(null)
+const isUploading: Ref<boolean> = ref<boolean>(false)
+const updateSupport: Ref<boolean> = ref<boolean>(false)
 
-const templateUrl = computed(() => !!props.templateAction)
+const templateUrl: ComputedRef<boolean> = computed<boolean>((): boolean => !!props.templateAction)
 
 // 打开对话框（供父组件通过 ref 调用）
 function open(): void {
   updateSupport.value = false
   isUploading.value = false
   visible.value = true
-  nextTick(() => {
+  nextTick((): void => {
     selectedFile.value = null
     uploadRef.value?.clearFiles()
   })
@@ -102,43 +90,43 @@ function handleClose(): void {
 }
 
 // 下载模板
-async function handleDownloadTemplate() {
+async function handleDownloadTemplate(): Promise<void> {
   await download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
 }
 
-async function uploadExcel({file}: {file: File}) {
+async function uploadExcel({file}: {file: File}): Promise<R<void>> {
   try {
-    return await importExcel(props.action, file, updateSupport.value, message => showResult(message, 'error'))
+    return await importExcel(props.action, file, updateSupport.value, (message: string): void => showResult(message, 'error'))
   } finally {
     isUploading.value = false
   }
 }
 
-function handleError(error: Error & {notified?: boolean, code?: string}) {
+function handleError(error: Error & {notified?: boolean, code?: string}): void {
   if (error?.code === 'ERR_CANCELED') return
-  if (!error?.notified) modal.msgError('文件导入失败')
+  if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) modal.msgError('文件导入失败')
   // 部分记录可能已经导入，失败后仍需刷新。
   emit('complete')
 }
 
 /** 文件选择处理 */
-const handleFileChange = (file: UploadFile): void => {
+function handleFileChange(file: UploadFile): void {
   selectedFile.value = file.status === 'ready' ? file : null
 }
 
 /** 文件删除处理 */
-const handleFileRemove = () => {
+function handleFileRemove(): void {
   selectedFile.value = null
 }
 
-function showResult(message: string, type: 'success' | 'error') {
+function showResult(message: string, type: 'success' | 'error'): void {
   // 导入结果包含账号等用户输入，仅保留换行格式。
-  const content = h('div', {style: {overflow: 'auto', maxHeight: '65vh', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}},
+  const content: VNode = h('div', {style: {overflow: 'auto', maxHeight: '65vh', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}},
     (message || '').replace(/<br\s*\/?>/gi, '\n'))
-  ElMessageBox.alert(content, '导入结果', {type}).catch(() => {})
+  ElMessageBox.alert(content, '导入结果', {type}).catch((): void => {})
 }
 
-function handleResult(response: R) {
+function handleResult(response: R): void {
   selectedFile.value = null
   uploadRef.value?.clearFiles()
   visible.value = false
@@ -147,9 +135,9 @@ function handleResult(response: R) {
 }
 
 // 提交上传
-function handleSubmit() {
-  if (isUploading.value) return
-  const file = selectedFile.value
+function handleSubmit(): void {
+  if (isUploading.value || !uploadRef.value) return
+  const file: UploadFile | null = selectedFile.value
   if (!file || !/\.xlsx?$/i.test(file.name)) {
     modal.msgError("请选择后缀为 “xls”或“xlsx”的文件。")
     return

@@ -14,8 +14,9 @@
 </template>
 
 <script setup lang="ts">
-const route = useRoute()
-const router = useRouter()
+import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
 
 function back(): void {
   if (route.query.noGoBack) {

@@ -1,4 +1,8 @@
 declare global {
+    interface Window {
+        webkitRequestAnimationFrame?: typeof requestAnimationFrame
+        mozRequestAnimationFrame?: typeof requestAnimationFrame
+    }
     interface Math {
         easeInOutQuad(t: number, b: number, c: number, d: number): number
     }
@@ -14,8 +18,8 @@ Math.easeInOutQuad = function (t: number, b: number, c: number, d: number): numb
 }
 
 // requestAnimationFrame for Smart Animating http://goo.gl/sx5sts
-const requestAnimFrame = (function () {
-    return window.requestAnimationFrame || (window as any).webkitRequestAnimationFrame || (window as any).mozRequestAnimationFrame || function (callback: FrameRequestCallback) {
+const requestAnimFrame: (callback: FrameRequestCallback) => void = (function (): (callback: FrameRequestCallback) => void {
+    return window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame || function (callback: FrameRequestCallback): void {
         window.setTimeout(callback, 1000 / 60)
     }
 })()
@@ -26,22 +30,22 @@ const requestAnimFrame = (function () {
  * @param callback
  */
 export function scrollTo(to: number, duration?: number, callback?: () => void): void {
-    const container = document.querySelector<HTMLElement>('.workspace-viewport') || document.documentElement
+    const container: HTMLElement = document.querySelector<HTMLElement>('.workspace-viewport') || document.documentElement
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         container.scrollTop = to
         callback?.()
         return
     }
-    const start = container.scrollTop
-    const change = to - start
-    const increment = 20
-    let currentTime = 0
+    const start: number = container.scrollTop
+    const change: number = to - start
+    const increment: number = 20
+    let currentTime: number = 0
     duration = (typeof (duration) === 'undefined') ? 500 : duration
-    const animateScroll = function () {
+    const animateScroll: () => void = function (): void {
         // increment the time
         currentTime += increment
         // find the value with the quadratic in-out easing function
-        const val = Math.easeInOutQuad(currentTime, start, change, duration!)
+        const val: number = Math.easeInOutQuad(currentTime, start, change, duration!)
         container.scrollTop = val
         // do the animation unless its over
         if (currentTime < duration) {

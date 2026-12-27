@@ -96,9 +96,13 @@
 </template>
 
 <script setup lang="ts" name="Dept">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {handleTree, parseTime, useTableQuery} from '@/utils/ruoyi'
-import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
 import {rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
@@ -108,26 +112,26 @@ import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
 import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 
-const router = useRouter()
-const detailId = ref<string>()
-const canQuery = computed(() => checkPermi(['system:dept:query']))
-const normalStatus = '0'
-const deptDisabled = (row: SysDept) => row.status !== normalStatus
-function rowActions(row: SysDept) {
+const router: Router = useRouter()
+const detailId: Ref<string | undefined> = ref<string>()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:dept:query']))
+const normalStatus: '0' = '0'
+const deptDisabled: (row: SysDept) => boolean = (row: SysDept): boolean => row.status !== normalStatus
+function rowActions(row: SysDept): RowActions {
   return {
-    detail: canQuery.value && (() => {
+    detail: canQuery.value && ((): void => {
       reset()
       detailId.value = row.deptId
     }),
-    edit: canQuery.value && checkPermi(['system:dept:edit']) && (() => handleUpdate(row)),
-    add: checkPermi(['system:dept:add']) && (deptDisabled(row) ? null : () => handleAdd(row)),
-    history: canQuery.value && (() => router.push('/system/dept-changes/index/' + row.deptId)),
-    remove: row.parentId !== rootId && checkPermi(['system:dept:remove']) && (() => handleDelete(row))
+    edit: canQuery.value && checkPermi(['system:dept:edit']) && ((): Promise<void> => handleUpdate(row)),
+    add: checkPermi(['system:dept:add']) && (deptDisabled(row) ? null : (): Promise<void> => handleAdd(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/dept-changes/index/' + row.deptId)),
+    remove: row.parentId !== rootId && checkPermi(['system:dept:remove']) && ((): Promise<void> => handleDelete(row))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
   {key: 'orderNum', title: '排序', weight: 1.24},
   {key: 'status', title: '状态', weight: 0.78},
@@ -135,49 +139,50 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.2}
 ]
 
-const deptRef = useTemplateRef<FormInstance>('deptRef')
-const queryRef = useTemplateRef('queryRef')
-const {sys_normal_disable} = useDict("sys_normal_disable")
+const deptRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('deptRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_normal_disable}: Record<"sys_normal_disable", ComputedRef<DictOption[]>> = useDict("sys_normal_disable")
 
-const deptList = ref<any[]>([])
-const open = ref<boolean>(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const title = ref<string>("")
-const deptOptions = ref<SysDept[]>([])
-const isExpandAll = ref<boolean>(true)
-const originalOrders = ref<Record<string, number>>({})
-const savingSort = ref(false)
+const deptList: Ref<SysDept[]> = ref<SysDept[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const title: Ref<string> = ref<string>("")
+const deptOptions: Ref<SysDept[]> = ref<SysDept[]>([])
+const isExpandAll: Ref<boolean> = ref<boolean>(true)
+const originalOrders: Ref<Record<string, number>> = ref<Record<string, number>>({})
+const savingSort: Ref<boolean> = ref<boolean>(false)
 
-const data = reactive({
+type FormState = {form: SysDept, rules: FormRules, queryParams: DeptQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysDept,
   queryParams: {
     deptName: undefined,
     status: undefined
   } as DeptQueryParams,
   rules: {
-    parentId: [{required: true, message: "上级部门不能为空", trigger: "blur"}],
-    deptName: [{required: true, whitespace: true, message: "部门名称不能为空", trigger: "blur"}],
+    parentId: [{required: true, message: "上级部门不能为空", trigger: 'blur'}],
+    deptName: [{required: true, whitespace: true, message: "部门名称不能为空", trigger: 'blur'}],
     orderNum: [sortOrderRule],
     email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
-    phone: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: "blur"}]
+    phone: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: 'blur'}]
   },
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询部门列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listDept(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<R<SysDept[]>> => listDept(queryParams.value), (response: R<SysDept[]>): void => {
     deptList.value = handleTree(response.data, "deptId")
     recordOriginalOrders(deptList.value)
-  }, () => {
+  }, (): void => {
     deptList.value = []
   })
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -186,7 +191,7 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 表单重置 */
-function reset() {
+function reset(): void {
   form.value = {
     deptId: undefined,
     parentId: undefined,
@@ -201,21 +206,21 @@ function reset() {
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 新增按钮操作 */
-async function handleAdd(row?: SysDept) {
+async function handleAdd(row?: SysDept): Promise<void> {
   reset()
-  const draft = form.value
-  const options = await listDept()
+  const draft: typeof form.value = form.value
+  const options: R<SysDept[]> = await listDept()
   if (draft !== form.value) return
   deptOptions.value = handleTree(options.data, "deptId")
   if (row) form.value.parentId = row.deptId
@@ -223,15 +228,15 @@ async function handleAdd(row?: SysDept) {
   open.value = true
 }
 
-function toggleExpandAll() {
+function toggleExpandAll(): void {
   isExpandAll.value = !isExpandAll.value
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row: SysDept) {
+async function handleUpdate(row: SysDept): Promise<void> {
   reset()
-  const draft = form.value
-  const [options, response] = await Promise.all([listDeptExcludeChild(row.deptId!), getDept(row.deptId!)])
+  const draft: typeof form.value = form.value
+  const [options, response]: [R<SysDept[]>, R<SysDept>] = await Promise.all([listDeptExcludeChild(row.deptId!), getDept(row.deptId!)])
   if (draft !== form.value) return
   deptOptions.value = handleTree(options.data, "deptId")
   form.value = response.data!
@@ -240,9 +245,9 @@ async function handleUpdate(row: SysDept) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(deptRef.value)) return
-  const editing = form.value.deptId != null
+  const editing: boolean = form.value.deptId != null
   await (editing ? updateDept : addDept)(form.value)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
@@ -250,8 +255,8 @@ async function submitForm() {
 }
 
 /** 递归记录原始排序 */
-function recordOriginalOrders(list: SysDept[]) {
-  list.forEach(item => {
+function recordOriginalOrders(list: SysDept[]): void {
+  list.forEach((item: SysDept): void => {
     if (item.deptId && item.orderNum != null) originalOrders.value[item.deptId] = item.orderNum
     if (item.children && item.children.length) {
       recordOriginalOrders(item.children)
@@ -260,10 +265,10 @@ function recordOriginalOrders(list: SysDept[]) {
 }
 
 /** 保存排序 */
-async function handleSaveSort() {
+async function handleSaveSort(): Promise<void> {
   const changes: SysDept[] = []
-  const collectChanged = (list: SysDept[]) => {
-    list.forEach(item => {
+  const collectChanged: (list: SysDept[]) => void = (list: SysDept[]): void => {
+    list.forEach((item: SysDept): void => {
       if (String(originalOrders.value[item.deptId!]) !== String(item.orderNum)) {
         changes.push(item)
       }
@@ -273,7 +278,7 @@ async function handleSaveSort() {
     })
   }
   collectChanged(deptList.value)
-  if (changes.some(item => !validSortOrder(item.orderNum))) {
+  if (changes.some((item: SysDept): boolean => !validSortOrder(item.orderNum))) {
     modal.msgWarning(sortOrderRule.message)
     return
   }
@@ -283,26 +288,26 @@ async function handleSaveSort() {
   }
   try {
     await updateDeptSort({
-      deptIds: changes.map(item => item.deptId!),
-      orderNums: changes.map(item => String(item.orderNum)),
-      versions: changes.map(item => item.version!)
+      deptIds: changes.map((item: SysDept): string => item.deptId!),
+      orderNums: changes.map((item: SysDept): string => String(item.orderNum)),
+      versions: changes.map((item: SysDept): number => item.version!)
     })
     modal.msgSuccess("排序保存成功")
-  } catch (error) {
+  } catch (error: unknown) {
     if (!isVersionConflict(error)) throw error
   }
   await getList()
 }
 
 /** 删除按钮操作 */
-function handleDelete(row: SysDept) {
+function handleDelete(row: SysDept): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function (): Promise<R<void>> {
     return delDept(row.deptId!)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 

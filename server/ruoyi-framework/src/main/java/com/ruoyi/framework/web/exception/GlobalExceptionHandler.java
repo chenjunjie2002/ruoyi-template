@@ -11,6 +11,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -109,7 +110,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BindException.class)
     public R<?> handleBindException(BindException e) {
-        String message = e.getAllErrors().stream().map(error -> error.getDefaultMessage())
+        String message = e.getAllErrors().stream().map((ObjectError error) -> error.getDefaultMessage())
                 .filter(StringUtils::isNotBlank).findFirst().orElse("请求参数校验失败");
         return R.no(HttpStatus.BAD_REQUEST, message);
     }

@@ -12,6 +12,7 @@ import com.ruoyi.common.core.domain.dto.SysConfigListDto;
 import com.ruoyi.common.core.domain.dto.SysConfigRefreshCacheDto;
 import com.ruoyi.common.core.domain.dto.SysConfigRemoveDto;
 import com.ruoyi.common.core.domain.pojo.SysConfigExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysConfigQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysConfigDetailVo;
 import com.ruoyi.common.core.domain.vo.SysConfigListVo;
 import com.ruoyi.common.core.page.PageRes;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * 参数配置 信息操作处理
@@ -46,7 +48,7 @@ public class SysConfigController {
     @PreAuthorize("@ss.hasPermi('system:config:list')")
     @PostMapping("/list")
     public PageRes<SysConfigListVo> list(@Valid @RequestBody SysConfigListDto sysConfigListDto) {
-        var config = SysConfigConverter.sysConfigListDtoToSysConfigQueryPojo(sysConfigListDto);
+        SysConfigQueryPojo config = SysConfigConverter.sysConfigListDtoToSysConfigQueryPojo(sysConfigListDto);
         return PageRes.from(configService.selectConfigList(config, sysConfigListDto.toPage()), SysConfigConverter::sysConfigToSysConfigListVo);
     }
 
@@ -54,8 +56,8 @@ public class SysConfigController {
     @PreAuthorize("@ss.hasPermi('system:config:export')")
     @PostMapping("/export")
     public void export(HttpServletResponse response, @Valid @RequestBody SysConfigExportDto sysConfigExportDto) throws IOException {
-        var config = SysConfigConverter.sysConfigExportDtoToSysConfigQueryPojo(sysConfigExportDto);
-        var rows = configService.selectConfigList(config).stream()
+        SysConfigQueryPojo config = SysConfigConverter.sysConfigExportDtoToSysConfigQueryPojo(sysConfigExportDto);
+        List<SysConfigExportPojo> rows = configService.selectConfigList(config).stream()
                 .map(SysConfigConverter::sysConfigToSysConfigExportPojo).toList();
         FileUtils.writeExcel(response, "参数数据", SysConfigExportPojo.class, rows);
     }

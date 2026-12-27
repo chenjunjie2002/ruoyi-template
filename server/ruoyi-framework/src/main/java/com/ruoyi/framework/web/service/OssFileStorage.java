@@ -9,6 +9,9 @@ import com.aliyun.oss.OSSException;
 import com.aliyun.oss.model.CannedAccessControlList;
 import com.aliyun.oss.model.GeneratePresignedUrlRequest;
 import com.aliyun.oss.model.ListObjectsV2Request;
+import com.aliyun.oss.model.ListObjectsV2Result;
+import com.aliyun.oss.model.OSSObjectSummary;
+import com.aliyun.oss.model.ObjectMetadata;
 import com.aliyun.oss.model.PolicyConditions;
 import com.aliyun.oss.model.ResponseHeaderOverrides;
 import com.ruoyi.common.constant.Constants;
@@ -28,6 +31,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.List;
 
 @Component
 @ConditionalOnProperty(name = "storage.type", havingValue = "oss", matchIfMissing = true)
@@ -62,7 +66,7 @@ public class OssFileStorage implements IFileStorage {
 
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
-        var form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS);
+        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS);
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         Date expires = Date.from(now.plusSeconds(Constants.FILE_POLICY_SECONDS));
         String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(now);
@@ -75,18 +79,18 @@ public class OssFileStorage implements IFileStorage {
         if (key.startsWith(FileConstants.RESOURCE_PREFIX)) {
             form.field("x-oss-object-acl", CannedAccessControlList.Private.toString());
         }
-        var conditions = new PolicyConditions();
+        PolicyConditions conditions = new PolicyConditions();
         conditions.addConditionItem("bucket", getBucket());
         conditions.addConditionItem(PolicyConditions.COND_CONTENT_LENGTH_RANGE, size == null ? 1 : size,
                 size == null ? Constants.FILE_MAX_BYTES : size);
-        for (var field : form.getFields()) {
+        for (FileUploadVo.FormField field : form.getFields()) {
             // OSS 表单的 x-oss-content-type 对应 policy 中的 content-type。
             String name = "x-oss-content-type".equals(field.getName()) ? "content-type" : field.getName();
             conditions.addConditionItem(name, field.getValue());
         }
         try {
             if (probe) {
-                var head = new GeneratePresignedUrlRequest(getBucket(), key, HttpMethod.HEAD);
+                GeneratePresignedUrlRequest head = new GeneratePresignedUrlRequest(getBucket(), key, HttpMethod.HEAD);
                 head.setExpiration(expires);
                 form.setProbeUrl(client.generatePresignedUrl(head).toExternalForm());
             }
@@ -100,12 +104,12 @@ public class OssFileStorage implements IFileStorage {
 
     @Override
     public FilePagePojo list(String prefix, String continuation, int limit) {
-        var request = new ListObjectsV2Request(getBucket(), prefix);
+        ListObjectsV2Request request = new ListObjectsV2Request(getBucket(), prefix);
         request.setMaxKeys(limit);
         if (StrUtil.isNotBlank(continuation)) request.setContinuationToken(continuation);
         try {
-            var result = client.listObjectsV2(request);
-            var entries = result.getObjectSummaries().stream().map(item -> new FilePagePojo.Entry(
+            ListObjectsV2Result result = client.listObjectsV2(request);
+            List<FilePagePojo.Entry> entries = result.getObjectSummaries().stream().map((OSSObjectSummary item) -> new FilePagePojo.Entry(
                     item.getKey(), item.getSize(), item.getLastModified().toInstant(), null)).toList();
             return new FilePagePojo(entries, result.isTruncated() ? result.getNextContinuationToken() : null);
         } catch (OSSException | ClientException ex) {
@@ -116,7 +120,7 @@ public class OssFileStorage implements IFileStorage {
     @Override
     public FilePagePojo.Entry metadata(String key) {
         try {
-            var item = client.getObjectMetadata(getBucket(), key);
+            ObjectMetadata item = client.getObjectMetadata(getBucket(), key);
             return new FilePagePojo.Entry(key, item.getContentLength(), item.getLastModified().toInstant(), item.getContentType());
         } catch (OSSException | ClientException ex) {
             throw IFileStorage.failure("读取 OSS 文件信息失败", ex);
@@ -125,9 +129,9 @@ public class OssFileStorage implements IFileStorage {
 
     @Override
     public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
-        var request = new GeneratePresignedUrlRequest(getBucket(), key);
+        GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(getBucket(), key);
         request.setExpiration(expires);
-        var headers = new ResponseHeaderOverrides();
+        ResponseHeaderOverrides headers = new ResponseHeaderOverrides();
         headers.setContentDisposition(disposition);
         headers.setContentType(contentType);
         headers.setCacheControl("private, no-store");

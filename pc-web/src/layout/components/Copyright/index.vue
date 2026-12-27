@@ -5,12 +5,13 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef} from 'vue'
 import useSettingsStore from '@/store/modules/settings'
 
-const settingsStore = useSettingsStore()
+const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
 
-const visible = computed(() => settingsStore.footerVisible)
-const content = computed(() => settingsStore.footerContent)
+const visible: ComputedRef<boolean> = computed<boolean>((): boolean => settingsStore.footerVisible)
+const content: ComputedRef<string> = computed<string>((): string => settingsStore.footerContent)
 </script>
 
 <style scoped>

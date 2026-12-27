@@ -11,7 +11,7 @@
       <el-tab-pane label="主题风格设置">
         <el-form label-position="top">
           <el-form-item label="外观">
-            <el-radio-group :model-value="settingsStore.appearanceMode" @change="mode => { if (mode === 'light' || mode === 'dark' || mode === 'auto') settingsStore.setAppearance(mode) }">
+            <el-radio-group :model-value="settingsStore.appearanceMode" @change="changeAppearance">
               <el-radio value="auto">跟随系统</el-radio>
               <el-radio value="light">浅色</el-radio>
               <el-radio value="dark">深色</el-radio>
@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef, Ref} from 'vue'
 import modal from '@/plugins/modal'
 import useTagsViewStore from '@/store/modules/tagsView'
 import useAppStore from '@/store/modules/app'
@@ -100,15 +101,15 @@ import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 import {DEFAULT_THEME, handleThemeStyle} from '@/utils/theme'
 
-const appStore = useAppStore()
-const settingsStore = useSettingsStore()
-const permissionStore = usePermissionStore()
-const showSettings = ref<boolean>(false)
-const navType = ref<number>(settingsStore.navType)
-const theme = ref<string>(settingsStore.theme)
-const sideTheme = ref<string>(settingsStore.sideTheme)
-const storeSettings = computed(() => settingsStore)
-const predefineColors = ref<string[]>([
+const appStore: ReturnType<typeof useAppStore> = useAppStore()
+const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
+const permissionStore: ReturnType<typeof usePermissionStore> = usePermissionStore()
+const showSettings: Ref<boolean> = ref<boolean>(false)
+const navType: Ref<number> = ref<number>(settingsStore.navType)
+const theme: Ref<string> = ref<string>(settingsStore.theme)
+const sideTheme: Ref<string> = ref<string>(settingsStore.sideTheme)
+const storeSettings: ComputedRef<typeof settingsStore> = computed<typeof settingsStore>((): typeof settingsStore => settingsStore)
+const predefineColors: Ref<string[]> = ref<string[]>([
   DEFAULT_THEME,
   "hsl(245 82% 67%)",
   "hsl(347 77% 60%)",
@@ -124,6 +125,10 @@ const predefineColors = ref<string[]>([
 /** 是否需要dynamicTitle */
 function dynamicTitleChange(): void {
   useSettingsStore().setTitle(useSettingsStore().title)
+}
+
+function changeAppearance(mode: string | number | boolean | undefined): void {
+  if (mode === 'light' || mode === 'dark' || mode === 'auto') settingsStore.setAppearance(mode)
 }
 
 function themeChange(value: string | null): void {
@@ -143,7 +148,7 @@ function handleNavType(val: number): void {
 }
 
 /** 菜单导航设置 */
-watch(navType, (mode, previous) => {
+watch(navType, (mode: number, previous: number | undefined): void => {
   // 首次挂载沿用已保存的侧栏状态，主动切换布局时再展开新菜单。
   if (previous !== undefined && mode !== 3) appStore.sidebar.opened = true
   if (mode === 1 || mode === 3) {
@@ -155,7 +160,7 @@ watch(navType, (mode, previous) => {
 function saveSetting(): void {
   modal.loading("正在保存到本地，请稍候...")
   useTagsViewStore().persistViews()
-  const layoutSetting = {
+  const layoutSetting: Record<string, string | boolean | number> = {
     "navType": storeSettings.value.navType,
     "tagsView": storeSettings.value.tagsView,
     "tagsIcon": storeSettings.value.tagsIcon,
@@ -176,7 +181,7 @@ function resetSetting(): void {
   useTagsViewStore().clearVisitedViews()
   modal.loading("正在清除设置缓存并刷新，请稍候...")
   localStorage.removeItem("layout-setting")
-  setTimeout(() => {
+  setTimeout((): void => {
     window.location.reload()
   }, 1000)
 }

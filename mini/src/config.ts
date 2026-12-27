@@ -1,5 +1,16 @@
 // 应用全局配置
-export default {
+export interface AppConfig {
+    baseUrl: string
+    appInfo: {
+        name: string
+        version: string
+        logo: string
+        site_url: string
+        agreements: {title: string; url: string}[]
+    }
+}
+
+const config: AppConfig = {
     baseUrl: import.meta.env.VITE_APP_BASE_API,
     // 应用信息
     appInfo: {
@@ -23,3 +34,5 @@ export default {
         ]
     }
 }
+
+export default config

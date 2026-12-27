@@ -3,15 +3,16 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref} from 'vue'
 import {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes} from '@paper-design/shaders'
 import {attachLiquidMetal} from '@shared/liquid-metal'
 
-const surface = ref<HTMLElement>()
+const surface: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 let release: (() => void) | undefined
-onMounted(() => {
+onMounted((): void => {
   if (surface.value) release = attachLiquidMetal(surface.value, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}, 960000)
 })
-onBeforeUnmount(() => release?.())
+onBeforeUnmount((): void => release?.())
 </script>
 
 <style scoped lang="scss">

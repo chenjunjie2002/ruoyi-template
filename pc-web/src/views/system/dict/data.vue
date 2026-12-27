@@ -17,7 +17,7 @@
         <async-button kind="changes" @click="router.push({path: '/system/data-changes/index', query: {dictId: route.params.dictId}})"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['system:dict:remove']">
-        <async-button kind="batchRemove" :disabled="!dictStore.typeOptions || multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="!dictStore.typeOptions || multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -100,10 +100,14 @@
 </template>
 
 <script setup lang="ts" name="Data">
+import type {RouteLocationNormalizedLoaded, Router, RouteRecordNameGeneric, RouteMeta, NavigationFailure} from 'vue-router'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import tab from '@/plugins/tab'
 import {download} from '@/utils/request'
-import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
@@ -118,23 +122,23 @@ interface ListClassOption {
   label: string
 }
 
-const router = useRouter()
-const detailId = ref<string>()
-const canQuery = computed(() => checkPermi(['system:dict:query']))
-function rowActions(row: SysDictData) {
+const router: Router = useRouter()
+const detailId: Ref<string | undefined> = ref<string>()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:dict:query']))
+function rowActions(row: SysDictData): RowActions {
   return {
-    detail: canQuery.value && (() => {
+    detail: canQuery.value && ((): void => {
       reset()
       detailId.value = row.dictCode
     }),
-    edit: canQuery.value && checkPermi(['system:dict:edit']) && (() => handleUpdate(row)),
-    history: canQuery.value && (() => router.push({path: '/system/data-changes/index/' + row.dictCode, query: {dictId: route.params.dictId}})),
-    remove: checkPermi(['system:dict:remove']) && (() => handleDelete([row.dictCode!]))
+    edit: canQuery.value && checkPermi(['system:dict:edit']) && ((): Promise<void> => handleUpdate(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push({path: '/system/data-changes/index/' + row.dictCode, query: {dictId: route.params.dictId}})),
+    remove: checkPermi(['system:dict:remove']) && ((): Promise<void> => handleDelete([row.dictCode!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:dict:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'dictCode', title: '字典编码'},
   {key: 'dictLabel', title: '字典标签', weight: 1.3},
@@ -146,37 +150,39 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 1.94}
 ]
 
-const dataRef = useTemplateRef<FormInstance>('dataRef')
-const queryRef = useTemplateRef('queryRef')
-const {sys_normal_disable, sys_yes_no} = useDict("sys_normal_disable", "sys_yes_no")
+const dataRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('dataRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_normal_disable, sys_yes_no}: Record<"sys_normal_disable" | "sys_yes_no", ComputedRef<DictOption[]>> = useDict("sys_normal_disable", "sys_yes_no")
 
-const dataList = ref<SysDictData[]>([])
-const open = ref<boolean>(false)
-const {loading: listLoading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const title = ref<string>("")
-const defaultDictType = ref<string>("")
-const dictStore = useDictStore()
-const loading = computed(() => listLoading.value || dictStore.typesLoading)
-const typeOptions = computed(() => dictStore.typeOptions ?? [])
-const dictNames = computed(() => typeOptions.value.map((item: SysDictType) => ({value: item.dictType, label: item.dictName})))
-const route = useRoute()
-const dictId = String(route.params.dictId)
-const dataPage = {path: route.path, name: route.name, meta: route.meta}
+const dataList: Ref<SysDictData[]> = ref<SysDictData[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading: listLoading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const title: Ref<string> = ref<string>("")
+const defaultDictType: Ref<string> = ref<string>("")
+const dictStore: ReturnType<typeof useDictStore> = useDictStore()
+const loading: ComputedRef<boolean> = computed<boolean>((): boolean => listLoading.value || dictStore.typesLoading)
+const typeOptions: ComputedRef<SysDictType[]> = computed<SysDictType[]>((): SysDictType[] => dictStore.typeOptions ?? [])
+type DictChoice = {value?: string, label?: string}
+const dictNames: ComputedRef<DictChoice[]> = computed<DictChoice[]>((): DictChoice[] => typeOptions.value.map((item: SysDictType): DictChoice => ({value: item.dictType, label: item.dictName})))
+const route: RouteLocationNormalizedLoaded = useRoute()
+const dictId: string = String(route.params.dictId)
+const dataPage: { path: string; name: RouteRecordNameGeneric; meta: RouteMeta } = {path: route.path, name: route.name, meta: route.meta}
 // 数据标签回显样式
-const listClassOptions = ref<ListClassOption[]>([
-  {value: "default", label: "默认"},
-  {value: "primary", label: "主要"},
-  {value: "success", label: "成功"},
-  {value: "info", label: "信息"},
-  {value: "warning", label: "警告"},
-  {value: "danger", label: "危险"}
+const listClassOptions: Ref<ListClassOption[]> = ref<ListClassOption[]>([
+  {value: 'default', label: "默认"},
+  {value: 'primary', label: "主要"},
+  {value: 'success', label: "成功"},
+  {value: 'info', label: "信息"},
+  {value: 'warning', label: "警告"},
+  {value: 'danger', label: "危险"}
 ])
 
-const data = reactive({
+type FormState = {form: SysDictData, rules: FormRules, queryParams: DictDataQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysDictData,
   queryParams: {
     pageNum: 1,
@@ -186,49 +192,49 @@ const data = reactive({
     status: undefined
   } as DictDataQueryParams,
   rules: {
-    dictLabel: [{required: true, whitespace: true, message: "数据标签不能为空", trigger: "blur"}],
-    dictValue: [{required: true, whitespace: true, message: "数据键值不能为空", trigger: "blur"}],
+    dictLabel: [{required: true, whitespace: true, message: "数据标签不能为空", trigger: 'blur'}],
+    dictValue: [{required: true, whitespace: true, message: "数据键值不能为空", trigger: 'blur'}],
     dictSort: [sortOrderRule]
   }
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 // 路由和关联关系都使用稳定 ID，编码只用于查询和展示。
-watch(() => dictStore.typeOptions, (options, previous) => {
+watch((): SysDictType[] | undefined => dictStore.typeOptions, (options: SysDictType[] | undefined, previous: SysDictType[] | undefined): void => {
   if (!options) {
     dataList.value = []
     total.value = 0
     return
   }
-  const initial = options.find(item => item.dictId === dictId)
+  const initial: SysDictType | undefined = options.find((item: SysDictType): boolean => item.dictId === dictId)
   if (!initial?.dictType) {
     if (route.path === dataPage.path) handleClose()
     else void tab.closePage(dataPage)
     return
   }
   defaultDictType.value = initial.dictType
-  const currentId = previous?.find(item => item.dictType === queryParams.value.dictType)?.dictId
-  const type = options.find(item => item.dictId === currentId)?.dictType ?? initial.dictType
+  const currentId: string | undefined = previous?.find((item: SysDictType): boolean => item.dictType === queryParams.value.dictType)?.dictId
+  const type: string = options.find((item: SysDictType): boolean => item.dictId === currentId)?.dictType ?? initial.dictType
   if (previous && queryParams.value.dictType === type) return
   queryParams.value.dictType = type
   handleQuery()
 }, {immediate: true})
 
 /** 查询字典数据列表 */
-function getList() {
+function getList(): Promise<void> {
   if (!dictStore.typeOptions) return dictStore.loadTypes()
-  return loadTable(queryParams.value, () => listData(queryParams.value), response => {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysDictData>> => listData(queryParams.value), (response: PageRes<SysDictData>): void => {
     dataList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     dataList.value = []
     total.value = 0
   })
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -237,41 +243,41 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 表单重置 */
-function reset() {
+function reset(): void {
   form.value = {
     dictCode: undefined,
     dictLabel: undefined,
     dictValue: undefined,
     cssClass: undefined,
-    listClass: "default",
+    listClass: 'default',
     dictSort: 0,
-    status: "0",
+    status: '0',
     remark: undefined
   }
   dataRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 返回按钮操作 */
-function handleClose() {
-  const obj = {path: "/system/dict"}
+function handleClose(): void {
+  const obj: { path: string } = {path: "/system/dict"}
   tab.closeOpenPage(obj)
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.dictType = defaultDictType.value
   handleQuery()
 }
 
 /** 新增按钮操作 */
-function handleAdd() {
+function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加字典数据"
@@ -279,17 +285,17 @@ function handleAdd() {
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysDictData[]) {
-  ids.value = selection.map(item => item.dictCode!)
+function handleSelectionChange(selection: SysDictData[]): void {
+  ids.value = selection.map((item: SysDictData): string => item.dictCode!)
   multiple.value = !selection.length
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row: SysDictData) {
+function handleUpdate(row: SysDictData): Promise<void> {
   reset()
-  const dictCode = row.dictCode!
-  const draft = form.value
-  return getData(dictCode).then(response => {
+  const dictCode: string = row.dictCode!
+  const draft: typeof form.value = form.value
+  return getData(dictCode).then((response: R<SysDictData>): void => {
     if (draft !== form.value) return
     form.value = response.data!
     open.value = true
@@ -298,9 +304,9 @@ function handleUpdate(row: SysDictData) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(dataRef.value)) return
-  const editing = form.value.dictCode != null
+  const editing: boolean = form.value.dictCode != null
   await (editing ? updateData : addData)(form.value)
   void dictStore.refreshDict(queryParams.value.dictType!)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
@@ -309,20 +315,20 @@ async function submitForm() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(dictCodes: string[]) {
+function handleDelete(dictCodes: string[]): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？', '删除').then(function (): Promise<R<void>> {
     return delData(dictCodes)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
     void dictStore.refreshDict(queryParams.value.dictType!)
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("system/dict/data/export", {
     ...queryParams.value
   }, `dict_data_${new Date().getTime()}.xlsx`)

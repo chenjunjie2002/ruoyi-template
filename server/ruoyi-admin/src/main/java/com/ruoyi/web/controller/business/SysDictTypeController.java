@@ -12,6 +12,7 @@ import com.ruoyi.common.core.domain.dto.SysDictTypeOptionsDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeRefreshCacheDto;
 import com.ruoyi.common.core.domain.dto.SysDictTypeRemoveDto;
 import com.ruoyi.common.core.domain.pojo.SysDictTypeExportPojo;
+import com.ruoyi.common.core.domain.pojo.SysDictTypeQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeListVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeOptionVo;
@@ -45,7 +46,7 @@ public class SysDictTypeController {
     @PreAuthorize("@ss.hasPermi('system:dict:list')")
     @PostMapping("/list")
     public PageRes<SysDictTypeListVo> list(@Valid @RequestBody SysDictTypeListDto sysDictTypeListDto) {
-        var dictType = SysDictTypeConverter.sysDictTypeListDtoToSysDictTypeQueryPojo(sysDictTypeListDto);
+        SysDictTypeQueryPojo dictType = SysDictTypeConverter.sysDictTypeListDtoToSysDictTypeQueryPojo(sysDictTypeListDto);
         return PageRes.from(dictTypeService.selectDictTypeList(dictType, sysDictTypeListDto.toPage()), SysDictTypeConverter::sysDictTypeToSysDictTypeListVo);
     }
 
@@ -53,8 +54,8 @@ public class SysDictTypeController {
     @PreAuthorize("@ss.hasPermi('system:dict:export')")
     @PostMapping("/export")
     public void export(HttpServletResponse response, @Valid @RequestBody SysDictTypeExportDto sysDictTypeExportDto) throws IOException {
-        var dictType = SysDictTypeConverter.sysDictTypeExportDtoToSysDictTypeQueryPojo(sysDictTypeExportDto);
-        var rows = dictTypeService.selectDictTypeList(dictType).stream()
+        SysDictTypeQueryPojo dictType = SysDictTypeConverter.sysDictTypeExportDtoToSysDictTypeQueryPojo(sysDictTypeExportDto);
+        List<SysDictTypeExportPojo> rows = dictTypeService.selectDictTypeList(dictType).stream()
                 .map(SysDictTypeConverter::sysDictTypeToSysDictTypeExportPojo).toList();
         FileUtils.writeExcel(response, "字典类型", SysDictTypeExportPojo.class, rows);
     }

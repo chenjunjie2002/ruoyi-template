@@ -17,6 +17,7 @@ import com.ruoyi.common.core.domain.dto.SysUserListDto;
 import com.ruoyi.common.core.domain.dto.SysUserOnlineListDto;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.entity.SysUserOnline;
+import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysUserListVo;
 import com.ruoyi.common.core.page.PageRes;
 import com.ruoyi.common.enums.ErrorCodeEnums;
@@ -31,13 +32,17 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.apache.commons.io.input.NullInputStream;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.http.HttpInputMessage;
 import org.springframework.http.MediaType;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,6 +55,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Arrays;
@@ -67,13 +73,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ApiContractTest {
     @Test
     void controllerContractsAreTypedIncludingNestedFields() throws ClassNotFoundException {
-        var scanner = new ClassPathScanningCandidateComponentProvider(false);
+        ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.setEnvironment(new MockEnvironment().withProperty("storage.type", "local"));
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
-        Map<Class<?>, Method> owners = new HashMap<>();
-        var routes = new HashSet<String>();
-        var anonymous = new HashSet<String>();
-        for (var candidate : scanner.findCandidateComponents("com.ruoyi.web.controller.business")) {
+        Map<Class<?>, Method> owners = new HashMap<Class<?>, Method>();
+        HashSet<String> routes = new HashSet<String>();
+        HashSet<String> anonymous = new HashSet<String>();
+        for (BeanDefinition candidate : scanner.findCandidateComponents("com.ruoyi.web.controller.business")) {
             Class<?> controller = Class.forName(candidate.getBeanClassName(), false, getClass().getClassLoader());
             assertThat(controller.getSuperclass()).as(controller.getName()).isEqualTo(Object.class);
             RequestMapping root = controller.getAnnotation(RequestMapping.class);
@@ -91,13 +97,13 @@ class ApiContractTest {
                 if (controller.isAnnotationPresent(Anonymous.class) || method.isAnnotationPresent(Anonymous.class)) {
                     anonymous.add(path);
                 }
-                var bodies = Arrays.stream(method.getParameters())
-                        .filter(p -> p.isAnnotationPresent(RequestBody.class)).toList();
+                List<Parameter> bodies = Arrays.stream(method.getParameters())
+                        .filter((Parameter p) -> p.isAnnotationPresent(RequestBody.class)).toList();
                 assertThat(bodies).as(method.toString()).hasSize(1);
-                var body = bodies.getFirst();
+                Parameter body = bodies.getFirst();
                 assertThat(body.getAnnotation(RequestBody.class).required()).isTrue();
                 assertThat(body.getType().getPackageName()).isEqualTo("com.ruoyi.common.core.domain.dto");
-                for (var parameter : method.getParameters()) {
+                for (Parameter parameter : method.getParameters()) {
                     assertThat(parameter.isAnnotationPresent(PathVariable.class)
                             || parameter.isAnnotationPresent(RequestParam.class)).as(method.toString()).isFalse();
                 }
@@ -164,7 +170,7 @@ class ApiContractTest {
         SysUserListDto query = mapper.readValue("""
                 {"filterNickName":"测试","params":{"dataScope":"client"},"scopeIds":["100"],"password":"client"}
                 """, SysUserListDto.class);
-        var filter = SysUserConverter.sysUserListDtoToSysUserQueryPojo(query);
+        SysUserQueryPojo filter = SysUserConverter.sysUserListDtoToSysUserQueryPojo(query);
         assertThat(filter.getFilterNickName()).isEqualTo("测试");
         assertThat(mapper.writeValueAsString(filter)).doesNotContain("client", "100");
         assertThat(BaseEntity.class.getDeclaredFields()).extracting(Field::getName)
@@ -173,10 +179,10 @@ class ApiContractTest {
 
     @Test
     void onlineDateRangeIncludesTheWholeLastSecond() throws Exception {
-        var filter = new ObjectMapper().readValue("""
+        SysUserOnlineListDto filter = new ObjectMapper().readValue("""
                 {"beginLoginTime":"2026-12-25 13:25:00","endLoginTime":"2026-12-25 13:25:01"}
                 """, SysUserOnlineListDto.class);
-        var session = new SysUserOnline();
+        SysUserOnline session = new SysUserOnline();
         session.setLoginTime(filter.getBeginLoginTime().getTime() - 1);
         assertThat(SysUserOnlineServiceImplFacility.matchesSession(session, filter)).isFalse();
         session.setLoginTime(filter.getEndLoginTime().getTime() + 999);
@@ -188,7 +194,7 @@ class ApiContractTest {
     @Test
     void missingDetailsConflictButVoidSuccessAndEmptyListsRemainValid() {
         assertThatThrownBy(() -> R.detail(null)).isInstanceOfSatisfying(ServiceException.class,
-                ex -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.VERSION_CONFLICT.getValue()));
+                (ServiceException ex) -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.VERSION_CONFLICT.getValue()));
         assertThat(R.detail("record").getData()).isEqualTo("record");
         assertThat(R.ok().getCode()).isEqualTo(R.SUCCESS);
         assertThat(R.ok(List.of()).getCode()).isEqualTo(R.SUCCESS);
@@ -196,13 +202,13 @@ class ApiContractTest {
 
     @Test
     void invalidRequestsUseClientErrorCodesWithoutExposingJavaDetails() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new SysUserController())
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new SysUserController())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         String path = "/system/user/list";
         for (String body : List.of("", "{", "{\"pageSize\":-1}")) {
             mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(jsonPath("$.code").value(HttpStatus.BAD_REQUEST))
-                    .andExpect(result -> assertThat(result.getResponse().getContentAsString())
+                    .andExpect((MvcResult result) -> assertThat(result.getResponse().getContentAsString())
                             .doesNotContain("com.ruoyi", "java.lang"));
         }
         mvc.perform(post(path).contentType(MediaType.APPLICATION_FORM_URLENCODED).content("pageNum=1"))
@@ -232,7 +238,7 @@ class ApiContractTest {
         assertThat(row.path("userId").asText()).isEqualTo(user.getId());
         assertThat(row.has("password") || row.has("params") || row.has("scopeIds")).isFalse();
 
-        var empty = PageRes.from(new Page<SysUserListVo>(1, 20));
+        PageRes<SysUserListVo> empty = PageRes.from(new Page<SysUserListVo>(1, 20));
         assertThat(empty.getTotal()).isZero();
         assertThat(empty.getPages()).isZero();
         assertThat(empty.getData()).isEmpty();
@@ -240,11 +246,11 @@ class ApiContractTest {
 
     @Test
     void fileBodiesAllowFullSizeBase64AndBoundStreamingReads() throws Exception {
-        var users = mock(ISysUserService.class);
-        var controller = new SysUserController();
+        ISysUserService users = mock(ISysUserService.class);
+        SysUserController controller = new SysUserController();
         ReflectionTestUtils.setField(controller, "userService", users);
-        var advice = new FileRequestBodyAdvice();
-        var mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(advice)
+        FileRequestBodyAdvice advice = new FileRequestBodyAdvice();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(advice)
                 .addFilters(new RepeatableFilter()).build();
         String path = "/system/user/importData";
         byte[] file = new byte[Constants.FILE_MAX_BYTES];
@@ -253,22 +259,22 @@ class ApiContractTest {
         assertThat(json.length).isLessThan(FileConstants.MAX_FILE_BODY_BYTES);
         mvc.perform(post(path).servletPath(path).contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(R.SUCCESS));
-        verify(users).importData(argThat(dto -> dto.isUpdateSupport() && Arrays.equals(dto.getFile(), file)));
+        verify(users).importData(argThat((SysUserImportDto dto) -> dto.isUpdateSupport() && Arrays.equals(dto.getFile(), file)));
 
-        var input = new MockHttpInputMessage(new NullInputStream(FileConstants.MAX_FILE_BODY_BYTES + 1));
+        MockHttpInputMessage input = new MockHttpInputMessage(new NullInputStream(FileConstants.MAX_FILE_BODY_BYTES + 1));
         assertThat(input.getHeaders().getContentLength()).isNegative();
-        var body = advice.beforeBodyRead(input, null, SysUserImportDto.class, null);
+        HttpInputMessage body = advice.beforeBodyRead(input, null, SysUserImportDto.class, null);
         assertThatThrownBy(() -> body.getBody().transferTo(OutputStream.nullOutputStream()))
                 .isInstanceOf(ServiceException.class).hasMessageContaining("大小限制");
     }
 
     @Test
     void jsonBodyBindsStringIdsAndRejectsInvalidPagesAndLegacyVerbs() throws Exception {
-        var users = mock(ISysUserService.class);
-        var controller = new SysUserController();
+        ISysUserService users = mock(ISysUserService.class);
+        SysUserController controller = new SysUserController();
         ReflectionTestUtils.setField(controller, "userService", users);
-        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
-        var ids = new String[]{"1234567890123456789", "9876543210987654321"};
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        String[] ids = new String[]{"1234567890123456789", "9876543210987654321"};
         when(users.deleteUserByIds(ids)).thenReturn(ids.length);
         mvc.perform(post("/system/user/remove").contentType(MediaType.APPLICATION_JSON)
                         .content("""

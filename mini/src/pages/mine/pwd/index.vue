@@ -35,22 +35,31 @@ import MobileNavigation from '@/components/MobileNavigation.vue'
 import {protectEditor, locateField} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {updateUserPwd} from "@/api/system/user"
-import {nextTick, reactive, ref} from "vue"
+import {nextTick, reactive, ref, type Ref} from "vue"
 import {onReady} from "@dcloudio/uni-app"
 import {passwordLength} from '@/utils/constant'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
-const form = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
-const submitting = ref(false)
-const user = reactive({
+const form: Ref<{validate(): Promise<unknown>; setRules(rules: object): void} | undefined> = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
+const submitting: Ref<boolean> = ref<boolean>(false)
+const user: { oldPassword: string; newPassword: string; confirmPassword: string } = reactive<{ oldPassword: string; newPassword: string; confirmPassword: string }>({
   oldPassword: '',
   newPassword: '',
   confirmPassword: ''
 })
-const guard = protectEditor(() => JSON.stringify([user.oldPassword || '', user.newPassword || '', user.confirmPassword || '']), () => submitting.value)
+const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON.stringify([
+  user.oldPassword || '', user.newPassword || '', user.confirmPassword || ''
+]), (): boolean => submitting.value)
 guard.begin()
-const rules = ref({
+interface PasswordRule {
+  required?: boolean
+  minLength?: number
+  maxLength?: number
+  validateFunction?: (rule: unknown, value: string) => boolean
+  errorMessage: string
+}
+const rules: Ref<Record<keyof typeof user, {rules: PasswordRule[]}>> = ref<Record<keyof typeof user, {rules: PasswordRule[]}>>({
   oldPassword: {
     rules: [{
       required: true,
@@ -72,17 +81,17 @@ const rules = ref({
       required: true,
       errorMessage: '确认密码不能为空'
     }, {
-      validateFunction: (_rule: unknown, value: string) => user.newPassword === value,
+      validateFunction: (_rule: unknown, value: string): boolean => user.newPassword === value,
       errorMessage: '两次输入的密码不一致'
     }]
   }
 })
 
-onReady(() => {
+onReady((): void => {
   form.value!.setRules(rules.value)
 })
 
-async function submit() {
+async function submit(): Promise<void> {
   if (submitting.value) return
   submitting.value = true
   try {
@@ -92,7 +101,7 @@ async function submit() {
     guard.finish()
     modal.msgSuccess('修改成功')
     tab.navigateBack('/pages/mine/index')
-  } catch (error) {
+  } catch (error: unknown) {
     if (Array.isArray(error)) await locateField(error[0]?.key)
     else if (!(error as {notified?: boolean})?.notified) modal.msgError(error instanceof Error ? error.message : '修改失败')
   } finally {

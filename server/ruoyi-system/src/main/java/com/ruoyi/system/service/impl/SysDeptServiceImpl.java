@@ -86,7 +86,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Override
     public List<SysDept> buildDeptTree(List<SysDept> depts) {
         Set<String> ids = depts.stream().map(SysDept::getId).collect(Collectors.toSet());
-        List<SysDept> roots = depts.stream().filter(item -> !ids.contains(item.getSysDeptId())).toList();
+        List<SysDept> roots = depts.stream().filter((SysDept item) -> !ids.contains(item.getSysDeptId())).toList();
         return roots.isEmpty() ? depts : SysDeptServiceImplFacility.attachChildren(depts, roots);
     }
 
@@ -140,7 +140,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
             return;
         }
         List<String> ids = Arrays.stream(deptIds)
-                .filter(id -> id != null && !UserConstants.KEEP_DEPT_ID.equals(id)).distinct().toList();
+                .filter((String id) -> id != null && !UserConstants.KEEP_DEPT_ID.equals(id)).distinct().toList();
         if (ids.isEmpty()) {
             return;
         }
@@ -321,7 +321,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Override
     public List<SysDeptParentVo> parentOptions(String deptId) {
         return SpringUtils.getAopProxy(this).selectDeptList(new SysDeptQueryPojo()).stream()
-                .filter(dept -> !deptId.equals(dept.getId()) && !StrUtil.split(dept.getAncestors(), ',').contains(deptId))
+                .filter((SysDept dept) -> !deptId.equals(dept.getId()) && !StrUtil.split(dept.getAncestors(), ',').contains(deptId))
                 .map(SysDeptConverter::sysDeptToSysDeptParentVo).toList();
     }
 

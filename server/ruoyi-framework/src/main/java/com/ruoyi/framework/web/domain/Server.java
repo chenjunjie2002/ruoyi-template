@@ -53,7 +53,7 @@ public class Server {
     /**
      * 磁盘相关信息
      */
-    private final List<SysFile> sysFiles = new LinkedList<>();
+    private final List<SysFile> sysFiles = new LinkedList<SysFile>();
 
     public ServerInfoVo snapshot() {
         SystemInfo si = new SystemInfo();

@@ -6,7 +6,7 @@ import createCompression from './compression'
 import createSetupExtend from './setup-extend'
 import {PluginOption} from 'vite'
 
-export default function createVitePlugins(viteEnv: Record<string, string>, isBuild = false) {
+export default function createVitePlugins(viteEnv: Record<string, string>, isBuild: boolean = false): PluginOption[] {
     const vitePlugins: PluginOption[] = [vue()]
     vitePlugins.push(createAutoImport())
     vitePlugins.push(createSetupExtend())

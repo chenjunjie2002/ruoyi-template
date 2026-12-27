@@ -2,14 +2,16 @@
   <strong class="count-value" :aria-label="String(value)">{{ display }}</strong>
 </template>
 <script setup lang="ts">
+import type {ComputedRef} from 'vue'
 import {useTransition, usePreferredReducedMotion} from '@vueuse/core'
-const props = defineProps<{value: number}>()
-const motion = usePreferredReducedMotion()
-const current = useTransition(() => props.value, {
+interface Props {value: number}
+const props: Readonly<Props> = defineProps<Props>()
+const motion: ReturnType<typeof usePreferredReducedMotion> = usePreferredReducedMotion()
+const current: ComputedRef<number> = useTransition((): number => props.value, {
   duration: 260,
-  disabled: computed(() => motion.value === 'reduce')
+  disabled: computed((): boolean => motion.value === 'reduce')
 })
-const display = computed(() => Math.round(current.value))
+const display: ComputedRef<number> = computed<number>((): number => Math.round(current.value))
 </script>
 <style scoped>
 .count-value { font-variant-numeric: tabular-nums; }

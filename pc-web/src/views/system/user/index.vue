@@ -22,7 +22,7 @@
             <async-button kind="changes" @click="router.push('/system/user-changes/index')"/>
           </el-col>
           <el-col :span="1.5" v-hasPermi="['system:user:remove']">
-            <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+            <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
           </el-col>
           <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
         </el-row>
@@ -151,11 +151,15 @@
 </template>
 
 <script setup lang="ts" name="User">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {UserFormDataResult, PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {ElMessageBox} from 'element-plus'
 import {download} from '@/utils/request'
 import {getConfigKey} from '@/api/system/config'
-import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import useUserStore from '@/store/modules/user'
@@ -164,7 +168,7 @@ import {isVersionConflict} from '@shared/error-code'
 import {useEventBus} from '@vueuse/core'
 import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields'
 import modal, {validForm} from '@/plugins/modal'
-import type {TableColumnMenu} from '@/types/api/common'
+import type {TableColumnMenu, TreeSelect} from '@/types/api/common'
 import TreePanel from "@/components/TreePanel/index.vue"
 import ExcelImportDialog from "@/components/ExcelImportDialog/index.vue"
 import UserViewDrawer from "./view.vue"
@@ -182,53 +186,53 @@ import {
 import type {SysUser, UserQueryParams} from '@/types/api/system/user'
 import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
-import type {TreeSelect} from '@/types/api/common'
 
-const userStore = useUserStore()
-const canDelete = (row: SysUser) => row.userId !== adminUserId && row.userId !== userStore.id
-const canQuery = computed(() => checkPermi(['system:user:query']))
-function rowActions(row: SysUser) {
+const userStore: ReturnType<typeof useUserStore> = useUserStore()
+const canDelete: (row: SysUser) => boolean = (row: SysUser): boolean => row.userId !== adminUserId && row.userId !== userStore.id
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:user:query']))
+function rowActions(row: SysUser): RowActions {
   return {
-    detail: canQuery.value && (() => handleViewData(row)),
-    edit: row.userId !== adminUserId && canQuery.value && checkPermi(['system:user:edit']) && (() => handleUpdate(row)),
-    assignRole: row.userId !== adminUserId && canQuery.value && checkPermi(['system:user:edit']) && (() => handleAuthRole(row)),
-    password: row.userId !== adminUserId && checkPermi(['system:user:resetPwd']) && (() => handleResetPwd(row)),
-    history: canQuery.value && (() => router.push('/system/user-changes/index/' + row.userId)),
-    remove: canDelete(row) && checkPermi(['system:user:remove']) && (() => handleDelete([row.userId!]))
+    detail: canQuery.value && ((): void => handleViewData(row)),
+    edit: row.userId !== adminUserId && canQuery.value && checkPermi(['system:user:edit']) && ((): Promise<void> => handleUpdate(row)),
+    assignRole: row.userId !== adminUserId && canQuery.value && checkPermi(['system:user:edit']) && ((): void => handleAuthRole(row)),
+    password: row.userId !== adminUserId && checkPermi(['system:user:resetPwd']) && ((): Promise<void> => handleResetPwd(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/user-changes/index/' + row.userId)),
+    remove: canDelete(row) && checkPermi(['system:user:remove']) && ((): Promise<void> => handleDelete([row.userId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const router = useRouter()
-const queryRef = useTemplateRef('queryRef')
-const userRef = useTemplateRef<FormInstance>('userRef')
-const userViewRef = useTemplateRef('userViewRef')
-const importUserRef = useTemplateRef('importUserRef')
-const deptTreeRef = useTemplateRef('deptTreeRef')
-const {pwdValidator, pwdPromptValidator} = usePasswordRule()
-const {sys_normal_disable, sys_user_sex} = useDict("sys_normal_disable", "sys_user_sex")
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const router: Router = useRouter()
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const userRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('userRef')
+const userViewRef: TemplateRef<InstanceType<typeof UserViewDrawer>> = useTemplateRef<InstanceType<typeof UserViewDrawer>>('userViewRef')
+const importUserRef: TemplateRef<InstanceType<typeof ExcelImportDialog>> = useTemplateRef<InstanceType<typeof ExcelImportDialog>>('importUserRef')
+const deptTreeRef: TemplateRef<InstanceType<typeof TreePanel>> = useTemplateRef<InstanceType<typeof TreePanel>>('deptTreeRef')
+const {pwdValidator, pwdPromptValidator}: ReturnType<typeof usePasswordRule> = usePasswordRule()
+const {sys_normal_disable, sys_user_sex}: Record<"sys_normal_disable" | "sys_user_sex", ComputedRef<DictOption[]>> = useDict("sys_normal_disable", "sys_user_sex")
 
-const userList = ref<SysUser[]>([])
-const open = ref<boolean>(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const title = ref<string>("")
-const deptOptions = ref<TreeSelect[]>([])
-const {loading: deptLoading, failure: deptFailure, loadTable: loadDeptTree} = useTableQuery()
-const deptError = computed(() => deptFailure.value === 'forbidden' ? '无权限访问' : '部门加载失败')
-const postOptions = ref<SysPost[]>([])
-const postChoices = computed(() => postOptions.value.map((item: SysPost) => ({
+const userList: Ref<SysUser[]> = ref<SysUser[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const title: Ref<string> = ref<string>("")
+const deptOptions: Ref<TreeSelect[]> = ref<TreeSelect[]>([])
+const {loading: deptLoading, failure: deptFailure, loadTable: loadDeptTree}: ReturnType<typeof useTableQuery> = useTableQuery()
+const deptError: ComputedRef<"无权限访问" | "部门加载失败"> = computed<"无权限访问" | "部门加载失败">((): "无权限访问" | "部门加载失败" => deptFailure.value === 'forbidden' ? '无权限访问' : '部门加载失败')
+const postOptions: Ref<SysPost[]> = ref<SysPost[]>([])
+type UserOption = {value: string, label: string, disabled: boolean}
+const postChoices: ComputedRef<UserOption[]> = computed<UserOption[]>((): UserOption[] => postOptions.value.map((item: SysPost): UserOption => ({
   value: item.postId!, label: item.postName!, disabled: item.status === '1'
 })))
-const roleOptions = ref<SysRole[]>([])
-const roleChoices = computed(() => roleOptions.value.map((item: SysRole) => ({
+const roleOptions: Ref<SysRole[]> = ref<SysRole[]>([])
+const roleChoices: ComputedRef<UserOption[]> = computed<UserOption[]>((): UserOption[] => roleOptions.value.map((item: SysRole): UserOption => ({
   value: item.roleId!, label: item.roleName!, disabled: item.status === '1'
 })))
 
-const tableColumns = [
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:user:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userId', title: '用户编号'},
   {key: 'userName', icon: 'user', title: '用户名称'},
@@ -240,7 +244,8 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.05}
 ]
 
-const data = reactive({
+type FormState = {form: SysUser, rules: FormRules, queryParams: UserQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysUser,
   queryParams: {
     pageNum: 1,
@@ -251,52 +256,52 @@ const data = reactive({
     deptId: undefined
   } as UserQueryParams,
   rules: {
-    userName: [{required: true, whitespace: true, message: "用户名称不能为空", trigger: "blur"}, {
+    userName: [{required: true, whitespace: true, message: "用户名称不能为空", trigger: 'blur'}, {
       ...accountLength,
       message: "用户名称长度必须介于 2 和 20 之间",
-      trigger: "blur"
+      trigger: 'blur'
     }],
-    nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: "blur"}],
+    nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: 'blur'}],
     email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
-    phonenumber: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: "blur"}]
+    phonenumber: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: 'blur'}]
   }
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 useEventBus('user-roles-changed').on(getList)
 
 /** 查询用户列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listUser(queryParams.value), res => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysUser>> => listUser(queryParams.value), (res: PageRes<SysUser>): void => {
     userList.value = res.data
     total.value = res.total
-  }, () => {
+  }, (): void => {
     userList.value = []
     total.value = 0
   })
 }
 
 /** 查询部门下拉树结构 */
-function getDeptTree() {
+function getDeptTree(): Promise<void> {
   // 树选择器按 disabled 禁选，保留原部门名称供历史用户回显。
-  return loadDeptTree({}, deptTreeSelect, ({data}) => { deptOptions.value = data }, () => { deptOptions.value = [] })
+  return loadDeptTree({}, deptTreeSelect, ({data}: R<TreeSelect[]>): void => { deptOptions.value = data }, (): void => { deptOptions.value = [] })
 }
 
 /** 节点单击事件 */
-function handleNodeClick(data: any) {
+function handleNodeClick(data: {id?: string}): void {
   queryParams.value.deptId = data.id
   handleQuery()
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.deptId = undefined
   deptTreeRef.value?.setCurrentKey(null)
@@ -304,82 +309,82 @@ function resetQuery() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(userIds: string[]) {
+function handleDelete(userIds: string[]): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function () {
+  return modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
     return delUser(userIds)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("system/user/export", {
     ...queryParams.value,
   }, `user_${new Date().getTime()}.xlsx`)
 }
 
 /** 用户状态修改  */
-function handleStatusChange(row: SysUser) {
+function handleStatusChange(row: SysUser): void {
   reset()
-  const text = row.status === "0" ? "启用" : "停用"
-  modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function () {
+  const text: string = row.status === "0" ? "启用" : "停用"
+  modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function (): Promise<R<void>> {
     return changeUserStatus(row.userId!, row.status!, row.version!)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess(text + "成功")
-  }).catch(error => {
-    row.status = row.status === "0" ? "1" : "0"
+  }).catch((error: unknown): Promise<void> | undefined => {
+    row.status = row.status === "0" ? "1" : '0'
     if (isVersionConflict(error)) return getList()
   })
 }
 
 /** 跳转角色分配 */
-function handleAuthRole(row: SysUser) {
-  const userId = row.userId
+function handleAuthRole(row: SysUser): void {
+  const userId: string | undefined = row.userId
   router.push("/system/user-auth/role/" + userId)
 }
 
 /** 重置密码按钮操作 */
-function handleResetPwd(row: SysUser) {
+function handleResetPwd(row: SysUser): Promise<void> {
   reset()
   return ElMessageBox.prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     closeOnClickModal: false,
     inputValidator: pwdPromptValidator
-  }).then(({value}: { value: string }) => {
-    return resetUserPwd(row.userId!, value).then(async () => {
+  }).then(({value}: { value: string }): Promise<void> => {
+    return resetUserPwd(row.userId!, value).then(async (): Promise<void> => {
       await getList()
       modal.msgSuccess("修改成功")
     })
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 选择条数  */
-function handleSelectionChange(selection: SysUser[]) {
-  ids.value = selection.map(item => item.userId!)
+function handleSelectionChange(selection: SysUser[]): void {
+  ids.value = selection.map((item: SysUser): string => item.userId!)
   multiple.value = !selection.length
 }
 
 /** 详情按钮操作 */
-function handleViewData(row: SysUser) {
+function handleViewData(row: SysUser): void {
   reset()
   userViewRef.value?.open(row.userId!)
 }
 
 /** 导入按钮操作 */
-function handleImport() {
+function handleImport(): void {
   reset()
   importUserRef.value?.open()
 }
 
 /** 重置操作表单 */
-function reset() {
+function reset(): void {
   form.value = {
     userId: undefined,
     deptId: undefined,
@@ -389,7 +394,7 @@ function reset() {
     phonenumber: undefined,
     email: undefined,
     sex: undefined,
-    status: "0",
+    status: '0',
     remark: undefined,
     postIds: [],
     roleIds: []
@@ -398,7 +403,7 @@ function reset() {
 }
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -407,12 +412,12 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 新增按钮操作 */
-async function handleAdd() {
+async function handleAdd(): Promise<void> {
   reset()
-  const draft = form.value
+  const draft: typeof form.value = form.value
   // 初始密码只在新增时读取，请求失败仍可手动填写。
-  const [{data}, password] = await Promise.all([
-    getUser(), getConfigKey("sys.user.initPassword").then(result => result.data).catch(() => undefined)
+  const [{data}, password]: [R<UserFormDataResult>, string | undefined] = await Promise.all([
+    getUser(), getConfigKey("sys.user.initPassword").then((result: R<string>): string => result.data).catch((): undefined => undefined)
   ])
   if (draft !== form.value) return
   postOptions.value = data.posts
@@ -423,11 +428,11 @@ async function handleAdd() {
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row: SysUser) {
+function handleUpdate(row: SysUser): Promise<void> {
   reset()
-  const draft = form.value
-  const userId = row.userId!
-  return getUser(userId).then(({data}) => {
+  const draft: typeof form.value = form.value
+  const userId: string = row.userId!
+  return getUser(userId).then(({data}: R<UserFormDataResult>): void => {
     if (draft !== form.value) return
     form.value = data.user!
     postOptions.value = data.posts
@@ -441,16 +446,16 @@ function handleUpdate(row: SysUser) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(userRef.value)) return
-  const editing = form.value.userId != null
+  const editing: boolean = form.value.userId != null
   await (editing ? updateUser : addUser)(form.value)
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
   getList()
 }
 
-onMounted(() => {
+onMounted((): void => {
   getDeptTree()
   getList()
 })

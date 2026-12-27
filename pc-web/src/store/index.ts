@@ -1,3 +1,3 @@
-const store = createPinia()
+const store: ReturnType<typeof createPinia> = createPinia()
 
 export default store

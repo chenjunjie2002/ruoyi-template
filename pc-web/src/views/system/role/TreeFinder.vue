@@ -13,16 +13,18 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref, ComputedRef} from 'vue'
 import type {TreeInstance} from 'element-plus'
 import type {TreeSelect} from '@/types/api/common'
 
-const props = defineProps<{tree?: TreeInstance | null, nodes: TreeSelect[], placeholder: string}>()
-const query = ref('')
-const term = computed(() => query.value.trim().toLowerCase())
-const index = ref(0)
-const matches = computed(() => {
+interface Props {tree?: TreeInstance | null, nodes: TreeSelect[], placeholder: string}
+const props: Readonly<Props> = defineProps<Props>()
+const query: Ref<string> = ref<string>('')
+const term: ComputedRef<string> = computed<string>((): string => query.value.trim().toLowerCase())
+const index: Ref<number> = ref<number>(0)
+const matches: ComputedRef<string[]> = computed<string[]>((): string[] => {
   const ids: string[] = []
-  function visit(nodes: TreeSelect[]) {
+  function visit(nodes: TreeSelect[]): void {
     for (const node of nodes) {
       if (node.id && node.label?.toLowerCase().includes(term.value)) ids.push(node.id)
       if (node.children?.length) visit(node.children)
@@ -31,12 +33,12 @@ const matches = computed(() => {
   if (term.value) visit(props.nodes)
   return ids
 })
-watch(matches, () => { index.value = 0 })
+watch(matches, (): void => { index.value = 0 })
 
-function advance(step: number) {
+function advance(step: number): void {
   if (matches.value.length) index.value = (index.value + step + matches.value.length) % matches.value.length
 }
-function onKey(event: KeyboardEvent) {
+function onKey(event: KeyboardEvent): void {
   if (!(event.target instanceof HTMLInputElement) || event.isComposing || event.keyCode === 229) return
   if (event.key === 'Escape' && query.value) query.value = ''
   else if (event.key === 'Enter') advance(event.shiftKey ? -1 : 1)
@@ -47,21 +49,21 @@ function onKey(event: KeyboardEvent) {
 }
 
 // 只定位当前项，保留完整的父子联动范围，不通过过滤或勾选来突出结果。
-watch([matches, index], async () => {
-  const tree = props.tree
+watch([matches, index], async (): Promise<void> => {
+  const tree: TreeInstance | null | undefined = props.tree
   if (!tree) return
-  const key = matches.value[index.value]
+  const key: string = matches.value[index.value]
   tree.setCurrentKey(key ?? null)
   if (!key) return
   await nextTick()
-  const container = tree.$el as HTMLElement
+  const container: HTMLElement = tree.$el as HTMLElement
   // 等待新展开的子树挂载，再按完整的滚动高度定位。
-  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+  await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void): number => requestAnimationFrame((): void => resolve()))
   if (key !== matches.value[index.value] || !container.isConnected) return
-  const row = container.querySelector<HTMLElement>('.is-current > .el-tree-node__content')
+  const row: HTMLElement | null = container.querySelector<HTMLElement>('.is-current > .el-tree-node__content')
   if (!row) return
-  const frame = container.getBoundingClientRect()
-  const rect = row.getBoundingClientRect()
+  const frame: DOMRect = container.getBoundingClientRect()
+  const rect: DOMRect = row.getBoundingClientRect()
   if (rect.top < frame.top || rect.bottom > frame.bottom) {
     container.scrollTop += rect.top - frame.top - (frame.height - rect.height) / 2
   }

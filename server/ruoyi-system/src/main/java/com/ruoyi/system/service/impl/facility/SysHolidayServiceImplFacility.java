@@ -26,8 +26,8 @@ public class SysHolidayServiceImplFacility {
                 || calendar.getDays() == null || calendar.getDays().isEmpty()) {
             throw new ServiceException(HOLIDAY_INVALID);
         }
-        var dates = new HashMap<LocalDate, Boolean>();
-        for (var day : calendar.getDays()) {
+        HashMap<LocalDate, Boolean> dates = new HashMap<LocalDate, Boolean>();
+        for (HolidaySchedulePojo.Day day : calendar.getDays()) {
             if (day == null || day.getDate() == null || day.getName() == null
                     || day.getName().isBlank()
                     || day.getIsOffDay() == null) {
@@ -50,7 +50,7 @@ public class SysHolidayServiceImplFacility {
                 throw new ServiceException(HOLIDAY_INVALID);
             }
         }
-        if (dates.keySet().stream().noneMatch(date -> date.getYear() == year)) {
+        if (dates.keySet().stream().noneMatch((LocalDate date) -> date.getYear() == year)) {
             throw new ServiceException(HOLIDAY_INVALID);
         }
     }

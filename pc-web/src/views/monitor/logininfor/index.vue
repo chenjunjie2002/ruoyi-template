@@ -11,7 +11,7 @@
         <async-button kind="clear" :action="handleClean"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['monitor:logininfor:remove']">
-        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -42,6 +42,9 @@
 </template>
 
 <script setup lang="ts" name="Logininfor">
+import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
@@ -50,17 +53,17 @@ import type {TableColumnMenu} from '@/types/api/common'
 import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/monitor/logininfor"
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
 
-const inspection = ref<SysLogininfor>()
-function rowActions(row: SysLogininfor) {
+const inspection: Ref<SysLogininfor | undefined> = ref<SysLogininfor>()
+function rowActions(row: SysLogininfor): RowActions {
   return {
-    detail: checkPermi(['monitor:logininfor:query']) && (() => { inspection.value = row }),
-    unlock: !!row.userName && checkPermi(['monitor:logininfor:unlock']) && (() => handleUnlock(row.userName!)),
-    remove: checkPermi(['monitor:logininfor:remove']) && (() => handleDelete([row.infoId!]))
+    detail: checkPermi(['monitor:logininfor:query']) && ((): void => { inspection.value = row }),
+    unlock: !!row.userName && checkPermi(['monitor:logininfor:unlock']) && ((): Promise<void> => handleUnlock(row.userName!)),
+    remove: checkPermi(['monitor:logininfor:remove']) && ((): Promise<void> => handleDelete([row.infoId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['monitor:logininfor:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'infoId', title: '访问编号'},
   {key: 'userName', icon: 'logininfor', title: '用户名称', sortable: true},
@@ -74,19 +77,19 @@ const tableColumns = [
   {key: 'actions', title: '操作'}
 ]
 
-const queryRef = useTemplateRef('queryRef')
-const {sys_common_status} = useDict("sys_common_status")
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_common_status}: Record<"sys_common_status", ComputedRef<DictOption[]>> = useDict("sys_common_status")
 
-const logininforList = ref<SysLogininfor[]>([])
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const defaultSort = ref({prop: "loginTime", order: "descending"})
+const logininforList: Ref<SysLogininfor[]> = ref<SysLogininfor[]>([])
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const defaultSort: Ref<{ prop: string; order: string }> = ref<{ prop: string; order: string }>({prop: 'loginTime', order: 'descending'})
 
 // 查询参数
-const queryParams = ref<LogininforQueryParams>({
+const queryParams: Ref<LogininforQueryParams> = ref<LogininforQueryParams>({
   pageNum: 1,
   pageSize: 10,
   ipaddr: undefined,
@@ -97,76 +100,76 @@ const queryParams = ref<LogininforQueryParams>({
 })
 
 /** 查询登录日志列表 */
-function getList() {
-  return loadTable(queryParams.value, () => list(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysLogininfor>> => list(queryParams.value), (response: PageRes<SysLogininfor>): void => {
     logininforList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     logininforList.value = []
     total.value = 0
   })
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.pageNum = 1
   handleSortChange(defaultSort.value)
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysLogininfor[]) {
-  ids.value = selection.map(item => item.infoId!)
+function handleSelectionChange(selection: SysLogininfor[]): void {
+  ids.value = selection.map((item: SysLogininfor): string => item.infoId!)
   multiple.value = !selection.length
 }
 
 /** 排序触发事件 */
-function handleSortChange(column: any) {
+function handleSortChange(column: {prop: string, order: string}): void {
   queryParams.value.orderByColumn = column.prop
   queryParams.value.isAsc = column.order
   getList()
 }
 
 /** 删除按钮操作 */
-function handleDelete(infoIds: string[]) {
-  return modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?', '删除').then(function () {
+function handleDelete(infoIds: string[]): Promise<void> {
+  return modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?', '删除').then(function (): Promise<R<void>> {
     return delLogininfor(infoIds)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 清空按钮操作 */
-function handleClean() {
-  return modal.confirm("是否确认清空所有登录日志数据项?", "清空").then(function () {
+function handleClean(): Promise<void> {
+  return modal.confirm("是否确认清空所有登录日志数据项?", "清空").then(function (): Promise<R<void>> {
     return cleanLogininfor()
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("清空成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 解锁按钮操作 */
-function handleUnlock(username: string) {
-  return modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function () {
+function handleUnlock(username: string): Promise<void> {
+  return modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function (): Promise<R<void>> {
     return unlockLogininfor(username)
-  }).then(() => {
+  }).then((): void => {
     modal.msgSuccess("用户" + username + "解锁成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("monitor/logininfor/export", {
     ...queryParams.value,
   }, `logininfor_${new Date().getTime()}.xlsx`)

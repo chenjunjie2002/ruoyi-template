@@ -26,11 +26,12 @@
 </template>
 
 <script setup lang="ts">
+import type {AppConfig} from '@/config'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {useConfigStore} from '@/store'
 
-const {appInfo} = useConfigStore().config
+const {appInfo}: AppConfig = useConfigStore().config
 </script>
 
 <style scoped>

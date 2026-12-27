@@ -70,7 +70,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
         if (published.size() != ids.size()) {
             throw new ServiceException("公告已删除或已关闭");
         }
-        List<SysNoticeRead> records = published.stream().map(noticeId -> new SysNoticeRead()
+        List<SysNoticeRead> records = published.stream().map((String noticeId) -> new SysNoticeRead()
                 .setId(IdWorker.getIdStr()).setSysNoticeId(noticeId).setSysUserId(userId)).toList();
         // 唯一键命中且已读时，MySQL 的受影响行数允许为 0。
         baseMapper.insertNoticeReadBatch(records, SecurityUtils.getUsername());
@@ -133,6 +133,6 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
         List<SysNotice> notices = selectNoticeListWithReadStatus(userId, UserConstants.NOTICE_TOP_LIMIT);
         return new SysNoticeTopVo()
                 .setNotices(notices.stream().map(SysNoticeConverter::sysNoticeToSysNoticeTopVoNoticeVo).toList())
-                .setUnreadCount(notices.stream().filter(notice -> !notice.getIsRead()).count());
+                .setUnreadCount(notices.stream().filter((SysNotice notice) -> !notice.getIsRead()).count());
     }
 }

@@ -17,22 +17,23 @@
 </template>
 
 <script setup lang="ts">
+import type {FormRules, FormInstance} from 'element-plus'
+import type {Ref, TemplateRef} from 'vue'
 import tab from '@/plugins/tab'
-import type {FormInstance} from 'element-plus'
 import modal, {submitOnEnter, validForm} from '@/plugins/modal'
 
 import {usePasswordRule} from "@/utils/passwordRule"
 import {updateUserPwd} from "@/api/system/user"
 
-const emit = defineEmits<{saved: []}>()
-const confirm = ref<{run: () => Promise<void>}>()
-const saving = ref(false)
-function enter(event: KeyboardEvent) {
+const emit: (evt: 'saved') => void = defineEmits<{saved: []}>()
+const confirm: Ref<{run: () => Promise<void>} | undefined> = ref<{run: () => Promise<void>}>()
+const saving: Ref<boolean> = ref<boolean>(false)
+function enter(event: KeyboardEvent): void {
   if (submitOnEnter(event)) confirm.value?.run()
 }
 
-const pwdRef = useTemplateRef<FormInstance>('pwdRef')
-const {infoPwdValidator} = usePasswordRule()
+const pwdRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('pwdRef')
+const {infoPwdValidator}: ReturnType<typeof usePasswordRule> = usePasswordRule()
 
 interface UserProfilePwd {
   // 旧密码
@@ -43,13 +44,13 @@ interface UserProfilePwd {
   confirmPassword?: string
 }
 
-const user = reactive<UserProfilePwd>({
+const user: UserProfilePwd = reactive<UserProfilePwd>({
   oldPassword: undefined,
   newPassword: undefined,
   confirmPassword: undefined
 })
 
-const equalToPassword = (rule: any, value: string, callback: (error?: Error) => void): void => {
+const equalToPassword: (rule: unknown, value: string, callback: (error?: Error) => void) => void = (_rule: unknown, value: string, callback: (error?: Error) => void): void => {
   if (user.newPassword !== value) {
     callback(new Error("两次输入的密码不一致"))
   } else {
@@ -57,22 +58,22 @@ const equalToPassword = (rule: any, value: string, callback: (error?: Error) => 
   }
 }
 
-const rules = {
-  oldPassword: [{required: true, message: "旧密码不能为空", trigger: "blur"}],
-  confirmPassword: [{required: true, message: "确认密码不能为空", trigger: "blur"}, {
+const rules: FormRules = {
+  oldPassword: [{required: true, message: "旧密码不能为空", trigger: 'blur'}],
+  confirmPassword: [{required: true, message: "确认密码不能为空", trigger: 'blur'}, {
     required: true,
     validator: equalToPassword,
-    trigger: "blur"
+    trigger: 'blur'
   }]
 }
 
-function changed() {
+function changed(): boolean {
   return !!(user.oldPassword || user.newPassword || user.confirmPassword)
 }
-function reset() {
+function reset(): void {
   pwdRef.value?.resetFields()
 }
-async function submit() {
+async function submit(): Promise<void> {
   if (!await validForm(pwdRef.value)) return
   await updateUserPwd(user.oldPassword!, user.newPassword!)
   reset()
@@ -82,7 +83,7 @@ async function submit() {
 defineExpose({saving, changed, reset})
 
 /** 关闭按钮 */
-function close() {
+function close(): void {
   tab.closePage()
 }
 </script>

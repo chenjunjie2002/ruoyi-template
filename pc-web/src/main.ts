@@ -1,6 +1,6 @@
 import {createApp} from 'vue'
 
-import Cookies from 'js-cookie'
+import {getLayoutSize} from '@/store/modules/app'
 
 import ElementPlus from 'element-plus'
 import '@fontsource-variable/noto-sans-sc'
@@ -45,7 +45,7 @@ import ImagePreview from "@/components/ImagePreview/index.vue"
 // 字典标签组件
 import DictTag from '@/components/DictTag/index.vue'
 
-const app = createApp(App)
+const app: ReturnType<typeof createApp> = createApp(App)
 
 // 全局组件挂载
 app.component('DictTag', DictTag)
@@ -75,7 +75,7 @@ directive(app)
 app.use(ElementPlus, {
     locale: locale,
     // 支持 large、default、small
-    size: Cookies.get('size') || 'default'
+    size: getLayoutSize()
 })
 
 app.mount('#app')

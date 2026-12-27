@@ -22,22 +22,20 @@
 </template>
 
 <script setup lang="ts">
+import type {Ref} from 'vue'
 import icons from './requireIcons'
 
-const props = defineProps({
-  activeIcon: {
-    type: String
-  }
-})
+interface IconProps {activeIcon?: string}
+const props: Readonly<IconProps> = defineProps<IconProps>()
 
-const iconName = ref('')
-const iconList = ref(icons)
-const emit = defineEmits(['selected'])
+const iconName: Ref<string> = ref<string>('')
+const iconList: Ref<string[]> = ref<string[]>(icons)
+const emit: (event: 'selected', icon: string) => void = defineEmits<{selected: [icon: string]}>()
 
 function filterIcons(): void {
   iconList.value = icons
   if (iconName.value) {
-    iconList.value = icons.filter(item => item.indexOf(iconName.value) !== -1)
+    iconList.value = icons.filter((item: string): boolean => item.indexOf(iconName.value) !== -1)
   }
 }
 

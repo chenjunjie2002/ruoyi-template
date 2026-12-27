@@ -3,15 +3,15 @@ import {parseTime} from './ruoyi'
 /**
  * 表格时间格式化
  */
-export function formatDate(cellValue: any): string {
+export function formatDate(cellValue: string | number | Date | null | undefined): string {
     if (cellValue == null || cellValue == "") return ""
-    const date = new Date(cellValue)
-    const year = date.getFullYear()
-    const month = date.getMonth() + 1 < 10 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1
-    const day = date.getDate() < 10 ? '0' + date.getDate() : date.getDate()
-    const hours = date.getHours() < 10 ? '0' + date.getHours() : date.getHours()
-    const minutes = date.getMinutes() < 10 ? '0' + date.getMinutes() : date.getMinutes()
-    const seconds = date.getSeconds() < 10 ? '0' + date.getSeconds() : date.getSeconds()
+    const date: Date = new Date(cellValue)
+    const year: number = date.getFullYear()
+    const month: string | number = date.getMonth() + 1 < 10 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1
+    const day: string | number = date.getDate() < 10 ? '0' + date.getDate() : date.getDate()
+    const hours: string | number = date.getHours() < 10 ? '0' + date.getHours() : date.getHours()
+    const minutes: string | number = date.getMinutes() < 10 ? '0' + date.getMinutes() : date.getMinutes()
+    const seconds: string | number = date.getSeconds() < 10 ? '0' + date.getSeconds() : date.getSeconds()
     return year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds
 }
 
@@ -26,10 +26,10 @@ export function formatTime(time: number | string, option?: string): string {
     } else {
         time = +time
     }
-    const d = new Date(time)
-    const now = Date.now()
+    const d: Date = new Date(time)
+    const now: number = Date.now()
 
-    const diff = (now - d.getTime()) / 1000
+    const diff: number = (now - d.getTime()) / 1000
 
     if (diff < 30) {
         return '刚刚'
@@ -64,12 +64,12 @@ export function formatTime(time: number | string, option?: string): string {
  */
 export function getQueryObject(url?: string | null): Record<string, string> {
     url = url == null ? window.location.href : url
-    const search = url.substring(url.lastIndexOf('?') + 1)
+    const search: string = url.substring(url.lastIndexOf('?') + 1)
     const obj: Record<string, string> = {}
-    const reg = /([^?&=]+)=([^?&=]*)/g
-    search.replace(reg, (rs, $1: string, $2: string) => {
-        const name = decodeURIComponent($1)
-        let val = decodeURIComponent($2)
+    const reg: RegExp = /([^?&=]+)=([^?&=]*)/g
+    search.replace(reg, (rs: string, $1: string, $2: string): string => {
+        const name: string = decodeURIComponent($1)
+        let val: string = decodeURIComponent($2)
         val = String(val)
         obj[name] = val
         return rs
@@ -83,9 +83,9 @@ export function getQueryObject(url?: string | null): Record<string, string> {
  */
 export function byteLength(str: string): number {
     // returns the byte length of an utf8 string
-    let s = str.length
-    for (let i = str.length - 1; i >= 0; i--) {
-        const code = str.charCodeAt(i)
+    let s: number = str.length
+    for (let i: number = str.length - 1; i >= 0; i--) {
+        const code: number = str.charCodeAt(i)
         if (code > 0x7f && code <= 0x7ff) s++
         else if (code > 0x7ff && code <= 0xffff) s += 2
         if (code >= 0xDC00 && code <= 0xDFFF) i--
@@ -97,9 +97,9 @@ export function byteLength(str: string): number {
  * @param actual
  * @returns {Array}
  */
-export function cleanArray(actual: any[]): any[] {
-    const newArray: any[] = []
-    for (let i = 0; i < actual.length; i++) {
+export function cleanArray<T>(actual: T[]): T[] {
+    const newArray: T[] = []
+    for (let i: number = 0; i < actual.length; i++) {
         if (actual[i]) {
             newArray.push(actual[i])
         }
@@ -111,10 +111,10 @@ export function cleanArray(actual: any[]): any[] {
  * @param json
  * @returns {Array}
  */
-export function param(json: Record<string, any>): string {
+export function param(json: Record<string, string | number | boolean | undefined>): string {
     if (!json) return ''
     return cleanArray(
-        Object.keys(json).map(key => {
+        Object.keys(json).map((key: string): string => {
             if (json[key] === undefined) return ''
             return encodeURIComponent(key) + '=' + encodeURIComponent(json[key])
         })
@@ -126,17 +126,17 @@ export function param(json: Record<string, any>): string {
  * @returns {Object}
  */
 export function param2Obj(url: string): Record<string, string> {
-    const search = decodeURIComponent(url.split('?')[1]).replace(/\+/g, ' ')
+    const search: string = decodeURIComponent(url.split('?')[1]).replace(/\+/g, ' ')
     if (!search) {
         return {}
     }
     const obj: Record<string, string> = {}
-    const searchArr = search.split('&')
-    searchArr.forEach(v => {
-        const index = v.indexOf('=')
+    const searchArr: string[] = search.split('&')
+    searchArr.forEach((v: string): void => {
+        const index: number = v.indexOf('=')
         if (index !== -1) {
-            const name = v.substring(0, index)
-            const val = v.substring(index + 1, v.length)
+            const name: string = v.substring(0, index)
+            const val: string = v.substring(index + 1, v.length)
             obj[name] = val
         }
     })
@@ -148,7 +148,7 @@ export function param2Obj(url: string): Record<string, string> {
  * @returns {string}
  */
 export function html2Text(val: string): string {
-    const div = document.createElement('div')
+    const div: HTMLDivElement = document.createElement('div')
     div.innerHTML = val
     return div.textContent || div.innerText || ''
 }
@@ -159,22 +159,24 @@ export function html2Text(val: string): string {
  * @param source
  * @returns {Object}
  */
-export function objectMerge(target: any, source: any): any {
+export function objectMerge(target: unknown, source: object | null): Record<string, unknown> | unknown[] {
     if (typeof target !== 'object') {
         target = {}
     }
     if (Array.isArray(source)) {
         return source.slice()
     }
-    Object.keys(source).forEach(property => {
-        const sourceProperty = source[property]
+    const fields: Record<string, unknown> = source as Record<string, unknown>
+    const result: Record<string, unknown> = target as Record<string, unknown>
+    Object.keys(fields).forEach((property: string): void => {
+        const sourceProperty: unknown = fields[property]
         if (typeof sourceProperty === 'object') {
-            target[property] = objectMerge(target[property], sourceProperty)
+            result[property] = objectMerge(result[property], sourceProperty)
         } else {
-            target[property] = sourceProperty
+            result[property] = sourceProperty
         }
     })
-    return target
+    return result
 }
 
 /**
@@ -185,8 +187,8 @@ export function toggleClass(element: HTMLElement, className: string): void {
     if (!element || !className) {
         return
     }
-    let classString = element.className
-    const nameIndex = classString.indexOf(className)
+    let classString: string = element.className
+    const nameIndex: number = classString.indexOf(className)
     if (nameIndex === -1) {
         classString += ' ' + className
     } else {
@@ -220,12 +222,13 @@ export function deepClone<T>(source: T): T {
     if (!source && typeof source !== 'object') {
         throw new Error('error arguments')
     }
-    const targetObj = (source as any).constructor === Array ? [] : {}
-    Object.keys(source as any).forEach(keys => {
-        if ((source as any)[keys] && typeof (source as any)[keys] === 'object') {
-            (targetObj as any)[keys] = deepClone((source as any)[keys])
+    const input: Record<string, unknown> = source as Record<string, unknown>
+    const targetObj: object = input.constructor === Array ? [] : {}
+    Object.keys(input).forEach((keys: string): void => {
+        if (input[keys] && typeof input[keys] === 'object') {
+            Reflect.set(targetObj, keys, deepClone(input[keys]))
         } else {
-            (targetObj as any)[keys] = (source as any)[keys]
+            Reflect.set(targetObj, keys, input[keys])
         }
     })
     return targetObj as T
@@ -236,15 +239,15 @@ export function deepClone<T>(source: T): T {
  * @returns {Array}
  */
 export function uniqueArr<T>(arr: T[]): T[] {
-    return Array.from(new Set(arr))
+    return Array.from(new Set<T>(arr))
 }
 
 /**
  * @returns {string}
  */
 export function createUniqueString(): string {
-    const timestamp = +new Date() + ''
-    const randomNum = parseInt((1 + Math.random()) * 65536 + '') + ''
+    const timestamp: string = +new Date() + ''
+    const randomNum: string = parseInt((1 + Math.random()) * 65536 + '') + ''
     return (+(randomNum + timestamp)).toString(32)
 }
 
@@ -274,25 +277,25 @@ export function addClass(ele: HTMLElement, cls: string): void {
  */
 export function removeClass(ele: HTMLElement, cls: string): void {
     if (hasClass(ele, cls)) {
-        const reg = new RegExp('(\\s|^)' + cls + '(\\s|$)')
+        const reg: RegExp = new RegExp('(\\s|^)' + cls + '(\\s|$)')
         ele.className = ele.className.replace(reg, ' ')
     }
 }
 
 export function makeMap(str: string, expectsLowerCase?: boolean): (val: string) => boolean {
-    const map = Object.create(null)
-    const list = str.split(',')
-    for (let i = 0; i < list.length; i++) {
+    const map: Record<string, boolean> = Object.create(null)
+    const list: string[] = str.split(',')
+    for (let i: number = 0; i < list.length; i++) {
         map[list[i]] = true
     }
     return expectsLowerCase
-        ? (val: string) => map[val.toLowerCase()]
-        : (val: string) => map[val]
+        ? (val: string): boolean => map[val.toLowerCase()]
+        : (val: string): boolean => map[val]
 }
 
-export const exportDefault = 'export default '
+export const exportDefault: string = 'export default '
 
-export const beautifierConf = {
+export const beautifierConf: Record<string, Record<string, string | number | boolean | string[]>> = {
     html: {
         indent_size: '2',
         indent_char: ' ',
@@ -335,12 +338,12 @@ export const beautifierConf = {
 
 // 首字母大小
 export function titleCase(str: string): string {
-    return str.replace(/( |^)[a-z]/g, L => L.toUpperCase())
+    return str.replace(/( |^)[a-z]/g, (L: string): string => L.toUpperCase())
 }
 
 // 下划转驼峰
 export function camelCase(str: string): string {
-    return str.replace(/_[a-z]/g, str1 => str1.substr(-1).toUpperCase())
+    return str.replace(/_[a-z]/g, (str1: string): string => str1.substr(-1).toUpperCase())
 }
 
 export function isNumberStr(str: string): boolean {

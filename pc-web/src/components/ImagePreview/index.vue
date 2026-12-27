@@ -19,8 +19,9 @@
 </template>
 
 <script setup lang="ts">
+import type {ComputedRef} from 'vue'
 
-const props = defineProps({
+const props: { readonly height: string | number; readonly width: string | number; readonly src: string; readonly initialIndex: number; readonly alt: string } = defineProps({
   initialIndex: {type: Number, default: 0},
   alt: {type: String, default: ''},
   src: {
@@ -37,14 +38,14 @@ const props = defineProps({
   }
 })
 
-const realSrcList = computed(() => props.src.startsWith('data:') ? [props.src] : props.src.split(',').filter(Boolean))
-const realSrc = computed(() => realSrcList.value[props.initialIndex] || '')
+const realSrcList: ComputedRef<string[]> = computed<string[]>((): string[] => props.src.startsWith('data:') ? [props.src] : props.src.split(',').filter(Boolean))
+const realSrc: ComputedRef<string> = computed<string>((): string => realSrcList.value[props.initialIndex] || '')
 
-const realWidth = computed(() =>
+const realWidth: ComputedRef<string> = computed<string>((): string =>
     typeof props.width == "string" ? props.width : `${props.width}px`
 )
 
-const realHeight = computed(() =>
+const realHeight: ComputedRef<string> = computed<string>((): string =>
     typeof props.height == "string" ? props.height : `${props.height}px`
 )
 </script>

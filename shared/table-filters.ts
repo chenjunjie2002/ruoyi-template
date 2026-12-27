@@ -1,6 +1,35 @@
 import {rootId} from './ui-fields'
 
-const schema = {
+export type FilterResource =
+  | 'region' | 'files' | 'uploads' | 'changes' | 'user' | 'role' | 'menu' | 'dept' | 'post'
+  | 'dict' | 'data' | 'config' | 'notice' | 'read' | 'operlog' | 'logininfor' | 'online'
+
+interface FilterOptions {
+  fileSource: Record<'resource' | 'attachment' | 'avatar' | 'notice', string>
+  transferState: Record<'waiting' | 'uploading' | 'done' | 'failed' | 'cancelled' | 'interrupted', string>
+  userType: Record<'00', string>
+  passwordSet: Record<'0' | '1', string>
+  dataScope: Record<'1' | '2' | '3' | '4' | '5', string>
+  strict: Record<'0' | '1', string>
+  menuType: Record<'M' | 'C' | 'F', string>
+  isFrame: Record<'0' | '1', string>
+  isCache: Record<'0' | '1', string>
+  listClass: Record<'default' | 'primary' | 'success' | 'info' | 'warning' | 'danger', string>
+  logSource: Record<'CONTROLLER' | 'FEIGN' | 'XXL_JOB', string>
+  clearable: Record<'0' | '1', string>
+  operatorType: Record<'0' | '1' | '2' | '3', string>
+  requestMethod: Record<'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS', string>
+}
+
+type FieldDefinition = [key: string, label: string, kind: string]
+
+interface TableDefinition {
+  quick: string[]
+  direct: string[]
+  fields: FieldDefinition[]
+}
+
+const schema: {options: FilterOptions, tables: Record<FilterResource, TableDefinition>} = {
   "options": {
     "fileSource": {"resource":"文件资源中心","attachment":"通用附件","avatar":"个人头像","notice":"通知公告"},
     "transferState": {"waiting":"等待上传","uploading":"上传中","done":"已完成","failed":"上传失败","cancelled":"已取消","interrupted":"已中断"},
@@ -329,21 +358,30 @@ const schema = {
 }
 
 // 筛选和上传任务的状态、来源名称使用同一份选项。
-export const uploadSources = schema.options.fileSource
-export const uploadStatuses = schema.options.transferState
-export const operLogSources = schema.options.logSource
-export const operLogOperators = schema.options.operatorType
-export const operLogClearable = schema.options.clearable
+export const uploadSources: FilterOptions['fileSource'] = schema.options.fileSource
+export const uploadStatuses: FilterOptions['transferState'] = schema.options.transferState
+export const operLogSources: FilterOptions['logSource'] = schema.options.logSource
+export const operLogOperators: FilterOptions['operatorType'] = schema.options.operatorType
+export const operLogClearable: FilterOptions['clearable'] = schema.options.clearable
 
 // 收起筛选面板后，长正文及可能含敏感信息的条件只展示字段名。
-export const filterLabelOnly = new Set([
+export const filterLabelOnly: Set<string> = new Set<string>([
   'operParam', 'requestHeaders', 'requestBody', 'responseHeaders', 'jsonResult',
   'errorMsg', 'noticeContent', 'configValue', 'tokenId'
 ])
 
 // 三端使用相同的字段顺序和参数名。表名、列名和操作符只由服务端的固定查询决定。
-export type FilterResource = keyof typeof schema.tables
-export type FilterField = ReturnType<typeof filterFields>[number]
+export type FilterOption = {value: string, text: string}
+export type FilterField = {
+  key: string
+  label: string
+  kind: string
+  quick: number
+  param: string
+  end: string
+  options: FilterOption[]
+}
+export type RecordField = {key: string, label: string, value: NonNullable<unknown>}
 type FilterModel = Record<string, unknown>
 interface Choice {
   value: string | number
@@ -351,45 +389,46 @@ interface Choice {
   label?: string
 }
 
-export function filterFields(resource: FilterResource) {
-  const {quick, direct, fields} = schema.tables[resource]
+export function filterFields(resource: FilterResource): FilterField[] {
+  const {quick, direct, fields}: TableDefinition = schema.tables[resource]
   // 系统维护字段不向业务筛选开放。
-  return fields.filter(([key]) => !['delFlag', 'version', 'lockVersion'].includes(key)).map(([key, label, kind]) => {
-    const suffix = key[0].toUpperCase() + key.slice(1)
-    const extra = !direct.includes(key)
-    const options = schema.options[kind as keyof typeof schema.options]
-    return {
-      key, label, kind, quick: quick.indexOf(key),
-      param: kind === 'time' ? 'begin' + suffix : extra ? 'filter' + suffix : key,
-      end: kind === 'time' ? 'end' + suffix : '',
-      options: options ? Object.entries(options).map(([value, text]) => ({value, text})) : []
-    }
-  })
+  return fields.filter(([key]: FieldDefinition): boolean => !['delFlag', 'version', 'lockVersion'].includes(key))
+    .map(([key, label, kind]: FieldDefinition): FilterField => {
+      const suffix: string = key[0].toUpperCase() + key.slice(1)
+      const extra: boolean = !direct.includes(key)
+      const options: Record<string, string> | undefined = schema.options[kind as keyof FilterOptions]
+      return {
+        key, label, kind, quick: quick.indexOf(key),
+        param: kind === 'time' ? 'begin' + suffix : extra ? 'filter' + suffix : key,
+        end: kind === 'time' ? 'end' + suffix : '',
+        options: options ? Object.entries(options).map(([value, text]: [string, string]): FilterOption => ({value, text})) : []
+      }
+    })
 }
 
 // 详情仅展示已声明的业务字段。关联名称取详情数据，筛选用的数值和布尔选项还原为可读文本。
-export function recordFields(resource: FilterResource, record: FilterModel, dictionaries: Record<string, Choice[]> = {}) {
-  return filterFields(resource).filter(({key}) => key in record && !['ancestors', 'passwordSet'].includes(key))
-      .map(({key, label, kind, options}) => {
-        const raw = record[key]
+export function recordFields(resource: FilterResource, record: FilterModel, dictionaries: Record<string, Choice[]> = {}): RecordField[] {
+  return filterFields(resource).filter(({key}: FilterField): boolean => key in record && !['ancestors', 'passwordSet'].includes(key))
+      .map(({key, label, kind, options}: FilterField): RecordField => {
+        const raw: unknown = record[key]
         if (key === 'parentId' && (record.parentName || raw === rootId)) {
           return {key, label: label.replace(/ID$/, ''), value: record.parentName || (resource === 'menu' ? '主类目' : '—')}
         }
-        const code = typeof raw === 'boolean' ? String(Number(raw)) : String(raw)
+        const code: string = typeof raw === 'boolean' ? String(Number(raw)) : String(raw)
         const choices: Choice[] = dictionaries[kind] || options
-        const option = choices.find(item => String(item.value) === code)
-        const value = raw == null || raw === '' ? '—' : option?.text ?? option?.label ?? raw
+        const option: Choice | undefined = choices.find((item: Choice): boolean => String(item.value) === code)
+        const value: RecordField['value'] = raw == null || raw === '' ? '—' : option?.text ?? option?.label ?? raw
         return {key, label, value}
       })
 }
 
-export function filterValue(model: FilterModel, field: FilterField, end = false) {
-  const value = model[end ? field.end : field.param]
+export function filterValue(model: FilterModel, field: FilterField, end: boolean = false): string {
+  const value: unknown = model[end ? field.end : field.param]
   return typeof value === 'boolean' ? String(Number(value)) : String(value ?? '')
 }
 
-export function updateFilter(model: FilterModel, field: FilterField, value: unknown, end = false) {
-  const param = end ? field.end : field.param
+export function updateFilter(model: FilterModel, field: FilterField, value: unknown, end: boolean = false): void {
+  const param: string = end ? field.end : field.param
   // 编号可能超过 JS 的安全整数范围，始终以十进制字符串提交。
   if (field.kind === 'integer') value = String(value ?? '').trim()
   if (value == null || value === '') delete model[param]
@@ -397,13 +436,13 @@ export function updateFilter(model: FilterModel, field: FilterField, value: unkn
   else model[param] = value
 }
 
-export function invalidInteger(model: FilterModel, field: FilterField) {
+export function invalidInteger(model: FilterModel, field: FilterField): boolean {
   if (field.kind !== 'integer') return false
-  const value = filterValue(model, field)
+  const value: string = filterValue(model, field)
   return value !== '' && !/^-?[0-9]{1,20}$/.test(value)
 }
 
-export function clearFilters(model: FilterModel, fields: FilterField[]) {
+export function clearFilters(model: FilterModel, fields: FilterField[]): void {
   for (const field of fields) {
     if (field.kind === 'context' || field.kind === 'dictTypes') continue
     updateFilter(model, field, '')

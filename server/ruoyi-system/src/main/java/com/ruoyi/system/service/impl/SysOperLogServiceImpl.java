@@ -2,6 +2,8 @@ package com.ruoyi.system.service.impl;
 
 import cn.hutool.core.util.ArrayUtil;
 import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.write.metadata.WriteSheet;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -18,6 +20,7 @@ import com.ruoyi.system.service.ISysOperLogService;
 import com.ruoyi.system.service.impl.facility.SysOperLogServiceImplFacility;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.log4j.Log4j2;
+import org.apache.ibatis.session.ResultContext;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -113,17 +116,17 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
 
     @Override
     public void exportOperLogs(HttpServletResponse response, SysOperLogExportDto sysOperLogExportDto) throws IOException {
-        var filter = SysOperLogConverter.sysOperLogExportDtoToSysOperLogQueryPojo(sysOperLogExportDto);
+        SysOperLogQueryPojo filter = SysOperLogConverter.sysOperLogExportDtoToSysOperLogQueryPojo(sysOperLogExportDto);
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         FileUtils.setAttachmentResponseHeader(response, "操作日志.xlsx");
-        try (var writer = EasyExcel.write(response.getOutputStream()).autoCloseStream(false).build()) {
-            var summary = SysOperLogServiceImplFacility.summarySheet(0);
+        try (ExcelWriter writer = EasyExcel.write(response.getOutputStream()).autoCloseStream(false).build()) {
+            WriteSheet summary = SysOperLogServiceImplFacility.summarySheet(0);
             writer.write(List.of(), summary);
             AtomicLong detailRows = new AtomicLong();
-            baseMapper.exportOperLogs(filter, row -> {
+            baseMapper.exportOperLogs(filter, (ResultContext<? extends SysOperLog> row) -> {
                 SysOperLog entry = row.getResultObject();
                 long index = row.getResultCount() - 1L;
-                var sheet = index < OperLogConstants.SHEET_DATA_ROWS
+                WriteSheet sheet = index < OperLogConstants.SHEET_DATA_ROWS
                         ? summary : SysOperLogServiceImplFacility.summarySheet(index);
                 writer.write(List.of(SysOperLogConverter.sysOperLogToSysOperLogExportPojo(entry)), sheet);
                 String id = entry.getId();

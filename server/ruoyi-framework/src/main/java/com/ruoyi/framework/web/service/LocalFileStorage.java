@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRange;
@@ -35,6 +36,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.ruoyi.common.constant.FileConstants.*;
 import static jakarta.servlet.http.HttpServletResponse.*;
@@ -71,9 +73,9 @@ public class LocalFileStorage implements IFileStorage {
 
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
-        var payload = new LocalFileTicketPojo(key, size, contentType, null);
-        var ttl = Duration.ofSeconds(Constants.FILE_POLICY_SECONDS);
-        var form = new FileUploadVo().setHost(baseUrl + LOCAL_API + "/upload")
+        LocalFileTicketPojo payload = new LocalFileTicketPojo(key, size, contentType, null);
+        Duration ttl = Duration.ofSeconds(Constants.FILE_POLICY_SECONDS);
+        FileUploadVo form = new FileUploadVo().setHost(baseUrl + LOCAL_API + "/upload")
                 .setSuccessActionStatus(SC_NO_CONTENT).setTicket(issue(LOCAL_UPLOAD, payload, ttl));
         if (probe) {
             form.setProbeUrl(baseUrl + LOCAL_API + "/probe").setProbeTicket(issue(LOCAL_PROBE, payload, ttl));
@@ -83,7 +85,7 @@ public class LocalFileStorage implements IFileStorage {
 
     @Override
     public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
-        var payload = new LocalFileTicketPojo(key, null, contentType, disposition);
+        LocalFileTicketPojo payload = new LocalFileTicketPojo(key, null, contentType, disposition);
         return new FileLinkVo().setUrl(baseUrl + LOCAL_API + "/read")
                 .setTicket(issue(LOCAL_READ, payload, Duration.between(Instant.now(), expires.toInstant())));
     }
@@ -115,7 +117,7 @@ public class LocalFileStorage implements IFileStorage {
     }
 
     public void upload(String ticket, byte[] file, HttpServletResponse response) throws IOException {
-        var grant = claim(LOCAL_UPLOAD, ticket);
+        LocalFileTicketPojo grant = claim(LOCAL_UPLOAD, ticket);
         if (grant == null) {
             response.setStatus(SC_FORBIDDEN);
             return;
@@ -149,7 +151,7 @@ public class LocalFileStorage implements IFileStorage {
     }
 
     public R<Long> probe(String ticket, HttpServletResponse response) throws IOException {
-        var grant = claim(LOCAL_PROBE, ticket);
+        LocalFileTicketPojo grant = claim(LOCAL_PROBE, ticket);
         if (grant == null) {
             response.setStatus(SC_FORBIDDEN);
             return R.no(SC_FORBIDDEN, "文件探测凭证已失效");
@@ -163,7 +165,7 @@ public class LocalFileStorage implements IFileStorage {
     }
 
     public void read(String ticket, String range, HttpServletResponse response) throws IOException {
-        var grant = claim(LOCAL_READ, ticket);
+        LocalFileTicketPojo grant = claim(LOCAL_READ, ticket);
         if (grant == null) {
             response.setStatus(SC_FORBIDDEN);
             return;
@@ -179,7 +181,7 @@ public class LocalFileStorage implements IFileStorage {
         response.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes");
         if (StrUtil.isNotBlank(range)) {
             try {
-                var region = HttpRange.toResourceRegions(HttpRange.parseRanges(range), new FileSystemResource(file));
+                List<ResourceRegion> region = HttpRange.toResourceRegions(HttpRange.parseRanges(range), new FileSystemResource(file));
                 response.setStatus(SC_PARTIAL_CONTENT);
                 new ResourceRegionHttpMessageConverter().write(region, null, new ServletServerHttpResponse(response));
             } catch (IllegalArgumentException ex) {
@@ -200,13 +202,13 @@ public class LocalFileStorage implements IFileStorage {
             throw new ServiceException("文件目录无效");
         }
         if (!Files.isDirectory(directory)) return new FilePagePojo(List.of(), null);
-        try (var paths = Files.walk(directory)) {
-            var keys = paths.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
-                    .map(p -> privateRoot.relativize(p).toString().replace('\\', '/'))
-                    .filter(key -> RESOURCE_OBJECT.matcher(key).matches())
-                    .filter(key -> continuation == null || key.compareTo(continuation) > 0)
+        try (Stream<Path> paths = Files.walk(directory)) {
+            List<String> keys = paths.filter((Path p) -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
+                    .map((Path p) -> privateRoot.relativize(p).toString().replace('\\', '/'))
+                    .filter((String key) -> RESOURCE_OBJECT.matcher(key).matches())
+                    .filter((String key) -> continuation == null || key.compareTo(continuation) > 0)
                     .sorted().limit(limit + 1L).toList();
-            var items = keys.stream().limit(limit).map(this::metadata).toList();
+            List<FilePagePojo.Entry> items = keys.stream().limit(limit).map(this::metadata).toList();
             return new FilePagePojo(items, keys.size() > limit ? items.getLast().getKey() : null);
         } catch (IOException | UncheckedIOException ex) {
             throw IFileStorage.failure("读取本地资源目录失败", ex);
@@ -217,7 +219,7 @@ public class LocalFileStorage implements IFileStorage {
     public FilePagePojo.Entry metadata(String key) {
         try {
             Path path = resolve(key);
-            var attrs = Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
             return new FilePagePojo.Entry(key, attrs.size(), attrs.lastModifiedTime().toInstant(), Files.probeContentType(path));
         } catch (IOException ex) {
             throw IFileStorage.failure("读取本地文件信息失败", ex);

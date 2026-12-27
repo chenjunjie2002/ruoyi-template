@@ -28,7 +28,7 @@ public class XxlJobConfig {
 
     @Bean
     public XxlJobSpringExecutor xxlJobExecutor(XxlJobProperties properties) {
-        var executor = new XxlJobSpringExecutor();
+        XxlJobSpringExecutor executor = new XxlJobSpringExecutor();
         executor.setAdminAddresses(properties.getAdminAddresses());
         executor.setAccessToken(properties.getAccessToken());
         executor.setAppname(properties.getAppname());

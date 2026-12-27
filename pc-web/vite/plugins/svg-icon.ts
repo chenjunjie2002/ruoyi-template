@@ -1,7 +1,7 @@
 import {createSvgIconsPlugin} from 'vite-plugin-svg-icons'
 import path from 'path'
 
-export default function createSvgIcon(isBuild: boolean) {
+export default function createSvgIcon(isBuild: boolean): ReturnType<typeof createSvgIconsPlugin> {
     return createSvgIconsPlugin({
         iconDirs: [path.resolve(process.cwd(), 'src/assets/icons/svg')],
         symbolId: 'icon-[dir]-[name]',

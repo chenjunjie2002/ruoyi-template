@@ -33,5 +33,5 @@ export interface ServerInfo {
 
 // 获取服务信息
 export function getServer(): Promise<R<ServerInfo>> {
-    return query('/monitor/server')
+    return query<R<ServerInfo>>('/monitor/server')
 }

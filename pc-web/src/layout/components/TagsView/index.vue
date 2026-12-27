@@ -122,6 +122,9 @@
 </template>
 
 <script setup lang="ts">
+import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
+import type {Ref, ComputedRef} from 'vue'
+import type {AppRoute} from '@/types'
 import tab from '@/plugins/tab'
 import ScrollPane from './ScrollPane.vue'
 import {getNormalPath} from '@/utils/ruoyi'
@@ -129,39 +132,40 @@ import useTagsViewStore, {type View} from '@/store/modules/tagsView'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
-const visible = ref<boolean>(false)
-const top = ref<number>(0)
-const left = ref<number>(0)
-const container = ref<HTMLElement>()
-const contextMenu = ref<HTMLElement>()
+const visible: Ref<boolean> = ref<boolean>(false)
+const top: Ref<number> = ref<number>(0)
+const left: Ref<number> = ref<number>(0)
+const container: Ref<HTMLElement | undefined> = ref<HTMLElement>()
+const contextMenu: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 let contextAnchor: HTMLElement | null
-const selectedTag = ref<any>({})
-const affixTags = ref<any[]>([])
-const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>()
-const canScrollLeft = ref<boolean>(false)
-const canScrollRight = ref<boolean>(false)
-const isFullscreen = ref<boolean>(false)
-const hiddenElements = ref<any>([])
+const selectedTag: Ref<View> = ref<View>({path: '', meta: {}})
+const affixTags: Ref<View[]> = ref<View[]>([])
+const scrollPaneRef: Ref<InstanceType<typeof ScrollPane> | undefined> = ref<InstanceType<typeof ScrollPane>>()
+const canScrollLeft: Ref<boolean> = ref<boolean>(false)
+const canScrollRight: Ref<boolean> = ref<boolean>(false)
+const isFullscreen: Ref<boolean> = ref<boolean>(false)
+type HiddenElement = {el: HTMLElement | null, originalDisplay: string}
+const hiddenElements: Ref<HiddenElement[]> = ref<HiddenElement[]>([])
 
-const route = useRoute()
-const router = useRouter()
-const settingsStore = useSettingsStore()
+const route: RouteLocationNormalizedLoaded = useRoute()
+const router: Router = useRouter()
+const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
 
-const visitedViews = computed(() => useTagsViewStore().visitedViews)
-const routes = computed(() => usePermissionStore().routes)
-const tagsIcon = computed(() => useSettingsStore().tagsIcon)
-const tagsViewPersist = computed(() => useSettingsStore().tagsViewPersist)
-const tagsViewStyle = computed(() => useSettingsStore().tagsViewStyle)
+const visitedViews: ComputedRef<View[]> = computed<View[]>((): View[] => useTagsViewStore().visitedViews)
+const routes: ComputedRef<AppRoute[]> = computed<AppRoute[]>((): AppRoute[] => usePermissionStore().routes)
+const tagsIcon: ComputedRef<boolean> = computed<boolean>((): boolean => settingsStore.tagsIcon)
+const tagsViewPersist: ComputedRef<boolean> = computed<boolean>((): boolean => settingsStore.tagsViewPersist)
+const tagsViewStyle: ComputedRef<string> = computed<string>((): string => settingsStore.tagsViewStyle)
 
 // 下拉菜单针对当前激活的 tag
-const selectedDropdownTag = computed(() => visitedViews.value.find(isActive) || route)
+const selectedDropdownTag: ComputedRef<View> = computed<View>((): View => visitedViews.value.find(isActive) || route)
 
-watch(route, () => {
+watch(route, (): void => {
   addTags()
   moveToCurrentTag()
 })
 
-watch(visible, (value: boolean) => {
+watch(visible, (value: boolean): void => {
   if (value) {
     document.body.addEventListener('click', closeMenu)
   } else {
@@ -169,60 +173,60 @@ watch(visible, (value: boolean) => {
   }
 })
 
-onMounted(() => {
+onMounted((): void => {
   initTags()
   addTags()
   window.addEventListener('keydown', handleKeyDown)
 })
 
-onBeforeUnmount(() => {
+onBeforeUnmount((): void => {
   document.body.removeEventListener('click', closeMenu)
   window.removeEventListener('keydown', handleKeyDown)
   if (isFullscreen.value) toggleFullscreen()
 })
 
-function handleResize() {
+function handleResize(): void {
   closeMenu()
   updateArrowState()
   moveToCurrentTag()
 }
 
-function handleKeyDown(event: KeyboardEvent) {
+function handleKeyDown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
   if (visible.value) {
     contextAnchor?.focus({preventScroll: true})
     closeMenu()
     return
   }
-  if (isFullscreen.value && !Array.from(document.querySelectorAll('[aria-modal="true"]')).some(el => el.getClientRects().length)) {
+  if (isFullscreen.value && !Array.from(document.querySelectorAll('[aria-modal="true"]')).some((el: Element): number => el.getClientRects().length)) {
     toggleFullscreen()
   }
 }
 
 // 方向键只移动焦点，回车沿用链接跳转，关闭仍经过页面离开守卫。
-function onTagKey(tag: View, event: KeyboardEvent) {
+function onTagKey(tag: View, event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return
   if (event.key === 'Delete' && !isAffix(tag)) {
     event.preventDefault()
     if (!event.repeat) closeSelectedTag(tag, true)
     return
   }
-  const links = container.value?.querySelectorAll<HTMLAnchorElement>('.tag-link')
+  const links: NodeListOf<HTMLAnchorElement> | undefined = container.value?.querySelectorAll<HTMLAnchorElement>('.tag-link')
   if (!links?.length) return
-  const index = visitedViews.value.indexOf(tag)
+  const index: number = visitedViews.value.indexOf(tag)
   moveFocus(links, index, event, 'ArrowLeft', 'ArrowRight')
 }
 
-function moveFocus(items: NodeListOf<HTMLElement>, index: number, event: KeyboardEvent, previous: string, next: string) {
-  const count = items.length
-  const target = {[previous]: index - 1, [next]: index + 1, Home: 0, End: count - 1}[event.key]
+function moveFocus(items: NodeListOf<HTMLElement>, index: number, event: KeyboardEvent, previous: string, next: string): void {
+  const count: number = items.length
+  const target: number = {[previous]: index - 1, [next]: index + 1, Home: 0, End: count - 1}[event.key]
   if (target === undefined || !count) return
   event.preventDefault()
   items[(target + count) % count]?.focus()
 }
 
-function onMenuKey(event: KeyboardEvent) {
-  const item = event.target
+function onMenuKey(event: KeyboardEvent): void {
+  const item: EventTarget | null = event.target
   if (!(item instanceof HTMLElement) || !contextMenu.value) return
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
@@ -231,32 +235,32 @@ function onMenuKey(event: KeyboardEvent) {
     contextAnchor?.focus({preventScroll: true})
     closeMenu()
   } else {
-    const items = contextMenu.value.querySelectorAll<HTMLElement>('[role=menuitem]')
+    const items: NodeListOf<HTMLElement> = contextMenu.value.querySelectorAll<HTMLElement>('[role=menuitem]')
     moveFocus(items, Array.from(items).indexOf(item), event, 'ArrowUp', 'ArrowDown')
   }
 }
 
-function isActive(r: any): boolean {
+function isActive(r: View): boolean {
   return r.path === route.path
 }
 
-function isAffix(tag: any): boolean {
-  return tag && tag.meta && tag.meta.affix
+function isAffix(tag: View): boolean {
+  return !!tag?.meta?.affix
 }
 
-function isFirstView(tag = selectedTag.value): boolean {
-  return visitedViews.value.findIndex(item => item.path === tag.path) <= 1
+function isFirstView(tag: typeof selectedTag.value = selectedTag.value): boolean {
+  return visitedViews.value.findIndex((item: View): boolean => item.path === tag.path) <= 1
 }
 
-function isLastView(tag = selectedTag.value): boolean {
+function isLastView(tag: typeof selectedTag.value = selectedTag.value): boolean {
   return tag.path === visitedViews.value.at(-1)?.path
 }
 
-function filterAffixTags(routes: any[], basePath = ''): any[] {
-  const tags: any[] = []
-  routes.forEach(route => {
+function filterAffixTags(routes: AppRoute[], basePath: string = ''): View[] {
+  const tags: View[] = []
+  routes.forEach((route: AppRoute): void => {
     if (route.meta && route.meta.affix) {
-      const tagPath = getNormalPath(basePath + '/' + route.path)
+      const tagPath: string = getNormalPath(basePath + '/' + route.path)
       tags.push({
         fullPath: tagPath,
         path: tagPath,
@@ -265,7 +269,7 @@ function filterAffixTags(routes: any[], basePath = ''): any[] {
       })
     }
     if (route.children) {
-      const tempTags = filterAffixTags(route.children, route.path)
+      const tempTags: View[] = filterAffixTags(route.children, route.path)
       if (tempTags.length >= 1) {
         tags.push(...tempTags)
       }
@@ -278,7 +282,7 @@ function initTags(): void {
   if (tagsViewPersist.value) {
     useTagsViewStore().loadPersistedViews()
   }
-  const res = filterAffixTags(routes.value)
+  const res: View[] = filterAffixTags(routes.value)
   affixTags.value = res
   for (const tag of res) {
     if (tag.name) {
@@ -288,14 +292,14 @@ function initTags(): void {
 }
 
 function addTags(): void {
-  const {name} = route
+  const {name}: typeof route = route
   if (name) {
     useTagsViewStore().addView(route)
   }
 }
 
 function moveToCurrentTag(): void {
-  nextTick(() => {
+  nextTick((): void => {
     for (const r of visitedViews.value) {
       if (r.path === route.path) {
         scrollPaneRef.value?.moveToTarget(r)
@@ -318,29 +322,29 @@ function scrollRight(): void {
 }
 
 function updateArrowState(): void {
-  nextTick(() => {
+  nextTick((): void => {
     if (scrollPaneRef.value) {
-      const state = scrollPaneRef.value.getScrollState()
+      const state: { canLeft: boolean; canRight: boolean } = scrollPaneRef.value.getScrollState()
       canScrollLeft.value = state.canLeft
       canScrollRight.value = state.canRight
     }
   })
 }
 
-function toggleFullscreen() {
-  const mainContainer = document.querySelector('.main-container') as HTMLElement | null
-  const navbar = document.querySelector('.navbar') as HTMLElement | null
-  const sidebar = document.querySelector('.sidebar-container') as HTMLElement | null
+function toggleFullscreen(): void {
+  const mainContainer: HTMLElement | null = document.querySelector('.main-container') as HTMLElement | null
+  const navbar: HTMLElement | null = document.querySelector('.navbar') as HTMLElement | null
+  const sidebar: HTMLElement | null = document.querySelector('.sidebar-container') as HTMLElement | null
   if (!mainContainer) return
 
   if (!isFullscreen.value) {
     mainContainer.classList.add('fullscreen-mode')
     document.body.style.overflow = 'hidden'
-    const elementsToHide = [{el: navbar, originalDisplay: navbar?.style.display || ''}, {
+    const elementsToHide: { el: HTMLElement | null; originalDisplay: string }[] = [{el: navbar, originalDisplay: navbar?.style.display || ''}, {
       el: sidebar,
       originalDisplay: sidebar?.style.display || ''
     }]
-    elementsToHide.forEach(item => {
+    elementsToHide.forEach((item: { el: HTMLElement | null; originalDisplay: string }): void => {
       if (item.el && item.el.style.display !== 'none') {
         item.originalDisplay = item.el.style.display
         item.el.style.display = 'none'
@@ -351,20 +355,20 @@ function toggleFullscreen() {
   } else {
     mainContainer.classList.remove('fullscreen-mode')
     document.body.style.overflow = ''
-    hiddenElements.value.forEach((item: any) => {
+    hiddenElements.value.forEach((item: HiddenElement): void => {
       if (item.el) {
         item.el.style.display = item.originalDisplay
       }
     })
     hiddenElements.value = []
-    const tagsBtn = document.querySelector('.tags-action-btn') as HTMLElement | null
+    const tagsBtn: HTMLElement | null = document.querySelector('.tags-action-btn') as HTMLElement | null
     tagsBtn?.blur()
     isFullscreen.value = false
   }
 }
 
 function handleDropdownCommand(command: string): void {
-  const tag = selectedDropdownTag.value
+  const tag: typeof selectedDropdownTag.value = selectedDropdownTag.value
   selectedTag.value = tag
   switch (command) {
     case 'refresh':
@@ -391,57 +395,57 @@ function handleDropdownCommand(command: string): void {
   }
 }
 
-function refreshSelectedTag(view: any): void {
+function refreshSelectedTag(view: View): void {
   tab.refreshPage(view)
   if (route.meta.link) {
     useTagsViewStore().delIframeView(route)
   }
 }
 
-async function closeSelectedTag(view: View, restoreFocus = false) {
+async function closeSelectedTag(view: View, restoreFocus: boolean = false): Promise<void> {
   await tab.closePage(view)
-  if (!restoreFocus || visitedViews.value.some(item => item.path === view.path)) return
+  if (!restoreFocus || visitedViews.value.some((item: View): boolean => item.path === view.path)) return
   await nextTick()
   container.value?.querySelector<HTMLElement>('.active .tag-link')?.focus()
 }
 
-async function closeRange(right: boolean) {
+async function closeRange(right: boolean): Promise<void> {
   const tags: View[] = useTagsViewStore().visitedViews
-  const index = tags.findIndex(tag => tag.path === selectedTag.value.path)
+  const index: number = tags.findIndex((tag: View): boolean => tag.path === selectedTag.value.path)
   if (index < 0) return
-  const remaining = tags.filter((tag, i) => tag.meta?.affix || (right ? i <= index : i >= index))
-  if (!remaining.some(tag => tag.path === route.path) && await router.push(remaining[remaining.length - 1].fullPath)) return
+  const remaining: View[] = tags.filter((tag: View, i: number): boolean => tag.meta?.affix || (right ? i <= index : i >= index))
+  if (!remaining.some((tag: View): boolean => tag.path === route.path) && await router.push(remaining[remaining.length - 1].fullPath!)) return
   if (right) tab.closeRightPage(selectedTag.value)
   else tab.closeLeftPage(selectedTag.value)
 }
 
-function closeRightTags() {
+function closeRightTags(): Promise<void> {
   return closeRange(true)
 }
 
-function closeLeftTags() {
+function closeLeftTags(): Promise<void> {
   return closeRange(false)
 }
 
-async function closeOthersTags() {
+async function closeOthersTags(): Promise<void> {
   if (!isActive(selectedTag.value) && await router.push(selectedTag.value)) return
   await tab.closeOtherPage(selectedTag.value)
   moveToCurrentTag()
 }
 
-async function closeAllTags(_view: any) {
-  if (!affixTags.value.some((tag: any) => tag.path === route.path) && await router.push('/')) return
+async function closeAllTags(_view: View): Promise<void> {
+  if (!affixTags.value.some((tag: View): boolean => tag.path === route.path) && await router.push('/')) return
   await tab.closeAllPage()
 }
 
-function openMenu(tag: any, e: MouseEvent): void {
+function openMenu(tag: View, e: MouseEvent): void {
   contextAnchor = (e.currentTarget as HTMLElement).querySelector('.tag-link')
   left.value = e.clientX
   top.value = e.clientY
   visible.value = true
   selectedTag.value = tag
-  nextTick(() => {
-    const menu = contextMenu.value
+  nextTick((): void => {
+    const menu: HTMLElement | undefined = contextMenu.value
     if (!menu || !visible.value) return
     menu.querySelector<HTMLElement>('[role=menuitem]')?.focus({preventScroll: true})
     left.value = Math.max(8, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8))

@@ -212,7 +212,7 @@ public class SysOperLogConverter {
     }
 
     private String label(IEnums<String, Integer>[] types, Integer value) {
-        for (var type : types) {
+        for (IEnums<String, Integer> type : types) {
             if (type.getValue().equals(value)) {
                 return type.getLabel();
             }

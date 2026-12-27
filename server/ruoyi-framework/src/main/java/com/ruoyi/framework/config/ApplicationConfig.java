@@ -7,6 +7,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
 import java.util.TimeZone;
 
@@ -27,7 +28,7 @@ public class ApplicationConfig {
      */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer jacksonObjectMapperCustomization() {
-        return builder -> builder.timeZone(TimeZone.getDefault())
+        return (Jackson2ObjectMapperBuilder builder) -> builder.timeZone(TimeZone.getDefault())
                 .featuresToDisable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
     }
 }

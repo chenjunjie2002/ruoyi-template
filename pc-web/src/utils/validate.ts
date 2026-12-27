@@ -1,12 +1,12 @@
 import {maxSortOrder} from '@shared/ui-fields'
 
 // 表单和行内排序共用同一整数约束，不由数字框自动截断或四舍五入。
-export const sortOrderRule = {
+export const sortOrderRule: { required: boolean; type: 'integer'; min: number; max: 2147483647; message: string; trigger: string } = {
     required: true, type: 'integer' as const, min: 0, max: maxSortOrder,
     message: '排序必须为 0 到 ' + maxSortOrder + ' 的整数', trigger: 'blur'
 }
 
-export function validSortOrder(value?: number) {
+export function validSortOrder(value?: number): boolean {
     return value != null && Number.isInteger(value) && value >= sortOrderRule.min && value <= sortOrderRule.max
 }
 
@@ -17,13 +17,13 @@ export function validSortOrder(value?: number) {
  * @returns {Boolean}
  */
 export function isPathMatch(pattern: string, path: string): boolean {
-    const regexPattern = pattern
+    const regexPattern: string = pattern
         .replace(/([.+^${}()|\[\]\\])/g, '\\$1')
         .replace(/\*\*/g, '__DOUBLE_STAR__')
         .replace(/\*/g, '[^/]*')
         .replace(/__DOUBLE_STAR__/g, '.*')
         .replace(/\?/g, '[^/]')
-    const regex = new RegExp(`^${regexPattern}$`)
+    const regex: RegExp = new RegExp(`^${regexPattern}$`)
     return regex.test(path)
 }
 
@@ -32,7 +32,7 @@ export function isPathMatch(pattern: string, path: string): boolean {
  * @param value
  * @returns {Boolean}
  */
-export function isEmpty(value: any): boolean {
+export function isEmpty(value: unknown): boolean {
     return value == null || value == "" || value == undefined || value == "undefined"
 }
 
@@ -59,7 +59,7 @@ export function isExternal(path: string): boolean {
  * @returns {Boolean}
  */
 export function validUsername(str: string): boolean {
-    const valid_map = ['admin', 'editor']
+    const valid_map: string[] = ['admin', 'editor']
     return valid_map.indexOf(str.trim()) >= 0
 }
 
@@ -68,7 +68,7 @@ export function validUsername(str: string): boolean {
  * @returns {Boolean}
  */
 export function validURL(url: string): boolean {
-    const reg = /^(https?|ftp):\/\/([a-zA-Z0-9.-]+(:[a-zA-Z0-9.&%$-]+)*@)*((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}|([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+\.(com|edu|gov|int|mil|net|org|biz|arpa|info|name|pro|aero|coop|museum|[a-zA-Z]{2}))(:[0-9]+)*(\/($|[a-zA-Z0-9.,?'\\+&%$#=~_-]+))*$/
+    const reg: RegExp = /^(https?|ftp):\/\/([a-zA-Z0-9.-]+(:[a-zA-Z0-9.&%$-]+)*@)*((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}|([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+\.(com|edu|gov|int|mil|net|org|biz|arpa|info|name|pro|aero|coop|museum|[a-zA-Z]{2}))(:[0-9]+)*(\/($|[a-zA-Z0-9.,?'\\+&%$#=~_-]+))*$/
     return reg.test(url)
 }
 
@@ -77,7 +77,7 @@ export function validURL(url: string): boolean {
  * @returns {Boolean}
  */
 export function validLowerCase(str: string): boolean {
-    const reg = /^[a-z]+$/
+    const reg: RegExp = /^[a-z]+$/
     return reg.test(str)
 }
 
@@ -86,7 +86,7 @@ export function validLowerCase(str: string): boolean {
  * @returns {Boolean}
  */
 export function validUpperCase(str: string): boolean {
-    const reg = /^[A-Z]+$/
+    const reg: RegExp = /^[A-Z]+$/
     return reg.test(str)
 }
 
@@ -95,7 +95,7 @@ export function validUpperCase(str: string): boolean {
  * @returns {Boolean}
  */
 export function validAlphabets(str: string): boolean {
-    const reg = /^[A-Za-z]+$/
+    const reg: RegExp = /^[A-Za-z]+$/
     return reg.test(str)
 }
 
@@ -104,7 +104,7 @@ export function validAlphabets(str: string): boolean {
  * @returns {Boolean}
  */
 export function validEmail(email: string): boolean {
-    const reg = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+    const reg: RegExp = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
     return reg.test(email)
 }
 
@@ -112,7 +112,7 @@ export function validEmail(email: string): boolean {
  * @param str
  * @returns {Boolean}
  */
-export function isString(str: any): boolean {
+export function isString(str: unknown): boolean {
     return typeof str === 'string' || str instanceof String
 }
 
@@ -120,7 +120,7 @@ export function isString(str: any): boolean {
  * @param arg
  * @returns {Boolean}
  */
-export function isArray(arg: any): boolean {
+export function isArray(arg: unknown): boolean {
     if (typeof Array.isArray === 'undefined') {
         return Object.prototype.toString.call(arg) === '[object Array]'
     }

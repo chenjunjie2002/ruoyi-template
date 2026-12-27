@@ -34,13 +34,21 @@
   </div>
 </template>
 <script setup lang="ts">
-const open = defineModel<boolean>({required: true})
-const emit = defineEmits(['commit'])
-const formData = ref({
+import type {FormInstance, FormRules} from 'element-plus'
+import type {Ref} from 'vue'
+import type {FieldOption} from '@/utils/generator/config'
+
+type OptionInput = {label: string, value: string}
+type OptionType = 'string' | 'number'
+type TypeOption = {label: string, value: OptionType}
+
+const open: Ref<boolean> = defineModel<boolean>({required: true})
+const emit: (event: 'commit', data: FieldOption) => void = defineEmits<{commit: [data: FieldOption]}>()
+const formData: Ref<OptionInput> = ref<OptionInput>({
   label: '',
   value: ''
 })
-const rules = {
+const rules: FormRules<OptionInput> = {
   label: [
     {
       required: true,
@@ -56,8 +64,8 @@ const rules = {
     }
   ]
 }
-const dataType = ref<string>('string')
-const dataTypeOptions = ref<any[]>([
+const dataType: Ref<OptionType> = ref<OptionType>('string')
+const dataTypeOptions: Ref<TypeOption[]> = ref<TypeOption[]>([
   {
     label: '字符串',
     value: 'string'
@@ -67,8 +75,8 @@ const dataTypeOptions = ref<any[]>([
     value: 'number'
   }
 ])
-const id = ref<number>(100)
-const treeNodeForm = ref<any>()
+const id: Ref<number> = ref<number>(100)
+const treeNodeForm: Ref<FormInstance | undefined> = ref<FormInstance>()
 
 function onOpen(): void {
   formData.value = {
@@ -84,9 +92,9 @@ function onClose(): void {
 }
 
 function handelConfirm(): void {
-  treeNodeForm.value?.validate((valid: boolean) => {
+  treeNodeForm.value?.validate((valid: boolean): void => {
     if (!valid) return
-    const {label, value} = formData.value
+    const {label, value}: OptionInput = formData.value
     emit('commit', {id: id.value++, label, value: dataType.value === 'number' ? Number(value) : value})
     onClose()
   })

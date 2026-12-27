@@ -49,5 +49,5 @@ public class TreeEntity extends BaseEntity {
     /**
      * 子部门
      */
-    private List<?> children = new ArrayList<>();
+    private List<?> children = new ArrayList<Object>();
 }

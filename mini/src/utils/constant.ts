@@ -1,17 +1,33 @@
-const constant = {
+type SessionKeys = {
+    readonly avatar: 'user_avatar'
+    readonly id: 'user_id'
+    readonly name: 'user_name'
+    readonly roles: 'user_roles'
+    readonly permissions: 'user_permissions'
+}
+
+const constant: SessionKeys = {
     avatar: 'user_avatar',
     id: 'user_id',
     name: 'user_name',
     roles: 'user_roles',
     permissions: 'user_permissions'
-} as const
+}
 
 export default constant
 
 export type EditablePage = 'user' | 'role' | 'menu' | 'dept' | 'post' | 'dict' | 'data' | 'config' | 'notice'
 export type WorkPage = EditablePage | 'operlog' | 'logininfor' | 'changes'
 
-export const workPages: Record<WorkPage, {name: string; permission: string; id: string; icon?: string; component?: string}> = {
+export interface WorkPageConfig {
+    name: string
+    permission: string
+    id: string
+    icon?: string
+    component?: string
+}
+
+export const workPages: Record<WorkPage, WorkPageConfig> = {
     user: {name: '用户管理', icon: 'person', component: 'system/user/index', permission: 'system:user', id: 'userId'},
     role: {name: '角色管理', icon: 'auth', component: 'system/role/index', permission: 'system:role', id: 'roleId'},
     menu: {name: '菜单管理', icon: 'bars', component: 'system/menu/index', permission: 'system:menu', id: 'menuId'},
@@ -58,7 +74,7 @@ export const workPages: Record<WorkPage, {name: string; permission: string; id: 
 
 export const logPages: WorkPage[] = ['operlog', 'logininfor', 'changes']
 export const changePages: EditablePage[] = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'data', 'config', 'notice']
-export const changePermissions = [...new Set(changePages.map(key => workPages[key].permission + ':query'))]
-export const normalStatus = '0'
+export const changePermissions: string[] = [...new Set<string>(changePages.map((key: EditablePage): string => workPages[key].permission + ':query'))]
+export const normalStatus: '0' = '0'
 export {menuSwitch, menuType, passwordLength, rootId, yesNo} from '@shared/ui-fields'
-export const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']
+export const imageMimeTypes: string[] = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

@@ -91,7 +91,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     public int countUserPostById(String postId) {
-        return new LambdaQueryChainWrapper<>(userPostMapper).eq(SysUserPost::getSysPostId, postId).count().intValue();
+        return new LambdaQueryChainWrapper<SysUserPost>(userPostMapper).eq(SysUserPost::getSysPostId, postId).count().intValue();
     }
 
     /**
@@ -121,11 +121,11 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
             throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
         }
         List<String> ids = Arrays.stream(postIds).distinct().sorted().toList();
-        var posts = baseMapper.lockForRemoval(ids);
+        List<SysPost> posts = baseMapper.lockForRemoval(ids);
         if (posts.size() != ids.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
-        var assigned = new LambdaQueryChainWrapper<>(userPostMapper).select(SysUserPost::getSysPostId)
+        List<SysUserPost> assigned = new LambdaQueryChainWrapper<SysUserPost>(userPostMapper).select(SysUserPost::getSysPostId)
                 .in(SysUserPost::getSysPostId, ids).groupBy(SysUserPost::getSysPostId).list();
         SysPostServiceImplFacility.checkRemovable(posts, assigned);
         int rows = baseMapper.update(new SysPost(), Wrappers.<SysPost>lambdaUpdate()

@@ -7,5 +7,5 @@
 <script setup lang="ts">
 import {useFullscreen} from '@vueuse/core'
 
-const {isFullscreen, toggle} = useFullscreen()
+const {isFullscreen, toggle}: ReturnType<typeof useFullscreen> = useFullscreen()
 </script>

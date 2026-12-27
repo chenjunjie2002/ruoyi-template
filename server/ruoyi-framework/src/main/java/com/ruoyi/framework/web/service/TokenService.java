@@ -120,7 +120,7 @@ public class TokenService {
         setUserAgent(loginUser);
         refreshToken(loginUser);
 
-        Map<String, Object> claims = new HashMap<>();
+        Map<String, Object> claims = new HashMap<String, Object>();
         claims.put(Constants.LOGIN_USER_KEY, token);
         claims.put(Constants.JWT_USERNAME, loginUser.getUsername());
         return createToken(claims);
@@ -174,10 +174,9 @@ public class TokenService {
      * @return 令牌
      */
     private String createToken(Map<String, Object> claims) {
-        String token = Jwts.builder()
+        return Jwts.builder()
                 .claims(claims)
                 .signWith(getSigningKey(), Jwts.SIG.HS512).compact();
-        return token;
     }
 
     /**

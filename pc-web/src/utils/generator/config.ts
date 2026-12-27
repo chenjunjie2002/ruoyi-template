@@ -1,8 +1,22 @@
-export const formConf = {
+export interface FormSettings {
+    formRef: string
+    formModel: string
+    size: 'default' | 'small' | 'large'
+    labelPosition: 'left' | 'right' | 'top'
+    labelWidth: number
+    formRules: string
+    gutter: number
+    disabled: boolean
+    span: number
+    formBtns: boolean
+    unFocusedComponentBorder?: boolean
+}
+
+export const formConf: FormSettings = {
     formRef: 'formRef',
     formModel: 'formData',
-    size: 'default' as 'default' | 'small' | 'large',
-    labelPosition: 'right' as 'left' | 'right' | 'top',
+    size: 'default',
+    labelPosition: 'right',
     labelWidth: 100,
     formRules: 'rules',
     gutter: 15,
@@ -11,34 +25,120 @@ export const formConf = {
     formBtns: true,
 }
 
-export interface FormField {
-    // 不同 Element Plus 控件的属性由对应模板处理。
-    [attribute: string]: unknown
-    layout: 'rowFormItem' | 'colFormItem'
-    tag: string
-    formId: number
-    span: number
-    labelWidth?: number | string
+export interface FieldOption {
+    id?: number
+    label: string
+    value: string | number
+    disabled?: boolean
+    children?: FieldOption[]
+}
+
+export type FieldValue = string | number | boolean | null | (string | number | undefined)[]
+export interface FieldTemplate {
+    tag?: string
+    tagIcon: string
+    layout?: 'rowFormItem' | 'colFormItem'
+    layoutTree?: boolean
+    componentName?: string
+    span?: number
+    labelWidth?: number | string | null
     required?: boolean
     gutter?: number
+    justify?: string
+    align?: string
+    class?: string
     label?: string
     vModel?: string
     type?: string
+    default?: string
+    defaultValue?: FieldValue
     style?: {width?: string}
     placeholder?: string
     autosize?: {minRows: number, maxRows: number}
     children?: FormField[]
     regList?: {pattern: string, message: string}[]
-    options?: {value: string | number, label: string, disabled?: boolean}[]
-    props?: {props: Record<string, unknown>}
+    options?: FieldOption[]
+    props?: {props: {multiple: boolean}}
     action?: string
     sizeUnit?: 'KB' | 'MB' | 'GB'
+    changeTag?: boolean
+    document?: string
+    clearable?: boolean
+    disabled?: boolean
+    readonly?: boolean
+    prepend?: string
+    append?: string
+    'prefix-icon'?: string
+    'suffix-icon'?: string
+    'show-password'?: boolean
+    'show-word-limit'?: boolean
+    maxlength?: number | string | null
+    min?: number
+    max?: number
+    step?: number
+    precision?: number
+    'step-strictly'?: boolean
+    'controls-position'?: '' | 'right'
+    filterable?: boolean
+    multiple?: boolean
+    'show-all-levels'?: boolean
+    dataType?: 'dynamic' | 'static'
+    labelKey?: string
+    valueKey?: string
+    childrenKey?: string
+    separator?: string
+    optionType?: 'default' | 'button'
+    border?: boolean
+    size?: FormSettings['size']
+    'active-text'?: string
+    'inactive-text'?: string
+    'active-color'?: string | null
+    'inactive-color'?: string | null
+    'active-value'?: string | number | boolean
+    'inactive-value'?: string | number | boolean
+    'show-stops'?: boolean
+    range?: boolean
+    format?: string
+    'value-format'?: string
+    'is-range'?: boolean
+    'range-separator'?: string
+    'start-placeholder'?: string
+    'end-placeholder'?: string
+    'picker-options'?: {selectableRange: string}
+    'allow-half'?: boolean
+    'show-text'?: boolean
+    'show-score'?: boolean
+    'show-alpha'?: boolean
+    'color-format'?: string
+    accept?: string
+    name?: string
+    'auto-upload'?: boolean
+    showTip?: boolean
+    buttonText?: string
+    fileSize?: number
+    'list-type'?: 'text' | 'picture' | 'picture-card'
+    tip?: string
+    icon?: string
 }
 
-export type FormConfig = typeof formConf & {fields: FormField[]}
-export type OutputType = 'file' | 'dialog'
+// 拖入画布时分配主键、栅格和布局，行容器没有控件标签。
+export interface FormField extends FieldTemplate {
+    formId: number
+    span: number
+    layout: 'rowFormItem' | 'colFormItem'
+    renderKey?: number
+}
 
-export const inputComponents = [
+export interface FormConfig extends FormSettings {
+    fields: FormField[]
+}
+export type OutputType = 'file' | 'dialog'
+export interface CodeOptions {
+    type: OutputType
+    fileName: string
+}
+
+export const inputComponents: FieldTemplate[] = [
     {
         label: '单行文本',
         tag: 'el-input',
@@ -133,7 +233,7 @@ export const inputComponents = [
     },
 ]
 
-export const selectComponents = [
+export const selectComponents: FieldTemplate[] = [
     {
         label: '下拉选择',
         tag: 'el-select',
@@ -436,7 +536,7 @@ export const selectComponents = [
     },
 ]
 
-export const layoutComponents = [
+export const layoutComponents: FieldTemplate[] = [
     {
         layout: 'rowFormItem',
         tagIcon: 'row',

@@ -188,9 +188,13 @@
 </template>
 
 <script setup lang="ts" name="Menu">
+import type {Router, NavigationFailure} from 'vue-router'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {R, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ShallowRef, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import {statusTone} from '@shared/button-actions'
 import {handleTree, useTableQuery} from '@/utils/ruoyi'
-import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
 import {isMenuQuery, menuPayload, menuSwitch, menuType, rootId} from '@shared/ui-fields'
@@ -202,24 +206,24 @@ import SvgIcon from "@/components/SvgIcon/index.vue"
 import IconSelect from "@/components/IconSelect/index.vue"
 import type {MenuQueryParams, SysMenu} from '@/types/api/system/menu'
 
-const router = useRouter()
-const detailId = ref<string>()
-const canQuery = computed(() => checkPermi(['system:menu:query']))
-function rowActions(row: SysMenu) {
+const router: Router = useRouter()
+const detailId: Ref<string | undefined> = ref<string>()
+const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:menu:query']))
+function rowActions(row: SysMenu): RowActions {
   return {
-    detail: canQuery.value && (() => {
+    detail: canQuery.value && ((): void => {
       reset()
       detailId.value = row.menuId
     }),
-    edit: canQuery.value && checkPermi(['system:menu:edit']) && (() => handleUpdate(row)),
-    add: row.menuType !== menuType.button && checkPermi(['system:menu:add']) && (() => handleAdd(row)),
-    history: canQuery.value && (() => router.push('/system/menu-changes/index/' + row.menuId)),
-    remove: checkPermi(['system:menu:remove']) && (() => handleDelete(row))
+    edit: canQuery.value && checkPermi(['system:menu:edit']) && ((): Promise<void> => handleUpdate(row)),
+    add: row.menuType !== menuType.button && checkPermi(['system:menu:add']) && ((): Promise<void> => handleAdd(row)),
+    history: canQuery.value && ((): Promise<void | NavigationFailure | undefined> => router.push('/system/menu-changes/index/' + row.menuId)),
+    remove: checkPermi(['system:menu:remove']) && ((): Promise<void> => handleDelete(row))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   {key: 'menuName', title: '菜单名称', weight: 2.4, align: 'left'},
   {key: 'menuType', title: '类型', weight: 0.88},
   {key: 'orderNum', title: '排序', weight: 1.12},
@@ -229,62 +233,65 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: 2.36}
 ]
 
-const menuRef = useTemplateRef<FormInstance>('menuRef')
-const queryRef = useTemplateRef('queryRef')
-const {sys_show_hide, sys_normal_disable} = useDict("sys_show_hide", "sys_normal_disable")
+const menuRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('menuRef')
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_show_hide, sys_normal_disable}: Record<"sys_normal_disable" | "sys_show_hide", ComputedRef<DictOption[]>> = useDict("sys_show_hide", "sys_normal_disable")
 
-const menuList = ref<any[]>([])
-const open = ref<boolean>(false)
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const title = ref<string>("")
-const allMenus = shallowRef<SysMenu[]>([])
+const menuList: Ref<SysMenu[]> = ref<SysMenu[]>([])
+const open: Ref<boolean> = ref<boolean>(false)
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const title: Ref<string> = ref<string>("")
+const allMenus: ShallowRef<SysMenu[]> = shallowRef<SysMenu[]>([])
 let originalMenu: SysMenu | undefined
-const isExpandAll = ref<boolean>(false)
-const iconSelectRef = ref<any | null>(null)
-const originalOrders = ref<Record<string, number>>({})
-const savingSort = ref(false)
+const isExpandAll: Ref<boolean> = ref<boolean>(false)
+const iconSelectRef: Ref<{reset: () => void} | null> = ref<{reset: () => void} | null>(null)
+const originalOrders: Ref<Record<string, number>> = ref<Record<string, number>>({})
+const savingSort: Ref<boolean> = ref<boolean>(false)
 
-const data = reactive({
+type FormState = {form: SysMenu, rules: FormRules, queryParams: MenuQueryParams}
+const data: FormState = reactive<FormState>({
   form: {} as SysMenu,
   queryParams: {
     menuName: undefined,
     visible: undefined
   } as MenuQueryParams,
   rules: {
-    menuName: [{required: true, whitespace: true, message: "菜单名称不能为空", trigger: "blur"}],
+    menuName: [{required: true, whitespace: true, message: "菜单名称不能为空", trigger: 'blur'}],
     orderNum: [sortOrderRule],
-    path: [{required: true, whitespace: true, message: "路由地址不能为空", trigger: "blur"}],
+    path: [{required: true, whitespace: true, message: "路由地址不能为空", trigger: 'blur'}],
     query: [{
-      validator: (_rule: unknown, value: unknown) => isMenuQuery(value),
+      validator: (_rule: unknown, value: unknown): boolean => isMenuQuery(value),
       message: '路由参数必须为 JSON 对象，例如 {"tab":"1"}',
       trigger: 'blur'
     }]
   },
 })
 
-const {queryParams, form, rules} = toRefs(data)
+const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询菜单列表 */
-function getList() {
-  return loadTable(queryParams.value, () => listMenu(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<R<SysMenu[]>> => listMenu(queryParams.value), (response: R<SysMenu[]>): void => {
     menuList.value = handleTree(response.data, "menuId")
     recordOriginalOrders(menuList.value)
-  }, () => {
+  }, (): void => {
     menuList.value = []
   })
 }
 
 // 基于未筛选的全量菜单判断层级。目录可以嵌套路由，页面下只能挂按钮。
-const children = computed(() => form.value.menuId ? allMenus.value.filter(node => node.parentId === form.value.menuId) : [])
-const hasRoutes = computed(() => children.value.some(node => node.menuType !== menuType.button))
-const parentIsPage = computed(() => allMenus.value.some(node =>
+const children: ComputedRef<SysMenu[]> = computed<SysMenu[]>((): SysMenu[] => form.value.menuId ? allMenus.value.filter((node: SysMenu): boolean => node.parentId === form.value.menuId) : [])
+const hasRoutes: ComputedRef<boolean> = computed<boolean>((): boolean => children.value.some((node: SysMenu): boolean => node.menuType !== menuType.button))
+const parentIsPage: ComputedRef<boolean> = computed<boolean>((): boolean => allMenus.value.some((node: SysMenu): boolean =>
   node.menuId === form.value.parentId && node.menuType === menuType.page))
-const menuOptions = computed(() => {
+type MenuOption = SysMenu & {disabled: boolean, children: MenuOption[]}
+type MenuRoot = {menuId: typeof rootId, menuName: string, children: MenuOption[]}
+const menuOptions: ComputedRef<MenuRoot[]> = computed<MenuRoot[]>((): MenuRoot[] => {
   // 先按完整列表建树，再去掉当前分支，避免下级因缺少父节点被提升到根层。
-  function candidates(nodes: SysMenu[]): SysMenu[] {
-    return nodes.filter(node => node.menuId !== form.value.menuId && node.menuType !== menuType.button)
-      .map(node => ({
+  function candidates(nodes: SysMenu[]): MenuOption[] {
+    return nodes.filter((node: SysMenu): boolean => node.menuId !== form.value.menuId && node.menuType !== menuType.button)
+      .map((node: SysMenu): MenuOption => ({
         ...node, children: candidates(node.children ?? []),
         disabled: node.menuType === menuType.page && form.value.menuType !== menuType.button
       }))
@@ -293,7 +300,7 @@ const menuOptions = computed(() => {
 })
 
 /** 取消按钮 */
-function cancel() {
+function cancel(): void {
   open.value = false
   reset()
 }
@@ -302,7 +309,7 @@ function cancel() {
 onDeactivated(cancel)
 
 /** 表单重置 */
-function reset() {
+function reset(): void {
   originalMenu = undefined
   form.value = {
     menuId: undefined,
@@ -313,38 +320,38 @@ function reset() {
     orderNum: undefined,
     isFrame: menuSwitch.no,
     isCache: menuSwitch.yes,
-    visible: "0",
-    status: "0"
+    visible: '0',
+    status: '0'
   }
   menuRef.value?.resetFields()
 }
 
 /** 展示下拉图标 */
-function showSelectIcon() {
+function showSelectIcon(): void {
   iconSelectRef.value?.reset()
 }
 
 /** 选择图标 */
-function selected(name: string) {
+function selected(name: string): void {
   form.value.icon = name
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 新增按钮操作 */
-async function handleAdd(row?: SysMenu) {
+async function handleAdd(row?: SysMenu): Promise<void> {
   reset()
-  const draft = form.value
-  const {data} = await listMenu()
+  const draft: typeof form.value = form.value
+  const {data}: R<SysMenu[]> = await listMenu()
   if (draft !== form.value) return
   allMenus.value = data
   form.value.parentId = row?.menuId ?? rootId
@@ -354,15 +361,15 @@ async function handleAdd(row?: SysMenu) {
 }
 
 /** 展开/折叠操作 */
-function toggleExpandAll() {
+function toggleExpandAll(): void {
   isExpandAll.value = !isExpandAll.value
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row: SysMenu) {
+async function handleUpdate(row: SysMenu): Promise<void> {
   reset()
-  const draft = form.value
-  const [menus, response] = await Promise.all([listMenu(), getMenu(row.menuId!)])
+  const draft: typeof form.value = form.value
+  const [menus, response]: [R<SysMenu[]>, R<SysMenu>] = await Promise.all([listMenu(), getMenu(row.menuId!)])
   if (draft !== form.value) return
   allMenus.value = menus.data
   form.value = response.data!
@@ -372,9 +379,9 @@ async function handleUpdate(row: SysMenu) {
 }
 
 /** 提交按钮 */
-async function submitForm() {
+async function submitForm(): Promise<void> {
   if (!await validForm(menuRef.value)) return
-  const editing = form.value.menuId != null
+  const editing: boolean = form.value.menuId != null
   await (editing ? updateMenu : addMenu)(menuPayload(form.value, originalMenu))
   modal.msgSuccess(editing ? "修改成功" : "新增成功")
   open.value = false
@@ -382,8 +389,8 @@ async function submitForm() {
 }
 
 /** 递归记录原始排序 */
-function recordOriginalOrders(list: SysMenu[]) {
-  list.forEach(item => {
+function recordOriginalOrders(list: SysMenu[]): void {
+  list.forEach((item: SysMenu): void => {
     if (item.menuId && item.orderNum != null) originalOrders.value[item.menuId] = item.orderNum
     if (item.children && item.children.length) {
       recordOriginalOrders(item.children)
@@ -392,10 +399,10 @@ function recordOriginalOrders(list: SysMenu[]) {
 }
 
 /** 保存排序 */
-async function handleSaveSort() {
+async function handleSaveSort(): Promise<void> {
   const changes: SysMenu[] = []
-  const collectChanged = (list: SysMenu[]) => {
-    list.forEach(item => {
+  const collectChanged: (list: SysMenu[]) => void = (list: SysMenu[]): void => {
+    list.forEach((item: SysMenu): void => {
       if (String(originalOrders.value[item.menuId!]) !== String(item.orderNum)) {
         changes.push(item)
       }
@@ -405,7 +412,7 @@ async function handleSaveSort() {
     })
   }
   collectChanged(menuList.value)
-  if (changes.some(item => !validSortOrder(item.orderNum))) {
+  if (changes.some((item: SysMenu): boolean => !validSortOrder(item.orderNum))) {
     modal.msgWarning(sortOrderRule.message)
     return
   }
@@ -415,26 +422,26 @@ async function handleSaveSort() {
   }
   try {
     await updateMenuSort({
-      menuIds: changes.map(item => item.menuId!),
-      orderNums: changes.map(item => String(item.orderNum)),
-      versions: changes.map(item => item.version!)
+      menuIds: changes.map((item: SysMenu): string => item.menuId!),
+      orderNums: changes.map((item: SysMenu): string => String(item.orderNum)),
+      versions: changes.map((item: SysMenu): number => item.version!)
     })
     modal.msgSuccess("排序保存成功")
-  } catch (error) {
+  } catch (error: unknown) {
     if (!isVersionConflict(error)) throw error
   }
   await getList()
 }
 
 /** 删除按钮操作 */
-function handleDelete(row: SysMenu) {
+function handleDelete(row: SysMenu): Promise<void> {
   reset()
-  return modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function () {
+  return modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function (): Promise<R<void>> {
     return delMenu(row.menuId!)
-  }).then(() => {
+  }).then((): void => {
     getList()
     modal.msgSuccess("删除成功")
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 

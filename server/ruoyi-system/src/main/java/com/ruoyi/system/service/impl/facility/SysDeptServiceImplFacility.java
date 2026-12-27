@@ -78,7 +78,7 @@ public class SysDeptServiceImplFacility {
                 || deptIds.length != orderNums.length || deptIds.length != versions.length) {
             throw new ServiceException("排序记录、顺序和版本必须一一对应", HttpStatus.BAD_REQUEST);
         }
-        List<SysDept> changes = new ArrayList<>(deptIds.length);
+        List<SysDept> changes = new ArrayList<SysDept>(deptIds.length);
         for (int i = 0; i < deptIds.length; i++) {
             if (StrUtil.isBlank(deptIds[i]) || !NumberUtil.isInteger(orderNums[i])
                     || versions[i] == null || versions[i] < 0) {
@@ -99,15 +99,15 @@ public class SysDeptServiceImplFacility {
 
     /** 一次按父节点建索引，保留列表中的原始顺序。 */
     public List<SysDept> attachChildren(List<SysDept> items, List<SysDept> roots) {
-        Map<String, List<SysDept>> children = new HashMap<>();
+        Map<String, List<SysDept>> children = new HashMap<String, List<SysDept>>();
         for (SysDept item : items) {
-            children.computeIfAbsent(item.getSysDeptId(), ignored -> new ArrayList<>()).add(item);
+            children.computeIfAbsent(item.getSysDeptId(), (String ignored) -> new ArrayList<SysDept>()).add(item);
         }
-        Deque<SysDept> queue = new ArrayDeque<>(roots);
+        Deque<SysDept> queue = new ArrayDeque<SysDept>(roots);
         while (!queue.isEmpty()) {
             SysDept item = queue.removeFirst();
             List<SysDept> sub = children.remove(item.getId());
-            item.setChildren(sub == null ? new ArrayList<>() : sub);
+            item.setChildren(sub == null ? new ArrayList<SysDept>() : sub);
             if (sub != null) {
                 queue.addAll(sub);
             }

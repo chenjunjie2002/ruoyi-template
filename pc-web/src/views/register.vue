@@ -87,7 +87,10 @@
 </template>
 
 <script setup lang="ts">
-import type {FormInstance} from 'element-plus'
+import type {Router} from 'vue-router'
+import type {CaptchaInfoResult, R} from '@/types'
+import type {FormRules, FormInstance} from 'element-plus'
+import type {Ref, TemplateRef} from 'vue'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
@@ -99,14 +102,14 @@ import defaultSettings from '@/settings'
 import {usePasswordRule} from "@/utils/passwordRule"
 import type {RegisterForm} from '@/types/api/login'
 
-const settings = useSettingsStore()
-const title = import.meta.env.VITE_APP_TITLE
-const footerContent = defaultSettings.footerContent
-const router = useRouter()
-const registerRef = useTemplateRef<FormInstance>('registerRef')
-const {registerPwdValidator} = usePasswordRule()
+const settings: ReturnType<typeof useSettingsStore> = useSettingsStore()
+const title: string = import.meta.env.VITE_APP_TITLE
+const footerContent: string = defaultSettings.footerContent
+const router: Router = useRouter()
+const registerRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('registerRef')
+const {registerPwdValidator}: ReturnType<typeof usePasswordRule> = usePasswordRule()
 
-const registerForm = ref<RegisterForm>({
+const registerForm: Ref<RegisterForm> = ref<RegisterForm>({
   username: "",
   password: "",
   confirmPassword: "",
@@ -114,7 +117,7 @@ const registerForm = ref<RegisterForm>({
   uuid: ""
 })
 
-const equalToPassword = (rule: any, value: string, callback: (error?: Error) => void): void => {
+const equalToPassword: (rule: unknown, value: string, callback: (error?: Error) => void) => void = (_rule: unknown, value: string, callback: (error?: Error) => void): void => {
   if (registerForm.value.password !== value) {
     callback(new Error("两次输入的密码不一致"))
   } else {
@@ -122,47 +125,47 @@ const equalToPassword = (rule: any, value: string, callback: (error?: Error) => 
   }
 }
 
-const registerRules = {
+const registerRules: FormRules = {
   username: [
-    {required: true, trigger: "blur", message: "请输入您的账号"},
-    {...accountLength, message: "用户账号长度必须介于 2 和 20 之间", trigger: "blur"}
+    {required: true, trigger: 'blur', message: "请输入您的账号"},
+    {...accountLength, message: "用户账号长度必须介于 2 和 20 之间", trigger: 'blur'}
   ],
   confirmPassword: [
-    {required: true, trigger: "blur", message: "请再次输入您的密码"},
-    {required: true, validator: equalToPassword, trigger: "blur"}
+    {required: true, trigger: 'blur', message: "请再次输入您的密码"},
+    {required: true, validator: equalToPassword, trigger: 'blur'}
   ],
-  code: [{required: true, trigger: "change", message: "请输入验证码"}]
+  code: [{required: true, trigger: 'change', message: "请输入验证码"}]
 }
 
-const codeUrl = ref<string>("")
-const loading = ref<boolean>(false)
-const captchaEnabled = ref<boolean>(true)
+const codeUrl: Ref<string> = ref<string>("")
+const loading: Ref<boolean> = ref<boolean>(false)
+const captchaEnabled: Ref<boolean> = ref<boolean>(true)
 
-function onEnter(event: KeyboardEvent) {
+function onEnter(event: KeyboardEvent): void {
   if (submitOnEnter(event)) void handleRegister()
 }
 
-async function handleRegister() {
+async function handleRegister(): Promise<void> {
   if (loading.value) return
   loading.value = true
   try {
     if (!await validForm(registerRef.value)) return
-    const username = registerForm.value.username
+    const username: string = registerForm.value.username
     await register(registerForm.value)
-    const confirmed = await ElMessageBox.alert('恭喜你，您的账号 ' + username + ' 注册成功！', '系统提示', {
+    const confirmed: boolean = await ElMessageBox.alert('恭喜你，您的账号 ' + username + ' 注册成功！', '系统提示', {
       type: 'success'
-    }).then(() => true, () => false)
+    }).then((): boolean => true, (): boolean => false)
     if (confirmed) await router.push('/login')
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (captchaEnabled.value) getCode()
-    if (!error?.notified) throw error
+    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
   } finally {
     loading.value = false
   }
 }
 
 function getCode(): void {
-  getCodeImg().then(({data}) => {
+  getCodeImg().then(({data}: R<CaptchaInfoResult>): void => {
     captchaEnabled.value = data.captchaEnabled
     if (captchaEnabled.value) {
       codeUrl.value = "data:image/gif;base64," + data.img

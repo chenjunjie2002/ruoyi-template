@@ -11,7 +11,7 @@
         <async-button kind="clear" :action="handleClean"/>
       </el-col>
       <el-col :span="1.5" v-hasPermi="['monitor:operlog:remove']">
-        <async-button kind="batchRemove" :disabled="multiple" :action="() => handleDelete([...ids])"/>
+        <async-button kind="batchRemove" :disabled="multiple" :action="(): Promise<void> => handleDelete([...ids])"/>
       </el-col>
       <right-toolbar :columns="grid?.columnMenu" v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -56,6 +56,9 @@
 </template>
 
 <script setup lang="ts" name="Operlog">
+import type {PageRes, TableColumn, RowActions, FilterControls} from '@/types'
+import type {Ref, ComputedRef, ToRefs, TemplateRef} from 'vue'
+import type {DictOption} from '@/store/modules/dict'
 import modal from '@/plugins/modal'
 import {download} from '@/utils/request'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
@@ -66,16 +69,16 @@ import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
 
-function rowActions(row: SysOperLog) {
+function rowActions(row: SysOperLog): RowActions {
   return {
-    detail: checkPermi(['monitor:operlog:query']) && (() => handleDetail(row)),
-    topology: checkPermi(['monitor:operlog:query']) && (() => handleDetail(row, 'topology')),
-    remove: canDelete(row) && checkPermi(['monitor:operlog:remove']) && (() => handleDelete([row.operId!]))
+    detail: checkPermi(['monitor:operlog:query']) && ((): void => handleDetail(row)),
+    topology: checkPermi(['monitor:operlog:query']) && ((): void => handleDetail(row, 'topology')),
+    remove: canDelete(row) && checkPermi(['monitor:operlog:remove']) && ((): Promise<void> => handleDelete([row.operId!]))
   }
 }
 
-const grid = ref<{columnMenu: TableColumnMenu}>()
-const tableColumns = [
+const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+const tableColumns: TableColumn[] = [
   ...(checkPermi(['monitor:operlog:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'operId', title: '日志编号', weight: 1.3},
   {key: 'title', icon: 'form', title: '系统模块'},
@@ -89,21 +92,22 @@ const tableColumns = [
   {key: 'actions', title: '操作', weight: .95}
 ]
 
-const queryRef = useTemplateRef('queryRef')
-const {sys_oper_type, sys_common_status} = useDict("sys_oper_type", "sys_common_status")
+const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
+const {sys_oper_type, sys_common_status}: Record<"sys_oper_type" | "sys_common_status", ComputedRef<DictOption[]>> = useDict("sys_oper_type", "sys_common_status")
 
-const operlogList = ref<SysOperLog[]>([])
-const detailVisible = ref<boolean>(false)
-const detailRow = ref<SysOperLog>({})
-const {loading, failure, keywords, loadTable} = useTableQuery()
-const showSearch = ref<boolean>(true)
-const ids = ref<string[]>([])
-const detailTab = ref<'overview' | 'topology'>('overview')
-const multiple = ref<boolean>(true)
-const total = ref<number>(0)
-const defaultSort = ref({prop: "operTime", order: "descending"})
+const operlogList: Ref<SysOperLog[]> = ref<SysOperLog[]>([])
+const detailVisible: Ref<boolean> = ref<boolean>(false)
+const detailRow: Ref<SysOperLog> = ref<SysOperLog>({})
+const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const ids: Ref<string[]> = ref<string[]>([])
+const detailTab: Ref<'overview' | 'topology'> = ref<'overview' | 'topology'>('overview')
+const multiple: Ref<boolean> = ref<boolean>(true)
+const total: Ref<number> = ref<number>(0)
+const defaultSort: Ref<{ prop: string; order: string }> = ref<{ prop: string; order: string }>({prop: 'operTime', order: 'descending'})
 
-const data = reactive({
+type FormState = {queryParams: OperlogQueryParams}
+const data: FormState = reactive<FormState>({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -115,78 +119,78 @@ const data = reactive({
   } as OperlogQueryParams
 })
 
-const {queryParams} = toRefs(data)
+const {queryParams}: ToRefs<typeof data> = toRefs(data)
 
 /** 查询操作日志 */
-function getList() {
-  return loadTable(queryParams.value, () => list(queryParams.value), response => {
+function getList(): Promise<void> {
+  return loadTable(queryParams.value, (): Promise<PageRes<SysOperLog>> => list(queryParams.value), (response: PageRes<SysOperLog>): void => {
     operlogList.value = response.data
     total.value = response.total
-  }, () => {
+  }, (): void => {
     operlogList.value = []
     total.value = 0
   })
 }
 
 /** 搜索按钮操作 */
-function handleQuery() {
+function handleQuery(): void {
   queryParams.value.pageNum = 1
   getList()
 }
 
 /** 重置按钮操作 */
-function resetQuery() {
+function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.pageNum = 1
   handleSortChange(defaultSort.value)
 }
 
-const canDelete = (row: SysOperLog) => row.clearable === true
+const canDelete: (row: SysOperLog) => boolean = (row: SysOperLog): boolean => row.clearable === true
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection: SysOperLog[]) {
-  ids.value = selection.filter(item => item.clearable).map(item => item.operId!)
+function handleSelectionChange(selection: SysOperLog[]): void {
+  ids.value = selection.filter((item: SysOperLog): boolean | undefined => item.clearable).map((item: SysOperLog): string => item.operId!)
   multiple.value = !ids.value.length
 }
 
 /** 排序触发事件 */
-function handleSortChange(column: any) {
+function handleSortChange(column: {prop: string, order: string}): void {
   queryParams.value.orderByColumn = column.prop
   queryParams.value.isAsc = column.order
   getList()
 }
 
 /** 详细按钮操作 */
-function handleDetail(row: SysOperLog, tab: 'overview' | 'topology' = 'overview') {
+function handleDetail(row: SysOperLog, tab: 'overview' | 'topology' = 'overview'): void {
   detailTab.value = tab
   detailRow.value = row
   detailVisible.value = true
 }
 
 /** 删除按钮操作 */
-function handleDelete(operIds: string[]) {
-  return modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?', '删除').then(function () {
+function handleDelete(operIds: string[]): Promise<void> {
+  return modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?', '删除').then(function (): Promise<R<number>> {
     return delOperlog(operIds)
-  }).then(({data}: R<number>) => {
+  }).then(({data}: R<number>): void => {
     getList()
     modal.msgSuccess(`已删除 ${data} 条操作日志`)
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 清空按钮操作 */
-function handleClean() {
-  return modal.confirm("是否确认清空所有可清除的操作日志？", "清空").then(function () {
+function handleClean(): Promise<void> {
+  return modal.confirm("是否确认清空所有可清除的操作日志？", "清空").then(function (): Promise<R<number>> {
     return cleanOperlog()
-  }).then(({data}: R<number>) => {
+  }).then(({data}: R<number>): void => {
     getList()
     modal.msgSuccess(`已清除 ${data} 条操作日志`)
-  }).catch(() => {
+  }).catch((): void => {
   })
 }
 
 /** 导出按钮操作 */
-function handleExport() {
+function handleExport(): Promise<void> {
   return download("monitor/operlog/export", {
     ...queryParams.value,
   }, `operlog_${new Date().getTime()}.xlsx`)
