@@ -58,7 +58,10 @@ import type {R} from '@/utils/request'
 import {colorIcon} from '@shared/color-icons'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
-import {accountLength, passwordLength, passwordPattern} from '@shared/ui-fields'
+import {
+  captchaRequired, confirmationRequired, fieldError, passwordMismatch, registerAccountRules,
+  registerPasswordRules, samePassword
+} from '@shared/utils/form'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {environment, locateField} from '@/utils/common'
 import type {AppConfig} from '@/config'
@@ -126,19 +129,14 @@ function invalid(key: string, message: string): void {
 async function handleRegister(): Promise<void> {
   if (submitting.value) return
   const {username, password, confirmPassword, code, uuid}: typeof registerForm.value = registerForm.value
-  if (!username.trim()) return invalid('username', '请输入您的账号')
-  if (username.trim().length < accountLength.min || username.trim().length > accountLength.max) {
-    return invalid('username', '用户账号长度必须介于 2 和 20 之间')
-  }
-  if (!password) return invalid('password', '请输入您的密码')
-  if (password.length < passwordLength.min || password.length > passwordLength.max) {
-    return invalid('password', '用户密码长度必须介于 6 和 20 之间')
-  }
-  if (!passwordPattern.test(password)) return invalid('password', '密码不能包含非法字符')
-  if (!confirmPassword) return invalid('confirmPassword', '请再次输入您的密码')
-  if (password !== confirmPassword) return invalid('confirmPassword', '两次输入的密码不一致')
+  const accountError: string = fieldError(username.trim(), registerAccountRules)
+  if (accountError) return invalid('username', accountError)
+  const passwordError: string = fieldError(password, registerPasswordRules)
+  if (passwordError) return invalid('password', passwordError)
+  if (!confirmPassword) return invalid('confirmPassword', confirmationRequired.message)
+  if (!samePassword(password, confirmPassword)) return invalid('confirmPassword', passwordMismatch)
   if (captchaEnabled.value && !uuid) return getCode()
-  if (captchaEnabled.value && !code) return invalid('code', '请输入验证码')
+  if (captchaEnabled.value && !code) return invalid('code', captchaRequired.message)
   submitting.value = true
   try {
     await register({username: username.trim(), password, code, uuid})

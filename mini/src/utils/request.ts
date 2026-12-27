@@ -1,3 +1,4 @@
+import {sessionChangedMessage} from '@shared/stores/user'
 import {REQUEST_TIMEOUT} from '@shared/constants/request'
 import type {ApiResponse, HttpClient, RequestOptions as CommonOptions} from '@shared/api/client'
 import type {R} from '@shared/types/common'
@@ -5,7 +6,7 @@ export type {R, BasePageDto, PageRes} from '@shared/types/common'
 import {guardRequest} from './version'
 import config from '@/config'
 import {getToken} from '@/utils/auth'
-import {SUCCESS_CODE, UNAUTHORIZED_CODE, errorMessage} from '@shared/error-code'
+import {SUCCESS_CODE, UNAUTHORIZED_CODE, errorMessage, networkErrorMessage} from '@shared/error-code'
 import {toast} from '@/utils/common'
 
 /** 客户端会话引用，用于校验响应归属和处理认证失效。 */
@@ -50,7 +51,7 @@ export function sessionCurrent(): boolean {
  */
 function checkSession(owner: string): void {
     if (sessionCurrent() && owner === session.token) return
-    throw Object.assign(new Error('登录状态已改变，请重新操作'), {notified: true})
+    throw Object.assign(new Error(sessionChangedMessage), {notified: true})
 }
 
 /** 端内请求控制选项，不写入业务请求体。 */
@@ -107,7 +108,7 @@ async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> 
     } catch (error: unknown) {
         checkSession(owner)
         const message: string = (error as {errMsg?: string})?.errMsg || (error instanceof Error ? error.message : '')
-        if (!options.silentError) toast(message.includes('timeout') ? '系统接口请求超时' : '后端接口连接异常')
+        if (!options.silentError) toast(networkErrorMessage(message))
         throw Object.assign(new Error(message), {notified: !options.silentError})
     }
     checkSession(owner)

@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import {connectionError} from '@shared/error-code'
 import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {appearanceModes} from '@/store/modules/config'
@@ -62,7 +63,7 @@ async function handleLogout(): Promise<void> {
   try {
     await useUserStore().logOut()
   } catch (error: unknown) {
-    modal.msg(error instanceof Error ? error.message : '后端接口连接异常')
+    modal.msg(error instanceof Error ? error.message : connectionError)
   } finally {
     loggingOut.value = false
     tab.reLaunch('/pages/login')

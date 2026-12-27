@@ -10,7 +10,7 @@ import type {Route, Page, Response} from 'playwright-core'
 import type {EditablePage} from '../src/utils/constant.ts'
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
-import {randomBytes} from 'node:crypto'
+import {generatedPassword, testId} from '../../shared/tests/fixtures.ts'
 import {controls, launch, required, type Controls, type BrowserSession} from './h5-browser.mts'
 import {verifyAccount, verifyPublic} from './h5-account.mts'
 import {verifyFilters, verifyLayout, verifyLogs, verifyOperationLog} from './h5-lists.mts'
@@ -20,8 +20,8 @@ import {verifySharedSession, verifyVersion} from './h5-session.mts'
 const user: string = required('H5_TEST_USER')
 const password: string = required('H5_TEST_PASSWORD')
 delete process.env.H5_TEST_PASSWORD
-const id: string = 'qa' + randomBytes(5).toString('hex')
-const tempPassword: string = randomBytes(8).toString('hex') + 'Ab1'
+const id: string = testId()
+const tempPassword: string = generatedPassword()
 const app: BrowserSession = await launch()
 const page: Page = await app.open()
 const {login, tab, logout, show}: Controls = controls(page)

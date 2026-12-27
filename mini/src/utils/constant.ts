@@ -102,6 +102,6 @@ export const logPages: WorkPage[] = ['operlog', 'logininfor', 'changes']
 export const changePages: EditablePage[] = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'data', 'config', 'notice']
 /** 用于判断变更日志入口可见性的业务查询权限。 */
 export const changePermissions: string[] = [...new Set<string>(changePages.map((key: EditablePage): string => workPages[key].permission + ':query'))]
-export {menuSwitch, menuType, normalStatus, passwordLength, rootId, yesNo} from '@shared/ui-fields'
+export {menuSwitch, menuType, normalStatus, rootId, yesNo} from '@shared/ui-fields'
 /** 移动端可选图片的 MIME 类型。 */
 export const imageMimeTypes: string[] = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

@@ -1,3 +1,4 @@
+import {uploadError} from '@shared/error-code'
 import {MAX_UPLOAD_BYTES} from '@shared/constants/request'
 import type {ComputedRef, ToRefs} from 'vue'
 import type {SetupStoreDefinition} from 'pinia'
@@ -443,7 +444,7 @@ const useAppStore: SetupStoreDefinition<'app', AppSetup> = defineStore<'app', Ap
                 task.status = 'failed'
                 task.error = axios.isAxiosError(error)
                     ? (error.response ? '文件存储请求失败 (' + error.response.status + ')' : '网络异常')
-                    : error instanceof Error ? error.message : '上传失败'
+                    : error instanceof Error ? error.message : uploadError
                 retryFiles.set(task.id, job.file)
                 job.reject(new Error(task.error))
             }).finally((): void => {

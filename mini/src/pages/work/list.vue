@@ -205,6 +205,7 @@
 </template>
 
 <script setup lang="ts">
+import {asTextOption} from '@shared/stores/dict'
 import TreeGuides from '@/components/TreeGuides.vue'
 import {useTableQuery, type TableQuery} from '@shared/hooks/useTableQuery'
 import {activeFilter, quickFilters as sortedQuickFilters, radioFilter, type QueryFailure} from '@shared/utils/query'
@@ -229,7 +230,7 @@ import type {PageRes, R} from '@/utils/request'
 import {getHolidayCalendar, workApi} from '@/api/system/work'
 import {type EditablePage, type WorkPage, type WorkPageConfig, changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
 import {useDict} from '@/utils/dict'
-import {forbiddenMessage} from '@shared/error-code'
+import {forbiddenMessage, copyError} from '@shared/error-code'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
@@ -735,7 +736,7 @@ function copyValue(row: WorkRow, column: Column): void {
     // 在剪贴板写入成功后显示提示。
     success: (): (() => void) | undefined => modal.msgSuccess('复制成功'),
       // 在剪贴板写入失败后显示错误提示。
-      fail: (): (() => void) | undefined => modal.msgError('复制失败')
+      fail: (): (() => void) | undefined => modal.msgError(copyError)
   })
 }
 
@@ -825,7 +826,7 @@ async function loadRows(): Promise<void> {
       changeOptions.value = options
       dictionaries.value = Object.fromEntries(Object.entries(options).map(
           ([kind, entries]: [string, ChangeOptions[keyof ChangeOptions]]): [string, DictOption[]] =>
-              [kind, entries.map(({value, label}: ChangeOptions[keyof ChangeOptions][number]): DictOption => ({value, text: label}))]))
+              [kind, entries.map(asTextOption)]))
       rows.value = result.data.map((row: ChangeRow, i: number): ListRow => ({
         ...row, rowKey: row.eventId || 'deleted-' + i,
         objectName: row.recordCount > 1 ? row.recordCount + ' 条记录' : row.objectName,

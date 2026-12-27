@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts" name="Config">
+import {requiredInput} from '@/utils/validate'
 import type {Router, NavigationFailure} from 'vue-router'
 import type {FormRules, FormInstance} from 'element-plus'
 import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
@@ -164,9 +165,9 @@ const data: FormState = reactive<FormState>({
     configType: undefined
   } as ConfigQueryParams,
   rules: {
-    configName: [{required: true, whitespace: true, message: "参数名称不能为空", trigger: 'blur'}],
-    configKey: [{required: true, whitespace: true, message: "参数键名不能为空", trigger: 'blur'}],
-    configValue: [{required: true, whitespace: true, message: "参数键值不能为空", trigger: 'blur'}]
+    configName: [requiredInput('参数名称')],
+    configKey: [requiredInput('参数键名')],
+    configValue: [requiredInput('参数键值')]
   }
 })
 

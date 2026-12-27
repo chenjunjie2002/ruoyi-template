@@ -1,18 +1,33 @@
 // PC 和 uni-app 共用同一组输入与展示规则。金额在编辑、展示及提交时始终是十进制字符串。
-/** 前端校验大陆 11 位手机号码使用的格式。 */
-export const mobilePattern: RegExp = /^1[3-9]\d{9}$/
-/** 共享表单使用的邮箱格式校验规则。 */
-export const emailPattern: RegExp = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
-/** 前端账号输入长度的上下限，含边界。 */
-export const accountLength: { min: number; max: number } = {min: 2, max: 20}
-/** 默认密码规则中允许输入的字符范围。 */
-export const passwordPattern: RegExp = /^[^<>"'|\\]+$/
-/** 前端密码输入长度的上下限，含边界。 */
-export const passwordLength: { min: number; max: number } = {min: 6, max: 20}
 /** 金额输入和展示的默认小数位数。 */
 export const amountPrecision: 2 = 2
 /** 后端有符号整数排序字段允许的最大值。 */
 export const maxSortOrder: 2147483647 = 2_147_483_647
+/** 菜单路由参数的格式错误与合法对象示例。 */
+export const menuQueryMessage: string = '路由参数必须为 JSON 对象，例如 {"tab":"1"}'
+
+/**
+ * 生成排序字段的非负整数规则，表单和行内编辑共用相同边界。
+ *
+ * @param label - 排序字段名称
+ * @returns 排序范围与错误提示
+ */
+export function sortOrderConstraint(label: string): { required: true; type: 'integer'; min: number; max: number; message: string } {
+  return {required: true, type: 'integer', min: 0, max: maxSortOrder, message: label + '必须为 0 到 ' + maxSortOrder + ' 的整数'}
+}
+
+/**
+ * 校验数字输入框的数值或移动端尚未转换的原始文本。
+ *
+ * @param value - 待提交的排序值，文本仅允许十进制数字
+ * @returns 是否为后端整数范围内的非负整数
+ */
+export function validSortOrder(value?: number | string): boolean {
+  if (value == null || (typeof value === 'string' && !/^\d+$/.test(value))) return false
+  const order: number = Number(value)
+  return Number.isInteger(order) && order >= 0 && order <= maxSortOrder
+}
+
 /**
  * 菜单节点代码，M 目录，C 菜单，F 按钮。
  *

@@ -14,6 +14,41 @@ export const REGION_VERSION_CONFLICT_CODE: 120009 = 120009
 /** 无权访问业务资源时展示的统一提示。 */
 export const forbiddenMessage: '当前操作没有权限' = '当前操作没有权限'
 
+/** 请求无法连接到服务端时的默认提示。 */
+export const connectionError: string = '后端接口连接异常'
+/** 文件传输失败时的兜底提示。 */
+export const uploadError: string = '上传失败'
+/** 图片上传未成功且请求层尚未提示时的文案。 */
+export const imageUploadError: string = '上传图片失败'
+/** 图片预览或裁剪无法读取所选文件时的提示。 */
+export const imageReadError: string = '图片无法读取，请重新选择'
+/** 剪贴板写入未成功时的提示。 */
+export const copyError: string = '复制失败'
+/** 编辑记录缺少乐观锁版本时的提示。 */
+export const missingVersionError: string = '记录缺少版本号'
+
+/**
+ * 根据请求失败原因选择连接或超时提示，保留调用方已知的其他错误。
+ *
+ * @param reason - 请求适配器返回的错误信息
+ * @param fallback - 无法识别时使用的提示，移动端默认隐藏底层网络细节
+ * @returns 面向用户的请求失败提示
+ */
+export function networkErrorMessage(reason: string, fallback: string = connectionError): string {
+  if (reason.includes('timeout')) return '系统接口请求超时'
+  return reason === 'Network Error' ? connectionError : fallback
+}
+
+/**
+ * 判断请求层是否已处理错误提示，避免页面重复弹出。
+ *
+ * @param error - 请求拒绝或页面捕获的异常
+ * @returns 错误已标记为提示过时返回 true
+ */
+export function isNotified(error: unknown): error is {notified: true} {
+  return typeof error === 'object' && error !== null && 'notified' in error && error.notified === true
+}
+
 /**
  * 识别普通业务及地区管理的版本冲突。
  *

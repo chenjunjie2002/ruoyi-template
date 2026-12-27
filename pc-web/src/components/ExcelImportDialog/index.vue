@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import {isNotified} from '@shared/error-code'
 import type {Ref, ComputedRef, VNode} from 'vue'
 import {ElMessageBox, type UploadInstance} from 'element-plus'
 import modal from '@/plugins/modal'
@@ -131,7 +132,7 @@ async function uploadExcel({file}: {file: File}): Promise<R<void>> {
  */
 function handleError(error: Error & {notified?: boolean, code?: string}): void {
   if (error?.code === 'ERR_CANCELED') return
-  if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) modal.msgError('文件导入失败')
+  if (!isNotified(error)) modal.msgError('文件导入失败')
   // 部分记录可能已经导入，失败后仍需刷新。
   emit('complete')
 }

@@ -197,8 +197,8 @@ import {statusTone} from '@shared/button-actions'
 import {handleTree, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
-import {isMenuQuery, menuPayload, menuSwitch, menuType, rootId} from '@shared/ui-fields'
-import {sortOrderRule, validSortOrder} from '@/utils/validate'
+import {isMenuQuery, menuQueryMessage, menuPayload, menuSwitch, menuType, rootId} from '@shared/ui-fields'
+import {requiredInput, sortOrderRule, validSortOrder} from '@/utils/validate'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort,} from "@/api/system/menu"
@@ -272,9 +272,9 @@ const data: FormState = reactive<FormState>({
     visible: undefined
   } as MenuQueryParams,
   rules: {
-    menuName: [{required: true, whitespace: true, message: "菜单名称不能为空", trigger: 'blur'}],
+    menuName: [requiredInput('菜单名称')],
     orderNum: [sortOrderRule],
-    path: [{required: true, whitespace: true, message: "路由地址不能为空", trigger: 'blur'}],
+    path: [requiredInput('路由地址')],
     query: [{
       /**
        * 检查菜单预设路由参数是否满足查询对象格式。
@@ -284,7 +284,7 @@ const data: FormState = reactive<FormState>({
        * @returns 参数是否符合路由查询格式
        */
       validator: (_rule: unknown, value: unknown): boolean => isMenuQuery(value),
-      message: '路由参数必须为 JSON 对象，例如 {"tab":"1"}',
+      message: menuQueryMessage,
       trigger: 'blur'
     }]
   },

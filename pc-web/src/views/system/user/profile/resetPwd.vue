@@ -17,6 +17,8 @@
 </template>
 
 <script setup lang="ts">
+import {requiredRule} from '@shared/utils/form'
+import {confirmPasswordRule} from '@/utils/validate'
 import type {FormRules, FormInstance} from 'element-plus'
 import type {Ref, TemplateRef} from 'vue'
 import tab from '@/plugins/tab'
@@ -59,29 +61,13 @@ const user: UserProfilePwd = reactive<UserProfilePwd>({
   confirmPassword: undefined
 })
 
-/**
- * 核对确认密码与新密码是否一致。
- *
- * @param _rule - 表单校验器传入的规则
- * @param value - 确认密码输入值
- * @param callback - 校验完成回调，不一致时传入错误
- */
-const equalToPassword: (rule: unknown, value: string, callback: (error?: Error) => void) => void = (_rule: unknown, value: string, callback: (error?: Error) => void): void => {
-  if (user.newPassword !== value) {
-    callback(new Error("两次输入的密码不一致"))
-  } else {
-    callback()
-  }
-}
-
 /** 当前密码必填、新密码格式和两次输入一致性的校验规则。 */
 const rules: FormRules = {
-  oldPassword: [{required: true, message: "旧密码不能为空", trigger: 'blur'}],
-  confirmPassword: [{required: true, message: "确认密码不能为空", trigger: 'blur'}, {
-    required: true,
-    validator: equalToPassword,
-    trigger: 'blur'
-  }]
+  oldPassword: [{...requiredRule('旧密码'), trigger: 'blur'}],
+  confirmPassword: [
+    {...requiredRule('确认密码'), trigger: 'blur'},
+    confirmPasswordRule((): string | undefined => user.newPassword)
+  ]
 }
 
 /**

@@ -111,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import {copyError} from '@shared/error-code'
 import type {Router} from 'vue-router'
 import type {R} from '@/types'
 import type {Ref, ComputedRef, WritableComputedRef} from 'vue'
@@ -222,7 +223,7 @@ async function copyText(text: string): Promise<void> {
     await copy(text)
     modal.msgSuccess('已复制')
   } catch {
-    modal.msgError('复制失败')
+    modal.msgError(copyError)
   }
 }
 

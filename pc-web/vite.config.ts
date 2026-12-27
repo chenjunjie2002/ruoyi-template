@@ -57,6 +57,8 @@ export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
             port: 80,
             host: true,
             open: true,
+            // 允许开发服务器读取共享样式引用的字体和图片。
+            fs: {allow: [__dirname, path.resolve(__dirname, '../shared/assets')]},
             proxy: {
                 // https://cn.vitejs.dev/config/#server-proxy
                 '/dev-api': {

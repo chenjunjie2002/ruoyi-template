@@ -9,6 +9,7 @@
 </template>
 
 <script setup lang="ts">
+import {isNotified} from '@shared/error-code'
 import type {ActionStyle} from '@shared/button-actions'
 import type {ComputedRef, ModelRef} from 'vue'
 import {buttonActions} from '@shared/button-actions'
@@ -53,7 +54,7 @@ async function run(): Promise<void> {
     await props.action()
   } catch (error: unknown) {
     // 请求拦截器已提示的业务错误不再上抛为未处理的点击事件。
-    if (!(error && typeof error === 'object' && 'notified' in error && error.notified) && error !== 'cancel' && error !== 'close') throw error
+    if (!isNotified(error) && error !== 'cancel' && error !== 'close') throw error
   } finally {
     pending = false
     busy.value = false

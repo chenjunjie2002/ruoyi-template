@@ -1,3 +1,4 @@
+import type {LabelOption} from './stores/dict'
 import {rootId} from './ui-fields'
 
 /**
@@ -439,6 +440,21 @@ const schema: {options: FilterOptions, tables: Record<FilterResource, TableDefin
     }
   }
 }
+
+/**
+ * 未指定回显样式时使用默认标签。
+ *
+ * @see [DictListClass.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DictListClass.java)
+ */
+export const defaultListClass: 'default' = 'default'
+
+/**
+ * 编辑页与筛选器从同一份回显样式表读取中文名和编码。
+ *
+ * @see [DictListClass.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DictListClass.java)
+ */
+export const listClassOptions: readonly LabelOption[] = Object.entries(schema.options.listClass)
+    .map(([value, label]: [string, string]): LabelOption => ({value, label}))
 
 // 筛选和上传任务的状态、来源名称使用同一份选项。
 /**

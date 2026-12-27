@@ -1,4 +1,5 @@
 /** 列表与编辑失败、延迟响应、键盘定位和草稿保护。写入请求仅在浏览器内模拟。 */
+import {overflowOrders} from '../../../shared/tests/fixtures.ts'
 import type {Page, Locator, Route, Response, APIResponse} from 'playwright-core'
 import type {TreeSelect} from '../../src/types/api/common.ts'
 import type {JsonRow, JsonResult, UserDetail} from './support.ts'
@@ -11,13 +12,20 @@ const fields: { post: string; config: string; dict: string; user: string; role: 
   menu: '菜单名称', dept: '部门名称', notice: '公告标题', region: '地区名称'
 }
 
+/**
+ * 检查排序输入上下界，确保越界后保留原始输入。
+ *
+ * @param control - 待测试的排序输入框
+ * @returns 排序值及失焦错误提示检查任务
+ */
 async function sortBoundaries(control: Locator): Promise<void> {
   const box: Locator = control.locator('xpath=ancestor::*[contains(@class, "field-item")][1]')
-  for (const value of [maxSortOrder, maxSortOrder + 1, 1.7, -1, '9'.repeat(40), '', 0]) {
+  const values: (number | string)[] = [maxSortOrder, ...overflowOrders, 1.7, -1, '9'.repeat(40), '', 0]
+  for (const value of values) {
     await control.fill(String(value))
     await control.blur()
     const valid: boolean = value === 0 || value === maxSortOrder
-    if (valid || value === maxSortOrder + 1 || value === -1) {
+    if (valid || overflowOrders.includes(String(value)) || value === -1) {
       assert.equal(await control.inputValue(), String(value), '排序值不应自动截断')
     }
     await box.locator('.el-form-item__error').waitFor({state: valid ? 'hidden' : 'visible', timeout: 3000})

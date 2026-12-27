@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert'
-import {randomBytes} from 'node:crypto'
+import {generatedPassword, testEmail, testPhone} from '../../shared/tests/fixtures.ts'
 import type {Page, Route, Locator, FileChooser, Response} from 'playwright-core'
 import {VERSION_CONFLICT_CODE} from '../../shared/error-code.ts'
 import {controls, whileSaving, type Controls} from './h5-browser.mts'
@@ -36,9 +36,19 @@ export async function verifyPublic(page: Page): Promise<void> {
     }
 }
 
+/**
+ * 用隔离临时账号检查个人资料、联系方式、头像及密码修改。
+ *
+ * @param page - 临时用户页面
+ * @param id - 隔离账号标识
+ * @param password - 临时账号的初始密码
+ * @param open - 按视口尺寸创建第二个浏览器会话
+ * @returns 个人中心场景及临时密码恢复任务
+ * @throws 页面回显或提交结果与预期不符时拒绝
+ */
 export async function verifyAccount(page: Page, id: string, password: string, open: (width: number, height: number) => Promise<Page>): Promise<void> {
     const {login, logout, show, click, text, checkWidth, field, fill, tab, response, back, confirm, chooseImage}: Controls = controls(page)
-    const updated: string = randomBytes(8).toString('hex') + 'Bc2'
+    const updated: string = generatedPassword()
 
     function saveWithDelay(path: string, keys: string[]): Promise<Response> {
         return whileSaving(page, path, (): Promise<Response> => response(path, (): Promise<void> => click('.mobile-panel .primary')), async (): Promise<void> => {
@@ -79,19 +89,19 @@ export async function verifyAccount(page: Page, id: string, password: string, op
     await response('/system/user/profile/detail', (): Promise<void> => text('编辑资料').click(), false)
     await show('.page-retry').waitFor()
     const primaryProfile: Response = await response('/system/user/profile/detail', (): Promise<void> => click('.page-retry'))
-    const phone: string = '139' + String(randomBytes(4).readUInt32LE() % 100000000).padStart(8, '0')
+    const phone: string = testPhone()
     const nickname: string = '移动用户' + id
     const finalNickname: string = nickname + '新'
     await fill('nickName', nickname)
     await fill('phonenumber', '123')
-    await fill('email', id + '@example.invalid')
+    await fill('email', testEmail(id))
     await click('.mobile-panel .primary')
     await text('请输入正确的手机号码').waitFor()
     await fill('phonenumber', phone)
     await fill('email', 'incorrect')
     await click('.mobile-panel .primary')
     await text('请输入正确的邮箱地址').waitFor()
-    await fill('email', id + '@example.invalid')
+    await fill('email', testEmail(id))
     await page.locator('#field-sex .checklist-box:visible').first().click()
     await show('.edit-indicator').waitFor()
     await page.evaluate((): void => history.back())
@@ -117,7 +127,7 @@ export async function verifyAccount(page: Page, id: string, password: string, op
         const draft: string = '草稿' + id
         await stale.fill('nickName', draft)
         await stale.fill('phonenumber', phone)
-        await stale.fill('email', id + '@example.invalid')
+        await stale.fill('email', testEmail(id))
         const saved: Response = await saveWithDelay(edit, ['nickName', 'phonenumber', 'email'])
         assert.equal(saved.request().postDataJSON().version, version)
         const firstSession: string = saved.request().headers().authorization

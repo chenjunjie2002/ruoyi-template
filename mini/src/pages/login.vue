@@ -55,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import {captchaRequired, passwordPrompt} from '@shared/utils/form'
 import type {R} from '@/utils/request'
 import {colorIcon} from '@shared/color-icons'
 import LiquidMetal from '@/components/LiquidMetal.vue'
@@ -178,12 +179,12 @@ function invalid(key: string, message: string): void {
 async function handleLogin(): Promise<void> {
   if (submitting.value) return
   if (!loginForm.value.username.trim()) return invalid('username', '请输入账号')
-  if (!loginForm.value.password) return invalid('password', '请输入密码')
+  if (!loginForm.value.password) return invalid('password', passwordPrompt)
   submitting.value = true
   try {
     if (captchaEnabled.value && !loginForm.value.uuid) await getCode()
     if (captchaEnabled.value && !loginForm.value.uuid) return
-    if (captchaEnabled.value && !loginForm.value.code) return invalid('code', '请输入验证码')
+    if (captchaEnabled.value && !loginForm.value.code) return invalid('code', captchaRequired.message)
     await useUserStore().login(loginForm.value)
     tab.reLaunch('/pages/index')
   } catch {

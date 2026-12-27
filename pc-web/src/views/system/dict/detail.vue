@@ -65,8 +65,8 @@
             <div class="dict-cell">
               <div class="dict-cell-key"><field-label label="标签"/></div>
               <div class="dict-cell-val">
-                <el-tag v-if="(item.listClass && item.listClass !== 'default') || statusTone(item.dictLabel)" :class="statusTone(item.dictLabel)"
-                        :type="item.listClass === 'default' ? undefined : item.listClass || undefined" size="small">{{
+                <el-tag v-if="(item.listClass && item.listClass !== defaultListClass) || statusTone(item.dictLabel)" :class="statusTone(item.dictLabel)"
+                        :type="item.listClass === defaultListClass ? undefined : item.listClass || undefined" size="small">{{
                     item.dictLabel
                   }}
                 </el-tag>
@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import {defaultListClass} from '@shared/table-filters'
 import type {SysDictType, PageRes} from '@/types'
 import type {PropType, Ref, ComputedRef} from 'vue'
 import {statusTone} from '@shared/button-actions'

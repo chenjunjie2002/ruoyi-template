@@ -6,7 +6,7 @@ import {guardRequest} from '@/utils/version'
 import axios from 'axios'
 import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {getToken} from '@/utils/auth'
-import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE, WARNING_CODE} from '@shared/error-code'
+import {errorMessage, SUCCESS_CODE, UNAUTHORIZED_CODE, WARNING_CODE, isNotified, networkErrorMessage} from '@shared/error-code'
 import type {BasePageDto, PageRes, R} from '@/types/api/common'
 import {blobValidate} from '@/utils/ruoyi'
 import {saveAs} from 'file-saver'
@@ -148,14 +148,9 @@ service.interceptors.response.use((res: AxiosResponse<ApiResponse>): AxiosRespon
     },
     (error: Error & {config?: RequestOptions}): Promise<never> => {
         if (axios.isCancel(error)) return Promise.reject(error)
-        let {message}: typeof error = error
-        if (message == "Network Error") {
-            message = "后端接口连接异常"
-        } else if (message.includes("timeout")) {
-            message = "系统接口请求超时"
-        } else if (message.includes("Request failed with status code")) {
-            message = "系统接口" + message.slice(-3) + "异常"
-        }
+        const message: string = error.message.includes('Request failed with status code')
+            ? '系统接口' + error.message.slice(-3) + '异常'
+            : networkErrorMessage(error.message, error.message)
         if (!error.config?.silentError) reportError(message)
         return Promise.reject(Object.assign(error, {message, notified: !error.config?.silentError}))
     }
@@ -181,7 +176,7 @@ export async function download(url: string, params: Partial<BasePageDto> & Recor
             checkResponse(JSON.parse(await response.data.text()))
         }
     } catch (error: unknown) {
-        if (axios.isCancel(error) || (error instanceof Error && 'notified' in error && error.notified)) return
+        if (axios.isCancel(error) || isNotified(error)) return
         reportError('下载文件出现错误，请联系管理员！')
     } finally {
         loading.close()

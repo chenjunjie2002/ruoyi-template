@@ -3,6 +3,9 @@ import type {R} from '../types/common'
 import type {Credentials, LoginInfoResult, UserInfoResult} from '../types/login'
 import type {PermissionState} from '../hooks/usePermission'
 
+/** 用户切换会话后拒绝旧请求结果的提示。 */
+export const sessionChangedMessage: string = '登录状态已改变，请重新操作'
+
 /** 从账号详情或本地缓存恢复的用户资料。 */
 interface UserProfile extends PermissionState {
     /** 用户编号，未登录时为空字符串 */
@@ -121,7 +124,7 @@ export function createUserState<Token extends string | undefined>(
 export function createUserActions(state: UserState, services: SessionServices): UserActions {
     // 同时核对本地状态和跨窗口共享的令牌，旧请求不得覆盖新会话。
     function checkOwner(owner: string | undefined, stored: string | undefined): void {
-        if (state.token !== owner || services.getToken() !== stored) throw new Error('登录状态已改变，请重新操作')
+        if (state.token !== owner || services.getToken() !== stored) throw new Error(sessionChangedMessage)
     }
 
     async function login({username, password, code, uuid}: Credentials): Promise<void> {

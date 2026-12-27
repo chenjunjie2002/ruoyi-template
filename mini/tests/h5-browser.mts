@@ -1,5 +1,5 @@
 import type {AddressInfo} from 'node:net'
-import type {BasePageDto, PageRes} from '../src/utils/request.ts'
+import {assertBusinessCode, assertJsonRequest, assertLoginLocked, assertPagination, expectedSuccessCode, type JsonResult} from '../../shared/tests/assertions.ts'
 import {strict as assert} from 'node:assert'
 import {createServer, type Server, type ServerResponse, type IncomingMessage} from 'node:http'
 import {readFile} from 'node:fs/promises'
@@ -32,6 +32,12 @@ export interface BrowserSession {
     errors: string[]
 }
 
+/**
+ * 启动隔离的 H5 预览服务和浏览器，逐个检查业务请求及分页响应。
+ *
+ * @returns 包含页面工厂、访问记录和关闭方法的会话
+ * @throws 无法启动本地服务器或浏览器时拒绝
+ */
 export async function launch(): Promise<BrowserSession> {
     const server: Server = createServer(async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
         try {
@@ -104,16 +110,18 @@ export async function launch(): Promise<BrowserSession> {
             if (url.origin !== host || !url.pathname.startsWith(prefix + '/')) return
             const path: string = url.pathname.slice(prefix.length)
             paths.add(path)
-            if (!res.ok() || url.search || res.request().method() !== 'POST') errors.push(path + ' 请求或响应异常')
-            const body: BasePageDto = res.request().postDataJSON()
-            if (!body || Array.isArray(body) || 'params' in body) errors.push(path + ' 非标准请求体')
-            if ('pageNum' in body) {
-                void res.json().then((json: PageRes<unknown>): void => {
-                    if (json.code !== 200) return
-                    if (!Array.isArray(json.data) || 'rows' in json || json.pageNum !== body.pageNum ||
-                        json.pageSize !== body.pageSize || json.pages !== Math.ceil(json.total / body.pageSize) ||
-                        !('message' in json)) errors.push(path + ' 分页契约错误')
-                }).catch((): number => errors.push(path + ' 分页解析错误'))
+            if (!res.ok() || url.search) errors.push(path + ' 请求或响应异常')
+            try {
+                const body: unknown = res.request().postDataJSON()
+                assertJsonRequest(path, res.request().method(), res.request().headers()['content-type'], body)
+                if ('pageNum' in body) {
+                    void res.json().then((json: JsonResult): void => {
+                        if (json.code === expectedSuccessCode) assertPagination(path, body, json)
+                        else assertBusinessCode(path, json.code, false)
+                    }).catch((): number => errors.push(path + ' 分页解析或契约错误'))
+                }
+            } catch {
+                errors.push(path + ' 非标准请求体')
             }
         })
         await page.goto(host + '/#/pages/login')
@@ -164,6 +172,12 @@ export interface Controls {
     chooseImage(selector: string): Promise<void>
 }
 
+/**
+ * 为 H5 页面绑定操作方法，按共享契约检查业务码和登录在途状态。
+ *
+ * @param page - 当前移动端浏览器页面
+ * @returns 页面控件和请求等待方法
+ */
 export function controls(page: Page): Controls {
     const show: Controls['show'] = (css: string): Locator => page.locator(css + ':visible').last()
     // uni-button 是自定义元素，Playwright 默认不会等它解除 disabled。
@@ -185,7 +199,7 @@ export function controls(page: Page): Controls {
             page.waitForResponse((r: Response): boolean => new URL(r.url()).pathname === prefix + path), act()
         ])
         const json: {code: number} = await res.json()
-        if (expected !== (json.code === 200)) throw new Error(path + ' 业务码 ' + json.code)
+        assertBusinessCode(path, json.code, expected)
         return res
     }
 
@@ -204,7 +218,7 @@ export function controls(page: Page): Controls {
             await fill('password', password.slice(0, -1))
             await page.keyboard.insertText(password.slice(-1))
             await response('/login', (): Promise<void> => field('password').press('Enter'))
-            assert(lockedForm, '等待登录时不能切换账号和密码')
+            assertLoginLocked(lockedForm)
         } else {
             await fill('password', password)
             await response('/login', (): Promise<void> => click('.login-btn'))

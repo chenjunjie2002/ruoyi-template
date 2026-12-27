@@ -96,6 +96,8 @@
 </template>
 
 <script setup lang="ts">
+import {defaultListClass, listClassOptions} from '@shared/table-filters'
+import {asTextOption} from '@shared/stores/dict'
 import type {R} from '@/utils/request'
 import type {DictOption} from '@/store/modules/dict'
 import TreeGuides from '@/components/TreeGuides.vue'
@@ -105,9 +107,11 @@ import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
-import {isMenuQuery, maxSortOrder, menuPayload, pageSelection} from '@shared/ui-fields'
+import {isMenuQuery, menuPayload, menuQueryMessage, pageSelection, sortOrderConstraint, validSortOrder} from '@shared/ui-fields'
 import {buttonActions, statusTone} from '@shared/button-actions'
-import {mobilePattern, emailPattern} from '@/utils/validate'
+import {
+  accountLength, emailRule, fieldError, lengthRule, mobileRule, passwordLength, requiredText, type FormRule
+} from '@shared/utils/form'
 import {computed, nextTick, ref, shallowRef, type Ref, type ComputedRef, type ShallowRef} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
@@ -120,7 +124,6 @@ import {
   menuSwitch,
   menuType,
   normalStatus,
-  passwordLength,
   rootId,
   workPages,
   yesNo
@@ -133,7 +136,7 @@ import useDictStore from '@/store/modules/dict'
 import auth from '@/plugins/auth'
 import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
-import {forbiddenMessage} from '@shared/error-code'
+import {forbiddenMessage, imageUploadError, isNotified, missingVersionError} from '@shared/error-code'
 
 /** 工作台表单单个字段的编辑配置。 */
 interface FormField {
@@ -248,7 +251,7 @@ const email: FormField = {key: 'email', label: '邮箱', max: 50}
 /** 各类工作台编辑页面的字段顺序和输入限制。 */
 const fields: Record<EditablePage, FormField[]> = {
   user: [
-    {key: 'userName', label: '用户名称', required: true, max: 20},
+    {key: 'userName', label: '用户名称', required: true, max: accountLength.max},
     {key: 'nickName', label: '用户昵称', required: true, max: 30},
     {key: 'phonenumber', label: '手机号码', max: 11},
     {key: 'deptId', label: '部门名称', select: true},
@@ -308,7 +311,7 @@ const fields: Record<EditablePage, FormField[]> = {
     status,
     {key: 'dictType', label: '字典类型', readonly: true, required: true},
     {key: 'cssClass', label: '样式属性', max: 100},
-    {key: 'listClass', label: '回显样式', select: true, initial: 'default'},
+    {key: 'listClass', label: '回显样式', select: true, initial: defaultListClass},
     {key: 'isDefault', label: '是否默认', dict: 'sys_yes_no', initial: yesNo.no},
     remark
   ],
@@ -454,13 +457,7 @@ async function loadOptions(data?: UserDetail): Promise<void> {
       {text: '是', value: menuSwitch.yes}, {text: '否', value: menuSwitch.no}
     ].map(withTone)
   }
-  if (type.value === 'data') {
-    choices.listClass = [
-      {text: '默认', value: 'default'}, {text: '主要', value: 'primary'},
-      {text: '成功', value: 'success'}, {text: '信息', value: 'info'},
-      {text: '警告', value: 'warning'}, {text: '危险', value: 'danger'}
-    ]
-  }
+  if (type.value === 'data') choices.listClass = listClassOptions.map(asTextOption)
   loadedOptions.value = choices
 }
 
@@ -582,7 +579,7 @@ async function loadForm(): Promise<void> {
       values[field.key] = typeof value === 'string' || typeof value === 'number' ? value : field.initial ?? ''
     }
     if (id.value) {
-      if (typeof record.version !== 'number') throw new Error('记录缺少版本号')
+      if (typeof record.version !== 'number') throw new Error(missingVersionError)
       values[page.value.id] = id.value
       values.version = record.version
     }
@@ -665,7 +662,7 @@ async function insertImages(range: {index: number}, files: File[]): Promise<void
     }
     editor.setSelection(index, 0)
   } catch (error: unknown) {
-    if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
+    if (!isNotified(error)) modal.msgError(imageUploadError)
   } finally {
     uploading.value = false
   }
@@ -692,7 +689,7 @@ async function uploadInlineImages(): Promise<boolean> {
       image.src = url
       form.value.noticeContent = editor.root.innerHTML
     } catch (error: unknown) {
-      if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
+      if (!isNotified(error)) modal.msgError(imageUploadError)
       return false
     }
   }
@@ -733,18 +730,14 @@ const fieldErrors: ComputedRef<Record<string, string>> = computed<Record<string,
     const key: string = item.key
     if (!submitted.value && !touched.value.has(key)) continue
     const value: string = String(form.value[key] ?? '')
-    if (item.required && !value.trim()) errors[key] = item.label + '不能为空'
-    else if (item.input === 'number' && (!/^\d+$/.test(value) || Number(value) > maxSortOrder)) {
-      errors[key] = item.label + '必须为 0 到 ' + maxSortOrder + ' 的整数'
-    } else if (key === 'query' && !isMenuQuery(value)) {
-      errors[key] = '请输入 JSON 对象，例如 {"tab":1}'
-    } else if (key === 'password' && (value.length < passwordLength.min || value.length > passwordLength.max)) {
-      errors[key] = '长度在 ' + passwordLength.min + ' 到 ' + passwordLength.max + ' 个字符'
-    } else if (value && key === 'phonenumber' && !mobilePattern.test(value)) {
-      errors[key] = '请输入正确的手机号码'
-    } else if (value && key === 'email' && !emailPattern.test(value)) {
-      errors[key] = '请输入正确的邮箱地址'
-    }
+    const rules: FormRule[] = item.required ? [requiredText(item.label)] : []
+    if (key === 'password') rules.push(lengthRule(item.label, passwordLength))
+    if (key === 'phonenumber') rules.push(mobileRule)
+    if (key === 'email') rules.push(emailRule)
+    const message: string = fieldError(value, rules)
+    if (message) errors[key] = message
+    else if (item.input === 'number' && !validSortOrder(value)) errors[key] = sortOrderConstraint(item.label).message
+    else if (key === 'query' && !isMenuQuery(value)) errors[key] = menuQueryMessage
   }
   return errors
 })
@@ -779,7 +772,7 @@ async function submit(): Promise<void> {
     }
     // #endif
     if (id.value) {
-      if (data.version === undefined) throw new Error('记录缺少版本号')
+      if (data.version === undefined) throw new Error(missingVersionError)
       await api.update({...data, version: data.version})
     } else {
       await api.add(data)

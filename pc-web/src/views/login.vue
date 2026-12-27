@@ -83,6 +83,8 @@
 </template>
 
 <script setup lang="ts">
+import {isNotified} from '@shared/error-code'
+import {accountRequired, captchaRequired, passwordRequired} from '@shared/utils/form'
 import type {RouteLocationNormalizedLoaded, Router, RouteLocationResolvedGeneric} from 'vue-router'
 import type {CaptchaInfoResult, R} from '@/types'
 import type {FormRules, FormInstance} from 'element-plus'
@@ -118,9 +120,9 @@ const loginForm: Ref<LoginForm> = ref<LoginForm>({
 
 /** 登录表单中账号、密码和验证码的校验规则。 */
 const loginRules: FormRules = {
-  username: [{required: true, trigger: 'blur', message: "请输入您的账号"}],
-  password: [{required: true, trigger: 'blur', message: "请输入您的密码"}],
-  code: [{required: true, trigger: 'change', message: "请输入验证码"}]
+  username: [{...accountRequired, trigger: 'blur'}],
+  password: [{...passwordRequired, trigger: 'blur'}],
+  code: [{...captchaRequired, trigger: 'change'}]
 }
 
 const codeUrl: Ref<string> = ref<string>("")
@@ -166,7 +168,7 @@ async function handleLogin(): Promise<void> {
     await router.replace({path: target.path, query: {...target.query, ...extra}, hash: target.hash})
   } catch (error: unknown) {
     if (captchaEnabled.value) getCode()
-    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
+    if (!isNotified(error)) throw error
   } finally {
     loading.value = false
   }

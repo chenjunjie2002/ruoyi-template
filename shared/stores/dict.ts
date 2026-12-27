@@ -1,6 +1,59 @@
 import type {R} from '../types/common'
 import type {DictItem} from '../types/system/dict'
 
+/** 字典列表和标签组件共同使用的值与样式。 */
+interface DictOptionStyle {
+    /** 保留服务端字符串编码，包括空串和字符串零。 */
+    value: string
+    /** 字典标签的展示类型。 */
+    elTagType?: string
+    /** 字典标签的自定义样式类。 */
+    elTagClass?: string
+}
+
+/** 使用 label 作为展示文本的字典选项。 */
+export interface LabelOption extends DictOptionStyle {
+    /** 选项显示名称。 */
+    label: string
+}
+
+/** 使用 text 作为展示文本的字典选项。 */
+export interface TextOption extends DictOptionStyle {
+    /** 选项显示名称。 */
+    text: string
+}
+
+/**
+ * 将接口记录转换为选择器与标签可直接使用的字典选项。
+ *
+ * @param item - 服务端返回的单条字典数据
+ * @returns 保留原值及样式的 label 选项
+ */
+export function labelOption(item: DictItem): LabelOption {
+    return {label: item.dictLabel, value: item.dictValue, elTagType: item.listClass, elTagClass: item.cssClass}
+}
+
+/**
+ * 将字典和筛选选项的展示字段改为 text，保留字典编码和样式。
+ *
+ * @param option - 使用 label 的候选项
+ * @returns 适用于筛选器及移动端选择器的选项
+ */
+export function asTextOption(option: LabelOption): TextOption {
+    const {label, ...style}: LabelOption = option
+    return {...style, text: label}
+}
+
+/**
+ * 为读取 text 的选择器转换字典记录，沿用相同的字典值及样式。
+ *
+ * @param item - 服务端返回的单条字典数据
+ * @returns 仅用 text 表示标签的选项
+ */
+export function textOption(item: DictItem): TextOption {
+    return asTextOption(labelOption(item))
+}
+
 /** 当前应用实例内按类型管理字典选项缓存与查询的接口。 */
 export interface DictStore<T> {
     /** 按类型标识缓存的端内字典选项 */

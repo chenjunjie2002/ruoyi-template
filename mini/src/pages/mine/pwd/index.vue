@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import {isNotified} from '@shared/error-code'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {protectEditor, locateField} from '@/utils/common'
@@ -37,7 +38,8 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {updateUserPwd} from "@/api/system/user"
 import {nextTick, reactive, ref, type Ref} from "vue"
 import {onReady} from "@dcloudio/uni-app"
-import {passwordLength} from '@/utils/constant'
+import {newPasswordLength, passwordMismatch, requiredRule, samePassword} from '@shared/utils/form'
+import {uniRules, type UniFormRule} from '@/utils/validate'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
@@ -78,56 +80,20 @@ const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON
   user.oldPassword || '', user.newPassword || '', user.confirmPassword || ''
 ]), (): boolean => submitting.value)
 guard.begin()
-/** 密码修改表单的输入校验规则。 */
-interface PasswordRule {
-  /** 是否必填。 */
-  required?: boolean
-  /** 最少字符数。 */
-  minLength?: number
-  /** 最多字符数。 */
-  maxLength?: number
-  /** 校验新密码规则或两次输入是否一致。 */
-  validateFunction?: (rule: unknown, value: string) => boolean
-  /** 校验失败提示。 */
-  errorMessage: string
-}
-const rules: Ref<Record<keyof typeof user, {rules: PasswordRule[]}>> = ref<Record<keyof typeof user, {rules: PasswordRule[]}>>({
-  oldPassword: {
-    rules: [{
-      required: true,
-      errorMessage: '旧密码不能为空'
-    }]
-  },
-  newPassword: {
-    rules: [{
-      required: true,
-      errorMessage: '新密码不能为空',
-    }, {
-      minLength: passwordLength.min,
-      maxLength: passwordLength.max,
-      errorMessage: '长度在 6 到 20 个字符'
-    }]
-  },
+/** 密码修改使用共享长度和一致性规则，当前密码只检查必填。 */
+const rules: Record<keyof typeof user, {rules: UniFormRule[]}> = {
+  oldPassword: {rules: uniRules([requiredRule('旧密码')])},
+  newPassword: {rules: uniRules([requiredRule('新密码'), newPasswordLength])},
   confirmPassword: {
-    rules: [{
-      required: true,
-      errorMessage: '确认密码不能为空'
-    }, {
-      /**
-       * 检查确认密码与新密码是否一致。
-       *
-       * @param _rule - 表单提供的规则对象
-       * @param value - 再次输入的密码
-       * @returns 与新密码一致时为 true
-       */
-      validateFunction: (_rule: unknown, value: string): boolean => user.newPassword === value,
-      errorMessage: '两次输入的密码不一致'
+    rules: [...uniRules([requiredRule('确认密码')]), {
+      validateFunction: (_rule: unknown, value: string): boolean => samePassword(user.newPassword, value),
+      errorMessage: passwordMismatch
     }]
   }
-})
+}
 
 onReady((): void => {
-  form.value!.setRules(rules.value)
+  form.value!.setRules(rules)
 })
 
 /**
@@ -147,7 +113,7 @@ async function submit(): Promise<void> {
     tab.navigateBack('/pages/mine/index')
   } catch (error: unknown) {
     if (Array.isArray(error)) await locateField(error[0]?.key)
-    else if (!(error as {notified?: boolean})?.notified) modal.msgError(error instanceof Error ? error.message : '修改失败')
+    else if (!isNotified(error)) modal.msgError(error instanceof Error ? error.message : '修改失败')
   } finally {
     submitting.value = false
   }

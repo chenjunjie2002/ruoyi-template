@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import {imageUploadError} from '@shared/error-code'
 import type {Ref, ComputedRef, TemplateRef, Reactive} from 'vue'
 import modal from '@/plugins/modal'
 import axios from 'axios'
@@ -233,7 +234,7 @@ function uploadedSuccessfully(): void {
  */
 function handleUploadError(error: Error, file: UploadFile): void {
   if (!pending.delete(file.uid)) return
-  if (!axios.isCancel(error)) modal.msgError(error.message || '上传图片失败')
+  if (!axios.isCancel(error)) modal.msgError(error.message || imageUploadError)
   uploadedSuccessfully()
 }
 

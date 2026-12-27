@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import {imageReadError, imageUploadError, isNotified} from '@shared/error-code'
 import type {TemplateRef, Ref, CSSProperties} from 'vue'
 import type {R} from '@/types'
 import ImageCropper from '@/components/ImageCropper.vue'
@@ -139,7 +140,7 @@ function imageLoaded(status: string): void {
   if (pendingFile || (!dirty.value && image.value !== userStore.avatar)) return loadImage()
   if (status !== 'success') {
     ready.value = false
-    if (dirty.value) modal.msgError("图片无法读取，请重新选择")
+    if (dirty.value) modal.msgError(imageReadError)
   }
 }
 
@@ -186,7 +187,7 @@ async function uploadImg(): Promise<void> {
     emit('saved')
     modal.msgSuccess("修改成功")
   } catch (error: unknown) {
-    if (!axios.isCancel(error) && !(error && typeof error === 'object' && 'notified' in error && error.notified)) modal.msgError("上传图片失败")
+    if (!axios.isCancel(error) && !isNotified(error)) modal.msgError(imageUploadError)
   } finally {
     uploading.value = false
   }

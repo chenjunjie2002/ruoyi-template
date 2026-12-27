@@ -27,10 +27,10 @@
                    @update:selection="handleSelectionChange">
       <template #dictLabel="{ row }">
         <span
-            v-if="(!row.listClass || row.listClass === 'default') && !row.cssClass && !statusTone(row.dictLabel)">{{
+            v-if="(!row.listClass || row.listClass === defaultListClass) && !row.cssClass && !statusTone(row.dictLabel)">{{
             row.dictLabel
           }}</span>
-        <el-tag v-else :type="row.listClass === 'default' ? undefined : row.listClass || undefined"
+        <el-tag v-else :type="row.listClass === defaultListClass ? undefined : row.listClass || undefined"
                 :class="[row.cssClass, statusTone(row.dictLabel)]">{{ row.dictLabel }}
         </el-tag>
       </template>
@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts" name="Data">
+import {defaultListClass, listClassOptions} from '@shared/table-filters'
 import type {RouteLocationNormalizedLoaded, Router, RouteRecordNameGeneric, RouteMeta, NavigationFailure} from 'vue-router'
 import type {FormRules, FormInstance} from 'element-plus'
 import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
@@ -110,25 +111,13 @@ import tab from '@/plugins/tab'
 import {download} from '@/utils/request'
 import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
-import {sortOrderRule} from '@/utils/validate'
+import {requiredInput, sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import useDictStore from '@/store/modules/dict'
 import {addData, delData, getData, listData, updateData} from "@/api/system/dict/data"
 import type {DictDataQueryParams, SysDictData, SysDictType} from '@/types/api/system/dict'
-
-/** 字典项的回显样式选项。 */
-interface ListClassOption {
-  /**
-   * 标签样式标识。
-   *
-   * @see {@link listClassOptions}
-   */
-  value: string
-  /** 样式的中文名称 */
-  label: string
-}
 
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
@@ -194,21 +183,6 @@ const route: RouteLocationNormalizedLoaded = useRoute()
 const dictId: string = String(route.params.dictId)
 /** 进入字典数据页时保留的路由信息，供后续维护页签。 */
 const dataPage: { path: string; name: RouteRecordNameGeneric; meta: RouteMeta } = {path: route.path, name: route.name, meta: route.meta}
-// 数据标签回显样式
-/**
- * 字典项可用的标签回显样式和显示名称。
- *
- * @see [DictListClass.value](../../../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DictListClass.java)
- */
-const listClassOptions: Ref<ListClassOption[]> = ref<ListClassOption[]>([
-  {value: 'default', label: "默认"},
-  {value: 'primary', label: "主要"},
-  {value: 'success', label: "成功"},
-  {value: 'info', label: "信息"},
-  {value: 'warning', label: "警告"},
-  {value: 'danger', label: "危险"}
-])
-
 /** 字典数据管理页的表单与筛选状态。 */
 type FormState = {
   /** 正在编辑的字典数据资料 */
@@ -227,8 +201,8 @@ const data: FormState = reactive<FormState>({
     status: undefined
   } as DictDataQueryParams,
   rules: {
-    dictLabel: [{required: true, whitespace: true, message: "数据标签不能为空", trigger: 'blur'}],
-    dictValue: [{required: true, whitespace: true, message: "数据键值不能为空", trigger: 'blur'}],
+    dictLabel: [requiredInput('数据标签')],
+    dictValue: [requiredInput('数据键值')],
     dictSort: [sortOrderRule]
   }
 })
@@ -288,7 +262,7 @@ function reset(): void {
     dictLabel: undefined,
     dictValue: undefined,
     cssClass: undefined,
-    listClass: 'default',
+    listClass: defaultListClass,
     dictSort: 0,
     status: '0',
     remark: undefined

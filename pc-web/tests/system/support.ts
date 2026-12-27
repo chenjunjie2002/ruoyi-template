@@ -9,7 +9,11 @@ import type {Browser, BrowserContext, Download, Page, Locator, Request, Response
 import type {WorkBook} from '@e965/xlsx'
 import {strict as assert} from 'node:assert'
 import {createRequire} from 'node:module'
-import {randomBytes} from 'node:crypto'
+import {testId} from '../../../shared/tests/fixtures.ts'
+import {assertBusinessCode, assertJsonRequest, assertPagination, type JsonRow, type JsonResult} from '../../../shared/tests/assertions.ts'
+
+export {generatedPassword} from '../../../shared/tests/fixtures.ts'
+export type {JsonRow, JsonResult} from '../../../shared/tests/assertions.ts'
 
 const require: NodeJS.Require = createRequire(import.meta.url)
 const {chromium}: typeof import('playwright-core') = require('playwright-core')
@@ -20,7 +24,8 @@ if (!base || !account || !password || process.env.RUOYI_ALLOW_WRITES !== 'isolat
 }
 const origin: string = new URL(base).origin
 const timeout: number = 45_000
-export const tag: string = 'qa' + randomBytes(4).toString('hex')
+/** 本次浏览器用例的隔离数据前缀。 */
+export const tag: string = testId()
 const visible: Set<string> = new Set<string>()
 export function hasRoute(path: string): boolean {return visible.has(path)}
 export function active(name: string): boolean {
@@ -36,7 +41,6 @@ function indexMenus(items: MenuRoute[], prefix: string): void {
     if (route.children) indexMenus(route.children, path)
   }
 }
-export const generatedPassword: () => string = (): string => 'Qa!' + randomBytes(6).toString('hex') + '1'
 export const action: (target: Page | Locator, kind: string) => Locator = (target: Page | Locator, kind: string): Locator => target.locator('button[data-action="' + kind + '"]:visible')
 export const field: (dialog: Locator, label: string) => Locator = (dialog: Locator, label: string): Locator => dialog.locator('.field-item').filter({
   has: dialog.page().locator('.el-form-item__label').filter({hasText: label})
@@ -52,8 +56,6 @@ export const closeModal: (page: Page) => Promise<void> = async (page: Page): Pro
   await box.waitFor({state: 'hidden'})
 }
 
-export type JsonRow = Record<string, unknown>
-export type JsonResult<T = unknown> = {code: number, msg?: string, data: T, total?: number, pageSize?: number, pages?: number, pageNum?: number}
 export interface MenuRoute {
   path: string
   hidden?: boolean
@@ -64,29 +66,29 @@ export type TestUser = {userId: string, userName: string, nickName: string, vers
 export type UserDetail = {user: TestUser, postIds: string[], roleIds: string[]}
 type Click = () => Promise<unknown>
 type Options = {fail?: boolean, inspect?: (body: JsonRow) => void}
+/**
+ * 等待一次界面操作触发的 POST 请求并核对请求体、业务码和分页结构。
+ *
+ * @typeParam T - 响应 data 字段的预期类型
+ * @param page - 发起业务操作的浏览器页面
+ * @param path - 接口路径
+ * @param click - 触发请求的操作
+ * @param options - 是否预期业务拒绝及额外请求检查
+ * @returns 验证后的 JSON 响应
+ * @throws 请求超时或接口不符合约定时抛出异常
+ */
 export async function api<T = unknown>(page: Page, path: string, click: Click, options: Options = {}): Promise<JsonResult<T>> {
   const [res]: [Response, unknown] = await Promise.all([
     page.waitForResponse((response: Response): boolean => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith(path), {timeout}), click()
   ])
   const req: Request = res.request()
-  assert.equal(req.method(), 'POST', path)
-  assert.match(req.headers()['content-type'], /application\/json/, path)
-  const body: JsonRow = req.postDataJSON()
-  assert(body && typeof body === 'object' && !Array.isArray(body), path)
+  const body: unknown = req.postDataJSON()
+  assertJsonRequest(path, req.method(), req.headers()['content-type'], body)
   options.inspect?.(body)
   const result: JsonResult<T> = await res.json()
-  if (options.fail) {
-    assert(result.code && result.code !== 200, '应当拒绝 ' + path)
-    console.log('  正确拒绝', path, result.code)
-  } else {
-    assert.equal(result.code, 200, path + ' ' + (result.msg || result.code))
-    if (result.total != null && result.pageSize != null) {
-      assert.equal(result.pageNum, body.pageNum)
-      assert.equal(result.pageSize, body.pageSize)
-      assert.equal(result.pages, Math.ceil(result.total / result.pageSize))
-      assert(Array.isArray(result.data) && result.data.length <= result.pageSize)
-    }
-  }
+  assertBusinessCode(path, result.code, !options.fail)
+  if (options.fail) console.log('  正确拒绝', path, result.code)
+  else if ('pageNum' in body || result.total != null && result.pageSize != null) assertPagination(path, body, result)
   return result
 }
 

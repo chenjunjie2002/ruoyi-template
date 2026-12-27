@@ -2,6 +2,7 @@
  * 用系统管理测试的隔离环境变量启动。在浏览器中验证令牌过期后的首次加载、操作中断和锁屏。
  * node --experimental-strip-types tests/session.ts
  */
+import {assertBusinessCode, assertLoginLocked} from '../../shared/tests/assertions.ts'
 import type {Browser, BrowserContext, Cookie, Page, Locator, Route, Request, Response, APIResponse} from 'playwright-core'
 import type {JsonResult} from './system/support.ts'
 import assert from 'node:assert/strict'
@@ -38,12 +39,18 @@ async function login(enter: boolean = false): Promise<void> {
   await avatar.waitFor()
   assert.ok((await cookie('Admin-Token'))?.value)
 }
+/**
+ * 向 POST /logout 注销当前测试会话，保留浏览器令牌以模拟会话过期。
+ *
+ * @returns 服务端注销任务
+ * @throws 注销未成功时抛出断言错误
+ */
 async function expire(): Promise<void> {
   const token: string = (await cookie('Admin-Token'))!.value
   const root: URL = new URL(apiBase)
   root.pathname = root.pathname.replace(/\/getInfo$/, '/logout')
   const response: APIResponse<JsonResult> = await context.request.post(root.href, {headers: {Authorization: 'Bearer ' + token}, data: {}})
-  assert.equal((await response.json()).code, 200)
+  assertBusinessCode('/logout', (await response.json()).code)
 }
 async function verifyLogout(click: () => Promise<unknown>): Promise<void> {
   const token: string = (await cookie('Admin-Token'))!.value
@@ -145,7 +152,7 @@ try {
     await route.continue()
   }, {times: 1})
   await api(page, '/login', (): Promise<void> => passwordInput.press('Enter'))
-  assert(lockedForm, '等待登录时不能切换账号和密码')
+  assertLoginLocked(lockedForm)
   await avatar.waitFor()
   assert.equal((await cookie('rememberMe'))?.value, 'true')
   console.log('过期 Cookie、空表单、回车登录、记住密码通过')

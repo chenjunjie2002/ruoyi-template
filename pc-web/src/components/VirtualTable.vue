@@ -167,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import {copyError, isNotified} from '@shared/error-code'
 import type {TreeRow} from '@shared/tree-branches'
 import type {Ref, ShallowRef, ComputedRef, ModelRef} from 'vue'
 import type {ButtonAction} from '@shared/button-actions'
@@ -338,7 +339,7 @@ async function runCommand(key: ActionKey): Promise<void> {
   try {
     await command()
   } catch (error: unknown) {
-    if (!(error && typeof error === 'object' && 'notified' in error && error.notified) && error !== 'cancel' && error !== 'close') throw error
+    if (!isNotified(error) && error !== 'cancel' && error !== 'close') throw error
   }
 }
 // 仅存当前账号在这张表隐藏的字段名，新增列默认显示。选择、操作、树节点和最后一列始终可用。
@@ -769,7 +770,7 @@ async function copyText(text: string): Promise<void> {
     await copy(text)
     ElMessage.success('复制成功')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(copyError)
   }
 }
 

@@ -68,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import {asTextOption, type LabelOption} from '@shared/stores/dict'
 import type {Ref, ComputedRef} from 'vue'
 import {activeFilter as active, quickFilters, radioFilter} from '@shared/utils/query'
 import {statusTone} from '@shared/button-actions'
@@ -92,12 +93,7 @@ interface Props {
   /** 绑定的业务查询对象。 */
   model: Record<string, unknown>
   /** 按字典标识组织的候选项。 */
-  dicts?: Record<string, {
-    /** 可提交的字典值。 */
-    value: string,
-    /** 字典显示名称。 */
-    label: string
-  }[]>
+  dicts?: Record<string, LabelOption[]>
   /** 可选的字典类型。 */
   types?: {
     /** 字典名称。 */
@@ -174,7 +170,7 @@ const fields: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => filterF
   if (field.kind === 'dictTypes') {
     field.options = (props.types ?? []).map((type: { dictName?: string; dictType?: string }): FilterOption => ({value: type.dictType!, text: type.dictName!}))
   } else if (props.dicts?.[field.kind]) {
-    field.options = props.dicts[field.kind].map(({value, label}: { value: string; label: string }): FilterOption => ({value: String(value), text: label}))
+    field.options = props.dicts[field.kind].map(asTextOption)
   }
   return field
 }))

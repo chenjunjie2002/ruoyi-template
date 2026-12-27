@@ -18,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import {imageReadError, imageUploadError, isNotified} from '@shared/error-code'
 import type {R} from '@/utils/request'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
@@ -57,7 +58,7 @@ async function load(src: string, initial: boolean = false): Promise<void> {
   } catch {
     selected.value = ''
     selection.value = ''
-    modal.msgError('图片无法读取，请重新选择')
+    modal.msgError(imageReadError)
   } finally {
     busy.value = false
     if (initial || !ready.value) guard.begin()
@@ -95,7 +96,7 @@ async function submit(): Promise<void> {
     modal.msgSuccess('修改成功')
     tab.navigateBack('/pages/mine/index')
   } catch (error: unknown) {
-    if (!(error as {notified?: boolean})?.notified) modal.msgError('上传图片失败')
+    if (!isNotified(error)) modal.msgError(imageUploadError)
   } finally {
     busy.value = false
   }

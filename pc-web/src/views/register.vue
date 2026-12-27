@@ -87,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import {isNotified} from '@shared/error-code'
 import type {Router} from 'vue-router'
 import type {CaptchaInfoResult, R} from '@/types'
 import type {FormRules, FormInstance} from 'element-plus'
@@ -94,7 +95,8 @@ import type {Ref, TemplateRef} from 'vue'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import {submitOnEnter, validForm} from '@/plugins/modal'
 import logo from '@/assets/logo/logo.png'
-import {accountLength} from '@shared/ui-fields'
+import {captchaRequired, confirmationRequired, registerAccountRules} from '@shared/utils/form'
+import {confirmPasswordRule, formRules} from '@/utils/validate'
 import {ElMessageBox} from "element-plus"
 import {getCodeImg, register} from "@/api/login"
 import useSettingsStore from '@/store/modules/settings'
@@ -119,32 +121,14 @@ const registerForm: Ref<RegisterForm> = ref<RegisterForm>({
   uuid: ""
 })
 
-/**
- * 核对确认密码与新密码是否一致。
- *
- * @param _rule - 表单校验器传入的规则
- * @param value - 确认密码输入值
- * @param callback - 校验完成回调，不一致时传入错误
- */
-const equalToPassword: (rule: unknown, value: string, callback: (error?: Error) => void) => void = (_rule: unknown, value: string, callback: (error?: Error) => void): void => {
-  if (registerForm.value.password !== value) {
-    callback(new Error("两次输入的密码不一致"))
-  } else {
-    callback()
-  }
-}
-
 /** 注册账号、密码、确认密码及验证码的表单校验规则。 */
 const registerRules: FormRules = {
-  username: [
-    {required: true, trigger: 'blur', message: "请输入您的账号"},
-    {...accountLength, message: "用户账号长度必须介于 2 和 20 之间", trigger: 'blur'}
-  ],
+  username: formRules(registerAccountRules),
   confirmPassword: [
-    {required: true, trigger: 'blur', message: "请再次输入您的密码"},
-    {required: true, validator: equalToPassword, trigger: 'blur'}
+    {...confirmationRequired, trigger: 'blur'},
+    confirmPasswordRule((): string => registerForm.value.password)
   ],
-  code: [{required: true, trigger: 'change', message: "请输入验证码"}]
+  code: [{...captchaRequired, trigger: 'change'}]
 }
 
 const codeUrl: Ref<string> = ref<string>("")
@@ -178,7 +162,7 @@ async function handleRegister(): Promise<void> {
     if (confirmed) await router.push('/login')
   } catch (error: unknown) {
     if (captchaEnabled.value) getCode()
-    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
+    if (!isNotified(error)) throw error
   } finally {
     loading.value = false
   }

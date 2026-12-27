@@ -43,9 +43,10 @@ import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
 import {protectEditor, locateField, loadFailure} from '@/utils/common'
-import {forbiddenMessage, isVersionConflict} from '@shared/error-code'
+import {forbiddenMessage, isVersionConflict, isNotified, missingVersionError} from '@shared/error-code'
 import PageFeedback from '@/components/PageFeedback.vue'
-import {mobilePattern, emailPattern} from '@/utils/validate'
+import {profileRules} from '@shared/utils/form'
+import {uniRules, type UniFormRule} from '@/utils/validate'
 import type {ProfileUser} from '@shared/types/system/user'
 import {getUserProfile, updateUserProfile, type UserProfile} from "@/api/system/user"
 import type {DictOption} from '@/store/modules/dict'
@@ -102,41 +103,12 @@ const submitting: Ref<boolean> = ref<boolean>(false)
 const loading: Ref<boolean> = ref<boolean>(false)
 const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
 const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON.stringify(user.value), (): boolean => submitting.value)
-/** 个人资料单个字段的校验规则。 */
-type ProfileRule = {
-  /** 是否要求填写。 */
-  required?: boolean;
-  /** 输入内容需满足的正则表达式。 */
-  pattern?: RegExp;
-  /** 校验不通过时的提示。 */
-  errorMessage: string
+/** 个人资料在两个客户端使用相同的必填项与联系方式格式。 */
+const rules: Record<keyof typeof profileRules, {rules: UniFormRule[]}> = {
+  nickName: {rules: uniRules(profileRules.nickName)},
+  phonenumber: {rules: uniRules(profileRules.phonenumber)},
+  email: {rules: uniRules(profileRules.email)}
 }
-const rules: Ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRule[]}>> = ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRule[]}>>({
-  nickName: {
-    rules: [{
-      required: true,
-      errorMessage: '用户昵称不能为空'
-    }]
-  },
-  phonenumber: {
-    rules: [{
-      required: true,
-      errorMessage: '手机号码不能为空'
-    }, {
-      pattern: mobilePattern,
-      errorMessage: '请输入正确的手机号码'
-    }]
-  },
-  email: {
-    rules: [{
-      required: true,
-      errorMessage: '邮箱地址不能为空'
-    }, {
-      pattern: emailPattern,
-      errorMessage: '请输入正确的邮箱地址'
-    }]
-  }
-})
 
 /**
  * 并行读取个人资料和性别字典，保留编辑所需版本。
@@ -149,7 +121,7 @@ async function getUser(): Promise<void> {
   try {
     const [profile, dict]: [R<UserProfile>, Record<string, DictOption[]>] = await Promise.all([getUserProfile(), useDict('sys_user_sex')])
     const {nickName, phonenumber, email, sex, version: currentVersion}: typeof profile.data.user = profile.data.user
-    if (!Number.isInteger(currentVersion)) throw new Error('记录缺少版本号')
+    if (!Number.isInteger(currentVersion)) throw new Error(missingVersionError)
     version = currentVersion
     user.value = {nickName, phonenumber, email, sex}
     sexs.value = dict.sys_user_sex
@@ -185,7 +157,7 @@ async function submit(): Promise<void> {
       if (await ask('重新加载会放弃修改并显示最新资料。', '个人资料已更新', true, '重新加载', '继续编辑')) {
         await getUser()
       }
-    } else if (!(error as {notified?: boolean})?.notified) modal.msgError(error instanceof Error ? error.message : '修改失败')
+    } else if (!isNotified(error)) modal.msgError(error instanceof Error ? error.message : '修改失败')
   } finally {
     submitting.value = false
   }

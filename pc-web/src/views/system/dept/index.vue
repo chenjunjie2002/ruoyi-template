@@ -105,8 +105,9 @@ import {statusTone} from '@shared/button-actions'
 import {handleTree, parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {isVersionConflict} from '@shared/error-code'
-import {normalStatus, rootId, mobilePattern, emailPattern} from '@shared/ui-fields'
-import {sortOrderRule, validSortOrder} from '@/utils/validate'
+import {normalStatus, rootId} from '@shared/ui-fields'
+import {emailRule, mobileRule} from '@shared/utils/form'
+import {requiredInput, sortOrderRule, validSortOrder} from '@/utils/validate'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
 import {addDept, delDept, getDept, listDept, listDeptExcludeChild, updateDept, updateDeptSort} from "@/api/system/dept"
@@ -182,10 +183,10 @@ const data: FormState = reactive<FormState>({
   } as DeptQueryParams,
   rules: {
     parentId: [{required: true, message: "上级部门不能为空", trigger: 'blur'}],
-    deptName: [{required: true, whitespace: true, message: "部门名称不能为空", trigger: 'blur'}],
+    deptName: [requiredInput('部门名称')],
     orderNum: [sortOrderRule],
-    email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
-    phone: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: 'blur'}]
+    email: [{...emailRule, trigger: ["blur", "change"]}],
+    phone: [{...mobileRule, trigger: 'blur'}]
   },
 })
 

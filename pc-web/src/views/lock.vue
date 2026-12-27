@@ -39,6 +39,8 @@
 </template>
 
 <script setup lang="ts">
+import {passwordPrompt} from '@shared/utils/form'
+import {isNotified} from '@shared/error-code'
 import type {Router} from 'vue-router'
 import type {Ref} from 'vue'
 import {useRouter} from 'vue-router'
@@ -92,7 +94,7 @@ const startClock: () => void = (): void => {
 const handleUnlock: () => Promise<void> = async (): Promise<void> => {
   if (loading.value) return
   if (!password.value) {
-    showError('请输入密码')
+    showError(passwordPrompt)
     return
   }
   loading.value = true
@@ -136,7 +138,7 @@ const goLogin: () => Promise<void> = async (): Promise<void> => {
   try {
     await userStore.logOut()
   } catch (error: unknown) {
-    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
+    if (!isNotified(error)) throw error
   } finally {
     location.replace(import.meta.env.BASE_URL + 'login')
   }

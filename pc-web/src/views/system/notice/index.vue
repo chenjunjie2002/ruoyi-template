@@ -96,6 +96,7 @@
 </template>
 
 <script setup lang="ts" name="Notice">
+import {requiredInput} from '@/utils/validate'
 import type {Router, NavigationFailure} from 'vue-router'
 import type {FormRules, FormInstance} from 'element-plus'
 import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
@@ -181,7 +182,7 @@ const data: FormState = reactive<FormState>({
     status: undefined
   } as NoticeQueryParams,
   rules: {
-    noticeTitle: [{required: true, whitespace: true, message: "公告标题不能为空", trigger: 'blur'}],
+    noticeTitle: [requiredInput('公告标题')],
     noticeType: [{required: true, message: "公告类型不能为空", trigger: 'change'}]
   },
 })

@@ -209,7 +209,7 @@ import type {ComputedRef, Ref, TemplateRef} from 'vue'
 import type {Zip, ZipPassThrough, FlateError} from 'fflate'
 import axios from 'axios'
 import {saveAs} from 'file-saver'
-import {UNAUTHORIZED_CODE} from '@shared/error-code'
+import {UNAUTHORIZED_CODE, isNotified} from '@shared/error-code'
 import {checkPermi} from '@/utils/permission'
 import useAppStore, {allowedExtensions, fileSizeLabel, uploadSources} from '@/store/modules/app'
 import {uploadFile} from '@/api/common'
@@ -983,7 +983,7 @@ async function download(files: FileResource[], archive: boolean = false): Promis
     }
   } catch (error: unknown) {
     if (axios.isCancel(error)) return
-    if (error instanceof Error && 'notified' in error && error.notified) {
+    if (isNotified(error)) {
       // 链接签发整批拒绝时刷新当前列表，仅保留仍可见的选择，等待用户重新发起下载。
       if ('code' in error && typeof error.code === 'number' && error.code !== UNAUTHORIZED_CODE
           && active && revision === requestedRevision) await getFiles(true)

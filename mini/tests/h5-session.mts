@@ -1,9 +1,20 @@
+import {testEmail, testPhone} from '../../shared/tests/fixtures.ts'
 import {strict as assert} from 'node:assert'
 import type {Page, Frame, Route, Locator, Request, Response} from 'playwright-core'
 import {controls, whileSaving, type Controls} from './h5-browser.mts'
 import type {workspace, Detail} from './h5-work.mts'
 
-/** 同源标签页共享浏览器存储，页面内打开的确认框和草稿仍属于旧账号。 */
+/**
+ * 检查同源标签页换号后旧账号的草稿、确认框及延迟响应均失效。
+ *
+ * @param page - 已打开的浏览器页面
+ * @param admin - 隔离管理员账号
+ * @param password - 管理员登录口令
+ * @param id - 临时测试账号
+ * @param temp - 临时测试口令
+ * @returns 跨标签页的会话隔离验证任务
+ * @throws 旧请求被提交或旧账号内容覆盖当前会话时拒绝
+ */
 export async function verifySharedSession(page: Page, admin: string, password: string, id: string, temp: string): Promise<void> {
     const other: Page = await page.context().newPage()
     const old: Controls = controls(page)
@@ -55,8 +66,8 @@ export async function verifySharedSession(page: Page, admin: string, password: s
         await old.tab('我的')
         await old.response('/system/user/profile/detail', (): Promise<void> => old.text('编辑资料').click())
         await old.fill('nickName', '草稿' + id)
-        await old.fill('phonenumber', '13800000000')
-        await old.fill('email', id + '@example.invalid')
+        await old.fill('phonenumber', testPhone())
+        await old.fill('email', testEmail(id))
         await openOther()
         await switchAccount()
         let submissions: number = 0

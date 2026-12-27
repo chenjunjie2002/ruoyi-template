@@ -78,6 +78,7 @@
 </template>
 
 <script setup lang="ts" name="Dict">
+import {requiredInput} from '@/utils/validate'
 import type {Router, NavigationFailure} from 'vue-router'
 import type {FormRules, FormInstance} from 'element-plus'
 import type {PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
@@ -164,8 +165,8 @@ const data: FormState = reactive<FormState>({
     status: undefined
   } as DictTypeQueryParams,
   rules: {
-    dictName: [{required: true, whitespace: true, message: "字典名称不能为空", trigger: 'blur'}],
-    dictType: [{required: true, whitespace: true, message: "字典类型不能为空", trigger: 'blur'}]
+    dictName: [requiredInput('字典名称')],
+    dictType: [requiredInput('字典类型')]
   },
 })
 

@@ -1,3 +1,4 @@
+import {invalidMenuQueries, overflowOrders} from '../../shared/tests/fixtures.ts'
 import {strict as assert} from 'node:assert'
 import type {EditablePage as Key} from '../src/utils/constant.ts'
 import type {WorkForm, WorkRow, Menu} from '../src/api/system/work.ts'
@@ -39,6 +40,14 @@ export interface Workspace {
     add(key: Key): Promise<void>
 }
 
+/**
+ * 为移动端工作台建立使用独立数据标识的表单和列表测试。
+ *
+ * @param page - 隔离浏览器页面
+ * @param id - 本组测试记录标识
+ * @param password - 创建临时用户的初始密码
+ * @returns 工作台各功能的操作及验证方法
+ */
 export function workspace(page: Page, id: string, password: string): Workspace {
     const {show, click, text, field, fill, back, confirm, loaded, checkWidth, response, chooseImage}: Controls = controls(page)
     const resources: Record<Key, Resource> = {
@@ -161,8 +170,7 @@ export function workspace(page: Page, id: string, password: string): Workspace {
             await show('.permissions .selection-actions').waitFor()
             await text('基本信息').click()
         } else if (key === 'post') {
-            const invalidOrders: string[] = [String(maxSortOrder + 1), '10000000000']
-            for (const value of invalidOrders) {
+            for (const value of overflowOrders) {
                 await fill('postSort', value)
                 await click('.actions .primary')
                 assert.equal(await field('postSort').inputValue(), value)
@@ -173,8 +181,7 @@ export function workspace(page: Page, id: string, password: string): Workspace {
         } else if (key === 'menu') {
             // 临时切换到菜单再切回目录，隐藏的权限和路由草稿不能拦截保存或写入目录。
             await click('#field-menuType .checklist-box:has-text("菜单")')
-            const invalidQueries: string[] = ['tab=1', '[]', 'null', '"文本"', 'true', '1', '{"tab":']
-            for (const query of invalidQueries) {
+            for (const query of invalidMenuQueries) {
                 await fill('query', query)
                 await click('.actions .primary')
                 await show('#field-query .uni-forms-item__error:has-text("JSON 对象")').waitFor()

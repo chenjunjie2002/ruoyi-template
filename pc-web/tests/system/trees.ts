@@ -1,3 +1,4 @@
+import {invalidMenuQueries, testEmail} from '../../../shared/tests/fixtures.ts'
 import type {Page, Locator, Route} from 'playwright-core'
 import type {JsonRow, JsonResult} from './support.ts'
 import {strict as assert} from 'node:assert'
@@ -5,7 +6,12 @@ import {VERSION_CONFLICT_CODE} from '../../../shared/error-code.ts'
 import {maxSortOrder} from '../../../shared/ui-fields.ts'
 import {run, active, tag, Resource, api, action, field, input, confirmBox, closeModal} from './support.ts'
 
-// 在不同菜单类型间往返，保留可见输入，禁止把隐藏的旧路由、外链或权限字符提交给服务。
+/**
+ * 检查菜单切换时保留可见输入并排除隐藏路由、外链和权限字符。
+ *
+ * @param tree - 当前菜单树测试对象
+ * @returns 菜单参数与字段切换验证任务
+ */
 async function menuTypes(tree: Resource): Promise<void> {
   const {page, dialog}: typeof tree = tree
   await tree.add()
@@ -54,7 +60,7 @@ async function menuTypes(tree: Resource): Promise<void> {
     unexpected++
     return route.fulfill({json: {code: 500, msg: '隔离测试'}})
   })
-  for (const value of ['[]', '1', 'false', 'null', '"a"', '{"bad":}']) {
+  for (const value of invalidMenuQueries) {
     await query.fill(value)
     await action(dialog, 'confirm').click()
     await error.waitFor({timeout: 3000})
@@ -130,6 +136,13 @@ async function saveSort(tree: Resource, name: string, id: string, version: numbe
   assert.equal(await order.inputValue(), String(current.orderNum))
 }
 
+/**
+ * 创建临时树节点并验证表单、行内排序、并发冲突与删除。
+ *
+ * @param page - 当前管理页面
+ * @param name - 菜单或部门树标识
+ * @returns 对应树管理场景的回归任务
+ */
 async function exercise(page: Page, name: 'menu' | 'dept'): Promise<void> {
   const tree: Resource = new Resource(page, name)
   const seed: JsonRow[] = await tree.open()
@@ -152,7 +165,7 @@ async function exercise(page: Page, name: 'menu' | 'dept'): Promise<void> {
     await field(tree.dialog, '上级部门').locator('.el-select__wrapper').click()
     assert(typeof root.deptName === 'string')
     await page.locator('.el-select-dropdown:visible').getByText(root.deptName, {exact: true}).first().click()
-    await tree.fill({'负责人': tag, '邮箱': tag + '@example.org'})
+    await tree.fill({'负责人': tag, '邮箱': testEmail(tag)})
   }
   await tree.submit('add')
   const parentRows: JsonRow[] = await tree.search(key, parent)

@@ -113,7 +113,7 @@ import {useTableQuery} from '@/utils/ruoyi'
 import modal, {validForm} from '@/plugins/modal'
 import {normalStatus, regionIndex, regionLevels, rootRegion} from '@shared/ui-fields'
 import {sortOrderRule} from '@/utils/validate'
-import {isVersionConflict} from '@shared/error-code'
+import {isVersionConflict, isNotified} from '@shared/error-code'
 import {filterFields, filterValue} from '@shared/table-filters'
 
 /**
@@ -451,7 +451,7 @@ async function changeStatus(row: Region, state: string): Promise<void> {
     await getList()
   } catch (error: unknown) {
     if (isVersionConflict(error)) await getList()
-    if (!(error && typeof error === 'object' && 'notified' in error && error.notified)) throw error
+    if (!isNotified(error)) throw error
   } finally {
     changing.value = ''
   }

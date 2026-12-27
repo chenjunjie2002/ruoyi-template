@@ -5,7 +5,8 @@
 import type {Cookie, Page, Locator, Route, Response, APIResponse} from 'playwright-core'
 import type {JsonRow, JsonResult, TestUser} from './system/support.ts'
 import assert from 'node:assert/strict'
-import {randomInt} from 'node:crypto'
+import {testEmail, testPhone} from '../../shared/tests/fixtures.ts'
+import {assertBusinessCode} from '../../shared/tests/assertions.ts'
 import {accept, action, active, api, closeModal, confirmBox, generatedPassword, input, login, Resource, run, tag} from './system/support.ts'
 import {controls, launch, required} from '../../mini/tests/h5-browser.mts'
 import type {BrowserSession, Controls} from '../../mini/tests/h5-browser.mts'
@@ -332,13 +333,13 @@ await run(async (pc: Page): Promise<void> => {
       async function admin<T = void>(path: string, data: object): Promise<T> {
         const res: APIResponse<JsonResult<T>> = await pc.request.post(root + path, {headers: {Authorization: 'Bearer ' + token}, data})
         const result: JsonResult<T> = await res.json()
-        assert.equal(result.code, 200, path)
+        assertBusinessCode(path, result.code)
         return result.data
       }
       const password: string = generatedPassword()
       await admin('/system/user/add', {userName: tag, nickName: tag, password, status: '0', sex: '1',
-        deptId: '105', roleIds: ['2'], postIds: ['1'], email: tag + '@example.invalid',
-        phonenumber: '139' + String(randomInt(100_000_000)).padStart(8, '0')})
+        deptId: '105', roleIds: ['2'], postIds: ['1'], email: testEmail(tag),
+        phonenumber: testPhone()})
       const [user]: TestUser[] = await admin<TestUser[]>('/system/user/list', {userName: tag})
       assert.equal(user.userName, tag)
       try {

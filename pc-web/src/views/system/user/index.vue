@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts" name="User">
+import {requiredInput} from '@/utils/validate'
 import type {Router, NavigationFailure} from 'vue-router'
 import type {UserFormDataResult, PageRes, R, TableColumn, RowActions, FilterControls} from '@/types'
 import type {FormRules, FormInstance} from 'element-plus'
@@ -167,7 +168,7 @@ import useUserStore from '@/store/modules/user'
 import {adminUserId} from '@shared/ui-fields'
 import {isVersionConflict} from '@shared/error-code'
 import {useEventBus} from '@vueuse/core'
-import {accountLength, mobilePattern, emailPattern, passwordLength} from '@shared/ui-fields'
+import {accountLength, emailRule, lengthRule, mobileRule, passwordLength} from '@shared/utils/form'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu, TreeSelect} from '@/types/api/common'
 import TreePanel from "@/components/TreePanel/index.vue"
@@ -285,14 +286,13 @@ const data: FormState = reactive<FormState>({
     deptId: undefined
   } as UserQueryParams,
   rules: {
-    userName: [{required: true, whitespace: true, message: "用户名称不能为空", trigger: 'blur'}, {
-      ...accountLength,
-      message: "用户名称长度必须介于 2 和 20 之间",
+    userName: [requiredInput('用户名称'), {
+      ...lengthRule('用户名称', accountLength),
       trigger: 'blur'
     }],
-    nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: 'blur'}],
-    email: [{pattern: emailPattern, message: "请输入正确的邮箱地址", trigger: ["blur", "change"]}],
-    phonenumber: [{pattern: mobilePattern, message: "请输入正确的手机号码", trigger: 'blur'}]
+    nickName: [requiredInput('用户昵称')],
+    email: [{...emailRule, trigger: ["blur", "change"]}],
+    phonenumber: [{...mobileRule, trigger: 'blur'}]
   }
 })
 

@@ -1,3 +1,4 @@
+import {uploadError} from '@shared/error-code'
 import type {PublicUploadToken as UploadToken} from '@shared/types/upload'
 import {MAX_UPLOAD_BYTES, UPLOAD_TIMEOUT as uploadTimeout} from '@shared/constants/request'
 import {guardRequest} from './version'
@@ -66,7 +67,7 @@ export default function upload(token: UploadToken, filePath: string): Promise<vo
                 data: {ticket: token.ticket, file: await readBase64(filePath)},
                 timeout: uploadTimeout
             })
-            if (statusCode !== token.successActionStatus) throw new Error('上传失败')
+            if (statusCode !== token.successActionStatus) throw new Error(uploadError)
             return
         }
         const formData: { [k: string]: string } = Object.fromEntries(token.fields.map(({name, value}: { name: string; value: string }): [string, string] => [name, value]))
@@ -77,6 +78,6 @@ export default function upload(token: UploadToken, filePath: string): Promise<vo
             formData,
             timeout: uploadTimeout
         })
-        if (statusCode !== token.successActionStatus) throw new Error('上传失败')
+        if (statusCode !== token.successActionStatus) throw new Error(uploadError)
     })
 }

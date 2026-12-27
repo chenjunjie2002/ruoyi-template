@@ -5,30 +5,10 @@ import {getDicts} from '@/api/system/dict/data'
 import {optionselect} from '@/api/system/dict/type'
 import {queryFailure} from '@/utils/ruoyi'
 import type {SysDictType} from '@/types/api/system/dict'
-import {createDictStore, type DictStore} from '@shared/stores/dict'
-import type {DictItem} from '@shared/types/system/dict'
+import {createDictStore, labelOption, type DictStore, type LabelOption} from '@shared/stores/dict'
 
-/** PC 端字典选项及标签样式。 */
-export interface DictOption {
-    /** 字典标签 */
-    label?: string
-    /** 随业务表单提交的字典值 */
-    value?: string
-    /** 标签的展示类型 */
-    elTagType?: string
-    /** 标签的自定义样式类 */
-    elTagClass?: string
-}
-
-/**
- * 将字典接口记录转换为当前端选项。
- *
- * @param options - 服务端提供的字典项
- * @returns 保留字典值、标签和样式的选项
- */
-function formatOption({dictLabel, dictValue, listClass, cssClass}: DictItem): DictOption {
-    return {label: dictLabel, value: dictValue, elTagType: listClass, elTagClass: cssClass}
-}
+/** 当前端选择器使用的字典选项。 */
+export type DictOption = Partial<LabelOption>
 
 /** PC 字典状态，除字典项外还缓存字典类型选择列表。 */
 type DictSetup = DictStore<DictOption> & {
@@ -50,7 +30,7 @@ type DictSetup = DictStore<DictOption> & {
 /** 按字典类型缓存选项并管理待完成的字典查询。 */
 const useDictStore: SetupStoreDefinition<'dict', DictSetup> = defineStore<'dict', DictSetup>('dict', (): DictSetup => {
     const dict: ShallowReactive<Map<string, DictOption[]>> = shallowReactive<Map<string, DictOption[]>>(new Map<string, DictOption[]>())
-    const store: DictStore<DictOption> = createDictStore<DictOption>(dict, getDicts, formatOption, {throwOnError: false})
+    const store: DictStore<DictOption> = createDictStore<DictOption>(dict, getDicts, labelOption, {throwOnError: false})
 
     // 已缓存的字典数据页也需按字典 ID 更新改名后的编码和选项。
     const typeOptions: ShallowRef<SysDictType[] | undefined> = shallowRef<SysDictType[]>()

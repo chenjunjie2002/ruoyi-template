@@ -1,6 +1,6 @@
 ---
 name: ruoyi-frontend
-description: 开发、修复或审查若依基座 PC Web、H5、微信小程序和 shared 的源码与测试。用于 TSDoc、接口文档、TypeScript 显式类型、公共 API、Hooks、Pinia、常量与工具函数、Vue 页面、表单与列表、鉴权、上传和三端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
+description: 开发、修复或审查若依基座 PC Web、H5、微信小程序和 shared 的源码与测试。用于 TSDoc、接口文档、TypeScript 显式类型、公共 API、Hooks、Pinia、常量与工具函数、静态资源复用与打包、Vue 页面、表单校验、错误提示、字典选项、共享测试数据与断言、列表、鉴权、上传和三端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
 ---
 
 # 若依前端开发
@@ -53,8 +53,21 @@ status?: '0' | '1'
 | [hooks](../../../shared/hooks/) | `useDict` 允许 PC 注入计算属性，Mini 等待字典加载。`usePermission` 延迟读取当前用户。`useTableQuery` 只回写最新结果，关闭时取消旧请求的回写。`useVersion` 负责更新锁与在途写入，监听、弹窗和微信更新管理由端内处理。 |
 | [stores](../../../shared/stores/) | 复用[用户状态与动作](../../../shared/stores/user.ts)和[字典缓存](../../../shared/stores/dict.ts)的工厂。[PC](../../../pc-web/src/store/modules/user.ts) 和 [Mini](../../../mini/src/store/modules/user.ts) 各自 `defineStore`、创建响应式状态并注入请求、存储和平台回调。每个 Pinia 实例独立持有状态、缓存和在途请求，禁止模块级共享用户数据。 |
 | [constants](../../../shared/constants/) 与 [utils](../../../shared/utils/) | 复用外观、鉴权、分页、超时、上传限制和版本常量，以及校验、权限判断、筛选、分页和消息去重函数。平台提示、跳转和生命周期留在端内。 |
+| [表单](../../../shared/utils/form.ts) 和[字段](../../../shared/ui-fields.ts) | 共用必填、长度、格式、密码策略及一致性检查。排序整数范围、菜单参数的判断和文案放在对应字段定义旁。 |
+| [错误提示](../../../shared/error-code.ts) | 共用错误码说明、网络异常和上传等兜底提示，使用 `isNotified` 判断是否已提示。会话变更文案复用[用户状态](../../../shared/stores/user.ts)中的定义。 |
+| [测试数据](../../../shared/tests/fixtures.ts) 和[公共断言](../../../shared/tests/assertions.ts) | 共用隔离账号、临时密码、联系方式、非法菜单参数和排序边界。请求格式、业务码、分页、登录锁定等断言独立于页面选择器。仅供 Node 测试引用，不得从应用入口导入。 |
+| [assets](../../../shared/assets/) | 共用图片、字体和授权文件各保留一份源文件。平台专用资源按下方规则处理。 |
+
+字典记录统一通过 [labelOption 和 textOption](../../../shared/stores/dict.ts) 转换，PC 使用 `label`，Mini 使用 `text`。保留原始字符串值、标签类型和自定义样式，特别检查空值、`"0"`、前导零和超长编号。禁止在页面按真值过滤、转成数字或重复映射接口字段。已有 `label` 的选项通过 `asTextOption` 转换。[回显样式](../../../shared/table-filters.ts)由筛选和两端编辑页共用，新增值时核对后端枚举。
 
 换号、退出或刷新后，旧请求不得覆盖新资料、恢复已清空的字典或删除其他窗口的新令牌。同一字典的并发读取合并，强制刷新以新请求为准。保留 PC 路由守卫拉取资料、Mini 登录后先取资料再跳转的时序。
+
+## 静态资源与构建
+
+- 合并前比对文件内容、尺寸、使用场景和实际引用。共用图片放在 [images](../../../shared/assets/images/)，通过 `@shared/assets/images/...` 显式导入或在样式中引用。不要把已导入的文件再放到 `pc-web/public` 或 `mini/src/static`，避免 H5 同时生成带哈希的文件和原路径副本。禁止把整个共享目录复制进产物。
+- 共用字体和声明放在 [fonts](../../../shared/assets/fonts/)。两端入口引入同一份 [JetBrains Mono 样式](../../../shared/assets/fonts/jetbrains-mono.css)。PC 和 H5 按引用加载字体，微信由 [weixin-ui-assets](../../../mini/vite.config.ts) 内联到 WXSS。改动路径时同时核对转换逻辑和 [PC 开发服务器](../../../pc-web/vite.config.ts)的 `server.fs.allow`，在开发模式实际请求样式引用的文件。
+- 授权原文放在 [licenses](../../../shared/assets/licenses/)，同步维护[构建插件](../../../shared/vite-assets.ts)的文件清单。开发和构建保留 PC 根目录、移动端 `static/` 与 `static/font/` 的公开路径。插件只在 Vite 配置中引入，类型由各工程的 Vite 提供。PC 和 H5 独立生成版本号，共用 `version.json` 输出逻辑，微信使用平台更新。
+- 彩色图标从 `@fluentui/svg-icons` 显式导入。PC 和 H5 由 Vite 内联或输出独立 SVG，浏览器须能解码实际地址。微信构建时生成本地 PNG。两端保持同一图标包版本和授权文件。Logo、favicon、不同裁切或尺寸的纹理、TabBar 和微信动画图集按平台保留。
 
 ## 接口契约与请求
 
@@ -67,12 +80,15 @@ status?: '0' | '1'
 
 ## 表单、外观与导航
 
+- 先区分必填和可选，再复用同一条格式规则。个人资料中的手机和邮箱必填，管理表单选填时允许空值。纯空白文本、密码原文、注册账号的裁剪时机和隐藏字段分别按业务处理。注册使用默认字符策略，依赖会话配置的页面显式传入策略编号。
+- [PC 校验适配](../../../pc-web/src/utils/validate.ts)负责 Element Plus 触发时机和确认密码回调，[Mini 校验适配](../../../mini/src/utils/validate.ts)负责 uni-forms 的长度键、错误文案和空白检查。逐项校验用 `fieldError`。保留各端失焦、提交、定位与草稿保护，不给共享规则附加组件状态。
+- 请求层统一选择错误提示，端内负责取消、静默、通知和跳转。保留原错误及业务码，页面只在请求层尚未提示时补充提示。校验失败应定位具体输入，不发送无效写请求。
+
 - PC 按钮的异步确认流程通过 [AsyncButton](../../../pc-web/src/components/AsyncButton.vue) 的 `action` 返回完整 Promise，防止重复点击。取消和 Esc 退出后保留原数据，检查浏览器无未处理的异常。
 - 操作图标与文字颜色取自[动作表](../../../shared/button-actions.ts)。状态 Tag 和正反选项用 `statusTone` 匹配完整显示含义，不根据 `0/1` 或 `Y/N` 推断。保留无匹配项的原有字典样式。移动端单选通过选项的 `tagClass` 传递颜色。
 - PC 开关沿用[地区管理](../../../pc-web/src/views/system/region.vue)的受控值与异步确认，取消或失败保留原值。滑块回弹由 [enableGlassMotion](../../../pc-web/src/utils/theme.ts) 监听实际位移触发，避免在按下、挂载、加载变化时提前播放。检查键盘、双向切换、取消和窄列裁剪，参考[地区回归](../../../pc-web/tests/system/content.ts)。
 - 移动端由选择器打开状态控制输入框聚焦，取消和关闭时撤销高光。检查 `uni-data-checkbox` 的分段与多选两种渲染，尤其是岗位或角色超过两项时的选中、禁用和深色底色。保持原有表单类型和载荷。
 - 导航和功能入口复用 [colorIcon](../../../shared/color-icons.ts)，字段名旁用 [fieldIcon](../../../shared/field-icons.ts) 的 `artwork`，未命中时沿用 Element Plus、uni-icons 或原 SVG。动作按钮保留 `currentColor`。保留文字标签，不靠图标推导业务字段。按业务含义区分重名图标，核对编辑、详情和变更记录。
-- 彩色图标从 `@fluentui/svg-icons` 显式导入。PC 和 H5 由 Vite 内联，微信由 [weixin-ui-assets](../../../mini/vite.config.ts) 在构建时生成本地 PNG。两端保持同一图标包版本和授权文件。变更资源时在浏览器验证解码，在微信产物核对引用、文件存在及包体积，防止路径残留 `?inline`。
 - PC 的 [FieldItem](../../../pc-web/src/components/FieldItem.vue) 封装 `el-form-item` 并透传属性，保留 `label`、`prop`、规则和输入绑定。帮助用 `hint`，只读字段或自定义标签用已注册的 `FieldLabel`。移动端用 [FieldLabel](../../../mini/src/components/FieldLabel.vue) 和 `uni-forms-item` 的 `#label`，传入 `form` 和真实的 `required`，只读场景直接渲染标签。
 - 外观模式、选项和校验复用[共享外观定义](../../../shared/constants/appearance.ts)。PC 沿用 `pc-web/index.html` 首屏判定与 `store/modules/settings.ts` 的 `useColorMode`。H5 和微信小程序使用 `mini/src/store/modules/config.ts` 与 `$appearance`。仅在自动模式响应系统变化，避免重复订阅或另存一份偏好。
 - 移动端复用 `page-meta` 和 [MobileNavigation](../../../mini/src/components/MobileNavigation.vue)，保留平台条件编译、胶囊避让、底栏安全区和跳转防重。微信网页容器用原生导航，H5 网页在自定义导航下显示。编辑页通过 [protectEditor](../../../mini/src/utils/common.ts) 在回显完成后记录初值，`before-back` 和 `modified` 共用离开判断与 `dirty`。保存成功后再解除保护。H5 键盘和焦点处理限定在当前可见页面。
@@ -109,8 +125,9 @@ status?: '0' | '1'
 
 - 检查本次新增和修改的声明是否有 TSDoc，核对参数名、返回值、请求路径、字段含义和编码类型，确认 `@see` 及相对链接可解析。批量调整注释时用 TypeScript 语法树和 Vue 单文件组件解析结果检查遗漏及意外的逻辑、模板或样式变化。
 - 按改动验证成功、空结果、无权限、失败重试、重复提交、竞态及长编号精度。变更共用字段时比对各端请求与回显，确认原有业务流程仍可完成。
-- 显式标注需单独检查，`strict` 仍允许推断。批量整改按语法树检查 TS、MTS、Vue 脚本及模板回调。两端应用的 `tsconfig.json` 未包含 `tests`，变更测试时单独做类型检查。
-- PC 在 `pc-web` 运行本地 `vue-tsc --noEmit` 和 `npm run build:prod`。移动端在 `mini` 运行 `npm run type-check`，按受影响平台运行 `npm run build:h5`、`npm run build:mp-weixin`。修改共享业务逻辑时完成两端类型检查和三端构建，并在 `pc-web` 用 Node 24 运行 `node --experimental-strip-types tests/shared.ts`，覆盖[写入字段、字典并发和会话切换](../../../pc-web/tests/shared.ts)。
+- 显式标注需单独检查，`strict` 仍允许推断。批量整改按语法树检查 TS、MTS、Vue 脚本及模板回调。单独对 `pc-web/tests`、`mini/tests` 和 `shared/tests` 联合做类型检查，覆盖 `.ts` 和 `.mts`。Node 直接运行的跨目录测试使用带扩展名的相对路径，浏览器操作和平台模拟留在各端。
+- PC 在 `pc-web` 运行本地 `vue-tsc --noEmit` 和 `npm run build:prod`。移动端在 `mini` 运行 `npm run type-check`，按受影响平台运行 `npm run build:h5`、`npm run build:mp-weixin`。修改共享业务逻辑时完成两端类型检查和三端构建，并在 `pc-web` 用 Node 24 运行 `node --experimental-strip-types tests/shared.ts`，覆盖[表单边界、错误提示、字典映射与并发、请求和分页断言、写入字段及会话切换](../../../pc-web/tests/shared.ts)。
+- 修改共用资源或构建插件后，完成两端类型检查和三端生产构建，再在 `pc-web` 运行 `node --experimental-strip-types tests/assets.ts`。[产物回归](../../../pc-web/tests/assets.ts)按内容检查头像、登录静帧、字体、授权文件及版本清单。浏览器验证解码和字体加载，微信核对本地引用、包体积及条件编译，防止残留 `?inline` 或源码路径。
 - 涉及跨端读写时，按 [PC](../../../pc-web/tests/system/support.ts)、[H5](../../../mini/tests/h5.mts) 和[联合回归](../../../pc-web/tests/joint.ts)脚本的环境说明在隔离服务上验证。检查正式产物中没有测试代理路径或隔离地址。
 - 按涉及功能核对字段文字、图标、必填校验和帮助焦点。树表覆盖折叠、筛选、虚拟滚动和移动端分页。修改主题或导航时检查首次跟随、手动选择后重进、恢复自动、窄屏和返回保护。小程序检查页面与组件注册、WXML、WXSS 和资源体积，核对条件编译结果。
 - 分别报告类型检查、共享测试、三端构建、浏览器联调、宿主 API 模拟、微信开发者工具和真机验证的实际结果与未覆盖项。构建命令不包含上传发布。

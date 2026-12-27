@@ -1,3 +1,4 @@
+import {testEmail} from '../../../shared/tests/fixtures.ts'
 import type {Download, Page, Locator, Request, Response} from 'playwright-core'
 import type {WorkBook, WorkSheet} from '@e965/xlsx'
 import type {JsonRow, JsonResult, TestUser, UserDetail, MenuRoute} from './support.ts'
@@ -110,13 +111,20 @@ async function roleFlow(page: Page, role: Resource): Promise<void> {
   await role.history(roleName)
 }
 
+/**
+ * 创建隔离用户并检查用户资料、状态与密码操作。
+ *
+ * @param page - 当前管理页面
+ * @param user - 用户管理列表测试对象
+ * @returns 临时用户所属部门编号和测试密码
+ */
 async function userFlow(page: Page, user: Resource): Promise<{ deptId: string; pwd: string }> {
   const first: (TestUser & {admin: boolean})[] = await user.open()
   const admin: TestUser & {admin: boolean} | undefined = first.find((item: JsonRow): boolean => item.userName === process.env.RUOYI_USER)
   if (admin && admin.admin) assert.equal(await action(user.row(admin.userName), 'remove').count(), 0)
   await user.search('用户名称', tag)
   await user.add()
-  await user.fill({'用户名称': userName, '用户昵称': '测试用户' + tag, '用户密码': generatedPassword(), '邮箱': tag + '@example.org'})
+  await user.fill({'用户名称': userName, '用户昵称': '测试用户' + tag, '用户密码': generatedPassword(), '邮箱': testEmail(tag)})
   const dept: Locator = field(user.dialog, '归属部门')
   await dept.locator('.el-select__wrapper').click()
   await page.locator('.el-select-dropdown:visible .el-tree-node__content').first().click()
@@ -156,6 +164,14 @@ async function userFlow(page: Page, user: Resource): Promise<{ deptId: string; p
   return {deptId: detail.user.deptId, pwd}
 }
 
+/**
+ * 使用隔离账号和不可投递邮箱检查用户表格导入及分页结果。
+ *
+ * @param page - 当前管理页面
+ * @param user - 用户管理列表测试对象
+ * @param deptId - 导入记录所属部门编号
+ * @returns 表格导入与回读任务
+ */
 async function excel(page: Page, user: Resource, deptId: string): Promise<void> {
   await user.open()
   await user.search('用户名称', tag)
@@ -185,7 +201,7 @@ async function excel(page: Page, user: Resource, deptId: string): Promise<void> 
     const update: boolean = mode === 'update' || mode === 'mixed'
     const fail: boolean = mode === 'duplicate' || mode === 'mixed'
     const names: string[] = mode === 'batch' ? paginationNames : [imported]
-    const data: string[][] = names.map((name: string): string[] => [deptId, name, tag + mode, name + '@example.org', '', '男', '正常'])
+    const data: string[][] = names.map((name: string): string[] => [deptId, name, tag + mode, testEmail(name), '', '男', '正常'])
     if (mode === 'mixed') {
       data.unshift([deptId, tag + 'badSex', '错误性别', '', '', '填错', '正常'])
       data.push([deptId, tag + 'badStatus', '错误状态', '', '', '女', '填错'])

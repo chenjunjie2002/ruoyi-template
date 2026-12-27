@@ -30,7 +30,8 @@ import tab from '@/plugins/tab'
 import modal, {allowDiscard, submitOnEnter, validForm} from '@/plugins/modal'
 
 import {isVersionConflict} from '@shared/error-code'
-import {mobilePattern, emailPattern} from '@shared/ui-fields'
+import {profileRules} from '@shared/utils/form'
+import {formRules} from '@/utils/validate'
 import {updateUserProfile} from "@/api/system/user"
 import useUserStore from '@/store/modules/user'
 import type {SysUser} from '@/types/api/system/user'
@@ -65,17 +66,9 @@ const userRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('userRef
 const form: Ref<SysUser> = ref<SysUser>({})
 /** 昵称、联系方式等资料的校验规则。 */
 const rules: FormRules = {
-  nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: 'blur'}],
-  email: [{required: true, message: "邮箱地址不能为空", trigger: 'blur'}, {
-    pattern: emailPattern,
-    message: "请输入正确的邮箱地址",
-    trigger: ["blur", "change"]
-  }],
-  phonenumber: [{required: true, message: "手机号码不能为空", trigger: 'blur'}, {
-    pattern: mobilePattern,
-    message: "请输入正确的手机号码",
-    trigger: 'blur'
-  }],
+  nickName: formRules(profileRules.nickName),
+  email: formRules(profileRules.email, true),
+  phonenumber: formRules(profileRules.phonenumber)
 }
 
 let original: string = ''

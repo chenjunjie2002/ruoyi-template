@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts" name="UploadTasks">
+import {isNotified} from '@shared/error-code'
 import {confirmAction} from '@/plugins/modal'
 import {ElMessage, type MessageBoxData, type MessageHandler} from 'element-plus'
 import type {ComputedRef, Ref, TemplateRef} from 'vue'
@@ -168,7 +169,7 @@ async function showFile(task: UploadTask): Promise<MessageHandler | undefined> {
     if (!file) return ElMessage.warning('文件已删除或无权查看')
     await router.push({path:'/tool/files', query:{fileId:file.fileId, scope:file.trashTime ? 'trash' : undefined}})
   } catch (error: unknown) {
-    if (!axios.isCancel(error) && !(error instanceof Error && 'notified' in error && error.notified)) {
+    if (!axios.isCancel(error) && !isNotified(error)) {
       ElMessage.error('文件定位失败，请重试')
     }
   } finally {

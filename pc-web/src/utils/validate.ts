@@ -1,20 +1,47 @@
-import {maxSortOrder} from '@shared/ui-fields'
+import type {FormItemRule} from 'element-plus'
+import {sortOrderConstraint} from '@shared/ui-fields'
+import {passwordMismatch, requiredText, samePassword, type FormRule} from '@shared/utils/form'
 
-// 表单和行内排序共用同一整数约束，不由数字框自动截断或四舍五入。
-/** 表单排序字段的非负整数校验规则。 */
-export const sortOrderRule: { required: boolean; type: 'integer'; min: number; max: 2147483647; message: string; trigger: string } = {
-    required: true, type: 'integer' as const, min: 0, max: maxSortOrder,
-    message: '排序必须为 0 到 ' + maxSortOrder + ' 的整数', trigger: 'blur'
+export {validSortOrder} from '@shared/ui-fields'
+export * from '@shared/utils/validate'
+
+/** 表单排序字段失焦时按共享整数范围校验。 */
+export const sortOrderRule: ReturnType<typeof sortOrderConstraint> & { trigger: string } = {...sortOrderConstraint('排序'), trigger: 'blur'}
+
+/**
+ * 为 Element Plus 复制规则，格式可额外在输入变化时校验。
+ *
+ * @param rules - 共享字段校验规则
+ * @param onChange - 是否在输入变化时也校验格式
+ * @returns 当前表单独享的规则数组
+ */
+export function formRules(rules: readonly FormRule[], onChange: boolean = false): FormItemRule[] {
+    return rules.map((rule: FormRule): FormItemRule => ({
+        ...rule, trigger: onChange && 'pattern' in rule ? ['blur', 'change'] : 'blur'
+    }))
 }
 
 /**
- * 校验排序值是否为配置范围内的非负整数。
+ * 创建失焦时检查非空白文本的字段规则。
  *
- * @param value - 待提交的排序值
- * @returns 符合排序字段约束时为 true
+ * @param label - 字段名称
+ * @returns 单个必填规则
  */
-export function validSortOrder(value?: number): boolean {
-    return value != null && Number.isInteger(value) && value >= sortOrderRule.min && value <= sortOrderRule.max
+export function requiredInput(label: string): FormItemRule {
+    return {...requiredText(label), trigger: 'blur'}
 }
 
-export * from '@shared/utils/validate'
+/**
+ * 每次校验时读取当前密码，避免捕获已过期的表单内容。
+ *
+ * @param current - 首次输入的密码读取函数
+ * @returns Element Plus 的确认密码校验规则
+ */
+export function confirmPasswordRule(current: () => string | undefined): FormItemRule {
+    return {
+        required: true,
+        trigger: 'blur',
+        validator: (_rule: unknown, value: string): boolean => samePassword(current(), value),
+        message: passwordMismatch
+    }
+}

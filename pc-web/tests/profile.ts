@@ -3,7 +3,8 @@ import type {Cookie, Page, Locator, Route, Response, APIResponse} from 'playwrig
 import type {FileResource, FileReference} from '../src/types/api/common.ts'
 import type {JsonRow, JsonResult, TestUser} from './system/support.ts'
 import assert from 'node:assert/strict'
-import {randomBytes} from 'node:crypto'
+import {generatedPassword, testEmail, testPhone} from '../../shared/tests/fixtures.ts'
+import {assertBusinessCode} from '../../shared/tests/assertions.ts'
 import {accept, action, api, confirmBox, findRow, hasRoute, input, login, modal, run, tag} from './system/support.ts'
 
 await run(async (page: Page): Promise<void> => {
@@ -16,10 +17,10 @@ await run(async (page: Page): Promise<void> => {
   async function admin<T = void>(path: string, data: object): Promise<T> {
     const response: APIResponse<JsonResult<T>> = await page.request.post(apiRoot + path, {data, headers: {Authorization: 'Bearer ' + token}})
     const result: JsonResult<T> = await response.json()
-    assert.equal(result.code, 200, path + ' ' + result.msg)
+    assertBusinessCode(path, result.code)
     return result.data
   }
-  const initial: string = 'Test' + randomBytes(5).toString('hex') + '2'
+  const initial: string = generatedPassword()
   const next: string = initial + 'A'
   await admin('/system/user/add', {userName: tag, nickName: tag, password: initial, status: '0',
     deptId: '105', roleIds: ['2'], postIds: ['1']})
@@ -47,9 +48,9 @@ await run(async (page: Page): Promise<void> => {
     await save.click()
     await panel.locator('.el-form-item__error').first().waitFor()
     const nick: string = '昵称' + tag
-    const mail: string = tag + '@example.test'
+    const mail: string = testEmail(tag)
     await input(panel, '用户昵称').fill(nick)
-    await input(panel, '手机号码').fill('139' + Date.now().toString().slice(-8))
+    await input(panel, '手机号码').fill(testPhone())
     await input(panel, '邮箱').fill(mail)
     await panel.getByText('女', {exact: true}).click()
     await api(page, '/system/user/profile/edit', (): Promise<void> => save.click())

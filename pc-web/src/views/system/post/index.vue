@@ -81,7 +81,7 @@ import {statusTone} from '@shared/button-actions'
 import {download} from '@/utils/request'
 import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
-import {sortOrderRule} from '@/utils/validate'
+import {requiredInput, sortOrderRule} from '@/utils/validate'
 import {checkPermi} from '@/utils/permission'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu} from '@/types/api/common'
@@ -153,8 +153,8 @@ const data: FormState = reactive<FormState>({
     status: undefined
   } as PostQueryParams,
   rules: {
-    postName: [{required: true, whitespace: true, message: "岗位名称不能为空", trigger: 'blur'}],
-    postCode: [{required: true, whitespace: true, message: "岗位编码不能为空", trigger: 'blur'}],
+    postName: [requiredInput('岗位名称')],
+    postCode: [requiredInput('岗位编码')],
     postSort: [sortOrderRule],
   }
 })

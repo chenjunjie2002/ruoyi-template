@@ -155,7 +155,7 @@ import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import {adminRoleId} from '@shared/ui-fields'
-import {sortOrderRule} from '@/utils/validate'
+import {requiredInput, sortOrderRule} from '@/utils/validate'
 import {isVersionConflict} from '@shared/error-code'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu, TreeSelect} from '@/types/api/common'
@@ -266,8 +266,8 @@ const data: FormState = reactive<FormState>({
     status: undefined
   } as RoleQueryParams,
   rules: {
-    roleName: [{required: true, whitespace: true, message: "角色名称不能为空", trigger: 'blur'}],
-    roleKey: [{required: true, whitespace: true, message: "权限字符不能为空", trigger: 'blur'}],
+    roleName: [requiredInput('角色名称')],
+    roleKey: [requiredInput('权限字符')],
     roleSort: [sortOrderRule]
   },
 })
