@@ -230,12 +230,15 @@ async function synchronize() {
   :deep(.el-calendar-table thead th) { padding: .65rem 0; color: var(--admin-muted); }
   :deep(.el-calendar-table td) { background: transparent; }
   :deep(.el-calendar-table .el-calendar-day) { padding: .2rem; background: transparent; }
-  :deep(.el-calendar-table .is-selected .day) { @include platinum.liquid-row; }
+  :deep(.el-calendar-table .is-selected .day) {
+    @include platinum.liquid-row;
+    @include platinum.liquid-card;
+  }
   :deep(.el-calendar-table .is-today .number) {
     color: var(--btn-blue);
     box-shadow: inset 0 0 0 1px currentColor;
   }
-  :deep(.el-calendar-table .is-selected .number) { @include platinum.liquid-selection; }
+  :deep(.el-calendar-table .is-selected .number) { @include platinum.dew-check; }
   :deep(.prev .day), :deep(.next .day) { opacity: .52; }
 }
 
@@ -258,8 +261,8 @@ async function synchronize() {
 .term { --tone: var(--mac-teal); }
 .legend span, .period > :first-child, .day strong {
   --tag-tone: var(--tone);
-  @include platinum.tag;
   padding: .2rem .45rem;
+  @include platinum.tag;
 }
 
 .day, .period {
@@ -271,7 +274,9 @@ async function synchronize() {
   width: 100%;
   border-radius: .7rem;
   cursor: pointer;
-  &:hover { background: var(--glass-inset); }
+  &:enabled:hover:not([aria-pressed=true]) {
+    @include platinum.liquid-hover(.7rem) { @include platinum.liquid-card; }
+  }
   &:focus-visible { outline: 2px solid var(--mac-blue); outline-offset: -2px; }
 }
 .day {
@@ -288,7 +293,6 @@ async function synchronize() {
   &.weekend, &.rest, &.work, &.festival {
     color: var(--tone);
     background: color-mix(in srgb, var(--tone) 6%, transparent);
-    &:hover { background: color-mix(in srgb, var(--tone) 11%, transparent); }
   }
   &.weekend { background: color-mix(in srgb, var(--tone) 4%, transparent); }
   .festival-name { color: var(--btn-violet); }
@@ -352,9 +356,12 @@ footer {
   text-align: left;
   padding: .625rem;
   gap: .75rem;
-  width: calc(100% - 1rem);
-  margin: .25rem .5rem;
-  &.active { @include platinum.liquid-row; }
+  width: calc(100% - 1.5rem);
+  margin: .375rem .75rem;
+  &.active {
+    @include platinum.liquid-row;
+    @include platinum.liquid-card;
+  }
   small { display: block; font-size: .8125rem; color: var(--admin-muted); }
 }
 .period-name {

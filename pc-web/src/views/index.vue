@@ -1190,6 +1190,8 @@ function goTarget(url: string): void {
 </script>
 
 <style scoped lang="scss">
+@use '../../../shared/platinum';
+
 .workspace-tab {
   display: inline-flex;
   align-items: center;
@@ -1229,10 +1231,12 @@ function goTarget(url: string): void {
     font-size: .875rem;
   }
 
+  &:hover {
+    @include platinum.liquid-hover(var(--admin-panel-radius)) { @include platinum.liquid-card; }
+  }
+
   &:hover, &:focus-visible {
-    background-color: var(--glass-hover);
     border-color: var(--glass-edge);
-    box-shadow: var(--glass-rim), var(--admin-shadow-lighter);
     color: var(--admin-fg);
 
     .el-icon { color: var(--btn-blue); }
@@ -1271,7 +1275,6 @@ function goTarget(url: string): void {
 .home {
   color: var(--admin-fg);
 
-  :deep(.el-tabs__item.is-active .nav-symbol) { color: inherit; }
   :deep(.el-tabs__item:has(.workspace-tab) + .el-tabs__item:not(:has(.workspace-tab))) {
     margin-inline-start: .75rem;
   }

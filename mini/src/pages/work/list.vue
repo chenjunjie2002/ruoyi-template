@@ -20,7 +20,8 @@
         <view class="search-line" :class="{ 'calendar-open': calendarOpen }">
           <view class="query-grid">
             <view v-for="field in visibleFilters" :key="field.key" :id="'field-' + field.key"
-                  class="query-field" :class="{ 'query-date': field.end }">
+                  class="query-field" :class="{ 'query-date': field.end, 'is-focused': calendarOpen === field.key,
+                                             'is-invalid': field.invalid }">
               <text class="query-label" :class="{ 'is-active': field.active, 'is-invalid': field.invalid }">{{ field.label }}</text>
               <uni-datetime-picker v-if="field.end" type="daterange" :model-value="field.range"
                                    start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至"
@@ -79,8 +80,11 @@
             <button :disabled="!hiddenColumns.length" @click="saveColumns([])">恢复默认</button>
           </view>
           <checkbox-group class="column-grid" @change="setColumns">
-            <label v-for="column in allColumns" :key="column.key" class="column-choice">
-              <checkbox color="var(--admin-primary)" :value="column.key" :checked="column.visible" :disabled="column.key === primary.key"/>
+            <label v-for="column in allColumns" :key="column.key" class="column-choice" :class="{'is-disabled': column.key === primary.key}">
+              <view class="choice-check" :class="{'is-checked': column.visible}">
+                <uni-icons v-if="column.visible" type="checkmarkempty" size="18" color="var(--liquid-ink)" aria-hidden="true"/>
+                <checkbox class="native-check" :value="column.key" :checked="column.visible" :disabled="column.key === primary.key"/>
+              </view>
               {{ column.label }}
             </label>
           </checkbox-group>
@@ -889,7 +893,7 @@ button:not(.mobile-action) {
   line-height: 1.5;
   min-height: 44px;
   color: inherit;
-  background: transparent;
+  background-color: transparent;
 }
 
 button::after {
@@ -904,7 +908,7 @@ button::after {
 
 .log-tabs {
   margin-bottom: 14px;
-  border-radius: 12px;
+  border-radius: 25px;
   background: var(--control-pressed);
   padding: 3px;
 }
@@ -912,6 +916,7 @@ button::after {
 .log-tabs button {
   display: grid;
   place-items: center;
+  border-radius: 999px;
   flex: 1;
   color: var(--admin-muted);
   font-weight: 500;
@@ -1015,7 +1020,7 @@ button::after {
 .column-choice {
   min-height: 44px;
   font-size: 14px;
-  gap: 2px;
+  gap: 8px;
 }
 
 @media (min-width: 560px) {
@@ -1121,13 +1126,13 @@ button::after {
 
 .record-status {
   --tag-tone: var(--action-tone, var(--btn-gray));
-  @include platinum.tag;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   line-height: 1.5;
   padding: 2px 8px;
+  @include platinum.tag;
   &::before { @include platinum.status-dot; }
   &.audit-action { --tag-tone: var(--btn-blue); }
   &.audit-danger { --tag-tone: var(--btn-red); }
@@ -1232,6 +1237,7 @@ button::after {
   border: 1px solid var(--glass-line);
   background: var(--glass-dense);
   border-radius: 14px;
+  @include platinum.dew-panel;
 }
 
 .record-menu .mobile-action { flex: 1 1 auto; }
@@ -1286,16 +1292,13 @@ button::after {
   border-top: 1px solid var(--glass-line);
 
   button:not(.mobile-action) {
+    --tag-tone: var(--btn-blue);
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 4px 10px;
     max-width: 100%;
-    font-size: 13px;
-    color: var(--btn-blue);
-    background: var(--glass-inset);
-    border: 1px solid var(--glass-line);
-    border-radius: 12px;
+    @include platinum.tag(13px);
   }
 
   text {

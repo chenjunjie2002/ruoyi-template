@@ -116,7 +116,9 @@ const {visible: showTop, scroll} = pageTop()
 onPageScroll(scroll)
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '../../../shared/platinum';
+
 .home-page {
   max-width: 760px;
   margin: auto;
@@ -169,6 +171,7 @@ onPageScroll(scroll)
 
 .notice-meta {
   display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 6px;
@@ -177,8 +180,9 @@ onPageScroll(scroll)
 }
 
 .unread {
-  color: var(--btn-blue);
-  font-weight: 600;
+  --tag-tone: var(--btn-blue);
+  padding: 0 7px;
+  @include platinum.tag;
 }
 
 .notice-body {

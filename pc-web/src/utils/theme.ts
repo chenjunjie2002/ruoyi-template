@@ -19,9 +19,9 @@ const targets = [
     'button', 'a[href]:not(.tag-link)', '[role="button"]', '.el-menu-item', '.el-sub-menu__title',
     '.el-tabs__item', '.tags-view-item', '.right-menu-item.hover-effect', '.hamburger-container',
     '.el-dropdown-menu__item', '.el-select-dropdown__item:not(.el-tree-node__content > *)', '.el-cascader-node', '.el-pager li', '.search-item',
-    '.el-radio', '.el-radio-button__inner', '.el-checkbox', '.el-switch', '.el-tree-node__content',
+    '.el-radio', '.el-radio-button', '.el-checkbox', '.el-switch', '.el-tree-node__content',
     '.el-table-v2__row', '.el-table-v2__expand-icon', '.el-table-v2__header-cell.is-sortable',
-    '.el-input__wrapper', '.el-select__wrapper', '.el-textarea__inner', '.el-card'
+    '.el-input__wrapper', '.el-select__wrapper', '.el-textarea__inner', '.el-card', '.thumbnail-grid article'
 ].join(',')
 const disabled = ':disabled, [aria-disabled="true"], .is-disabled, .is-loading, .disabled'
 const fields = '.el-input__wrapper, .el-select__wrapper, .el-textarea__inner'
@@ -55,15 +55,24 @@ export function enableGlassMotion() {
 
     function reflect(item: Element) {
         if (reduced.matches || !item.animate || reflections.has(item) || item.closest(disabled)) return
-        const flow = animate(item, {
-            '--liquid-x': ['0%', '71%', '100%', '87%'],
-            '--liquid-y': ['82%', '14%', '62%', '46%']
-        }, {duration: 1.16, times: [0, .53, .81, 1], ease: 'easeInOut'})
+        const flow = item.matches('.el-switch__action')
+            ? animate(item, {transform: ['scale(1)', 'scale(1.16, .87)', 'scale(.95, 1.05)', 'scale(1)']},
+                {duration: .36, times: [0, .35, .74, 1], ease: 'easeInOut'})
+            : animate(item, {
+                '--liquid-x': ['0%', '71%', '100%', '87%'],
+                '--liquid-y': ['82%', '14%', '62%', '46%']
+            }, {duration: 1.16, times: [0, .53, .81, 1], ease: 'easeInOut'})
         reflections.set(item, flow)
         flow.then(() => {
             if (reflections.get(item) === flow) reflections.delete(item)
         })
     }
+
+    // 异步确认后，值更新可能早于 loading 解除。跟随滑块实际位移，取消和首次挂载不会触发。
+    document.addEventListener('transitionrun', event => {
+        const knob = event.target
+        if (event.propertyName === 'left' && knob instanceof HTMLElement && knob.matches('.el-switch__action')) reflect(knob)
+    }, options)
 
     const selections = new MutationObserver(records => {
         for (const {target, oldValue, attributeName} of records) {
@@ -129,7 +138,7 @@ export function enableGlassMotion() {
         if (!event.isPrimary || event.button !== 0 || reduced.matches) return
         if (!(event.target instanceof Element) || event.target.closest('input, textarea, select, [contenteditable]')) return
         const item = event.target.closest<HTMLElement>(targets)
-        if (!item || item.matches(fields + ', .el-card') || item.closest(disabled)) return
+        if (!item || item.matches(fields + ', .el-card, .thumbnail-grid article') || item.closest(disabled)) return
         playGlassRipple(item, event)
     }
 

@@ -1,6 +1,6 @@
 <template>
   <view class="region-picker">
-    <view class="region-line">
+    <view class="region-line" :class="{'is-focused': open, 'is-disabled': disabled || loading}">
       <button class="chosen" :disabled="disabled || loading" :aria-expanded="open" @click="toggle">
         <text v-if="loading">加载中</text>
         <text v-else-if="failure === 'forbidden'">{{ forbiddenMessage }}</text>
@@ -102,7 +102,9 @@ onMounted(load)
 defineExpose({refresh: load})
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '../../../shared/platinum';
+
 .region-picker { width: 100%; min-width: 0; }
 .region-line, .region-path, .chosen, .region-list button {
   display: flex;
@@ -116,18 +118,22 @@ defineExpose({refresh: load})
   line-height: 1.5;
   font-size: 14px;
   color: var(--admin-fg);
-  background: transparent;
+  background-color: transparent;
   box-shadow: none;
   text-align: left;
   overflow-wrap: anywhere;
 }
 .region-picker button::after { border: none; }
-.region-line, .region-options {
+.region-line { border: 1px solid transparent; border-radius: 12px; }
+.clear-region { min-width: 44px; }
+.region-options {
+  padding: 10px;
+  margin-top: 8px;
   border: 1px solid var(--admin-border);
   border-radius: 12px;
-  background: var(--glass-panel);
+  background-color: var(--glass-dense);
+  @include platinum.dew-panel;
 }
-.region-options { padding: 10px; margin-top: 8px; }
 .chosen { flex: 1; min-width: 0; justify-content: space-between; }
 .region-path { flex-wrap: wrap; padding: 8px 0; }
 .region-list.long { height: min(36vh, 22rem); }

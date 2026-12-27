@@ -130,6 +130,8 @@ function markAllRead() {
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../../shared/platinum';
+
 .notice-trigger {
   display: inline-flex;
   align-items: center;
@@ -152,18 +154,15 @@ function markAllRead() {
   }
 
   .notice-badge {
-
-    background: var(--admin-danger);
-    color: var(--admin-surface);
-    border-radius: 10px;
-    font-size: 10px;
+    --tag-tone: var(--btn-red);
     height: 16px;
-    line-height: 16px;
+    line-height: 14px;
     padding: 0 4px;
     min-width: 16px;
     text-align: center;
     white-space: nowrap;
     pointer-events: none;
+    @include platinum.tag;
   }
 }
 
@@ -187,9 +186,9 @@ function markAllRead() {
 .notice-popover .notice-mark-all {
   border: none;
   background: transparent;
-  padding: 0;
+  padding: .2rem .45rem;
   font-size: var(--admin-font-sm);
-  color: var(--mac-blue);
+  color: var(--btn-blue);
   font-weight: normal;
   cursor: pointer;
 }
@@ -200,7 +199,7 @@ function markAllRead() {
 }
 
 .notice-popover .notice-mark-all:hover:not(:disabled) {
-  color: var(--el-color-primary-dark-2);
+  @include platinum.liquid-hover;
 }
 
 .notice-popover .notice-loading,
@@ -228,8 +227,8 @@ function markAllRead() {
   transition: background-color .15s;
 }
 
-.notice-popover .notice-item:is(:focus-visible, :hover) {
-  background: var(--admin-hover-row);
+.notice-popover .notice-item:hover {
+  @include platinum.liquid-hover(.75rem) { @include platinum.liquid-card; }
 }
 
 .notice-popover .notice-item.is-read .notice-item-title {

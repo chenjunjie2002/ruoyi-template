@@ -814,7 +814,9 @@ async function download(files: FileResource[], archive = false) {
     font-weight: 500;
     cursor: pointer;
 
-    &:hover { background: var(--admin-accent); color: var(--admin-fg); }
+    &:hover:not([aria-pressed=true]) {
+      @include platinum.liquid-hover(var(--admin-radius)) { color: var(--admin-fg); }
+    }
     &[aria-pressed=true] {
       @include platinum.liquid-selection;
     }
@@ -888,9 +890,13 @@ async function download(files: FileResource[], archive = false) {
     gap: .25rem;
     background: var(--glass-panel);
     box-shadow: var(--glass-rim);
-    transition: transform .2s ease .5s, box-shadow .2s ease .5s;
-    &:hover { box-shadow: var(--glass-shadow); transform: translateY(-4px); }
-    &.selected { @include platinum.liquid-row; }
+    &:hover:not(.selected) {
+      @include platinum.liquid-hover(var(--admin-panel-radius)) { @include platinum.liquid-card; }
+    }
+    &.selected {
+      @include platinum.liquid-row;
+      @include platinum.liquid-card;
+    }
   }
   .thumbnail-actions { width: 100%; }
   .thumbnail {
@@ -959,8 +965,5 @@ async function download(files: FileResource[], archive = false) {
   .thumbnail-grid article { padding-inline: .4rem; }
   .library-view { margin-inline-start: auto; }
   .thumbnail-grid { grid-template-columns: repeat(auto-fill,minmax(min(8rem,100%),1fr)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .thumbnail-grid article:hover { transform: none; transition: none; }
 }
 </style>

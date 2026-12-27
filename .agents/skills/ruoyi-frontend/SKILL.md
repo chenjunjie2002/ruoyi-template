@@ -32,6 +32,8 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 
 - PC 按钮的异步确认流程通过 [AsyncButton](../../../pc-web/src/components/AsyncButton.vue) 的 `action` 返回完整 Promise，防止重复点击。取消和 Esc 退出后保留原数据，检查浏览器无未处理的异常。
 - 操作图标与文字颜色取自[动作表](../../../shared/button-actions.ts)。状态 Tag 和正反选项用 `statusTone` 匹配完整显示含义，不根据 `0/1` 或 `Y/N` 推断。保留无匹配项的原有字典样式。移动端单选通过选项的 `tagClass` 传递颜色。
+- PC 开关沿用[地区管理](../../../pc-web/src/views/system/region.vue)的受控值与异步确认，取消或失败保留原值。滑块回弹由 [enableGlassMotion](../../../pc-web/src/utils/theme.ts) 监听实际位移触发，避免在按下、挂载、加载变化时提前播放。检查键盘、双向切换、取消和窄列裁剪，参考[地区回归](../../../pc-web/tests/system/content.ts)。
+- 移动端由选择器打开状态控制输入框聚焦，取消和关闭时撤销高光。检查 `uni-data-checkbox` 的分段与多选两种渲染，尤其是岗位或角色超过两项时的选中、禁用和深色底色。保持原有表单类型和载荷。
 - 导航和功能入口复用 [colorIcon](../../../shared/color-icons.ts)，字段名旁用 [fieldIcon](../../../shared/field-icons.ts) 的 `artwork`，未命中时沿用 Element Plus、uni-icons 或原 SVG。动作按钮保留 `currentColor`。保留文字标签，不靠图标推导业务字段。按业务含义区分重名图标，核对编辑、详情和变更记录。
 - 彩色图标从 `@fluentui/svg-icons` 显式导入。PC 和 H5 由 Vite 内联，微信由 [weixin-ui-assets](../../../mini/vite.config.ts) 在构建时生成本地 PNG。两端保持同一图标包版本和授权文件。变更资源时在浏览器验证解码，在微信产物核对引用、文件存在及包体积，防止路径残留 `?inline`。
 - PC 的 [FieldItem](../../../pc-web/src/components/FieldItem.vue) 封装 `el-form-item` 并透传属性，保留 `label`、`prop`、规则和输入绑定。帮助用 `hint`，只读字段或自定义标签用已注册的 `FieldLabel`。移动端用 [FieldLabel](../../../mini/src/components/FieldLabel.vue) 和 `uni-forms-item` 的 `#label`，传入 `form` 和真实的 `required`，只读场景直接渲染标签。
@@ -56,6 +58,7 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 - 移动菜单、部门的平铺列表用 `listedTreeRows`，先按可见父级分组再分页，同级保留接口顺序。缺失父级或无根的记录独立显示。移动列表、权限树和树选择器复用 [TreeGuides](../../../mini/src/components/TreeGuides.vue) 的 `branch.lines` 与 `branch.open`。`parents` 供父子勾选联动，`branch` 只用于显示。已停用的选项保留原值回显，禁用选择。
 - PC 树形下拉的样式作用于选项所在行，避免同时给内层 `.el-select-dropdown__item` 绘制选中态。参考[上级菜单回归](../../../pc-web/tests/system/trees.ts)。
 - PC 角色授权用 [TreeFinder](../../../pc-web/src/views/system/role/TreeFinder.vue) 在完整树中定位，当前节点与勾选分离。移动端搜索保留祖先路径，仅作为路径的节点禁选，搜索中隐藏批量操作。勾选及提交仍依据完整权限数据。
+- 移动端[权限树](../../../mini/src/pages/work/edit.vue)与[列设置](../../../mini/src/pages/work/list.vue)由原生 `checkbox-group` 的 `change` 统一更新，避免复选框拦截行点击或重复切换。分别点击文字和勾选框，核对每次只切换一次，并验证禁用项与父子联动。
 - 连线只表达当前树的父子与同级关系。操作日志的调用拓扑另按 `previousOperId` 和 `parentOperId` 计算执行先后，不从共同父节点推断并行。
 
 ## 日期与节假日

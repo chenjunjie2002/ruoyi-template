@@ -143,8 +143,7 @@ async function toggleSearch(event: MouseEvent) {
   }
 
   .column-trigger.is-active {
-    border-color: color-mix(in srgb, var(--mac-violet) 52%, transparent);
-    background: color-mix(in srgb, var(--mac-violet) 17%, var(--mac-tint-base));
+    @include platinum.liquid-still;
   }
 }
 
@@ -218,6 +217,6 @@ async function toggleSearch(event: MouseEvent) {
   height: max(var(--admin-control-height), 2.25rem);
   border-radius: var(--admin-radius);
 
-  &:hover:not(.is-disabled) { background: var(--admin-selected-row); }
+  &:hover:not(.is-disabled) { @include platinum.liquid-hover(var(--admin-radius)); }
 }
 </style>

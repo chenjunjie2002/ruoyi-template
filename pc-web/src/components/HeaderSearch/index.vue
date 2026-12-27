@@ -226,11 +226,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
   gap: var(--admin-space-2);
   min-height: var(--admin-control-height);
   padding-inline: .75rem .375rem;
-  border: 1px solid var(--admin-control-edge);
+  border: 1px solid transparent;
   border-radius: var(--admin-radius);
   min-width: clamp(9.25rem, 13vw, 13rem);
-  background: var(--admin-field);
-  box-shadow: var(--glass-rim);
+  @include platinum.dew-field;
   color: var(--admin-muted);
   font: inherit;
   font-size: .8125rem;
@@ -238,10 +237,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 
   .svg-icon { color: var(--btn-blue); font-size: 1rem; }
 
-  &:hover, &:focus-visible {
-    background: var(--admin-control-hover);
-    color: var(--admin-fg);
-  }
+  &:hover { @include platinum.liquid-hover(var(--admin-radius)); }
+  &:focus-visible { @include platinum.dew-focus; }
+  &:is(:hover, :focus-visible) { color: var(--admin-fg); }
 
   kbd { margin-inline-start: auto; }
 }
@@ -283,7 +281,8 @@ kbd {
   cursor: pointer;
   min-height: 2.25rem;
   min-width: 2.25rem;
-  &:hover, &:focus-visible { background: var(--admin-control-hover); color: var(--admin-fg); }
+  &:hover { @include platinum.liquid-hover; }
+  &:is(:hover, :focus-visible) { color: var(--admin-fg); }
 }
 
 .close-search {
@@ -339,15 +338,24 @@ kbd {
 
   .menu-title { font-weight: 600; }
 
-  .menu-path, .open-state {
+  .menu-path {
     color: var(--admin-muted);
     font-size: .75rem;
+  }
+
+  .open-state {
+    --tag-tone: var(--btn-gray);
+    flex: none;
+    padding-inline: .375rem;
+    line-height: 1.5;
+    @include platinum.tag;
   }
 
   .highlight { color: var(--btn-blue); font-weight: 600; }
 
   &.is-active {
     @include platinum.liquid-selection;
+    @include platinum.liquid-card;
     .highlight { text-decoration: underline; text-underline-offset: .2em; }
   }
 }

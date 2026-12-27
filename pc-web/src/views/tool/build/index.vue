@@ -373,11 +373,7 @@ $selected-edge: var(--el-color-primary);
                   margin-right: .375rem;
                 }
 
-                &:hover {
-                  border-color: var(--mac-menu-edge);
-                  background: var(--admin-control-hover);
-                  color: var(--mac-blue);
-                }
+                &:hover { @include platinum.liquid-hover(var(--admin-radius)); }
               }
             }
           }
@@ -449,16 +445,12 @@ $selected-edge: var(--el-color-primary);
             .active-from-item {
               & > .el-form-item {
                 @include platinum.liquid-row;
+                @include platinum.liquid-card;
                 border-radius: 6px;
               }
 
-
               & > .component-name {
                 color: $selected-edge;
-              }
-
-              .el-input__wrapper {
-                box-shadow: 0 0 0 1px var(--el-input-hover-border-color) inset;
               }
             }
 
@@ -471,7 +463,7 @@ $selected-edge: var(--el-color-primary);
             position: relative;
             cursor: move;
 
-            &.unfocus-bordered:not(.activeFromItem) > div:first-child {
+            &.unfocus-bordered:not(.active-from-item) > div:first-child {
               border: 1px dashed var(--admin-input);
             }
 
@@ -523,12 +515,8 @@ $selected-edge: var(--el-color-primary);
 
           .drawing-item,
           .drawing-row-item {
-            &:hover {
-              & > .el-form-item {
-                background: var(--admin-hover-row);
-                border-radius: 6px;
-              }
-
+            &:hover:not(.active-from-item) > .el-form-item {
+              @include platinum.liquid-hover(6px) { @include platinum.liquid-card; }
             }
 
             & > .drawing-item-copy,
@@ -541,32 +529,15 @@ $selected-edge: var(--el-color-primary);
               text-align: center;
               border-radius: 50%;
               font-size: 12px;
-              border: 1px solid;
+              border: none;
+              background: transparent;
               cursor: pointer;
               z-index: 1;
+              &:hover { @include platinum.liquid-hover; }
             }
 
-            & > .drawing-item-copy {
-              border-color: $selected-edge;
-              color: $selected-edge;
-              background: var(--admin-control-fill);
-
-              &:hover {
-                background: var(--admin-primary);
-                color: white;
-              }
-            }
-
-            & > .drawing-item-delete {
-              border-color: var(--el-color-danger);
-              color: var(--el-color-danger);
-              background: var(--admin-control-fill);
-
-              &:hover {
-                background: var(--el-color-danger);
-                color: var(--admin-surface);
-              }
-            }
+            & > .drawing-item-copy { color: var(--btn-blue); }
+            & > .drawing-item-delete { color: var(--btn-red); }
           }
 
           .empty-info {

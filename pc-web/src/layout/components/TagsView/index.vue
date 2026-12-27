@@ -614,9 +614,9 @@ function handleScroll(): void {
   list-style: none;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
-  background: var(--glass-dense);
+  background-color: var(--glass-dense);
   color: var(--admin-fg);
-  box-shadow: var(--admin-popover-shadow);
+  @include platinum.dew-panel;
 
   li {
     display: flex;

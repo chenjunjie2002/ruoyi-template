@@ -96,11 +96,8 @@ defineExpose({
     white-space: nowrap;
   }
 
-  &:hover { background: var(--glass-hover); }
-  &[aria-pressed="true"] {
-    @include platinum.liquid-selection;
-    .svg-icon { color: inherit; }
-  }
+  &:hover:not([aria-pressed=true]) { @include platinum.liquid-hover(var(--admin-radius)); }
+  &[aria-pressed=true] { @include platinum.liquid-selection; }
 
   &:focus-visible {
     outline: 2px solid var(--mac-blue);

@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
 import {REGION_VERSION_CONFLICT_CODE} from '../../../shared/error-code.ts'
-import {run, tag, active, Resource, api, action, accept, closeModal, field, input, findRow} from './support.ts'
+import {run, tag, active, Resource, api, action, accept, confirmBox, closeModal, field, input, findRow} from './support.ts'
 
 async function notices(page: Page) {
   const table = new Resource(page, 'notice')
@@ -84,6 +84,31 @@ async function notices(page: Page) {
 async function regions(page: Page) {
   const table = new Resource(page, 'region', '/system/region', 'regionCode')
   const existing = await table.open()
+  if (existing.length) {
+    const viewport = page.viewportSize()!
+    try {
+      await page.setViewportSize({width: 1280, height: 800})
+      const control = table.main.locator('.el-switch:visible').first()
+      const state = control.getByRole('switch')
+      const checked = await state.isChecked()
+      assert(await control.locator('.el-switch__core').evaluate(el => {
+        const track = el.getBoundingClientRect()
+        const cell = el.closest('.el-table-v2__row-cell')!.getBoundingClientRect()
+        return track.left >= cell.left - 1 && track.right <= cell.right + 1
+      }), '地区状态列应完整显示开关')
+      await state.press('Space')
+      const cancel = confirmBox(page).locator('.cancel-danger')
+      await cancel.waitFor()
+      assert(await state.isDisabled())
+      assert.equal(await state.isChecked(), checked, '确认前不能预先改变状态')
+      await cancel.click()
+      await confirmBox(page).waitFor({state: 'hidden'})
+      assert(!await state.isDisabled())
+      assert.equal(await state.isChecked(), checked)
+    } finally {
+      await page.setViewportSize(viewport)
+    }
+  }
   const free = Array.from({length: 9900}, (_, i) => String(990001 + i)).filter(code => !existing.some(r => r.regionCode === code))
   const [a, b] = free
   const parent = tag + '省', child = tag + '市', edited = tag + '地方'

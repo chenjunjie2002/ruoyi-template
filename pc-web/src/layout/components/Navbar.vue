@@ -327,12 +327,10 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   color: var(--btn-cyan);
 
   span {
+    --tag-tone: var(--btn-cyan);
     padding-inline: .34rem;
-    border-radius: 1rem;
-    background: var(--admin-primary);
-    color: var(--metal-ink);
-    font-size: .7rem;
-    line-height: 1.55;
+    line-height: 1.4;
+    @include platinum.tag;
   }
 }
 
@@ -419,7 +417,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
     box-shadow: none;
     background: transparent;
     span { display: none; }
-    &:hover { background: var(--admin-control-hover); }
+    &:hover { @include platinum.liquid-hover; }
     .svg-icon { font-size: 1.125rem; }
   }
   #header-search { margin: 0; }

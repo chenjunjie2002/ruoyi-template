@@ -20,6 +20,7 @@
         <div class="input-wrap" :class="{ shake: isShaking }">
           <span class="lock-required" aria-hidden="true">*</span>
           <input required aria-label="登录密码" ref="passwordInput" v-model="password" type="password"
+                 :aria-invalid="!!errorMsg && !password" :aria-describedby="errorMsg ? 'unlock-error' : undefined"
                  placeholder="请输入登录密码" class="lock-input" @keydown.enter="handleUnlock" autocomplete="off"/>
           <button aria-label="解锁" class="unlock-btn" @click="handleUnlock" :disabled="loading">
             <span v-if="!loading">→</span>
@@ -27,7 +28,7 @@
           </button>
         </div>
 
-        <div v-if="errorMsg" class="error-msg">{{ errorMsg }}</div>
+        <div v-if="errorMsg" id="unlock-error" class="error-msg" role="alert">{{ errorMsg }}</div>
 
         <div class="lock-footer">
           <a href="javascript:;" @click="goLogin">退出重新登录</a>
@@ -126,7 +127,9 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../../../shared/platinum';
+
 .lock-container {
   position: fixed;
   inset: 0;
@@ -220,16 +223,19 @@ onBeforeUnmount(() => {
   width: 100%;
   display: flex;
   align-items: center;
-  background: var(--glass-dense);
-  border: 1px solid var(--admin-border);
+  @include platinum.dew-field;
+  border: 1px solid transparent;
   border-radius: 50px;
   padding: 4px 4px 4px 20px;
   transition: border-color .2s, box-shadow .2s;
 }
 
-.input-wrap:focus-within {
-  border-color: color-mix(in srgb, var(--mac-blue) 76%, var(--admin-input));
-  box-shadow: 0 2px 12px color-mix(in srgb, var(--mac-blue) 15%, transparent);
+.input-wrap:has([aria-invalid=true]) {
+  --field-focus: var(--btn-red);
+}
+
+.input-wrap:is(:focus-within, :has([aria-invalid=true])) {
+  @include platinum.dew-focus;
 }
 
 .input-wrap.shake {
@@ -272,21 +278,14 @@ onBeforeUnmount(() => {
 .unlock-btn {
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  background: var(--metal);
-  color: var(--metal-ink);
-  border: none;
+  @include platinum.auth-action;
   font-size: 18px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s;
+  transition: box-shadow .15s, opacity .2s;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.unlock-btn:hover:not(:disabled) {
-  transform: scale(1.08);
 }
 
 .unlock-btn:disabled {

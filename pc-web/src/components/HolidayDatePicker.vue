@@ -167,7 +167,7 @@ function inspect(cell: Cell) {
     border-radius: 10px;
     cursor: pointer;
     flex: none;
-    &:hover, &:focus-visible { border-color: currentColor; background-color: var(--accent-wash); }
+    &:hover:not([aria-pressed=true]) { @include platinum.liquid-hover(10px); }
     &[aria-pressed=true] { @include platinum.liquid-selection; }
   }
 }

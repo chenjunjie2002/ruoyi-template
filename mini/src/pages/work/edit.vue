@@ -18,6 +18,7 @@
                                :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
         <uni-forms v-show="!activeTab" :model="form" label-position="top">
           <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
+                          :class="{'is-invalid': !!fieldErrors[item.key]}"
                           :label="item.label" :required="!!item.required" :error-message="fieldErrors[item.key]">
             <template #label><field-label :label="item.label" :required="!!item.required" form/></template>
             <view v-if="item.multiple && options[item.key].length" class="selection-actions">
@@ -34,7 +35,7 @@
                                    @change="setAssignment(item.key, choice.value, $event.detail.value)"/>
               </view>
             </template>
-            <uni-data-checkbox selectedColor="var(--admin-primary)" selectedTextColor="var(--admin-primary)" v-else-if="item.multiple" v-model="form[item.key]" multiple
+            <uni-data-checkbox v-else-if="item.multiple" v-model="form[item.key]" multiple
                                :localdata="options[item.key]"/>
             <uni-data-select v-else-if="item.select && (options[item.key].length > 2 || options[item.key].some(hasParent))"
                              v-model="form[item.key]" :localdata="options[item.key]" :clear="!item.required"/>
@@ -73,9 +74,14 @@
           </view>
           <view v-if="!visibleMenus.length" class="page-state" role="status">{{ menuSearch.trim() ? '没有找到相关权限' : '暂无数据' }}</view>
           <label v-for="node in visibleMenus" :key="node.value" class="permission" :class="{'is-disabled': node.disabled}"
-                 :style="{'--tree-depth': node.branch.lines.length}" @click.prevent="toggleMenu(node)">
+                 :style="{'--tree-depth': node.branch.lines.length}">
             <tree-guides :branch="node.branch" :active="selectedMenus.has(node.value) && !node.disabled"/>
-            <checkbox color="var(--admin-primary)" :checked="selectedMenus.has(node.value)" :disabled="node.disabled"/>
+            <!-- 点击图标和文字都由原生勾选事件触发，避免 H5 的 checkbox 拦截行点击。 -->
+            <checkbox-group class="choice-check" :class="{'is-checked': selectedMenus.has(node.value)}" @change="toggleMenu(node)">
+              <uni-icons v-if="selectedMenus.has(node.value)" type="checkmarkempty" size="18" color="var(--liquid-ink)" aria-hidden="true"/>
+              <checkbox class="native-check" :value="node.value" :checked="selectedMenus.has(node.value)"
+                        :disabled="node.disabled" :aria-label="node.text"/>
+            </checkbox-group>
             <text>{{ node.text }}</text>
           </label>
         </view>
@@ -739,10 +745,9 @@ onPageScroll(scroll)
   width: 100%;
   min-height: 28vh;
   max-height: 50vh;
-  border: 1px solid var(--admin-border);
+  border: 1px solid transparent;
   border-radius: 10px;
   padding: 10px;
-  background: var(--glass-inset);
 }
 
 /* #ifdef H5 */

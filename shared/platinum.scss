@@ -127,7 +127,13 @@
     radial-gradient(ellipse at 72% 92%, var(--prism-rose), transparent 40%), var(--admin-canvas);
   --glass-sheen: radial-gradient(ellipse 75% 22px at 18% 0%, rgba(255,255,255,.13), transparent),
     linear-gradient(116deg, rgba(255,255,255,.065), transparent 30%, transparent 75%, var(--glass-tail));
-  --modal-surface: linear-gradient(var(--glass-panel),var(--glass-panel)),
+  // 反光贴在上下边缘。面板和输入框增高时，亮弧不会拉伸到正文。
+  --dew-edges:
+    radial-gradient(ellipse 19% 16px at 79% -12px, transparent 60%, var(--liquid-edge) 80%, transparent 99%),
+    radial-gradient(ellipse 24% 15px at 17% calc(100% + 12px), transparent 68%, var(--liquid-light) 85%, transparent);
+  --dew-rim: var(--glass-rim), inset 1px 2px 3px var(--glass-edge), inset -1px -2px 4px var(--glass-line);
+  --field-sheen: linear-gradient(to bottom, var(--glass-edge), transparent 3px, transparent calc(100% - 3px), var(--glass-line));
+  --modal-surface: var(--dew-edges), linear-gradient(var(--glass-panel),var(--glass-panel)),
     radial-gradient(ellipse at 0 0, var(--prism-mint), transparent 46%),
     radial-gradient(ellipse at 100% 0, var(--prism-iris), transparent 45%), var(--modal-paper);
   --dew-map:
@@ -155,6 +161,9 @@
   --admin-sky: var(--admin-canvas);
   --modal-surface: var(--admin-surface);
   --glass-sheen: none;
+  --dew-edges: none;
+  --field-sheen: none;
+  --dew-rim: inset 0 0 0 1px var(--admin-input);
   --glass-panel: var(--admin-surface);
   --glass-inset: var(--admin-accent-light);
   --glass-edge: var(--admin-input);
@@ -163,7 +172,6 @@
   --liquid-base: var(--admin-accent-hover);
 }
 
-// 只读标签保留透明底与边缘反光，用文字和状态点表达含义。
 // 登录主操作用与液银球体同向的弧光，中心保持足够的文字对比度。
 @mixin auth-action {
   background:
@@ -181,19 +189,30 @@
   }
 }
 
-@mixin tag {
+// 标签只有薄边和一小段静态高光。保留伪元素给状态点、关闭图标等内容。
+@mixin tag($size: 12px) {
   box-sizing: border-box;
   color: var(--tag-tone);
   border: 1px solid var(--glass-line);
-  border-color: color-mix(in srgb, var(--tag-tone) 24%, var(--glass-line));
-  border-radius: 7px;
+  border-color: color-mix(in srgb, var(--tag-tone) 29%, var(--glass-edge));
+  border-top-color: color-mix(in srgb, var(--tag-tone) 20%, var(--liquid-edge));
+  border-radius: 999px;
   background-color: var(--glass-panel);
-  background-image: linear-gradient(115deg, color-mix(in srgb, var(--tag-tone) 12%, transparent),
-    transparent 52%, color-mix(in srgb, var(--tag-tone) 6%, transparent));
-  box-shadow: inset 0 1px 0 var(--glass-edge);
-  font-size: 12px;
-  font-weight: 550;
+  background-color: color-mix(in srgb, var(--tag-tone) 8%, var(--glass-panel));
+  background-image:
+    radial-gradient(ellipse 26% 2px at 32% 2px, var(--liquid-edge), transparent),
+    radial-gradient(ellipse 47% 10px at 35% -3px, var(--liquid-edge), transparent),
+    linear-gradient(158deg, var(--glass-panel), transparent 54%, var(--glass-edge));
+  box-shadow: inset 0 1px 1px var(--liquid-light), inset 0 -1px 2px color-mix(in srgb, var(--tag-tone) 15%, transparent), 0 1px 1px #0001;
+  font-size: $size;
+  font-weight: 600;
   letter-spacing: .01em;
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    background: var(--admin-surface);
+    border-color: currentColor;
+    box-shadow: none;
+  }
 }
 
 @mixin status-dot {
@@ -202,8 +221,29 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent);
+  background: radial-gradient(circle at 32% 20%, var(--liquid-edge), transparent 36%), currentColor;
+  box-shadow: 0 1px 2px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+// 表单控件保持原有边框和尺寸。聚焦时只改变边缘折射，不降低内部文字的对比度。
+@mixin dew-field {
+  background-color: var(--admin-field);
+  background-image: var(--field-sheen);
+  box-shadow: inset 0 0 0 1px var(--admin-input), 0 1px 0 var(--glass-edge);
+}
+
+@mixin dew-focus {
+  --field-tone: var(--field-focus, var(--btn-blue));
+  background-image: var(--dew-edges), var(--field-sheen);
+  box-shadow: inset 0 0 0 1px var(--field-tone), 0 0 0 3px var(--accent-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--field-tone) 82%, var(--admin-input)),
+    0 0 0 3px color-mix(in srgb, var(--field-tone) 14%, transparent);
+}
+
+// 密实底色由具体浮层决定。正文下方不使用高光或模糊。
+@mixin dew-panel {
+  background-image: var(--dew-edges), var(--glass-sheen);
+  box-shadow: var(--dew-rim), var(--admin-popover-shadow, 0 10px 32px rgba(0,0,0,.16));
 }
 
 @mixin edit-indicator {
@@ -221,12 +261,12 @@
 
 @mixin environment {
   --tag-tone: var(--btn-violet);
-  @include tag;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 1px 8px;
   line-height: 1.65;
+  @include tag;
   &::before { @include status-dot; }
 }
 
@@ -351,6 +391,16 @@
   color: var(--liquid-ink);
 }
 
+// 勾号、半选横线和单选圆点的中心需要足够的明暗反差。
+@mixin dew-check {
+  @include liquid-selection;
+  --liquid-image:
+    radial-gradient(ellipse 25% 40% at 50% -8%, var(--liquid-edge), transparent),
+    radial-gradient(ellipse 26% 40% at 50% 105%, var(--liquid-light), transparent),
+    linear-gradient(135deg, var(--glass-edge), transparent 34%, transparent 76%, var(--glass-line));
+  box-shadow: inset 0 1px 1px var(--liquid-edge), inset 0 -1px 2px var(--liquid-low), 0 1px 2px var(--liquid-shade);
+}
+
 // 静止曲面不改变前景色或选中值，键盘聚焦也可复用。
 @mixin liquid-still($radius: 999px) {
   @include liquid-surface;
@@ -361,6 +411,7 @@
 @mixin liquid-hover($radius: 999px) {
   @media (hover: hover) and (pointer: fine) {
     @include liquid-still($radius);
+    @content;
   }
 }
 

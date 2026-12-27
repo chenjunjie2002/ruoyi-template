@@ -22,8 +22,9 @@ onBeforeUnmount(removeLoginGuard)
 
 const motionTargets = [
   'uni-button', '.list-cell-arrow', '.setting-action', '.notice-row', '.profile-avatar', '.profile-info',
-  '.checklist-box', '.appearance-choice uni-label',
-  '.uni-pagination__btn', '.login-code-img', '.login-form-content .auth-link'
+  '.checklist-box', '.appearance-choice uni-label', '.column-choice', '.permission', '.uni-select__selector-item',
+  '.uni-pagination--enabled', '.uni-pagination__num-tag', '.segmented-control__text', '.login-code-img',
+  '.uni-calendar-item__weeks-box-item:not(.uni-calendar-item--disable)', '.login-form-content .auth-link'
 ].join(',')
 
 function showRipple(event: PointerEvent) {

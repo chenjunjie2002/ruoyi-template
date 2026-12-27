@@ -123,13 +123,13 @@ const columns = [
   {key: 'regionName', title: '地区名称', icon: 'region', weight: 2.1, align: 'left'},
   {key: 'regionCode', title: '行政区划代码', weight: 1.58},
   {key: 'regionLevel', title: '行政级别'},
-  {key: 'parentCode', title: '上级地区', weight: 1.18},
-  {key: 'regionAbbr', title: '简称', weight: .88},
-  {key: 'postalCode', title: '默认邮编', weight: .9},
+  {key: 'parentCode', title: '上级地区', weight: 1.09},
+  {key: 'regionAbbr', title: '简称', weight: .7},
+  {key: 'postalCode', title: '默认邮编', weight: 1.04},
   {key: 'center', title: '中心经纬度（GCJ-02）', weight: 2.6},
   {key: 'orderNum', title: '显示顺序'},
-  {key: 'status', title: '状态', weight: .86},
-  {key: 'remark', title: '备注', weight: .8},
+  {key: 'status', title: '状态', weight: 1.13},
+  {key: 'remark', title: '备注', weight: .66},
   {key: 'actions', title: '操作', weight: 2.28}
 ]
 const {loading, failure, loadTable} = useTableQuery()

@@ -901,7 +901,8 @@ function scrollByKey(event: KeyboardEvent) {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  &:has(.el-input, .el-select, .el-button) { overflow: visible; }
+  // 只截断文字，交互控件的焦点环与露珠边缘需要留在可见区。
+  &:has(.el-input, .el-select, .el-button, .el-switch) { overflow: visible; }
 
   :deep(.el-input), :deep(.el-select) {
     min-width: 0;

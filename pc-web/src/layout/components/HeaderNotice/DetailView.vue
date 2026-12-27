@@ -31,10 +31,9 @@
             <el-icon><Clock/></el-icon>
             <span>{{ detail.createTime || '—' }}</span>
           </span>
-          <span class="meta-item">
-            <span :class="['status-dot', isStatusNormal ? 'status-ok' : 'status-off']"></span>
-            <span>{{ isStatusNormal ? '正常' : '已关闭' }}</span>
-          </span>
+          <el-tag class="status-tag" :type="isStatusNormal ? 'success' : 'danger'" size="small">
+            {{ isStatusNormal ? '正常' : '已关闭' }}
+          </el-tag>
         </div>
 
         <div class="notice-body">
@@ -126,12 +125,12 @@ defineExpose({
 }
 
 .notice-type-tag {
-  @include platinum.tag;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: .2rem .5rem;
   margin-bottom: .625rem;
+  @include platinum.tag;
 }
 
 .type-notify { --tag-tone: var(--btn-yellow); }
@@ -164,22 +163,6 @@ defineExpose({
 .meta-item .el-icon {
   font-size: var(--admin-font-sm);
   color: var(--notice-meta-icon-color, #a0aec0);
-}
-
-.status-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 4px;
-}
-
-.status-ok {
-  background: var(--el-color-success);
-}
-
-.status-off {
-  background: var(--el-color-danger);
 }
 
 .notice-body {

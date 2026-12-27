@@ -343,10 +343,6 @@ body:has(.auth-page, .error-page, .lock-container)::before {
     min-height: 46px;
   }
 
-  .el-input__wrapper {
-    background: var(--glass-inset);
-  }
-
   .el-button {
     font-size: 1rem;
     font-weight: 580;

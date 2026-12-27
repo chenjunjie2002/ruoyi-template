@@ -125,10 +125,17 @@ async function compactSelection({page, main}: Resource) {
     const row = table.locator('.el-table-v2__row').first()
     const top = () => table.evaluate(el => el.getBoundingClientRect().top)
     await row.waitFor()
+    const badge = row.locator('.el-tag').first()
+    assert(await badge.evaluate(el => {
+      const style = getComputedStyle(el)
+      return style.backgroundImage.includes('radial-gradient') && style.animationName === 'none' &&
+        parseFloat(style.borderRadius) >= el.clientHeight / 2 && el.scrollWidth <= el.clientWidth + 1
+    }), '窄屏状态标签保持静态圆边，文字完整')
     const before = await top()
     await row.locator('.el-checkbox').click()
     const clear = main.locator('.selection-status').getByRole('button', {name: '取消本页选择'})
     await clear.waitFor()
+    assert(await row.locator('.el-checkbox__inner').evaluate(el => getComputedStyle(el).backgroundImage.includes('gradient(')))
     assert(Math.abs(await top() - before) < 1, '勾选后工具栏换行挤动表格')
     await clear.hover()
     assert(await row.evaluate(el => el.classList.contains('is-selected') && getComputedStyle(el).backgroundImage.includes('gradient(')))
@@ -152,6 +159,7 @@ async function toolbar(resource: Resource) {
   const pop = page.locator('.table-columns-popover:visible')
   const item = pop.locator('.el-checkbox.is-checked:not(.is-disabled)').first()
   await item.waitFor()
+  assert(await item.locator('.el-checkbox__inner').evaluate(el => getComputedStyle(el).backgroundImage.includes('gradient(')))
   const count = await pop.locator('.el-checkbox.is-checked').count()
   await item.click()
   assert.equal(await pop.locator('.el-checkbox.is-checked').count(), count - 1)

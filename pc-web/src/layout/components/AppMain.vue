@@ -50,6 +50,8 @@ function addIframe(): void {
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../shared/platinum';
+
 .app-main {
   min-width: 0;
   flex: 1 0 auto;
@@ -92,22 +94,16 @@ function addIframe(): void {
     display: inline-flex;
     align-items: center;
     gap: .5rem;
-    color: var(--admin-fg);
-    background: var(--glass-sheen), var(--glass-panel);
-    border: 1px solid var(--admin-control-edge);
-    box-shadow: var(--admin-control-shadow);
+    color: var(--btn-blue);
+    background: transparent;
+    border: 1px solid transparent;
     padding: 0 .875rem;
     border-radius: .75rem;
 
     font-size: var(--admin-font-sm);
     min-height: max(var(--admin-control-height), 2.25rem);
 
-    .el-icon { color: var(--btn-blue); }
-
-    &:hover {
-      background: var(--admin-surface);
-      color: var(--admin-fg);
-    }
+    &:hover { @include platinum.liquid-hover; }
   }
 }
 

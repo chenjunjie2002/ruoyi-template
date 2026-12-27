@@ -2,26 +2,27 @@
   <view class="uni-stat__select">
     <span v-if="label" class="uni-label-text hide-on-phone">{{ label + '：' }}</span>
     <view class="uni-stat-box" :class="{'uni-stat__actived': current}">
-      <view class="uni-select" :class="{'uni-select--disabled':disabled}">
-        <view class="uni-select__input-box" @click="toggleSelector">
+      <view class="uni-select" :class="{'uni-select--disabled': disabled, 'is-focused': showSelector}">
+        <view class="uni-select__input-box" :aria-expanded="showSelector" :aria-disabled="disabled" @click="toggleSelector">
           <view v-if="current" class="uni-select__input-text">{{ textShow }}</view>
           <view v-else class="uni-select__input-text uni-select__input-placeholder">{{ typePlaceholder }}</view>
-          <view v-if="current && clear && !disabled" @click.stop="clearVal">
-            <uni-icons type="clear" color="#c0c4cc" size="24"/>
+          <view v-if="current && clear && !disabled" class="uni-select__clear" aria-label="清空选择" @click.stop="clearVal">
+            <uni-icons type="clear" color="var(--admin-muted)" size="20"/>
           </view>
           <view v-else>
-            <uni-icons :type="showSelector? 'top' : 'bottom'" size="14" color="#999"/>
+            <uni-icons :type="showSelector? 'top' : 'bottom'" size="14" color="var(--admin-muted)"/>
           </view>
         </view>
         <view class="uni-select--mask" v-if="showSelector" @click="toggleSelector"/>
         <view class="uni-select__selector" :style="getOffsetByPlacement" v-if="showSelector">
           <view :class="placement=='bottom'?'uni-popper__arrow_bottom':'uni-popper__arrow_top'"></view>
-          <scroll-view scroll-y="true" class="uni-select__selector-scroll">
+          <scroll-view scroll-y="true" class="uni-select__selector-scroll" role="listbox">
             <view class="uni-select__selector-empty" v-if="mixinDatacomResData.length === 0">
               <text>{{ emptyTips }}</text>
             </view>
             <view v-else class="uni-select__selector-item" v-for="(item,index) in mixinDatacomResData" :key="index"
-                  :class="{'uni-select__branch': item.branch, 'uni-select__branch--active': item.branch && valueCom === item.value}"
+                  :class="{'uni-select__branch': item.branch, 'is-selected': valueCom === item.value, 'is-disabled': optionDisabled(item)}"
+                  role="option" :aria-selected="valueCom === item.value" :aria-disabled="!!optionDisabled(item)"
                   :style="item.branch ? {'--tree-depth': item.branch.lines.length} : null"
                   @click="change(item)">
               <tree-guides v-if="item.branch" :branch="item.branch" :active="valueCom === item.value" dot/>
@@ -397,7 +398,7 @@ $uni-border-3: #e5e5e5;
   border-bottom: solid 1px $uni-border-3;
   width: 100%;
   flex: 1;
-  height: 35px;
+  height: 44px;
 
   &--disabled {
     background-color: #f5f7fa;
@@ -414,7 +415,8 @@ $uni-border-3: #e5e5e5;
 }
 
 .uni-select__input-box {
-  height: 35px;
+  height: 44px;
+  min-width: 0;
   position: relative;
   /* #ifndef APP-NVUE */
   display: flex;
@@ -422,6 +424,16 @@ $uni-border-3: #e5e5e5;
   flex: 1;
   flex-direction: row;
   align-items: center;
+}
+
+.uni-select__clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-right: -5px;
+  width: 44px;
+  height: 44px;
 }
 
 .uni-select__input {
@@ -487,14 +499,6 @@ $uni-border-3: #e5e5e5;
   padding-left: calc(26px + var(--tree-depth) * var(--tree-step));
   text-align: left;
   align-items: center;
-  &.uni-select__branch--active {
-    background: var(--glass-selected);
-    font-weight: 600;
-  }
-}
-
-.uni-select__selector-item:hover {
-  background-color: #f9f9f9;
 }
 
 .uni-select__selector-empty:last-child,
@@ -505,7 +509,6 @@ $uni-border-3: #e5e5e5;
 }
 
 .uni-select__selector__disabled {
-  opacity: 0.4;
   cursor: default;
 }
 

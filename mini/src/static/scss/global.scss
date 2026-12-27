@@ -190,8 +190,7 @@ button.mobile-action {
     align-items: center;
     margin-bottom: 16px;
     min-height: 48px;
-    background: var(--glass-inset);
-    border: 1px solid var(--admin-border);
+    border: 1px solid transparent;
     border-radius: 10px;
     padding: 0 12px;
     gap: 8px;
@@ -344,15 +343,23 @@ button.mobile-action.page-retry {
 }
 
 // 位置动画只在选中瞬间启动。小程序无需 WebGL 和逐帧脚本。
+@mixin selected {
+  @include platinum.liquid-selection;
+  animation: liquid-selection 1.16s ease-in-out;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
 // 日期选择器沿用 uni-datetime-picker 的区间逻辑，日期标注与操作在窄屏仍保留触控空间。
 .mobile-screen .query-field.query-date {
-  .uni-date-editor--x, .uni-date-x {
+  .uni-date-editor--x {
     color: var(--admin-fg);
-    background: var(--control-fill);
-    border-color: var(--admin-input);
+    border-color: transparent;
     border-radius: 10px;
+    @include platinum.dew-field;
   }
-  .uni-date-x { min-height: 44px; }
+  &.is-focused .uni-date-editor--x, &.is-invalid .uni-date-editor--x { @include platinum.dew-focus; }
+  .uni-date-x { min-height: 44px; color: var(--admin-fg); background: transparent; }
+  .uni-date__icon-clear { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
   .uni-date__x-input, .range-separator { color: var(--admin-fg); font-size: 13px; }
   .uni-calendar__mask { background: var(--modal-veil); transition-duration: .2s; }
   .uni-calendar--fixed {
@@ -371,7 +378,7 @@ button.mobile-action.page-retry {
     background: var(--modal-surface);
     border: 1px solid var(--glass-edge);
     border-radius: 24px 24px 0 0;
-    box-shadow: 0 -12px 40px #050a2026, var(--glass-rim);
+    box-shadow: 0 -12px 40px #050a2026, var(--dew-rim);
   }
   .uni-calendar--fixed:not(.uni-calendar--ani-show) { transform: translateY(100%); }
   .uni-calendar__header-mobile {
@@ -493,7 +500,7 @@ button.mobile-action.page-retry {
     border-radius: 12px;
     border: 1px solid var(--glass-line);
     &::after { border: 0; }
-    &.is-current { @include platinum.liquid-selection; }
+    &.is-current { @include selected; }
   }
   .calendar-preset {
     flex: 1 0 auto;
@@ -575,14 +582,8 @@ button.mobile-action.page-retry {
   to { background-position: platinum.liquid-position(87%, 46%); }
 }
 
-@mixin selected {
-  @include platinum.liquid-selection;
-  animation: liquid-selection 1.16s ease-in-out;
-  @media (prefers-reduced-motion: reduce) { animation: none; }
-}
-
 .region-picker .region-path button.selected, .region-picker .region-list button.selected,
-.appearance-choice .chosen, .log-tabs button.selected, .mobile-tabs .mobile-tab.is-current,
+.appearance-choice .chosen, .work-list .log-tabs button.selected, .mobile-tabs .mobile-tab.is-current,
 .mobile-screen .query-field.query-date .uni-calendar-item__weeks-box .uni-calendar-item--checked,
 .mobile-screen .query-field.query-date .uni-calendar-item__weeks-box .uni-calendar-item--before-checked,
 .mobile-screen .query-field.query-date .uni-calendar-item__weeks-box .uni-calendar-item--after-checked {
@@ -613,20 +614,19 @@ button.mobile-action.page-retry {
   color: var(--admin-danger) !important;
 }
 
-.uni-easyinput__content, .uni-select {
-  background: var(--glass-inset) !important;
-  border-color: var(--admin-border) !important;
-  border-radius: 10px !important;
+.notice-heading .uni-badge.uni-badge--error {
+  --tag-tone: var(--btn-red);
+  font-family: inherit;
+  cursor: default;
+  @include platinum.tag;
 }
 
 // 翻页与分段控件使用与列表操作相同的主题和触控尺寸。
-.uni-pagination {
+.mobile-screen .uni-pagination {
   .uni-pagination__btn {
     min-height: 44px;
     padding: 0 14px;
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--control-shadow);
-    background: var(--control-fill) !important;
+    background-color: transparent;
   }
 
   .uni-pagination__child-btn, .current-index-text {
@@ -638,6 +638,14 @@ button.mobile-action.page-retry {
   .uni-pagination__total, .uni-pagination__num-tag {
     color: var(--admin-muted);
     font-size: 14px;
+  }
+
+  .uni-pagination__num-current .current-index-text {
+    min-width: 26px;
+    margin-right: 4px;
+    text-align: center;
+    border-radius: 10px;
+    @include platinum.dew-check;
   }
 
   .uni-pagination__num-tag.page--active {
@@ -722,27 +730,80 @@ button.mobile-action.page-retry {
   }
 }
 
-.normal-login-container .input-item, .uni-easyinput__content, .notice-editor {
-  transition: border-color .2s ease, box-shadow .2s ease;
+// 勾选仍交给原生 checkbox 和 label，统一图标避免微信和 H5 的默认底板盖住透光层。
+.choice-check {
+  box-sizing: border-box;
+  display: flex;
+  position: relative;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid var(--admin-input);
+  background-color: var(--glass-inset);
+  .native-check {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+}
+
+.choice-check.is-checked { @include platinum.dew-check; }
+
+// uni-data-checkbox 的 scoped 样式会在全局样式后加载。只覆盖控件自带的实色底和边框。
+.mobile-screen .uni-data-checklist .checklist-box.is--default {
+  .checkbox__inner {
+    background-color: var(--glass-inset) !important;
+    border-color: var(--admin-input) !important;
+  }
+  &.is-checked .checkbox__inner {
+    @include platinum.dew-check;
+    background-color: var(--liquid-base) !important;
+    .checkbox__inner-icon { border-color: var(--liquid-ink); }
+  }
+  &.is-disable:not(.is-checked) { opacity: .6; }
+}
+
+.is-disabled .choice-check { opacity: .6; }
+
+.normal-login-container .input-item, .uni-easyinput__content, .uni-select, .region-line, .notice-editor {
+  @include platinum.dew-field;
+}
+
+// uni-easyinput 的内联样式只覆盖底色和描边，不覆盖焦点反光。
+.uni-easyinput__content, .uni-select {
+  background-color: var(--admin-field) !important;
+  border-color: transparent !important;
+  border-radius: 10px !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .input-item, .uni-easyinput__content, .uni-select, .region-line, .notice-editor, .uni-date-editor--x {
+    transition: box-shadow .2s ease;
+  }
+}
+
+.query-field.is-invalid, .edit-page .is-invalid, .uni-easyinput__content.is-input-error-border {
+  --field-focus: var(--admin-danger);
 }
 
 /* #ifdef H5 */
 .notice-editor:focus-within,
 /* #endif */
-.normal-login-container .input-item.is-focused,
-.uni-easyinput__content.is-focused, .notice-editor.is-focused {
-  border-color: var(--field-focus) !important;
-  box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
+.normal-login-container .input-item.is-focused, .uni-select.is-focused, .region-line.is-focused,
+.uni-easyinput__content.is-focused, .notice-editor.is-focused,
+.is-invalid .uni-select, .is-invalid .notice-editor,
 .uni-easyinput__content.is-input-error-border {
-  border-color: var(--admin-danger) !important;
-  box-shadow: 0 2px 12px rgba(200,47,39,.13);
+  @include platinum.dew-focus;
 }
 
-.mobile-panel .uni-easyinput__content.is-disabled {
+.mobile-screen .uni-easyinput__content.is-disabled, .mobile-screen .uni-select.uni-select--disabled,
+.mobile-screen .region-line.is-disabled {
   opacity: .72;
   background: var(--control-pressed) !important;
+  box-shadow: none;
 }
 
 .uni-select__selector {
@@ -750,12 +811,26 @@ button.mobile-action.page-retry {
   color: var(--admin-fg);
   border: 1px solid var(--glass-edge) !important;
   border-radius: 14px !important;
-  box-shadow: var(--glass-shadow) !important;
+  box-shadow: var(--dew-rim), var(--glass-shadow) !important;
   .uni-select__selector-item {
     min-height: 44px;
+    margin: 0 4px;
+    align-items: center;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
     color: var(--admin-body);
-    border-color: var(--glass-line);
-    &:active { background: var(--glass-selected); }
+    border-radius: 12px;
+    &:active { background-color: var(--glass-selected); }
+    &.is-selected {
+      font-weight: 600;
+      @include selected;
+    }
+    &.is-disabled {
+      background: none;
+      box-shadow: none;
+      animation: none;
+      cursor: default;
+    }
   }
   .uni-select__selector__disabled, .uni-select__selector-empty { color: var(--admin-muted); }
   .uni-popper__arrow_bottom, .uni-popper__arrow_top { display: none; }
@@ -774,25 +849,16 @@ body, uni-page-head, uni-tabbar, uni-button, uni-input, uni-textarea, input, tex
 
 uni-tabbar { display: none !important; }
 
-uni-checkbox .uni-checkbox-input {
-  border-color: var(--admin-input);
-  background: var(--glass-inset);
-  &.uni-checkbox-input-checked:not(.uni-checkbox-input-disabled),
-  &:has(> svg):not(.uni-checkbox-input-disabled) {
-    @include selected;
-    &::before, svg, svg path { color: var(--liquid-ink) !important; fill: var(--liquid-ink) !important; }
-  }
-}
-
-.appearance-choice label:focus-within {
+.choice-check:focus-within, .appearance-choice label:focus-within {
   outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
 }
 
 html:has(> body.platinum-dark) { color-scheme: dark; }
 @include platinum.native-scrollbars;
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  :is(uni-button, .checklist-box, .uni-tabbar__item, .uni-page-head-btn, .uni-pagination__btn, .column-choice):not([disabled], .is-disable, .is-disabled, [aria-disabled="true"]) {
+  :is(uni-button, .checklist-box, .uni-tabbar__item, .uni-page-head-btn, .uni-pagination--enabled, .column-choice, .permission):not([disabled], .is-disable, .is-disabled, [aria-disabled="true"]) {
     cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2225%22%20height%3D%2227%22%20viewBox%3D%220%200%2025%2027%22%3E%3Cpath%20fill%3D%22%23fff%22%20stroke%3D%22%23203351%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M7.1%2013.8V4a2%202%200%201%201%204%200v5a2%202%200%200%201%204%200v1a2%202%200%200%201%204%20.4v1a1.9%201.9%200%200%201%203.7.6v3.5c0%203-2.2%205.1-2.2%208.3H9.9c0-2-2.1-3.8-3.4-5.2l-4.3-5.1c-1.7-2%201-4.2%203-2.3Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23203351%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.15%22%20d%3D%22M11%208v4m4-3v3m4-2v3%22%2F%3E%3Cpath%20stroke%3D%22%23535353%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20d%3D%22M11.2%2022.7h8.2%22%2F%3E%3C%2Fsvg%3E") 9 2, pointer;
   }
 }
@@ -801,23 +867,29 @@ html:has(> body.platinum-dark) { color-scheme: dark; }
 
 // 仅鼠标显示静态露珠，触屏交给按压反馈，避免松手后残留悬停底色。
 :is(uni-button.mobile-action, .mobile-tab, .nav-control, .log-tabs uni-button, .region-path uni-button,
-    .appearance-choice uni-label, .mac-options .checklist-box, .uni-pagination__btn):hover:not(
+    .appearance-choice uni-label, .mac-options .checklist-box, .uni-pagination--enabled, .uni-pagination__num-tag:not(.page--active),
+    .segmented-control__text:not(.segmented-control__item--text), .calendar-preset):hover:not(
     [disabled], [aria-disabled=true], .is-disable, .is-disabled, .is-loading, .selected, .is-current, .is-checked, .chosen
 ) {
   @include platinum.liquid-hover;
 }
-:is(.work-entry, .list-cell-arrow, .setting-action, .notice-row, .record:not(.expanded, .placeholder), .uni-select__selector-item):hover:not(
-    [disabled], [aria-disabled=true], .is-disabled, .uni-select__selector__disabled, .uni-select__selector-empty
+.mobile-screen .query-field.query-date .uni-calendar-item__weeks-box:hover .uni-calendar-item__weeks-box-item:not(
+  .uni-calendar-item--checked, .uni-calendar-item--before-checked, .uni-calendar-item--after-checked, .uni-calendar-item--disable
 ) {
-  @include platinum.liquid-hover(16px);
-  @media (hover: hover) and (pointer: fine) {
+  @include platinum.liquid-hover(12px);
+}
+:is(.work-entry, .list-cell-arrow, .setting-action, .notice-row, .record:not(.expanded, .placeholder), .uni-select__selector-item,
+    .region-list uni-button, .column-choice, .permission):hover:not(
+    [disabled], [aria-disabled=true], .is-disabled, .is-selected, .selected
+) {
+  @include platinum.liquid-hover(16px) {
     &.record { @include platinum.liquid-card; }
   }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :is(uni-button, .list-cell-arrow, .setting-action, .notice-row, .profile-avatar, .profile-info, .checklist-box,
-      .appearance-choice uni-label, .uni-pagination__btn, .login-code-img, .login-form-content .auth-link) {
+      .appearance-choice uni-label, .uni-pagination--enabled, .login-code-img, .login-form-content .auth-link) {
     transition: translate .24s ease, filter .24s ease;
     &:hover:not([disabled], [aria-disabled="true"], .is-disable, .is-disabled, .is-loading) {
       translate: 0 -4px;
@@ -832,9 +904,6 @@ html:has(> body.platinum-dark) { color-scheme: dark; }
   body, body.platinum-dark, .mobile-screen, .mobile-screen.platinum-dark {
     @include platinum.opaque;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .input-item, .uni-easyinput__content, .notice-editor { transition: none; }
 }
 
 /* #ifdef MP-WEIXIN */

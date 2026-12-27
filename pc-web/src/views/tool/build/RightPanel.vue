@@ -228,11 +228,11 @@
                   <el-input v-model="element.label" placeholder="选项名" size="small"/>
                   <el-input placeholder="选项值" size="small" :value="element.value"
                             @input="setOptionValue(element, $event)"/>
-                  <div class="close-btn select-line-icon" @click="activeData.options.splice(index, 1)">
+                  <button type="button" class="close-btn select-line-icon" aria-label="删除选项" @click="activeData.options.splice(index, 1)">
                     <el-icon>
                       <Remove/>
                     </el-icon>
-                  </div>
+                  </button>
                 </div>
               </template>
             </draggable>
@@ -458,11 +458,11 @@
           <template v-if="activeData.layout === 'colFormItem'">
             <el-divider>正则校验</el-divider>
             <div v-for="(item, index) in activeData.regList" :key="index" class="reg-item">
-              <span class="close-btn" @click="activeData.regList.splice(index, 1)">
+              <button type="button" class="close-btn" aria-label="删除校验规则" @click="activeData.regList.splice(index, 1)">
                 <el-icon>
                   <Close/>
                 </el-icon>
-              </span>
+              </button>
               <el-form-item label="表达式">
                 <el-input v-model="item.pattern" placeholder="请输入正则"/>
               </el-form-item>
@@ -864,6 +864,8 @@ function tagChange(tagIcon: string): void {
 </script>
 
 <style lang="scss" scoped>
+@use '../../../../../shared/platinum';
+
 .right-board {
   width: min(100%, 48rem);
   margin-inline: auto;
@@ -911,11 +913,7 @@ function tagChange(tagIcon: string): void {
     justify-content: center;
     width: var(--admin-control-height);
     height: var(--admin-control-height);
-    background: var(--admin-control-track);
-    border-radius: 50%;
-    color: var(--admin-danger);
     z-index: 1;
-    cursor: pointer;
     font-size: 12px;
   }
 }
@@ -924,11 +922,6 @@ function tagChange(tagIcon: string): void {
   display: flex;
   border: 1px dashed transparent;
   box-sizing: border-box;
-
-  & .close-btn {
-    cursor: pointer;
-    color: var(--admin-danger);
-  }
 
   & .el-input + .el-input {
     margin-left: 4px;
@@ -966,14 +959,19 @@ function tagChange(tagIcon: string): void {
   }
 }
 
+.close-btn, .document-link {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: var(--admin-danger);
+
+  &:hover { @include platinum.liquid-hover; }
+}
+
 .document-link {
   display: inline-flex;
   width: 44px;
   height: 44px;
-  cursor: pointer;
-  background: var(--admin-control-fill);
-  border: 1px solid var(--admin-control-edge);
-  border-radius: var(--admin-radius);
   justify-content: center;
   align-items: center;
   color: var(--mac-blue);

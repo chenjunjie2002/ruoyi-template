@@ -91,7 +91,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
 // #endif
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '../../../shared/platinum';
+
 .message-stack, .confirm-mask {
   position: fixed;
   z-index: 10010;
@@ -117,6 +119,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
 .feedback-toast {
   --tone: var(--btn-blue);
   border-left: 3px solid var(--tone);
+  @include platinum.dew-panel;
   display: flex;
   gap: 9px;
   align-items: center;
@@ -139,7 +142,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKey))
 }
 .confirm-dialog {
   background: var(--modal-surface);
-  box-shadow: var(--glass-rim), 0 24px 70px #05082138;
+  box-shadow: var(--dew-rim), 0 24px 70px #05082138;
   width: min(100%, 24rem);
   max-height: 82vh;
   overflow: auto;

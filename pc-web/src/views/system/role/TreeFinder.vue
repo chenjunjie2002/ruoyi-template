@@ -70,6 +70,8 @@ watch([matches, index], async () => {
 </script>
 
 <style scoped lang="scss">
+@use '../../../../../shared/platinum';
+
 .tree-finder {
   display: flex;
   align-items: center;
@@ -85,11 +87,11 @@ watch([matches, index], async () => {
     min-width: var(--admin-control-height);
     min-height: var(--admin-control-height);
     border-radius: .55rem;
-    background: var(--glass-inset);
-    border: 1px solid var(--glass-line);
+    background: transparent;
+    border: 0;
     color: var(--btn-blue);
     cursor: pointer;
-    &:enabled:hover { background: var(--accent-wash); }
+    &:enabled:hover { @include platinum.liquid-hover; }
     &:disabled { opacity: .5; cursor: default; }
   }
 }

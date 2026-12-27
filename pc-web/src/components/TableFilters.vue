@@ -45,9 +45,9 @@
     <div class="filter-actions">
       <slot/>
       <async-button v-if="fields.length > compact.length" :aria-controls="id" :aria-expanded="expanded"
-                 class="filter-more" :class="{'is-active': hiddenCount || expanded}"
+                 class="filter-more"
                  :kind="expanded ? 'collapse' : 'filter'" @click="expanded = !expanded">
-        {{ expanded ? '收起' : '更多筛选' }}<span v-if="hiddenCount && !expanded">{{ hiddenCount }}</span>
+        {{ expanded ? '收起' : '更多筛选' }}<span v-if="hiddenCount && !expanded" class="filter-count">{{ hiddenCount }}</span>
       </async-button>
       <async-button kind="reset" :disabled="loading" @click="reset"/>
       <async-button kind="search" :loading="loading" :title="hasEdits ? '搜索以应用修改' : undefined" @click="search"/>
@@ -287,29 +287,22 @@ defineExpose({resetFields, resetApplied})
     align-items: center;
     justify-content: flex-end;
     .el-button { margin: 0; }
-    .filter-more {
-      &.is-active { border-color: var(--action-tone); }
-      span {
-        padding-inline: .3rem;
-        margin-inline-start: .35rem;
-        border-radius: .5rem;
-        color: var(--btn-primary);
-        background: var(--btn-primary-bg);
-      }
+    .filter-count {
+      --tag-tone: var(--action-tone);
+      padding-inline: .3rem;
+      margin-inline-start: .35rem;
+      line-height: 1.25;
+      @include platinum.tag;
     }
   }
 
   &.has-edits .filter-actions [data-action=search]:not(.is-loading) {
     position: relative;
     &::after {
-      content: '';
+      @include platinum.status-dot;
       position: absolute;
       top: 3px;
       right: 3px;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: currentColor;
       pointer-events: none;
     }
   }

@@ -687,10 +687,7 @@ onBeforeUnmount(() => {
     cursor: pointer;
     transition: background-color .18s, box-shadow .18s;
 
-    &:hover, &:focus-visible {
-      background-color: var(--admin-control-selected);
-      box-shadow: var(--admin-control-shadow);
-    }
+    &:hover { @include platinum.liquid-hover; }
   }
 
   .tree-action-icon:last-of-type { color: var(--mac-teal); }
