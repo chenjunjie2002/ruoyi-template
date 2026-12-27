@@ -149,10 +149,10 @@ public class DictUtils {
     }
 
     /**
-     * 根据字典类型获取字典所有标签
+     * 按缓存顺序拼接指定类型的全部字典标签。
      *
      * @param dictType 字典类型
-     * @return 字典值
+     * @return 分隔符连接的标签，未命中时为空字符串
      */
     public static String getDictLabels(String dictType) {
         StringBuilder propertyString = new StringBuilder();
@@ -184,10 +184,10 @@ public class DictUtils {
     }
 
     /**
-     * 设置cache key
+     * 给字典类型添加系统字典缓存前缀。
      *
-     * @param configKey 参数键
-     * @return 缓存键key
+     * @param configKey 字典类型
+     * @return 完整的 Redis 缓存键
      */
     public static String getCacheKey(String configKey) {
         return CacheConstants.SYS_DICT_KEY + configKey;

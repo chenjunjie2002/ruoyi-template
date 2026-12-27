@@ -1,11 +1,21 @@
 package com.ruoyi.common.exception;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
 /**
  * 全局异常
  *
  * @author ruoyi
  */
+@Getter
+@Setter
+@NoArgsConstructor
+@Accessors(chain = true)
 public class GlobalException extends RuntimeException {
+    /** Java 序列化版本标识 */
     private static final long serialVersionUID = 1L;
 
     /**
@@ -13,39 +23,15 @@ public class GlobalException extends RuntimeException {
      */
     private String message;
 
-    /**
-     * 错误明细，内部调试错误
-     * <p>
-     * 和 {@link CommonResult#getDetailMessage()} 一致的设计
-     */
+    /** 供服务端定位错误的详细信息 */
     private String detailMessage;
 
     /**
-     * 空构造方法，避免反序列化问题
+     * 创建带用户提示的全局异常。
+     *
+     * @param message 展示给用户的错误提示
      */
-    public GlobalException() {
-    }
-
     public GlobalException(String message) {
         this.message = message;
-    }
-
-    public String getDetailMessage() {
-        return detailMessage;
-    }
-
-    public GlobalException setDetailMessage(String detailMessage) {
-        this.detailMessage = detailMessage;
-        return this;
-    }
-
-    @Override
-    public String getMessage() {
-        return message;
-    }
-
-    public GlobalException setMessage(String message) {
-        this.message = message;
-        return this;
     }
 }

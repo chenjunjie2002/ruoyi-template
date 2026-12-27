@@ -85,17 +85,20 @@ const loginForm: Ref<Credentials> = ref<Credentials>({
 })
 
 // 用户注册
+/** 从登录页跳转到注册页。 */
 function handleUserRegister(): void {
   tab.redirectTo('/pages/register')
 }
 
 // 隐私协议
+/** 在应用内网页中打开隐私政策。 */
 function handlePrivacy(): void {
   const site: { title: string; url: string } = globalConfig.appInfo.agreements[0]
   tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
 }
 
 // 用户协议
+/** 在应用内网页中打开用户协议。 */
 function handleUserAgrement(): void {
   const site: { title: string; url: string } = globalConfig.appInfo.agreements[1]
   tab.navigateTo(`/pages/common/webview/index?title=${site.title}&url=${site.url}`)
@@ -104,12 +107,24 @@ function handleUserAgrement(): void {
 const submitting: Ref<boolean> = ref<boolean>(false)
 
 // H5 的输入事件会节流。失焦和回车携带的是输入框内最新的值。
+/**
+ * 从原生事件取回最终文本，避免提交时读取旧的登录字段。
+ *
+ * @param key - 登录字段名
+ * @param event - 包含输入框最终值的事件
+ */
 function finishInput(key: 'username' | 'password', event: {detail: unknown}): void {
   focusedField.value = ''
   const detail: {value: string} = event.detail as {value: string}
   loginForm.value[key] = detail.value
 }
 
+/**
+ * 同步密码框最终输入后提交登录。
+ *
+ * @param event - 密码框的键盘确认事件
+ * @returns 本次登录任务
+ */
 function confirmLogin(event: {detail: {value: string}}): Promise<void> {
   finishInput('password', event)
   return handleLogin()
@@ -117,10 +132,20 @@ function confirmLogin(event: {detail: {value: string}}): Promise<void> {
 
 let pendingCode: Promise<void> | undefined
 
+/**
+ * 复用尚未完成的验证码请求，结束后释放引用。
+ *
+ * @returns 正在执行或刚启动的验证码请求
+ */
 function getCode(): Promise<void> {
   return pendingCode ??= loadCode().finally((): void => { pendingCode = undefined })
 }
 
+/**
+ * 获取验证码开关并在启用时更新图片和校验标识。
+ *
+ * @returns 登录验证码刷新任务
+ */
 async function loadCode(): Promise<void> {
   try {
     const {data}: R<Captcha> = await getCodeImg()
@@ -134,11 +159,22 @@ async function loadCode(): Promise<void> {
   }
 }
 
+/**
+ * 定位校验失败的输入框并提示原因。
+ *
+ * @param key - 需要定位的字段
+ * @param message - 校验提示
+ */
 function invalid(key: string, message: string): void {
   locateField(key)
   modal.msgWarning(message)
 }
 
+/**
+ * 校验账号、密码和验证码，登录后加载当前用户信息并跳转。
+ *
+ * @returns 登录认证和页面跳转任务
+ */
 async function handleLogin(): Promise<void> {
   if (submitting.value) return
   if (!loginForm.value.username.trim()) return invalid('username', '请输入账号')

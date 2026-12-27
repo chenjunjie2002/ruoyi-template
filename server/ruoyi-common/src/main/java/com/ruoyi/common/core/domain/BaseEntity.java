@@ -23,19 +23,24 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public abstract class BaseEntity implements Serializable {
+    /** Java 序列化版本标识 */
     @Serial
     private static final long serialVersionUID = 1L;
 
+    /** 创建人账号 */
     @TableField(fill = FieldFill.INSERT, updateStrategy = FieldStrategy.NEVER)
     private String createBy;
 
+    /** 创建时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @TableField(fill = FieldFill.INSERT, updateStrategy = FieldStrategy.NEVER)
     private LocalDateTime createTime;
 
+    /** 最后修改人账号 */
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private String updateBy;
 
+    /** 最后修改时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
@@ -44,7 +49,11 @@ public abstract class BaseEntity implements Serializable {
     @Version
     private Integer version;
 
-    /** 0 有效，1 已删除 */
+    /**
+     * 逻辑删除标记
+     *
+     * @see com.ruoyi.common.enums.DeleteFlag
+     */
     @TableLogic
     private String delFlag;
 

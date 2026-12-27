@@ -72,6 +72,12 @@ const hasContent: ComputedRef<boolean> = computed<boolean>((): boolean => {
 })
 
 let requestId: number = 0
+/**
+ * 按编号打开公告详情，忽略关闭后或切换公告前发出的过期请求。
+ *
+ * @param noticeId - 公告编号
+ * @returns 公告详情是否成功打开
+ */
 async function open(noticeId: string): Promise<boolean> {
   const current: number = ++requestId
   visible.value = true
@@ -90,6 +96,7 @@ async function open(noticeId: string): Promise<boolean> {
   }
 }
 
+/** 关闭详情并使在途响应失效。 */
 function handleClose(): void {
   ++requestId
   visible.value = false

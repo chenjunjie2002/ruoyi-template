@@ -16,6 +16,12 @@ import java.nio.charset.StandardCharsets;
  */
 @Log4j2
 public class HttpHelper {
+    /**
+     * 按 UTF-8 逐行读取请求体，结束后关闭输入流。
+     *
+     * @param request 待读取的请求
+     * @return 不含行分隔符的正文，读取异常时保留已读取的部分
+     */
     public static String getBodyString(ServletRequest request) {
         StringBuilder sb = new StringBuilder();
         BufferedReader reader = null;

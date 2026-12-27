@@ -9,9 +9,16 @@ import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysLogininforListVo;
 import lombok.experimental.UtilityClass;
 
+/** 将登录日志筛选条件、列表项和导出行转换为各自的接口格式。 */
 @UtilityClass
 public class SysLogininforConverter {
 
+    /**
+     * 提取登录日志列表请求中的筛选条件。
+     *
+     * @param source 登录日志列表请求
+     * @return 供登录日志查询使用的条件对象
+     */
     public SysLogininforQueryPojo sysLogininforListDtoToSysLogininforQueryPojo(SysLogininforListDto source) {
         SysLogininforQueryPojo result = new SysLogininforQueryPojo();
         result.setUserName(source.getUserName());
@@ -31,6 +38,12 @@ public class SysLogininforConverter {
         return result;
     }
 
+    /**
+     * 提取登录日志导出请求中的筛选条件。
+     *
+     * @param source 登录日志导出请求
+     * @return 供登录日志查询使用的条件对象
+     */
     public SysLogininforQueryPojo sysLogininforExportDtoToSysLogininforQueryPojo(SysLogininforExportDto source) {
         SysLogininforQueryPojo result = new SysLogininforQueryPojo();
         result.setUserName(source.getUserName());
@@ -50,6 +63,12 @@ public class SysLogininforConverter {
         return result;
     }
 
+    /**
+     * 提取登录日志列表所需的展示字段。
+     *
+     * @param source 登录日志实体
+     * @return 登录日志列表项，源对象为空时返回 null
+     */
     public SysLogininforListVo sysLogininforToSysLogininforListVo(SysLogininfor source) {
         if (source == null) {
             return null;
@@ -67,6 +86,12 @@ public class SysLogininforConverter {
         return result;
     }
 
+    /**
+     * 按 Excel 模板组装登录日志导出行。
+     *
+     * @param source 登录日志实体
+     * @return 一行登录日志导出数据
+     */
     public SysLogininforExportPojo sysLogininforToSysLogininforExportPojo(SysLogininfor source) {
         SysLogininforExportPojo row = new SysLogininforExportPojo();
         row.setInfoId(source.getId());

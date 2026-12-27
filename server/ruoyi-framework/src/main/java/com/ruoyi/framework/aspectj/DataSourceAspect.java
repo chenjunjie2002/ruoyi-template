@@ -23,12 +23,20 @@ import java.util.Objects;
 @Order(1)
 @Component
 public class DataSourceAspect {
+    /** 匹配声明了数据源切换注解的类或方法。 */
     @Pointcut("@annotation(com.ruoyi.common.annotation.DataSource)"
             + "|| @within(com.ruoyi.common.annotation.DataSource)")
     public void dsPointCut() {
 
     }
 
+    /**
+     * 按注解切换当前线程的数据源，在业务调用结束后清理路由键。
+     *
+     * @param point 待切换数据源的调用
+     * @return 目标方法的返回值
+     * @throws Throwable 切换数据源或执行目标方法失败时
+     */
     @Around("dsPointCut()")
     public Object around(ProceedingJoinPoint point) throws Throwable {
         DataSource dataSource = getDataSource(point);
@@ -46,7 +54,10 @@ public class DataSourceAspect {
     }
 
     /**
-     * 获取需要切换的数据源
+     * 优先读取方法的数据源注解，缺失时再读取声明类型。
+     *
+     * @param point 被拦截方法的连接点
+     * @return 生效的数据源注解，未配置时为 null
      */
     public DataSource getDataSource(ProceedingJoinPoint point) {
         MethodSignature signature = (MethodSignature) point.getSignature();

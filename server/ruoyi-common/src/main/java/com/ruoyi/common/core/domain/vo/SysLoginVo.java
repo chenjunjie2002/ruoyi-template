@@ -13,5 +13,6 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysLoginVo {
+    /** 登录令牌，后续请求以 Bearer 方式放入 Authorization 头 */
     private String token;
 }

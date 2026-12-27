@@ -17,15 +17,22 @@ import java.util.Date;
 @SuppressWarnings("rawtypes")
 @Log4j2
 public class ReflectUtils {
+    /** 根据属性名拼接写入方法时使用的前缀。 */
     private static final String SETTER_PREFIX = "set";
 
+    /** 根据属性名拼接读取方法时使用的前缀。 */
     private static final String GETTER_PREFIX = "get";
 
+    /** 用于识别 CGLIB 代理类名的分隔符。 */
     private static final String CGLIB_CLASS_SEPARATOR = "$$";
 
     /**
-     * 调用Getter方法.
-     * 支持多级，如：对象名.对象名.方法
+     * 沿点号分隔的属性路径逐级调用 getter。
+     *
+     * @param <E> 属性读取结果的类型
+     * @param obj 起始对象
+     * @param propertyName 属性名或嵌套属性路径
+     * @return 路径末端的属性值
      */
     @SuppressWarnings("unchecked")
     public static <E> E invokeGetter(Object obj, String propertyName) {
@@ -38,8 +45,12 @@ public class ReflectUtils {
     }
 
     /**
-     * 调用Setter方法, 仅匹配方法名。
-     * 支持多级，如：对象名.对象名.方法
+     * 逐级读取中间对象，调用末级属性的 setter。
+     *
+     * @param <E> 待写入的值类型
+     * @param obj 起始对象
+     * @param propertyName 属性名或嵌套属性路径
+     * @param value 待写入的值
      */
     public static <E> void invokeSetter(Object obj, String propertyName, E value) {
         Object object = obj;
@@ -56,7 +67,12 @@ public class ReflectUtils {
     }
 
     /**
-     * 直接读取对象属性值, 无视private/protected修饰符, 不经过getter函数.
+     * 查找并直接读取实例字段，支持父类中的非公开字段。
+     *
+     * @param <E> 字段值的类型
+     * @param obj 字段所属的实例
+     * @param fieldName 字段名
+     * @return 字段值，未找到或读取失败时为 null
      */
     @SuppressWarnings("unchecked")
     public static <E> E getFieldValue(final Object obj, final String fieldName) {
@@ -75,7 +91,12 @@ public class ReflectUtils {
     }
 
     /**
-     * 直接设置对象属性值, 无视private/protected修饰符, 不经过setter函数.
+     * 查找并直接设置实例字段，未找到时跳过写入。
+     *
+     * @param <E> 待写入的值类型
+     * @param obj 字段所属的实例
+     * @param fieldName 字段名
+     * @param value 待写入的值
      */
     public static <E> void setFieldValue(final Object obj, final String fieldName, final E value) {
         Field field = getAccessibleField(obj, fieldName);
@@ -92,9 +113,14 @@ public class ReflectUtils {
     }
 
     /**
-     * 直接调用对象方法, 无视private/protected修饰符.
-     * 用于一次性调用的情况，否则应使用getAccessibleMethod()函数获得Method后反复调用.
-     * 同时匹配方法名+参数类型，
+     * 按名称和参数类型定位方法并调用，调用异常转换为运行时异常。
+     *
+     * @param <E> 目标方法返回值的类型
+     * @param obj 目标实例
+     * @param methodName 方法名
+     * @param parameterTypes 顺序与声明一致的参数类型
+     * @param args 调用实参
+     * @return 方法返回值，找不到方法时为 null
      */
     @SuppressWarnings("unchecked")
     public static <E> E invokeMethod(final Object obj, final String methodName, final Class<?>[] parameterTypes,
@@ -116,9 +142,13 @@ public class ReflectUtils {
     }
 
     /**
-     * 直接调用对象方法, 无视private/protected修饰符，
-     * 用于一次性调用的情况，否则应使用getAccessibleMethodByName()函数获得Method后反复调用.
-     * 只匹配函数名，如果有多个同名函数调用第一个。
+     * 按名称和参数数量选择方法，调用前尝试转换常见标量类型。
+     *
+     * @param <E> 目标方法返回值的类型
+     * @param obj 目标实例
+     * @param methodName 方法名
+     * @param args 与声明顺序一致的实参，转换时可能原地修改
+     * @return 方法返回值，找不到方法时为 null
      */
     @SuppressWarnings("unchecked")
     public static <E> E invokeMethodByName(final Object obj, final String methodName, final Object[] args) {
@@ -161,8 +191,11 @@ public class ReflectUtils {
     }
 
     /**
-     * 循环向上转型, 获取对象的DeclaredField, 并强制设置为可访问.
-     * 如向上转型到Object仍无法找到, 返回null.
+     * 沿类继承链查找并开放字段访问。
+     *
+     * @param obj 目标实例
+     * @param fieldName 字段名
+     * @return 可访问字段，未找到时为 null
      */
     public static Field getAccessibleField(final Object obj, final String fieldName) {
         // 为空不报错。直接返回 null
@@ -183,10 +216,12 @@ public class ReflectUtils {
     }
 
     /**
-     * 循环向上转型, 获取对象的DeclaredMethod,并强制设置为可访问.
-     * 如向上转型到Object仍无法找到, 返回null.
-     * 匹配函数名+参数类型。
-     * 用于方法需要被多次调用的情况. 先使用本函数先取得Method,然后调用Method.invoke(Object obj, Object... args)
+     * 沿类继承链按名称和参数类型查找并开放方法访问。
+     *
+     * @param obj 目标实例
+     * @param methodName 方法名
+     * @param parameterTypes 用于区分重载的参数类型
+     * @return 可访问方法，未找到时为 null
      */
     public static Method getAccessibleMethod(final Object obj, final String methodName,
                                              final Class<?>... parameterTypes) {
@@ -208,10 +243,12 @@ public class ReflectUtils {
     }
 
     /**
-     * 循环向上转型, 获取对象的DeclaredMethod,并强制设置为可访问.
-     * 如向上转型到Object仍无法找到, 返回null.
-     * 只匹配函数名。
-     * 用于方法需要被多次调用的情况. 先使用本函数先取得Method,然后调用Method.invoke(Object obj, Object... args)
+     * 沿类继承链查找首个名称和参数数量均匹配的方法。
+     *
+     * @param obj 目标实例
+     * @param methodName 方法名
+     * @param argsNum 方法参数个数
+     * @return 可访问方法，未找到时为 null
      */
     public static Method getAccessibleMethodByName(final Object obj, final String methodName, int argsNum) {
         // 为空不报错。直接返回 null
@@ -232,7 +269,9 @@ public class ReflectUtils {
     }
 
     /**
-     * 改变private/protected的方法为public，尽量不调用实际改动的语句，避免JDK的SecurityManager抱怨。
+     * 需要时关闭对方法的 Java 语言访问检查。
+     *
+     * @param method 将通过反射调用的方法
      */
     @SuppressWarnings("deprecation")
     public static void makeAccessible(Method method) {
@@ -243,7 +282,9 @@ public class ReflectUtils {
     }
 
     /**
-     * 改变private/protected的成员变量为public，尽量不调用实际改动的语句，避免JDK的SecurityManager抱怨。
+     * 为非公开或 final 字段设置反射访问权限。
+     *
+     * @param field 将通过反射读写的字段
      */
     @SuppressWarnings("deprecation")
     public static void makeAccessible(Field field) {
@@ -254,8 +295,11 @@ public class ReflectUtils {
     }
 
     /**
-     * 通过反射, 获得Class定义中声明的泛型参数的类型, 注意泛型必须定义在父类处
-     * 如无法找到, 返回Object.class.
+     * 读取直接父类声明的第一个实际泛型类型。
+     *
+     * @param <T> 父类实际类型参数对应的类型
+     * @param clazz 待分析的子类
+     * @return 实际类型，无法确定时返回 Object.class
      */
     @SuppressWarnings("unchecked")
     public static <T> Class<T> getClassGenricType(final Class clazz) {
@@ -263,8 +307,11 @@ public class ReflectUtils {
     }
 
     /**
-     * 通过反射, 获得Class定义中声明的父类的泛型参数的类型.
-     * 如无法找到, 返回Object.class.
+     * 按下标读取直接父类的实际泛型类型。
+     *
+     * @param clazz 待分析的子类
+     * @param index 从零开始的类型参数下标
+     * @return 实际类型，无法确定时返回 Object.class
      */
     public static Class getClassGenricType(final Class clazz, final int index) {
         Type genType = clazz.getGenericSuperclass();
@@ -289,6 +336,12 @@ public class ReflectUtils {
         return (Class) params[index];
     }
 
+    /**
+     * 识别 CGLIB 代理并取得原始类型。
+     *
+     * @param instance 非空实例
+     * @return 代理的父类或实例自身的类型
+     */
     public static Class<?> getUserClass(Object instance) {
         if (instance == null) {
             throw new RuntimeException("Instance must not be null");
@@ -305,7 +358,11 @@ public class ReflectUtils {
     }
 
     /**
-     * 将反射时的checked exception转换为unchecked exception.
+     * 将反射异常转换为运行时异常，并保留目标方法抛出的原因。
+     *
+     * @param msg 调用上下文
+     * @param e 原始反射异常
+     * @return 用于继续抛出的运行时异常
      */
     public static RuntimeException convertReflectionExceptionToUnchecked(String msg, Exception e) {
         if (e instanceof IllegalAccessException || e instanceof IllegalArgumentException

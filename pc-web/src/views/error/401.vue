@@ -18,6 +18,7 @@ import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
 const route: RouteLocationNormalizedLoaded = useRoute()
 const router: Router = useRouter()
 
+/** 返回上一页，路由要求禁止回退时改为打开首页。 */
 function back(): void {
   if (route.query.noGoBack) {
     router.push({path: "/"})

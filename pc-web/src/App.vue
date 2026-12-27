@@ -12,6 +12,7 @@ import {enableGlassMotion, handleThemeStyle} from '@/utils/theme'
 import {ElMessage} from 'element-plus'
 
 let networkMessage: ReturnType<typeof ElMessage> | undefined
+/** 关闭上一条网络提示并按浏览器联网状态显示断开或恢复消息。 */
 function networkStatus(): void {
   networkMessage?.close()
   networkMessage = navigator.onLine ? ElMessage.success('网络已恢复') : ElMessage.warning('网络已断开')

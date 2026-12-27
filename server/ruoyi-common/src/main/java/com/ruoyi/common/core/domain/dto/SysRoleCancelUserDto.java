@@ -14,8 +14,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleCancelUserDto {
+    /** 角色编号 */
     @NotBlank
     private String roleId;
+    /** 用户编号 */
     @NotBlank
     private String userId;
 }

@@ -29,6 +29,12 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @Configuration
 @EnableCaching(order = Ordered.LOWEST_PRECEDENCE - 2)
 public class RedisConfig extends CachingConfigurerSupport {
+    /**
+     * 配置字符串键以及使用 Fastjson2 保存的普通值和哈希值。
+     *
+     * @param connectionFactory Redis 连接工厂
+     * @return 应用读写缓存使用的模板
+     */
     @Bean
     @SuppressWarnings(value = {"unchecked", "rawtypes"})
     public RedisTemplate<Object, Object> redisTemplate(RedisConnectionFactory connectionFactory) {
@@ -49,13 +55,22 @@ public class RedisConfig extends CachingConfigurerSupport {
         return template;
     }
 
-    /** 缓存读写失败只记录告警，查询仍能读库，已提交的同步不会误报失败。 */
+    /**
+     * 将缓存读写异常记为告警，保留查询回源和已提交的同步结果。
+     *
+     * @return 记录缓存异常的处理器
+     */
     @Override
     public CacheErrorHandler errorHandler() {
         return new LoggingCacheErrorHandler();
     }
 
-    /** 缓存通知在事务外层执行。调用方已有事务时也要等到提交后再写缓存。 */
+    /**
+     * 配置节假日缓存序列化、有效期和事务提交后的缓存更新。
+     *
+     * @param mapper 支持年度日历类型的 JSON 映射器
+     * @return 年度日历缓存定制器
+     */
     @Bean
     public RedisCacheManagerBuilderCustomizer holidayCache(ObjectMapper mapper) {
         Jackson2JsonRedisSerializer<HolidayCalendarVo> serializer =
@@ -67,6 +82,11 @@ public class RedisConfig extends CachingConfigurerSupport {
                 .withCacheConfiguration(HolidayConstants.CACHE, config);
     }
 
+    /**
+     * 将限流 Lua 文本包装成返回计数的 Redis 脚本。
+     *
+     * @return 可执行的限流脚本
+     */
     @Bean
     public DefaultRedisScript<Long> limitScript() {
         DefaultRedisScript<Long> redisScript = new DefaultRedisScript<Long>();
@@ -76,7 +96,9 @@ public class RedisConfig extends CachingConfigurerSupport {
     }
 
     /**
-     * 限流脚本
+     * 生成在同一窗口内递增计数并仅在首次访问时设置过期时间的脚本。
+     *
+     * @return Redis 执行的 Lua 脚本正文
      */
     private String limitScriptText() {
         return "local key = KEYS[1]\n" +

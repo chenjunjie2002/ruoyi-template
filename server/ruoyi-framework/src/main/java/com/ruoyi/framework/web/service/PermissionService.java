@@ -94,10 +94,10 @@ public class PermissionService {
     }
 
     /**
-     * 验证用户是否不具备某角色，与 isRole逻辑相反。
+     * 检查当前用户是否缺少指定角色。
      *
-     * @param role 角色名称
-     * @return 用户是否不具备某角色
+     * @param role 待检查的角色标识
+     * @return 用户不具有该角色时为 true
      */
     public boolean lacksRole(String role) {
         return hasRole(role) != true;

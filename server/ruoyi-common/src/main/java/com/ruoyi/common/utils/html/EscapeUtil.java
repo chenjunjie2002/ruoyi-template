@@ -8,8 +8,10 @@ import com.ruoyi.common.utils.StringUtils;
  * @author ruoyi
  */
 public class EscapeUtil {
+    /** 识别开始、结束及自闭合 HTML 标签的正则表达式。 */
     public static final String RE_HTML_MARK = "(<[^<]*?>)|(<[\\s]*?/[^<]*?>)|(<[^<]*?/[\\s]*?>)";
 
+    /** 按字符编码索引的 HTML 转义字符表。 */
     private static final char[][] TEXT = new char[64][];
 
     static {

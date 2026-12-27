@@ -45,6 +45,7 @@ import ImagePreview from "@/components/ImagePreview/index.vue"
 // 字典标签组件
 import DictTag from '@/components/DictTag/index.vue'
 
+/** 负责挂载 PC 页面和插件的 Vue 应用实例。 */
 const app: ReturnType<typeof createApp> = createApp(App)
 
 // 全局组件挂载

@@ -13,7 +13,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class CaptchaVo {
+    /** 是否开启图形验证码，关闭时无需提交 code 和 uuid */
     private boolean captchaEnabled;
+    /** 本张图片的校验标识，开启验证码时随答案一起提交 */
     private String uuid;
+    /** Base64 编码的验证码图片，关闭验证码时为空 */
     private String img;
 }

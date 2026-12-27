@@ -11,12 +11,10 @@ import java.io.File;
  */
 public class FileTypeUtils {
     /**
-     * 获取文件类型
-     * <p>
-     * 例如: ruoyi.txt, 返回: txt
+     * 从文件对象的名称中提取扩展名。
      *
-     * @param file 文件名
-     * @return 后缀（不含".")
+     * @param file 待识别的文件
+     * @return 小写扩展名，文件或扩展名不存在时返回空字符串
      */
     public static String getFileType(File file) {
         if (null == file) {
@@ -26,12 +24,10 @@ public class FileTypeUtils {
     }
 
     /**
-     * 获取文件类型
-     * <p>
-     * 例如: ruoyi.txt, 返回: txt
+     * 提取文件名最后一个点号后的内容。
      *
-     * @param fileName 文件名
-     * @return 后缀（不含".")
+     * @param fileName 待解析的文件名
+     * @return 不含点号的小写扩展名，无扩展名时返回空字符串
      */
     public static String getFileType(String fileName) {
         int separatorIndex = fileName.lastIndexOf(".");

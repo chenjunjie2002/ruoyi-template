@@ -38,13 +38,22 @@ import {loadFailure} from '@/utils/common'
 import {forbiddenMessage} from '@shared/error-code'
 import {type RegionOption, regionIndex, rootRegion} from '@shared/ui-fields'
 
-const props: { readonly modelValue: string; readonly disabled: boolean; readonly placeholder: string } = defineProps({
+const props: {
+  /** 绑定的区划代码。 */
+  readonly modelValue: string;
+  /** 是否禁用选择。 */
+  readonly disabled: boolean;
+  /** 未选地区时的提示。 */
+  readonly placeholder: string
+} = defineProps({
   modelValue: {type: String, default: ''},
   disabled: Boolean,
   placeholder: {type: String, default: '请选择地区'}
 })
 const emit: {
+  /** 同步绑定值。 */
   (event: 'update:modelValue', value: string): void
+  /** 通知选中的地区，清空时返回 null。 */
   (event: 'change', option: RegionOption | null): void
 } = defineEmits(['update:modelValue', 'change'])
 const rows: ShallowRef<RegionOption[]> = shallowRef<RegionOption[]>([])
@@ -61,6 +70,11 @@ const options: ComputedRef<RegionOption[]> = computed<RegionOption[]>((): Region
   return data.leaves.filter((row: RegionOption): boolean => data.matches(row.regionCode, keyword.value))
 })
 
+/**
+ * 加载地区选项并记录失败状态以便重试。
+ *
+ * @returns 地区数据拉取任务
+ */
 async function load(): Promise<void> {
   if (loading.value) return
   open.value = false
@@ -75,6 +89,11 @@ async function load(): Promise<void> {
   }
 }
 
+/**
+ * 切换选择面板，打开前按需重试并定位已选地区。
+ *
+ * @returns 加载和定位地区选项的任务
+ */
 async function toggle(): Promise<void> {
   if (open.value) {
     open.value = false
@@ -87,14 +106,29 @@ async function toggle(): Promise<void> {
   open.value = true
 }
 
+/**
+ * 切换当前浏览的上级地区并清除搜索词。
+ *
+ * @param code - 作为当前层级根节点的地区代码
+ */
 function browse(code: string): void {
   parent.value = code
   keyword.value = ''
 }
+/**
+ * 有下级时进入地区分支，到达叶节点时提交选择。
+ *
+ * @param item - 用户点选的地区
+ */
 function select(item: RegionOption): void {
   if (index.value.children.has(item.regionCode)) browse(item.regionCode)
   else choose(item.regionCode)
 }
+/**
+ * 同步地区代码和对应记录并关闭面板。
+ *
+ * @param code - 选中的地区代码
+ */
 function choose(code: string): void {
   emit('update:modelValue', code)
   emit('change', index.value.byCode.get(code) ?? null)

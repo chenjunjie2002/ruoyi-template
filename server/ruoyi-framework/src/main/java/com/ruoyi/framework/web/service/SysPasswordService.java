@@ -21,25 +21,33 @@ import java.util.concurrent.TimeUnit;
  */
 @Component
 public class SysPasswordService {
+    /** 按账号记录连续密码失败次数的缓存服务。 */
     @Autowired
     private RedisCache redisCache;
 
+    /** 允许的最大连续密码错误次数。 */
     @Value(value = "${user.password.maxRetryCount}")
     private int maxRetryCount;
 
+    /** 密码连续出错后的锁定时长，单位为分钟。 */
     @Value(value = "${user.password.lockTime}")
     private int lockTime;
 
     /**
-     * 登录账户密码错误次数缓存键名
+     * 按账号构造密码错误次数的 Redis 键。
      *
-     * @param username 用户名
-     * @return 缓存键key
+     * @param username 登录账号
+     * @return 记录该账号连续失败次数的缓存键
      */
     private String getCacheKey(String username) {
         return CacheConstants.PWD_ERR_CNT_KEY + username;
     }
 
+    /**
+     * 校验当前认证请求的密码，按账号累计失败次数并在成功时清除记录。
+     *
+     * @param user 待验证的用户及其密码摘要
+     */
     public void validate(SysUser user) {
         Authentication usernamePasswordAuthenticationToken = AuthenticationContextHolder.getContext();
         String username = usernamePasswordAuthenticationToken.getName();
@@ -63,10 +71,22 @@ public class SysPasswordService {
         clearLoginRecordCache(username);
     }
 
+    /**
+     * 比较输入密码与用户已保存的密码摘要。
+     *
+     * @param user 持有密码摘要的用户
+     * @param rawPassword 待验证的明文密码
+     * @return 密码匹配时为 true
+     */
     public boolean matches(SysUser user, String rawPassword) {
         return SecurityUtils.matchesPassword(rawPassword, user.getPassword());
     }
 
+    /**
+     * 清除指定账号的密码重试记录。
+     *
+     * @param loginName 登录账号
+     */
     public void clearLoginRecordCache(String loginName) {
         if (redisCache.hasKey(getCacheKey(loginName))) {
             redisCache.deleteObject(getCacheKey(loginName));

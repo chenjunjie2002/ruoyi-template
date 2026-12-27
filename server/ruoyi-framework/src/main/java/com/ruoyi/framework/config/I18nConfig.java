@@ -16,6 +16,11 @@ import org.springframework.web.servlet.i18n.SessionLocaleResolver;
  */
 @Configuration
 public class I18nConfig implements WebMvcConfigurer {
+    /**
+     * 将用户的语言选择保存在会话中并设置默认语言。
+     *
+     * @return 基于会话的语言解析器
+     */
     @Bean
     public LocaleResolver localeResolver() {
         SessionLocaleResolver slr = new SessionLocaleResolver();
@@ -24,6 +29,11 @@ public class I18nConfig implements WebMvcConfigurer {
         return slr;
     }
 
+    /**
+     * 读取请求中的 lang 参数以切换语言。
+     *
+     * @return 语言切换拦截器
+     */
     @Bean
     public LocaleChangeInterceptor localeChangeInterceptor() {
         LocaleChangeInterceptor lci = new LocaleChangeInterceptor();
@@ -32,6 +42,11 @@ public class I18nConfig implements WebMvcConfigurer {
         return lci;
     }
 
+    /**
+     * 将语言切换拦截器加入 MVC 请求链。
+     *
+     * @param registry MVC 拦截器注册表
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(localeChangeInterceptor());

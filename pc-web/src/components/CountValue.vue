@@ -4,7 +4,11 @@
 <script setup lang="ts">
 import type {ComputedRef} from 'vue'
 import {useTransition, usePreferredReducedMotion} from '@vueuse/core'
-interface Props {value: number}
+/** 数量标签的显示参数。 */
+interface Props {
+  /** 要展示的计数。 */
+  value: number
+}
 const props: Readonly<Props> = defineProps<Props>()
 const motion: ReturnType<typeof usePreferredReducedMotion> = usePreferredReducedMotion()
 const current: ComputedRef<number> = useTransition((): number => props.value, {

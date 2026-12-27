@@ -26,11 +26,19 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** 校验菜单层级与路由配置，组装菜单树和前端路由属性。 */
 @UtilityClass
 public class SysMenuServiceImplFacility {
+    /** 用于校验菜单路由参数的 JSON 读取器。 */
     private static final ObjectReader ROUTE_QUERY = new ObjectMapper().readerFor(JsonNode.class)
             .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
+    /**
+     * 检查路由参数是否为单个 JSON 对象，将空白文本规范为空字符串。
+     *
+     * @param menu 待保存的菜单配置
+     * @throws ServiceException 路由参数不能解析为单个对象
+     */
     private void checkQuery(SysMenu menu) {
         String query = menu.getQuery();
         if (query == null) {
@@ -51,7 +59,13 @@ public class SysMenuServiceImplFacility {
         throw new ServiceException("路由参数须为 JSON 对象", HttpStatus.BAD_REQUEST);
     }
 
-    /** 隐藏字段只在新建或切换类型时重置，不改写同类型记录原有的配置。 */
+    /**
+     * 检查节点类型和路由。仅在新建或切换类型时重置不适用的隐藏字段。
+     *
+     * @param menu 待保存的菜单，按类型调整配置
+     * @param previousType 修改前的节点类型，新增时为 null
+     * @throws ServiceException 节点类型、路由地址或参数无效
+     */
     public void prepareMenu(SysMenu menu, String previousType) {
         String type = menu.getMenuType();
         boolean button = UserConstants.TYPE_BUTTON.equals(type);
@@ -83,6 +97,14 @@ public class SysMenuServiceImplFacility {
         }
     }
 
+    /**
+     * 校验同级菜单名称和外链地址。
+     *
+     * @param menu 待保存的菜单
+     * @param existing 同级同名记录，未命中时为 null
+     * @param create 是否为新增操作
+     * @throws ServiceException 名称重复或外链缺少 HTTP 协议
+     */
     public void checkMenu(SysMenu menu, SysMenu existing, boolean create) {
         String action = create ? "新增" : "修改";
         if (existing != null && (create || !existing.getId().equals(menu.getId()))) {
@@ -94,10 +116,24 @@ public class SysMenuServiceImplFacility {
         }
     }
 
+    /**
+     * 取得用于唯一性检查的有效路由名称。
+     *
+     * @param menu 菜单配置
+     * @return 配置的名称，未设置时使用路由地址
+     */
     public String routeName(SysMenu menu) {
         return StrUtil.emptyToDefault(menu.getRouteName(), menu.getPath());
     }
 
+    /**
+     * 忽略大小写校验路由名称及路径冲突，跳过当前记录。
+     *
+     * @param menu 待保存的菜单
+     * @param matching 名称或路径可能冲突的已有节点
+     * @param create 是否为新增操作
+     * @throws ServiceException 路由名称重复或地址冲突
+     */
     public void checkRouteConfigUnique(SysMenu menu, List<SysMenu> matching, boolean create) {
         for (SysMenu item : matching) {
             if (item.getId().equals(menu.getId())) {
@@ -113,6 +149,13 @@ public class SysMenuServiceImplFacility {
         }
     }
 
+    /**
+     * 检查现有下级是否允许节点改型，并沿目标上级路径排除循环引用。
+     *
+     * @param menu 带新类型和目标上级的菜单
+     * @param parents 含编号、上级和类型的菜单节点集合
+     * @throws ServiceException 节点改型与下级冲突，或目标上级为自身或其下级
+     */
     public void checkHierarchy(SysMenu menu, List<SysMenu> parents) {
         // 路由树只递归目录。已有子路由不能因父级改型而从导航中消失。
         for (SysMenu child : parents) {
@@ -137,18 +180,39 @@ public class SysMenuServiceImplFacility {
         }
     }
 
+    /**
+     * 确认待删除的菜单没有下级节点。
+     *
+     * @param children 该菜单的直接子节点数
+     * @throws ServiceException 仍有子节点
+     */
     public void checkNoChild(int children) {
         if (children > 0) {
             throw new ServiceException("存在子菜单,不允许删除", HttpStatus.WARN);
         }
     }
 
+    /**
+     * 删除菜单前核对角色授权。
+     *
+     * @param roles 关联此菜单的角色数
+     * @throws ServiceException 菜单仍分配给角色
+     */
     public void checkNoRole(int roles) {
         if (roles > 0) {
             throw new ServiceException("菜单已分配,不允许删除", HttpStatus.WARN);
         }
     }
 
+    /**
+     * 按下标配对菜单编号、显示顺序和版本号，组装批量更新记录。
+     *
+     * @param menuIds 待排序的菜单编号
+     * @param orderNums 非负整数形式的显示顺序
+     * @param versions 各记录原有的版本号
+     * @return 仅包含编号、顺序和版本号的菜单列表
+     * @throws ServiceException 数组为空、长度不一致或单项值不合法
+     */
     public List<SysMenu> sortChanges(String[] menuIds, String[] orderNums, Integer[] versions) {
         if (ArrayUtil.isEmpty(menuIds) || ArrayUtil.isEmpty(orderNums) || ArrayUtil.isEmpty(versions)
                 || menuIds.length != orderNums.length || menuIds.length != versions.length) {
@@ -173,7 +237,13 @@ public class SysMenuServiceImplFacility {
         return changes;
     }
 
-    /** 一次按父节点建索引，保留列表中的原始顺序。 */
+    /**
+     * 按父节点编号建立索引，依次挂接下级菜单并保留同级节点的原始顺序。
+     *
+     * @param items 全部候选菜单节点
+     * @param roots 作为树入口的节点
+     * @return 已填充子节点的根节点列表
+     */
     public List<SysMenu> attachChildren(List<SysMenu> items, List<SysMenu> roots) {
         Map<String, List<SysMenu>> children = new HashMap<String, List<SysMenu>>();
         for (SysMenu item : items) {
@@ -192,10 +262,10 @@ public class SysMenuServiceImplFacility {
     }
 
     /**
-     * 获取路由名称
+     * 生成菜单对应的前端路由名。
      *
-     * @param menu 菜单信息
-     * @return 路由名称
+     * @param menu 菜单配置
+     * @return 一级非外链菜单的外层路由名为空，其他节点返回首字母大写的路由名
      */
     public String getRouteName(SysMenu menu) {
         // 非外链并且是一级目录（类型为目录）
@@ -206,11 +276,11 @@ public class SysMenuServiceImplFacility {
     }
 
     /**
-     * 获取路由名称，如没有配置路由名称则取路由地址
+     * 选择路由名称并将首字母转为大写。
      *
-     * @param name 路由名称
-     * @param path 路由地址
-     * @return 路由名称（驼峰格式）
+     * @param name 显式配置的路由名称
+     * @param path 未配置名称时使用的路由地址
+     * @return 前端识别路由的名称
      */
     public String getRouteName(String name, String path) {
         String routerName = StringUtils.isNotEmpty(name) ? name : path;
@@ -218,10 +288,10 @@ public class SysMenuServiceImplFacility {
     }
 
     /**
-     * 获取路由地址
+     * 按菜单层级和打开方式生成前端路由路径。
      *
-     * @param menu 菜单信息
-     * @return 路由地址
+     * @param menu 菜单配置
+     * @return 处理了一级目录、一级菜单和内链的路由路径
      */
     public String getRouterPath(SysMenu menu) {
         String routerPath = menu.getPath();
@@ -242,10 +312,10 @@ public class SysMenuServiceImplFacility {
     }
 
     /**
-     * 获取组件信息
+     * 根据显式配置、层级和链接类型确定路由组件。
      *
-     * @param menu 菜单信息
-     * @return 组件信息
+     * @param menu 菜单配置
+     * @return 页面、布局、内链或父视图组件标识
      */
     public String getComponent(SysMenu menu) {
         String component = UserConstants.LAYOUT;
@@ -260,10 +330,10 @@ public class SysMenuServiceImplFacility {
     }
 
     /**
-     * 是否为菜单内部跳转
+     * 判断是否需要为一级菜单添加外层布局。
      *
-     * @param menu 菜单信息
-     * @return 结果
+     * @param menu 菜单配置
+     * @return 一级非外链的菜单节点返回 true
      */
     public boolean isMenuFrame(SysMenu menu) {
         return UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_MENU.equals(menu.getMenuType())
@@ -271,29 +341,30 @@ public class SysMenuServiceImplFacility {
     }
 
     /**
-     * 是否为parent_view组件
+     * 判断是否使用父视图承载下级路由。
      *
-     * @param menu 菜单信息
-     * @return 结果
+     * @param menu 菜单配置
+     * @return 非顶层目录返回 true
      */
     private boolean isParentView(SysMenu menu) {
         return !UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType());
     }
 
     /**
-     * 是否为内链组件
+     * 判断是否在系统内嵌入 HTTP 或 HTTPS 链接。
      *
-     * @param menu 菜单信息
-     * @return 结果
+     * @param menu 菜单配置
+     * @return 地址为网络链接且按非外链方式打开时返回 true
      */
     public boolean isInnerLink(SysMenu menu) {
         return UserConstants.NO_FRAME.equals(menu.getIsFrame()) && StringUtils.ishttp(menu.getPath());
     }
 
     /**
-     * 内链域名特殊字符替换
+     * 将内链地址转换为路由片段，移除协议和 www 并替换点号、冒号。
      *
-     * @return 替换后的内链域名
+     * @param path 内链原始地址
+     * @return 转换后的路由片段
      */
     public String innerLinkReplaceEach(String path) {
         return StringUtils.replaceEach(path, new String[]{Constants.HTTP, Constants.HTTPS, Constants.WWW, ".", ":"},

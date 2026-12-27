@@ -15,22 +15,31 @@ import java.lang.annotation.*;
 @Documented
 public @interface RateLimiter {
     /**
-     * 限流key
+     * 指定限流计数器的键前缀。
+     *
+     * @return Redis 键前缀
      */
     public String key() default CacheConstants.RATE_LIMIT_KEY;
 
     /**
-     * 限流时间,单位秒
+     * 指定限流计数窗口。
+     *
+     * @return 窗口长度，单位为秒
      */
     public int time() default 60;
 
     /**
-     * 限流次数
+     * 限制一个计数窗口内允许的请求次数。
+     *
+     * @return 最大请求次数
      */
     public int count() default 100;
 
     /**
-     * 限流类型
+     * 指定是否按来源 IP 分开计数。
+     *
+     * @return 限流维度
+     * @see com.ruoyi.common.enums.LimitType
      */
     public LimitType limitType() default LimitType.DEFAULT;
 }

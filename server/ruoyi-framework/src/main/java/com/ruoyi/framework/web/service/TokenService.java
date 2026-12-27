@@ -36,34 +36,40 @@ import javax.crypto.SecretKey;
 @Component
 @Log4j2
 public class TokenService {
-    // 令牌自定义标识
+    /** 提交访问令牌的请求头名。 */
     @Value("${token.header}")
     private String header;
 
-    // 令牌秘钥
+    /** 生成 JWT 签名密钥的配置值。 */
     @Value("${token.secret}")
     private String secret;
 
-    // 令牌有效期（默认30分钟）
+    /** 登录会话有效时长，单位为分钟。 */
     @Value("${token.expireTime}")
     private int expireTime;
 
+    /** 每秒包含的毫秒数。 */
     protected static final long MILLIS_SECOND = 1000;
 
+    /** 每分钟包含的毫秒数。 */
     protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
 
+    /** 触发会话自动续期的二十分钟阈值，单位为毫秒。 */
     private static final Long MILLIS_MINUTE_TWENTY = 20 * 60 * 1000L;
 
+    /** 保存登录会话和全局授权版本的缓存服务。 */
     @Autowired
     private RedisCache redisCache;
 
+    /** 授权版本变化时刷新会话权限的服务。 */
     @Autowired
     private SysPermissionService permissionService;
 
     /**
-     * 获取用户身份信息
+     * 验证访问令牌并加载对应的登录会话，授权版本变化时刷新普通用户权限。
      *
-     * @return 用户信息
+     * @param request 携带访问令牌的请求
+     * @return 当前用户会话，令牌或会话无效时为 null
      */
     public LoginUser getLoginUser(HttpServletRequest request) {
         // 获取请求携带的令牌
@@ -90,7 +96,9 @@ public class TokenService {
     }
 
     /**
-     * 设置用户身份信息
+     * 将带有会话标识的登录信息重新写入缓存并续期。
+     *
+     * @param loginUser 待保存的用户会话
      */
     public void setLoginUser(LoginUser loginUser) {
         if (StringUtils.isNotNull(loginUser) && StringUtils.isNotEmpty(loginUser.getToken())) {
@@ -99,7 +107,9 @@ public class TokenService {
     }
 
     /**
-     * 删除用户身份信息
+     * 删除指定标识对应的登录会话。
+     *
+     * @param token 登录会话标识
      */
     public void delLoginUser(String token) {
         if (StringUtils.isNotEmpty(token)) {
@@ -109,10 +119,10 @@ public class TokenService {
     }
 
     /**
-     * 创建令牌
+     * 创建会话标识、缓存客户端信息并签发访问令牌。
      *
-     * @param loginUser 用户信息
-     * @return 令牌
+     * @param loginUser 本次登录生成的用户会话
+     * @return 已签名的 JWT
      */
     public String createToken(LoginUser loginUser) {
         String token = IdUtil.randomUUID();
@@ -127,10 +137,9 @@ public class TokenService {
     }
 
     /**
-     * 验证令牌有效期，相差不足20分钟，自动刷新缓存
+     * 检查会话剩余时间，在距过期不超过二十分钟时续期。
      *
-     * @param loginUser 登录信息
-     * @return 令牌
+     * @param loginUser 待检查的用户会话
      */
     public void verifyToken(LoginUser loginUser) {
         long expireTime = loginUser.getExpireTime();
@@ -141,9 +150,9 @@ public class TokenService {
     }
 
     /**
-     * 刷新令牌有效期
+     * 以当前时间重算会话过期时间并更新缓存。
      *
-     * @param loginUser 登录信息
+     * @param loginUser 需要续期的登录会话
      */
     public void refreshToken(LoginUser loginUser) {
         loginUser.setLoginTime(System.currentTimeMillis());
@@ -154,9 +163,9 @@ public class TokenService {
     }
 
     /**
-     * 设置用户代理信息
+     * 根据请求头和来源地址补充会话的客户端信息。
      *
-     * @param loginUser 登录信息
+     * @param loginUser 待写入客户端信息的登录会话
      */
     public void setUserAgent(LoginUser loginUser) {
         String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
@@ -168,10 +177,10 @@ public class TokenService {
     }
 
     /**
-     * 从数据声明生成令牌
+     * 使用配置的密钥签名 JWT 声明。
      *
-     * @param claims 数据声明
-     * @return 令牌
+     * @param claims 待写入令牌的声明
+     * @return 签名后的 JWT 字符串
      */
     private String createToken(Map<String, Object> claims) {
         return Jwts.builder()
@@ -180,7 +189,9 @@ public class TokenService {
     }
 
     /**
-     * 从配置的秘钥派生签名密钥
+     * 根据配置的令牌密钥构建签名和验签用密钥。
+     *
+     * @return JWT 使用的对称密钥
      */
     private SecretKey getSigningKey() {
         try {
@@ -192,10 +203,10 @@ public class TokenService {
     }
 
     /**
-     * 从令牌中获取数据声明
+     * 校验 JWT 签名并解析令牌声明。
      *
-     * @param token 令牌
-     * @return 数据声明
+     * @param token 客户端访问令牌
+     * @return 验签后的 JWT 声明
      */
     private Claims parseToken(String token) {
         return Jwts.parser()
@@ -206,10 +217,10 @@ public class TokenService {
     }
 
     /**
-     * 从令牌中获取用户名
+     * 从验签后的 JWT 中读取主题字段。
      *
-     * @param token 令牌
-     * @return 用户名
+     * @param token 客户端访问令牌
+     * @return 主题字段中的账号，未设置时为 null
      */
     public String getUsernameFromToken(String token) {
         Claims claims = parseToken(token);
@@ -217,10 +228,10 @@ public class TokenService {
     }
 
     /**
-     * 获取请求token
+     * 从指定请求头读取令牌并移除认证方案前缀。
      *
-     * @param request
-     * @return token
+     * @param request 当前 HTTP 请求
+     * @return 去除前缀后的令牌，未提供请求头时为 null
      */
     private String getToken(HttpServletRequest request) {
         String token = request.getHeader(header);
@@ -230,11 +241,24 @@ public class TokenService {
         return token;
     }
 
+    /**
+     * 按会话标识拼接登录缓存键。
+     *
+     * @param uuid 用户会话标识
+     * @return Redis 中的登录会话键
+     */
     private String getTokenKey(String uuid) {
         return CacheConstants.LOGIN_TOKEN_KEY + uuid;
     }
 
-    /** 授权版本变化时再查库。先读取版本，避免把并发提交前的权限标为最新。 */
+    /**
+     * 比对授权版本，权限变化时仅更新仍有效的会话并保留剩余有效期。
+     *
+     * @param key 登录会话缓存键
+     * @param user 从缓存加载的会话
+     * @param version 当前全局授权版本
+     * @return 最新有效会话，账号或会话已失效时为 null
+     */
     private LoginUser currentSession(String key, LoginUser user, String version) {
         if (version == null) {
             version = IdUtil.fastSimpleUUID();

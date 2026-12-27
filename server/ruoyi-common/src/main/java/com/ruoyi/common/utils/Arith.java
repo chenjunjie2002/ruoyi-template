@@ -1,5 +1,8 @@
 package com.ruoyi.common.utils;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -8,6 +11,7 @@ import java.math.RoundingMode;
  *
  * @author ruoyi
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class Arith {
 
     /**
@@ -16,17 +20,11 @@ public class Arith {
     private static final int DEF_DIV_SCALE = 10;
 
     /**
-     * 这个类不能实例化
-     */
-    private Arith() {
-    }
-
-    /**
-     * 提供精确的加法运算。
+     * 按十进制表示计算两个浮点数之和。
      *
-     * @param v1 被加数
-     * @param v2 加数
-     * @return 两个参数的和
+     * @param v1 第一个加数
+     * @param v2 第二个加数
+     * @return 两个加数之和
      */
     public static double add(double v1, double v2) {
         BigDecimal b1 = new BigDecimal(Double.toString(v1));
@@ -35,11 +33,11 @@ public class Arith {
     }
 
     /**
-     * 提供精确的减法运算。
+     * 按十进制表示计算两个浮点数之差。
      *
      * @param v1 被减数
      * @param v2 减数
-     * @return 两个参数的差
+     * @return 被减数与减数的差
      */
     public static double sub(double v1, double v2) {
         BigDecimal b1 = new BigDecimal(Double.toString(v1));
@@ -48,11 +46,11 @@ public class Arith {
     }
 
     /**
-     * 提供精确的乘法运算。
+     * 按十进制表示计算两个浮点数的乘积。
      *
-     * @param v1 被乘数
-     * @param v2 乘数
-     * @return 两个参数的积
+     * @param v1 第一个因数
+     * @param v2 第二个因数
+     * @return 两个因数的乘积
      */
     public static double mul(double v1, double v2) {
         BigDecimal b1 = new BigDecimal(Double.toString(v1));
@@ -61,25 +59,26 @@ public class Arith {
     }
 
     /**
-     * 提供（相对）精确的除法运算，当发生除不尽的情况时，精确到
-     * 小数点以后10位，以后的数字四舍五入。
+     * 按默认精度计算商，保留十位小数并四舍五入。
      *
      * @param v1 被除数
-     * @param v2 除数
-     * @return 两个参数的商
+     * @param v2 非零除数
+     * @return 按默认精度舍入的商
+     * @throws ArithmeticException 除数为零时
      */
     public static double div(double v1, double v2) {
         return div(v1, v2, DEF_DIV_SCALE);
     }
 
     /**
-     * 提供（相对）精确的除法运算。当发生除不尽的情况时，由scale参数指
-     * 定精度，以后的数字四舍五入。
+     * 按指定小数位数计算商并四舍五入。
      *
-     * @param v1    被除数
-     * @param v2    除数
-     * @param scale 表示表示需要精确到小数点以后几位。
-     * @return 两个参数的商
+     * @param v1 被除数
+     * @param v2 非零除数
+     * @param scale 保留的小数位数，不得为负
+     * @return 按指定精度舍入的商
+     * @throws ArithmeticException 除数为零时
+     * @throws IllegalArgumentException 小数位数为负时
      */
     public static double div(double v1, double v2, int scale) {
         if (scale < 0) {
@@ -95,11 +94,12 @@ public class Arith {
     }
 
     /**
-     * 提供精确的小数位四舍五入处理。
+     * 将浮点数四舍五入到指定小数位数。
      *
-     * @param v     需要四舍五入的数字
-     * @param scale 小数点后保留几位
-     * @return 四舍五入后的结果
+     * @param v 待舍入的数
+     * @param scale 保留的小数位数，不得为负
+     * @return 舍入后的浮点数
+     * @throws IllegalArgumentException 小数位数为负时
      */
     public static double round(double v, int scale) {
         if (scale < 0) {

@@ -18,24 +18,33 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 判断请求url和数据是否和上一次相同，
- * 如果和上次相同，则是重复提交表单。 有效时间为10秒内。
+ * 在注解指定的间隔内，比较同一访问令牌对相同 URL 提交的请求内容。
  *
  * @author ruoyi
  */
 @Component
 public class SameUrlDataInterceptor extends RepeatSubmitInterceptor {
+    /** 重复提交缓存中记录请求参数的字段名。 */
     public final String REPEAT_PARAMS = "repeatParams";
 
+    /** 重复提交缓存中记录请求时间的字段名。 */
     public final String REPEAT_TIME = "repeatTime";
 
-    // 令牌自定义标识
+    /** 存放访问令牌的请求头名。 */
     @Value("${token.header}")
     private String header;
 
+    /** 暂存上次请求内容和时间的缓存服务。 */
     @Autowired
     private RedisCache redisCache;
 
+    /**
+     * 按请求路径和令牌比较本次与上次提交，未重复时更新缓存。
+     *
+     * @param request 当前 HTTP 请求
+     * @param annotation 声明的防重间隔和提示
+     * @return 间隔内参数相同时为 true
+     */
     @SuppressWarnings("unchecked")
     @Override
     public boolean isRepeatSubmit(HttpServletRequest request, RepeatSubmit annotation) {
@@ -79,7 +88,11 @@ public class SameUrlDataInterceptor extends RepeatSubmitInterceptor {
     }
 
     /**
-     * 判断参数是否相同
+     * 比较两次提交的请求体或参数文本。
+     *
+     * @param nowMap 本次提交快照
+     * @param preMap 上次提交快照
+     * @return 文本完全一致时为 true
      */
     private boolean compareParams(Map<String, Object> nowMap, Map<String, Object> preMap) {
         String nowParams = (String) nowMap.get(REPEAT_PARAMS);
@@ -88,7 +101,12 @@ public class SameUrlDataInterceptor extends RepeatSubmitInterceptor {
     }
 
     /**
-     * 判断两次间隔时间
+     * 检查两次提交的时间差是否小于最小间隔。
+     *
+     * @param nowMap 本次提交快照
+     * @param preMap 上次提交快照
+     * @param interval 最小允许间隔，单位为毫秒
+     * @return 间隔不足时为 true
      */
     private boolean compareTime(Map<String, Object> nowMap, Map<String, Object> preMap, int interval) {
         long time1 = (Long) nowMap.get(REPEAT_TIME);

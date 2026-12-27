@@ -49,8 +49,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 以实际的 XLSX 字节验证表头、转换、长编号和日志分段。 */
 class ExcelContractTest {
+    /** 用于检验表格编号精度的测试主键。 */
     private static final String ID = "1234567890123456789";
 
+    /**
+     * 验证导入按模板表头绑定并保留部门和电话的文本格式。
+     *
+     * @throws IOException 读写 Excel 测试工作簿失败时
+     */
     @Test
     void importUsesTemplateHeadersAndPreservesDepartmentAndPhoneAsText() throws IOException {
         MockHttpServletResponse template = new MockHttpServletResponse();
@@ -84,6 +90,11 @@ class ExcelContractTest {
                 .isInstanceOf(ServiceException.class).hasMessageContaining("用户性别");
     }
 
+    /**
+     * 验证管理数据导出后使用可读的业务值。
+     *
+     * @throws IOException 读写 Excel 测试工作簿失败时
+     */
     @Test
     void managementExportsHaveReadableBusinessValues() throws IOException {
         SysConfig config = new SysConfig().setId(ID).setConfigType(UserConstants.YES);
@@ -100,6 +111,7 @@ class ExcelContractTest {
         assertThat(roundTrip(SysLogininforConverter.sysLogininforToSysLogininforExportPojo(log)).getStatus()).isEqualTo("成功");
     }
 
+    /** 验证跨工作表的日志摘要和分段详情保留顺序及 Unicode 字符。 */
     @Test
     void logSummariesAndDetailPartsKeepOrderAndUnicodeAcrossSheets() {
         String content = "a".repeat(OperLogConstants.CELL_TEXT_LIMIT - 1) + "😀结尾";
@@ -127,6 +139,13 @@ class ExcelContractTest {
         assertThat(first.getContent() + last.getContent()).isEqualTo(content);
     }
 
+    /**
+     * 从指定工作表读取并核对唯一一行日志详情。
+     *
+     * @param out 导出工作簿的字节缓冲区
+     * @param sheet 从零开始的工作表序号
+     * @return 工作表内的日志详情分段
+     */
     private SysOperLogPartPojo part(ByteArrayOutputStream out, String sheet) {
         List<SysOperLogPartPojo> parts = EasyExcel.read(new ByteArrayInputStream(out.toByteArray()))
                 .head(SysOperLogPartPojo.class).sheet(sheet).doReadSync();
@@ -134,6 +153,14 @@ class ExcelContractTest {
         return parts.getFirst();
     }
 
+    /**
+     * 将一行数据导出为 Excel 后按原类型重新读取。
+     *
+     * @param <T> Excel 数据行的模型类型
+     * @param row 用于往返校验的数据行
+     * @return 重新读取的数据行
+     * @throws IOException 读写 Excel 测试工作簿失败时
+     */
     private <T> T roundTrip(T row) throws IOException {
         MockHttpServletResponse response = new MockHttpServletResponse();
         @SuppressWarnings("unchecked")

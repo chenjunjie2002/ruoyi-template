@@ -52,6 +52,7 @@ import {getAuthRole, updateAuthRole} from "@/api/system/user"
 import type {SysRole} from '@/types/api/system/role'
 import type {SysUser} from '@/types/api/system/user'
 
+/** 可分配角色列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'selection', weight: 0.46},
@@ -64,8 +65,9 @@ const tableColumns: TableColumn[] = [
 const route: RouteLocationNormalizedLoaded = useRoute()
 const roleChanges: import('@vueuse/core').UseEventBusReturn<void, void> = useEventBus<void, void>('user-roles-changed')
 
+/** 分配角色时可回显已有授权的角色资料。 */
 interface SysRoleWithFlag extends SysRole {
-  /** 用户是否存在此角色标识 */
+  /** 用户是否已获得该角色 */
   flag: boolean;
 }
 
@@ -85,22 +87,38 @@ const form: Ref<SysUser> = ref<SysUser>({
 })
 
 // 检查角色状态
+/**
+ * 仅允许选择已启用的角色。
+ *
+ * @param row - 候选角色
+ * @returns 角色状态为正常时返回 true
+ */
 function checkSelectable(row: SysRole): boolean {
   return row.status === "0"
 }
 
-/** 关闭按钮 */
+/** 关闭角色分配页签并返回用户列表。 */
 function close(): void {
   const obj: { path: string } = {path: "/system/user"}
   tab.closeOpenPage(obj)
 }
 
+/**
+ * 将选中角色编号排序后拼接，供比较授权集合是否变动。
+ *
+ * @returns 与勾选顺序无关的角色编号串
+ */
 const currentIds: () => string = (): string => [...roleIds.value].sort().join(',')
 let original: string = ''
 protectEditor((): boolean => currentIds() !== original, (): boolean => saving.value && currentIds() !== original, (): void => {
   selectedRoles.value = roles.value.filter((row: SysRoleWithFlag): boolean => row.flag)
 })
 
+/**
+ * 使用用户原版本号提交完整角色集合，阻止加载失败时提交空授权。
+ *
+ * @returns 用户角色授权保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!form.value.userId || loading.value || failure.value) return
   try {
@@ -116,6 +134,11 @@ async function submitForm(): Promise<void> {
   close()
 }
 
+/**
+ * 按路由中的用户编号加载用户资料和角色选项并恢复已有授权。
+ *
+ * @returns 用户及可选角色加载任务
+ */
 function getList(): Promise<void> {
   const userId: string = String(route.params.userId)
   return loadTable<R<UserAuthRoleResult>>({}, (): Promise<R<UserAuthRoleResult>> => getAuthRole(userId), ({data}: R<UserAuthRoleResult>): void => {

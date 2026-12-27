@@ -21,7 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 登录验证
+ * 登录与会话
+ * 管理登录令牌，读取当前用户的身份、权限和菜单。
  *
  * @author ruoyi
  */
@@ -34,10 +35,11 @@ public class SysLoginController {
     private ISysMenuService menuService;
 
     /**
-     * 登录方法
+     * 账号登录
+     * 验证码开启时，先调用 /captchaImage，将答案和同一张图片的 uuid 一起提交。允许匿名访问。
      *
-     * @param sysLoginDto 登录信息
-     * @return 结果
+     * @param sysLoginDto 账号、密码及验证码信息
+     * @return 登录令牌，后续请求通过 Authorization 请求头携带
      */
     @Anonymous
     @PostMapping("/login")
@@ -46,15 +48,24 @@ public class SysLoginController {
                 sysLoginDto.getCode(), sysLoginDto.getUuid())));
     }
 
+    /**
+     * 退出登录
+     * 撤销当前请求携带的令牌并记录退出事件。需要登录。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 退出结果，msg 为退出提示
+     */
     @PostMapping("/logout")
     public R<Void> logout(@RequestBody SysLogoutDto request) {
         return R.ok(null, loginService.logout());
     }
 
     /**
-     * 获取用户信息
+     * 获取当前用户信息
+     * 刷新会话中的权限，并检查是否需要提醒用户修改密码。需要登录。
      *
-     * @return 用户信息
+     * @param request 空 JSON 对象 {}
+     * @return 用户资料、角色标识、权限标识及密码提醒
      */
     @PostMapping("/getInfo")
     public R<SysLoginInfoVo> getInfo(@RequestBody SysLoginDetailDto request) {
@@ -62,9 +73,11 @@ public class SysLoginController {
     }
 
     /**
-     * 获取路由信息
+     * 获取当前用户路由
+     * 按当前账号可访问的菜单构建前端路由树。需要登录。
      *
-     * @return 路由信息
+     * @param request 空 JSON 对象 {}
+     * @return 包含子路由和显示配置的路由列表
      */
     @PostMapping("/getRouters")
     public R<List<RouterVo>> getRouters(@RequestBody SysRoutersDto request) {

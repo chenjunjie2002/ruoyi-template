@@ -74,28 +74,45 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 @Transactional
 class EngineeringIntegrationTest {
+    /** 查询隔离库表结构及校验写入结果的 JDBC 模板。 */
     @Autowired private JdbcTemplate jdbc;
+    /** 用户导入、编辑和授权服务。 */
     @Autowired private ISysUserService users;
+    /** 角色维护及授权服务。 */
     @Autowired private ISysRoleService roles;
+    /** 部门树维护服务。 */
     @Autowired private ISysDeptService depts;
+    /** 菜单维护和查询服务。 */
     @Autowired private ISysMenuService menus;
+    /** 检查菜单持久化字段的映射器。 */
     @Autowired private SysMenuMapper menuMapper;
+    /** 字典类型数据映射器。 */
     @Autowired private SysDictTypeMapper dictTypes;
+    /** 字典条目数据映射器。 */
     @Autowired private SysDictDataMapper dictData;
+    /** 校验用户实际入库值的数据映射器。 */
     @Autowired private SysUserMapper userMapper;
+    /** 校验用户角色关联的数据映射器。 */
     @Autowired private SysUserRoleMapper links;
 
+    /** 清空用例绑定的认证上下文。 */
     @AfterEach
     void clearUser() {
         SecurityContextHolder.clearContext();
     }
 
+    /**
+     * 将指定用户以全权限登录主体绑定到测试线程。
+     *
+     * @param user 模拟登录的用户
+     */
     private void login(SysUser user) {
         LoginUser viewer = new LoginUser(user.getId(), user.getSysDeptId(), user, Set.of(Constants.ALL_PERMISSION));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(viewer, null, List.of()));
     }
 
+    /** 核对实体与实际表结构并验证审计字段由公共基类提供。 */
     @Test
     void allManagedTablesMatchTheDatabaseAndUseTheInheritedAuditFields() {
         HashSet<String> tables = new HashSet<String>(jdbc.queryForList("""
@@ -130,6 +147,7 @@ class EngineeringIntegrationTest {
         assertThat(tables).isEmpty();
     }
 
+    /** 验证列表与导出使用相同筛选条件和服务端权限范围。 */
     @Test
     void pageAndExportUseTheSameFiltersAndServerSidePermissions() {
         SysUser admin = users.selectUserById(UserConstants.ADMIN_USER_ID);
@@ -164,6 +182,7 @@ class EngineeringIntegrationTest {
         assertThat(roles.selectRoleList(new SysRoleQueryPojo(), new Page<SysRole>(1, 10)).getTotal()).isPositive();
     }
 
+    /** 验证秒级结束时间包含整秒，显式毫秒精度保持不变。 */
     @Test
     void endTimesIncludeTheWholeSelectedSecondButRespectExplicitMilliseconds() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -192,6 +211,7 @@ class EngineeringIntegrationTest {
         assertThat(menus.selectMenuList(menu.setEndUpdateTime(end + ".998"), UserConstants.ADMIN_USER_ID)).isEmpty();
     }
 
+    /** 核对字典分页与导出查询在秒和毫秒边界上的筛选结果。 */
     @Test
     void dictionaryFiltersRespectSecondAndMillisecondBoundsForPagesAndExports() {
         String end = "2097-07-01 23:59:59";
@@ -214,6 +234,11 @@ class EngineeringIntegrationTest {
         assertThat(dictData.selectDictDataList(data.setEndUpdateTime(last), null)).extracting(SysDictData::getId).containsExactly("1");
     }
 
+    /**
+     * 验证导入表中的无效字典标签只导致所在行失败。
+     *
+     * @throws IOException 构造或读取导入工作簿失败时
+     */
     @Test
     void invalidExcelLabelsOnlyRejectTheirOwnRows() throws IOException {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -229,6 +254,7 @@ class EngineeringIntegrationTest {
                 String.class, "sheetSex", "sheetStatus", "sheetValid")).containsExactly("sheetValid");
     }
 
+    /** 验证引用已删除部门的账号导入失败且不影响其他行。 */
     @Test
     void importingADeletedDepartmentRejectsOnlyTheAffectedAccount() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -244,6 +270,11 @@ class EngineeringIntegrationTest {
         assertThat(users.selectUserByUserName("liveDept").getSysDeptId()).isEqualTo("100");
     }
 
+    /**
+     * 验证未刷新的编辑表单无法分配已删除的角色和岗位。
+     *
+     * @param posts 用于建立并删除测试岗位的服务
+     */
     @Test
     void deletedOptionsCannotBeAssignedByStaleEditors(@Autowired ISysPostService posts) {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -269,6 +300,7 @@ class EngineeringIntegrationTest {
         assertThat(userMapper.selectDetailRoles(user.getId())).isEmpty();
     }
 
+    /** 验证旧部门树不能引用已删除的上级或形成循环关系。 */
     @Test
     void staleDepartmentTreesRejectRemovedParentsAndCycles() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -287,6 +319,7 @@ class EngineeringIntegrationTest {
         assertThat(depts.selectDeptById(parent.getId()).getSysDeptId()).isEqualTo("100");
     }
 
+    /** 验证跨会话修改个人资料时使用读取版本防止覆盖。 */
     @Test
     void profileEditsUseTheReadVersionAcrossSessions() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -310,6 +343,7 @@ class EngineeringIntegrationTest {
         assertThat(users.currentProfile(mobile).getUser().getNickName()).isEqualTo("重新加载后保存");
     }
 
+    /** 验证切换菜单类型会清理隐藏字段并保持树结构有效。 */
     @Test
     void changingMenuTypesClearsHiddenValuesAndProtectsTheTree() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -357,6 +391,12 @@ class EngineeringIntegrationTest {
                 .hasMessageContaining("按钮不能作为上级菜单");
     }
 
+    /**
+     * 验证排序值不会被小数截断，批量排序会拒绝非法条目。
+     *
+     * @param mapper 反序列化请求的 JSON 映射器
+     * @param validator 校验单条和批量请求的验证器
+     */
     @Test
     void sortOrderRejectsTruncationAndInvalidBatchEntries(@Autowired ObjectMapper mapper, @Autowired Validator validator) {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -383,6 +423,7 @@ class EngineeringIntegrationTest {
         assertThat(depts.selectDeptById(dept.getId()).getVersion()).isEqualTo(dept.getVersion());
     }
 
+    /** 核对菜单列表与详情的审计字段并验证备注可清空。 */
     @Test
     void menuListAndDetailExposeTheSameAuditFieldsAndAllowClearingRemarks() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -404,6 +445,7 @@ class EngineeringIntegrationTest {
         assertThat(menuMapper.selectMenuById(menu.getId()).getRemark()).isEmpty();
     }
 
+    /** 验证字典类型改名后关联仍有效，已删除值可再次使用。 */
     @Test
     void renamingADictionaryTypePreservesLinksAndDeletedValuesCanBeReused() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -424,6 +466,7 @@ class EngineeringIntegrationTest {
         assertThat(item.getId()).isNotEqualTo(linked.getId());
     }
 
+    /** 验证其他保存操作会使原有排序版本失效。 */
     @Test
     void sortingRejectsVersionsFromBeforeAnotherSave() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -441,6 +484,7 @@ class EngineeringIntegrationTest {
         assertThat(menus.selectMenuById(ids[0]).getOrderNum()).isEqualTo(42);
     }
 
+    /** 验证使用过期版本编辑用户或分配角色不会恢复已撤销的权限。 */
     @Test
     void aStaleUserEditOrAssignmentCannotRestoreRevokedRoles() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
@@ -470,6 +514,7 @@ class EngineeringIntegrationTest {
         assertThat(userMapper.selectDetailRoles(id)).isEmpty();
     }
 
+    /** 验证旧版本写入被拒绝，逻辑删除的关联可多次恢复。 */
     @Test
     void staleWriteIsRejectedAndSoftDeletedMembershipCanBeRestoredRepeatedly() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));

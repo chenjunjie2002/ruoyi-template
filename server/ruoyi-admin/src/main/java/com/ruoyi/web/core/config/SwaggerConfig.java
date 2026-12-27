@@ -24,6 +24,7 @@ import java.util.List;
  */
 @Configuration
 public class SwaggerConfig {
+    /** Bearer 访问令牌在 OpenAPI 安全方案中的名称。 */
     private static final String BEARER_AUTH = "bearerAuth";
 
     /**
@@ -33,7 +34,9 @@ public class SwaggerConfig {
     private RuoYiConfig ruoyiConfig;
 
     /**
-     * 自定义的 OpenAPI 对象
+     * 为 OpenAPI 文档注册全局 JWT 认证方案及项目说明。
+     *
+     * @return 接口文档的基础配置
      */
     @Bean
     public OpenAPI customOpenApi() {
@@ -43,6 +46,11 @@ public class SwaggerConfig {
                 .info(getApiInfo());
     }
 
+    /**
+     * 移除允许匿名访问的控制器和方法上的全局认证要求。
+     *
+     * @return 按处理方法调整鉴权说明的定制器
+     */
     @Bean
     public OperationCustomizer anonymousOperations() {
         return (Operation operation, HandlerMethod handler) -> {
@@ -54,7 +62,9 @@ public class SwaggerConfig {
     }
 
     /**
-     * 添加摘要信息
+     * 组装项目名称、版本和 JSON 请求体约定。
+     *
+     * @return 接口文档摘要
      */
     public Info getApiInfo() {
         return new Info()

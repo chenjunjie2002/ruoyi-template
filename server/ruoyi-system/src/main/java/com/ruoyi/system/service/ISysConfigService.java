@@ -8,91 +8,128 @@ import com.ruoyi.common.core.domain.pojo.SysConfigQueryPojo;
 import java.util.List;
 
 /**
- * 参数配置 服务层
+ * 管理系统参数及其缓存。
  *
  * @author ruoyi
  */
 public interface ISysConfigService extends IService<SysConfig> {
     /**
-     * 查询参数配置信息
+     * 按主键读取系统参数。
      *
-     * @param configId 参数配置ID
-     * @return 参数配置信息
+     * @param configId 系统参数编号
+     * @return 参数记录，不存在时返回 null
      */
     public SysConfig selectConfigById(String configId);
 
     /**
-     * 根据键名查询参数配置信息
+     * 按键名读取系统参数值，缓存未命中时查询数据库并回填。
      *
      * @param configKey 参数键名
-     * @return 参数键值
+     * @return 参数值，记录不存在时返回空字符串
      */
     public String selectConfigByKey(String configKey);
 
     /**
-     * 获取验证码开关
+     * 读取登录验证码开关，未配置或值为空时默认开启。
      *
-     * @return true开启，false关闭
+     * @return 是否启用登录验证码
      */
     public boolean selectCaptchaEnabled();
 
     /**
-     * 查询参数配置列表
+     * 按条件查询全部系统参数，用于导出等不分页的场景。
      *
-     * @param config 参数配置信息
-     * @return 参数配置集合
+     * @param config 系统参数筛选条件
+     * @return 匹配的系统参数列表
      */
     public List<SysConfig> selectConfigList(SysConfigQueryPojo config);
 
+    /**
+     * 分页查询系统参数。
+     *
+     * @param config 系统参数筛选条件
+     * @param page 请求页码和每页条数
+     * @return 填入系统参数列表和总数的分页对象
+     */
     public IPage<SysConfig> selectConfigList(SysConfigQueryPojo config, IPage<SysConfig> page);
 
     /**
-     * 新增参数配置
+     * 校验键名唯一性并新增系统参数，事务提交后写入缓存。
      *
-     * @param config 参数配置信息
-     * @return 结果
+     * @param config 包含键名和参数值的新增记录
+     * @return 新增成功时返回 1
      */
     public int insertConfig(SysConfig config);
 
     /**
-     * 修改参数配置
+     * 校验键名及版本后更新参数，提交后清除失效的旧键并刷新缓存。
      *
-     * @param config 参数配置信息
-     * @return 结果
+     * @param config 携带原版本号的参数变更信息
+     * @return 更新成功时返回 1
      */
     public int updateConfig(SysConfig config);
 
     /**
-     * 批量删除参数信息
+     * 批量锁定并逻辑删除非内置参数，事务提交后清除对应缓存。
      *
-     * @param configIds 需要删除的参数ID
+     * @param configIds 待删除的系统参数编号数组
      */
     public void deleteConfigByIds(String[] configIds);
 
-    /**
-     * 加载参数缓存数据
-     */
+    /** 按键名将全部系统参数写入缓存。 */
     public void loadingConfigCache();
 
-    /**
-     * 清空参数缓存数据
-     */
+    /** 清除系统参数前缀下的全部缓存项。 */
     public void clearConfigCache();
 
-    /**
-     * 重置参数缓存数据
-     */
+    /** 先清除系统参数缓存，再从数据库重新加载。 */
     public void resetConfigCache();
 
+    /**
+     * 批量插入系统参数，遇到重复键时更新已存在的记录。
+     *
+     * @param list 非空的系统参数列表
+     * @return 数据库返回的受影响行数，可能与输入条数不同
+     */
     int batchInsertOrUpdate(List<SysConfig> list);
 
+    /**
+     * 按主键批量物理删除系统参数，调用前须确认允许移除原始记录。
+     *
+     * @param list 待删除的系统参数主键列表，不能为空
+     * @return 实际删除的记录数
+     */
     int deleteByPrimaryKeyIn(List<String> list);
 
+    /**
+     * 按主键批量更新系统参数，映射列的空值也会参与写入。
+     *
+     * @param list 包含主键和目标字段值的非空列表
+     * @return 数据库返回的受影响行数
+     */
     int updateBatch(List<SysConfig> list);
 
+    /**
+     * 批量新增系统参数，空值字段使用数据库列的默认值。
+     *
+     * @param list 非空的系统参数列表
+     * @return 数据库返回的受影响行数
+     */
     int batchInsertSelectiveUseDefaultForNull(List<SysConfig> list);
 
+    /**
+     * 插入系统参数，遇到重复键时更新已存在的记录。
+     *
+     * @param record 待写入的系统参数
+     * @return 数据库返回的受影响行数
+     */
     int insertOnDuplicateUpdate(SysConfig record);
 
+    /**
+     * 仅使用有值的字段插入系统参数，遇到重复键时更新相应字段。
+     *
+     * @param record 待写入的系统参数，省略空字段可保留已有值
+     * @return 数据库返回的受影响行数
+     */
     int insertOnDuplicateUpdateSelective(SysConfig record);
 }

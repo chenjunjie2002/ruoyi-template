@@ -1,6 +1,8 @@
 package com.ruoyi.framework.config.properties;
 
 import com.ruoyi.common.annotation.Anonymous;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.ApplicationContext;
@@ -20,10 +22,15 @@ import java.util.*;
  */
 @Configuration
 public class PermitAllUrlProperties implements InitializingBean, ApplicationContextAware {
+    /** 用于查找请求映射处理器的应用上下文。 */
     private ApplicationContext applicationContext;
 
+    /** 允许匿名访问的请求路径模式。 */
+    @Getter
+    @Setter
     private List<String> urls = new ArrayList<String>();
 
+    /** 扫描 MVC 映射，汇总控制器或方法允许匿名访问的路径。 */
     @Override
     public void afterPropertiesSet() {
         RequestMappingHandlerMapping mapping = applicationContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
@@ -37,16 +44,15 @@ public class PermitAllUrlProperties implements InitializingBean, ApplicationCont
         });
     }
 
+    /**
+     * 保存用于读取 MVC 映射的应用上下文。
+     *
+     * @param context 当前 Spring 上下文
+     * @throws BeansException 初始化 Spring 容器回调失败时
+     */
     @Override
     public void setApplicationContext(ApplicationContext context) throws BeansException {
         this.applicationContext = context;
     }
 
-    public List<String> getUrls() {
-        return urls;
-    }
-
-    public void setUrls(List<String> urls) {
-        this.urls = urls;
-    }
 }

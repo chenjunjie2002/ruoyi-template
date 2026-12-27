@@ -16,11 +16,18 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserStatusDto {
+    /** 读取记录时的版本号，用于并发修改校验 */
     @NotNull
     @PositiveOrZero
     private Integer version;
+    /** 用户编号 */
     @NotBlank
     private String userId;
+    /**
+     * 账号状态
+     *
+     * @see com.ruoyi.common.enums.UserStatus
+     */
     @NotBlank
     private String status;
 }

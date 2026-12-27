@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 验证码操作处理
+ * 图形验证码
+ * 为登录和注册提供验证码开关、图片和校验标识。
  *
  * @author ruoyi
  */
@@ -21,7 +22,11 @@ public class CaptchaController {
     private SysLoginService loginService;
 
     /**
-     * 生成验证码
+     * 获取图形验证码
+     * 关闭验证码时只需读取开关。开启时图片与 uuid 配对使用，有效期为 2 分钟。允许匿名访问。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 验证码开关及启用时生成的图片和标识
      */
     @Anonymous
     @PostMapping("/captchaImage")

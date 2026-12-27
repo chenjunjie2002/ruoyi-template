@@ -25,13 +25,21 @@
 import type {Ref} from 'vue'
 import icons from './requireIcons'
 
-interface IconProps {activeIcon?: string}
+/** 图标选择器的初始选中项。 */
+interface IconProps {
+  /** 当前选中的图标名称。 */
+  activeIcon?: string
+}
 const props: Readonly<IconProps> = defineProps<IconProps>()
 
 const iconName: Ref<string> = ref<string>('')
 const iconList: Ref<string[]> = ref<string[]>(icons)
-const emit: (event: 'selected', icon: string) => void = defineEmits<{selected: [icon: string]}>()
+const emit: (event: 'selected', icon: string) => void = defineEmits<{
+  /** 选中图标后返回的名称。 */
+  selected: [icon: string]
+}>()
 
+/** 以名称关键词过滤可供选择的图标。 */
 function filterIcons(): void {
   iconList.value = icons
   if (iconName.value) {
@@ -39,11 +47,17 @@ function filterIcons(): void {
   }
 }
 
+/**
+ * 通知父组件写入选中的图标并收起选择面板。
+ *
+ * @param name - 选中的图标名称
+ */
 function selectedIcon(name: string): void {
   emit('selected', name)
   document.body.click()
 }
 
+/** 清空图标搜索词并恢复完整图标列表。 */
 function reset(): void {
   iconName.value = ''
   iconList.value = icons

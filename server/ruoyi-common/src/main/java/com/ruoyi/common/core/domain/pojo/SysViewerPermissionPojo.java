@@ -13,6 +13,8 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysViewerPermissionPojo {
+    /** 角色编号 */
     private String roleId;
+    /** 菜单或按钮的权限标识 */
     private String perms;
 }

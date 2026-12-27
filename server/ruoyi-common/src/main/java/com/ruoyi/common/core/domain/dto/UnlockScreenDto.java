@@ -14,6 +14,7 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class UnlockScreenDto {
+    /** 登录密码 */
     @NotBlank(message = "密码不能为空")
     private String password;
 }

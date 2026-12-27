@@ -20,6 +20,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ServerConfig {
+    /**
+     * 按配置的地域和凭据创建使用 V4 签名的 OSS 客户端。
+     *
+     * @param properties 阿里云存储访问配置
+     * @return 可执行对象存储操作的客户端
+     */
     @Lazy
     @ConditionalOnProperty(name = "storage.type", havingValue = "oss", matchIfMissing = true)
     @Bean(destroyMethod = "shutdown")
@@ -45,6 +51,12 @@ public class ServerConfig {
         return getDomain(request);
     }
 
+    /**
+     * 截去请求 URI 并保留部署上下文路径。
+     *
+     * @param request 当前 HTTP 请求
+     * @return 包含协议、主机、端口和上下文的服务根地址
+     */
     public static String getDomain(HttpServletRequest request) {
         StringBuffer url = request.getRequestURL();
         String contextPath = request.getServletContext().getContextPath();

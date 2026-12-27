@@ -26,87 +26,101 @@ import java.util.concurrent.TimeUnit;
 @SuppressWarnings(value = {"unchecked", "rawtypes"})
 @Component
 public class RedisCache {
+    /** 用于缓存对象和集合的 Redis 模板。 */
     @Autowired
     public RedisTemplate redisTemplate;
 
+    /** 按字符串读取和写入键值的 Redis 模板。 */
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
     /**
-     * 缓存基本的对象，Integer、String、实体类等
+     * 按键写入缓存对象。
      *
-     * @param key   缓存的键值
-     * @param value 缓存的值
+     * @param <T> 缓存对象的类型
+     * @param key 缓存键
+     * @param value 待保存的值
      */
     public <T> void setCacheObject(final String key, final T value) {
         redisTemplate.opsForValue().set(key, value);
     }
 
     /**
-     * 缓存基本的对象，Integer、String、实体类等
+     * 写入缓存对象并指定有效期。
      *
-     * @param key      缓存的键值
-     * @param value    缓存的值
-     * @param timeout  时间
-     * @param timeUnit 时间颗粒度
+     * @param <T> 缓存对象的类型
+     * @param key 缓存键
+     * @param value 待保存的值
+     * @param timeout 有效时长
+     * @param timeUnit 有效时长的单位
      */
     public <T> void setCacheObject(final String key, final T value, final Integer timeout, final TimeUnit timeUnit) {
         redisTemplate.opsForValue().set(key, value, timeout, timeUnit);
     }
 
-    /** 仅更新仍有效的缓存，防止并发注销、强退或过期后重新写入。 */
+    /**
+     * 仅更新仍有效的缓存，防止并发注销、强退或过期后重新写入。
+     *
+     * @param <T> 缓存对象的类型
+     * @param key 缓存键
+     * @param value 替换原值的新对象
+     * @param timeout 新的有效时长
+     * @param unit 有效时长的单位
+     * @return 键仍存在且更新成功时为 true
+     */
     public <T> boolean updateCacheObjectIfPresent(String key, T value, long timeout, TimeUnit unit) {
         return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfPresent(key, value, timeout, unit));
     }
 
     /**
-     * 设置有效时间
+     * 以秒为单位更新缓存有效期。
      *
-     * @param key     Redis键
-     * @param timeout 超时时间
-     * @return true=设置成功；false=设置失败
+     * @param key 缓存键
+     * @param timeout 有效秒数
+     * @return 设置成功时为 true
      */
     public boolean expire(final String key, final long timeout) {
         return expire(key, timeout, TimeUnit.SECONDS);
     }
 
     /**
-     * 设置有效时间
+     * 按给定时间单位更新缓存有效期。
      *
-     * @param key     Redis键
-     * @param timeout 超时时间
-     * @param unit    时间单位
-     * @return true=设置成功；false=设置失败
+     * @param key 缓存键
+     * @param timeout 有效时长
+     * @param unit 有效时长的单位
+     * @return 设置成功时为 true
      */
     public boolean expire(final String key, final long timeout, final TimeUnit unit) {
         return redisTemplate.expire(key, timeout, unit);
     }
 
     /**
-     * 获取有效时间
+     * 读取缓存键剩余的有效秒数。
      *
-     * @param key Redis键
-     * @return 有效时间
+     * @param key 缓存键
+     * @return 剩余秒数，-1 表示永久有效，-2 表示键不存在
      */
     public long getExpire(final String key) {
         return redisTemplate.getExpire(key);
     }
 
     /**
-     * 判断 key是否存在
+     * 检查缓存键是否存在。
      *
-     * @param key 键
-     * @return true 存在 false不存在
+     * @param key 缓存键
+     * @return 键存在时为 true
      */
     public Boolean hasKey(String key) {
         return redisTemplate.hasKey(key);
     }
 
     /**
-     * 获得缓存的基本对象。
+     * 读取指定键对应的对象。
      *
-     * @param key 缓存键值
-     * @return 缓存键值对应的数据
+     * @param <T> 缓存对象的类型
+     * @param key 缓存键
+     * @return 缓存值，未命中时为 null
      */
     public <T> T getCacheObject(final String key) {
         ValueOperations<String, T> operation = redisTemplate.opsForValue();
@@ -114,30 +128,32 @@ public class RedisCache {
     }
 
     /**
-     * 删除单个对象
+     * 删除一个缓存键。
      *
-     * @param key
+     * @param key 缓存键
+     * @return 实际删除时为 true
      */
     public boolean deleteObject(final String key) {
         return redisTemplate.delete(key);
     }
 
     /**
-     * 删除集合对象
+     * 一次删除指定的多个缓存键。
      *
-     * @param collection 多个对象
-     * @return
+     * @param collection 待删除的键集合
+     * @return 至少删除一个键时为 true
      */
     public boolean deleteObject(final Collection collection) {
         return redisTemplate.delete(collection) > 0;
     }
 
     /**
-     * 缓存List数据
+     * 按输入顺序将元素追加到 Redis 列表尾部。
      *
-     * @param key      缓存的键值
-     * @param dataList 待缓存的List数据
-     * @return 缓存的对象
+     * @param <T> 集合元素的类型
+     * @param key 列表键
+     * @param dataList 待追加的元素
+     * @return 追加后的列表长度，未取得长度时为 0
      */
     public <T> long setCacheList(final String key, final List<T> dataList) {
         Long count = redisTemplate.opsForList().rightPushAll(key, dataList);
@@ -145,21 +161,23 @@ public class RedisCache {
     }
 
     /**
-     * 获得缓存的list对象
+     * 按列表原有顺序读取所有元素。
      *
-     * @param key 缓存的键值
-     * @return 缓存键值对应的数据
+     * @param <T> 集合元素的类型
+     * @param key 列表键
+     * @return 从头到尾的元素列表
      */
     public <T> List<T> getCacheList(final String key) {
         return redisTemplate.opsForList().range(key, 0, -1);
     }
 
     /**
-     * 缓存Set
+     * 逐个向 Redis 集合添加成员。
      *
-     * @param key     缓存键值
-     * @param dataSet 缓存的数据
-     * @return 缓存数据的对象
+     * @param <T> 集合元素的类型
+     * @param key 集合键
+     * @param dataSet 待加入的成员
+     * @return 绑定到该键的集合操作对象
      */
     public <T> BoundSetOperations<String, T> setCacheSet(final String key, final Set<T> dataSet) {
         BoundSetOperations<String, T> setOperation = redisTemplate.boundSetOps(key);
@@ -171,20 +189,22 @@ public class RedisCache {
     }
 
     /**
-     * 获得缓存的set
+     * 读取 Redis 集合中的全部成员。
      *
-     * @param key
-     * @return
+     * @param <T> 集合元素的类型
+     * @param key 集合键
+     * @return 去重后的成员集合
      */
     public <T> Set<T> getCacheSet(final String key) {
         return redisTemplate.opsForSet().members(key);
     }
 
     /**
-     * 缓存Map
+     * 将字段批量写入 Redis 哈希，保留未传入的字段。
      *
-     * @param key
-     * @param dataMap
+     * @param <T> 哈希表中各字段的值类型
+     * @param key 哈希键
+     * @param dataMap 字段名与值的映射，传入 null 时跳过
      */
     public <T> void setCacheMap(final String key, final Map<String, T> dataMap) {
         if (dataMap != null) {
@@ -193,32 +213,35 @@ public class RedisCache {
     }
 
     /**
-     * 获得缓存的Map
+     * 读取 Redis 哈希的全部字段。
      *
-     * @param key
-     * @return
+     * @param <T> 哈希表中各字段的值类型
+     * @param key 哈希键
+     * @return 字段名与缓存值的映射
      */
     public <T> Map<String, T> getCacheMap(final String key) {
         return redisTemplate.opsForHash().entries(key);
     }
 
     /**
-     * 往Hash中存入数据
+     * 写入 Redis 哈希中的单个字段。
      *
-     * @param key   Redis键
-     * @param hKey  Hash键
-     * @param value 值
+     * @param <T> 哈希表中各字段的值类型
+     * @param key 哈希键
+     * @param hKey 字段名
+     * @param value 字段值
      */
     public <T> void setCacheMapValue(final String key, final String hKey, final T value) {
         redisTemplate.opsForHash().put(key, hKey, value);
     }
 
     /**
-     * 获取Hash中的数据
+     * 读取 Redis 哈希中的单个字段。
      *
-     * @param key  Redis键
-     * @param hKey Hash键
-     * @return Hash中的对象
+     * @param <T> 哈希表中各字段的值类型
+     * @param key 哈希键
+     * @param hKey 字段名
+     * @return 字段值，未命中时为 null
      */
     public <T> T getCacheMapValue(final String key, final String hKey) {
         HashOperations<String, String, T> opsForHash = redisTemplate.opsForHash();
@@ -226,37 +249,45 @@ public class RedisCache {
     }
 
     /**
-     * 获取多个Hash中的数据
+     * 批量读取同一个 Redis 哈希中的字段。
      *
-     * @param key   Redis键
-     * @param hKeys Hash键集合
-     * @return Hash对象集合
+     * @param <T> 哈希表中各字段的值类型
+     * @param key 哈希键
+     * @param hKeys 待读取的字段名
+     * @return 与字段顺序对应的值列表
      */
     public <T> List<T> getMultiCacheMapValue(final String key, final Collection<Object> hKeys) {
         return redisTemplate.opsForHash().multiGet(key, hKeys);
     }
 
     /**
-     * 删除Hash中的某条数据
+     * 删除 Redis 哈希中的指定字段。
      *
-     * @param key  Redis键
-     * @param hKey Hash键
-     * @return 是否成功
+     * @param key 哈希键
+     * @param hKey 待删除的字段名
+     * @return 成功删除字段时为 true
      */
     public boolean deleteCacheMapValue(final String key, final String hKey) {
         return redisTemplate.opsForHash().delete(key, hKey) > 0;
     }
 
     /**
-     * 获得缓存的基本对象列表
+     * 按 Redis 键模式查找缓存键。
      *
-     * @param pattern 字符串前缀
-     * @return 对象列表
+     * @param pattern 匹配模式，可包含通配符
+     * @return 符合模式的完整键名集合
      */
     public Collection<String> keys(final String pattern) {
         return redisTemplate.keys(pattern);
     }
 
+    /**
+     * 按输入顺序批量读取缓存对象。
+     *
+     * @param <T> 集合元素的类型
+     * @param keys 待读取的键集合
+     * @return 与键一一对应的缓存值，空集合返回空列表
+     */
     public <T> List<T> getCacheObjects(Collection<String> keys) {
         if (keys.isEmpty()) {
             return List.of();
@@ -265,6 +296,11 @@ public class RedisCache {
         return operation.multiGet(keys);
     }
 
+    /**
+     * 读取 Redis 实例状态、当前库键数和命令调用次数。
+     *
+     * @return 供缓存监控展示的运行快照
+     */
     public CacheInfoVo cacheInfo() {
         Properties info = stringRedisTemplate.execute((RedisCallback<Properties>) (RedisConnection connection) ->
                 connection.serverCommands().info());
@@ -295,6 +331,11 @@ public class RedisCache {
         return new CacheInfoVo().setDbSize(dbSize).setInfo(redisInfo).setCommandStats(commandStats);
     }
 
+    /**
+     * 列出缓存管理页面可用的业务分组。
+     *
+     * @return 各分组的键前缀和说明
+     */
     public List<CacheNameVo> cacheNames() {
         return List.of(
                 new CacheNameVo(CacheConstants.LOGIN_TOKEN_KEY, "用户信息"),
@@ -306,16 +347,34 @@ public class RedisCache {
                 new CacheNameVo(CacheConstants.PWD_ERR_CNT_KEY, "密码错误次数"));
     }
 
+    /**
+     * 按业务分组前缀查找并排序。
+     *
+     * @param cacheName 缓存键前缀
+     * @return 按键名字典序排列的完整键名
+     */
     public Set<String> cacheKeys(String cacheName) {
         return new TreeSet<String>(keys(cacheName + "*"));
     }
 
+    /**
+     * 读取字符串值并从展示用键名中去掉分组前缀。
+     *
+     * @param cacheName 缓存键前缀
+     * @param cacheKey 包含前缀的完整键名
+     * @return 分组、组内键名及缓存原文
+     */
     public CacheValueVo cacheValue(String cacheName, String cacheKey) {
         return new CacheValueVo().setCacheName(StrUtil.removeSuffix(cacheName, ":"))
                 .setCacheKey(StrUtil.removePrefix(cacheKey, cacheName))
                 .setCacheValue(stringRedisTemplate.opsForValue().get(cacheKey));
     }
 
+    /**
+     * 删除所有匹配指定前缀的缓存键。
+     *
+     * @param cacheName 缓存键前缀，空字符串会匹配当前库全部键
+     */
     public void clearCacheName(String cacheName) {
         Collection<String> cacheKeys = keys(cacheName + "*");
         if (!cacheKeys.isEmpty()) {

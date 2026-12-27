@@ -41,12 +41,23 @@ import java.util.concurrent.ThreadPoolExecutor;
 @EnableAsync
 public class ThreadPoolConfig {
     // 原始执行器只供已封装好的日志快照等基础设施使用，避免继承业务事务和数据源。
+    /**
+     * 为每个任务创建独立虚拟线程，禁用可继承的线程本地变量。
+     *
+     * @return 虚拟线程执行服务
+     */
     @Bean(destroyMethod = "close")
     public ExecutorService virtualThreadPool() {
         return Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("ruoyi-vt-", 1)
                 .inheritInheritableThreadLocals(false).factory());
     }
 
+    /**
+     * 将虚拟线程池适配为 Spring 异步执行器并绑定上下文装饰器。
+     *
+     * @param pool 虚拟线程执行服务
+     * @return 可传播业务上下文的异步执行器
+     */
     @Bean(name = {"virtualThreadExecutor", "taskExecutor", "applicationTaskExecutor"})
     @Primary
     public AsyncTaskExecutor virtualThreadExecutor(@Qualifier("virtualThreadPool") ExecutorService pool) {
@@ -55,6 +66,12 @@ public class ThreadPoolConfig {
         return executor;
     }
 
+    /**
+     * 提交任务时复制身份、权限、语言、数据源和链路，任务结束后恢复原上下文。
+     *
+     * @param task 原始异步任务
+     * @return 在独立上下文快照中执行的任务
+     */
     private Runnable decorate(Runnable task) {
         LogAspect.CallContext branch = LogAspect.currentCall();
         Map<String, String> mdc = MDC.getCopyOfContextMap();
@@ -101,6 +118,11 @@ public class ThreadPoolConfig {
         });
     }
 
+    /**
+     * 恢复进入任务前的日志上下文。
+     *
+     * @param context MDC 快照，传 null 时清空
+     */
     private static void restoreMdc(Map<String, String> context) {
         if (context == null) {
             MDC.clear();
@@ -109,6 +131,11 @@ public class ThreadPoolConfig {
         }
     }
 
+    /**
+     * 恢复任务执行前的数据源路由。
+     *
+     * @param source 原路由键，传 null 时清除
+     */
     private static void restoreSource(String source) {
         if (source == null) {
             DynamicDataSourceContextHolder.clearDataSourceType();
@@ -117,18 +144,23 @@ public class ThreadPoolConfig {
         }
     }
 
-    // 核心线程池大小
+    /** 线程池保持的核心线程数。 */
     private int corePoolSize = 50;
 
-    // 最大可创建的线程数
+    /** 线程池允许创建的最大线程数。 */
     private int maxPoolSize = 200;
 
-    // 队列最大长度
+    /** 等待执行的任务队列容量。 */
     private int queueCapacity = 1000;
 
-    // 线程池维护线程所允许的空闲时间
+    /** 非核心线程空闲保留时间，单位为秒。 */
     private int keepAliveSeconds = 300;
 
+    /**
+     * 配置带上下文传播的线程池，队列饱和时由提交线程执行任务。
+     *
+     * @return 常规异步任务执行器
+     */
     @Bean(name = "threadPoolTaskExecutor")
     public ThreadPoolTaskExecutor threadPoolTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -143,13 +175,21 @@ public class ThreadPoolConfig {
     }
 
     /**
-     * 执行周期性或定时任务
+     * 创建使用守护线程的调度池，并统一记录任务执行异常。
+     *
+     * @return 周期任务和延迟任务调度器
      */
     @Bean(name = "scheduledExecutorService")
     protected ScheduledExecutorService scheduledExecutorService() {
         return new ScheduledThreadPoolExecutor(corePoolSize,
                 new BasicThreadFactory.Builder().namingPattern("schedule-pool-%d").daemon(true).build(),
                 new ThreadPoolExecutor.CallerRunsPolicy()) {
+            /**
+             * 调度结束后提取并记录异步异常。
+             *
+             * @param r 执行结束的任务
+             * @param t 线程池直接捕获的异常，可为空
+             */
             @Override
             protected void afterExecute(Runnable r, Throwable t) {
                 super.afterExecute(r, t);

@@ -13,9 +13,16 @@ import com.ruoyi.common.core.domain.vo.SysDictTypeListVo;
 import com.ruoyi.common.core.domain.vo.SysDictTypeOptionVo;
 import lombok.experimental.UtilityClass;
 
+/** 映射字典类型的查询条件、编辑资料和导出行。 */
 @UtilityClass
 public class SysDictTypeConverter {
 
+    /**
+     * 提取字典类型列表请求中的筛选条件。
+     *
+     * @param source 字典类型列表请求
+     * @return 供字典类型查询使用的条件对象
+     */
     public SysDictTypeQueryPojo sysDictTypeListDtoToSysDictTypeQueryPojo(SysDictTypeListDto source) {
         SysDictTypeQueryPojo result = new SysDictTypeQueryPojo();
         result.setDictName(source.getDictName());
@@ -34,6 +41,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 提取字典类型导出请求中的筛选条件。
+     *
+     * @param source 字典类型导出请求
+     * @return 供字典类型查询使用的条件对象
+     */
     public SysDictTypeQueryPojo sysDictTypeExportDtoToSysDictTypeQueryPojo(SysDictTypeExportDto source) {
         SysDictTypeQueryPojo result = new SysDictTypeQueryPojo();
         result.setDictName(source.getDictName());
@@ -52,6 +65,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 从新增表单提取字典类型的可写字段。
+     *
+     * @param source 字典类型新增请求
+     * @return 待新增的字典类型实体
+     */
     public SysDictType sysDictTypeCreateDtoToSysDictType(SysDictTypeCreateDto source) {
         SysDictType result = new SysDictType();
         result.setDictName(source.getDictName());
@@ -61,6 +80,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 将字典类型编辑请求转换为更新记录，保留原版本号。
+     *
+     * @param source 字典类型编辑请求
+     * @return 带主键和版本号的字典类型实体
+     */
     public SysDictType sysDictTypeEditDtoToSysDictType(SysDictTypeEditDto source) {
         SysDictType result = new SysDictType();
         result.setId(source.getDictId());
@@ -72,6 +97,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 提取字典类型列表所需的展示字段。
+     *
+     * @param source 字典类型实体
+     * @return 字典类型列表项，源对象为空时返回 null
+     */
     public SysDictTypeListVo sysDictTypeToSysDictTypeListVo(SysDictType source) {
         if (source == null) {
             return null;
@@ -90,6 +121,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 将字典类型实体转换为详情，保留编辑所需的版本号。
+     *
+     * @param source 字典类型实体
+     * @return 字典类型详情，源对象为空时返回 null
+     */
     public SysDictTypeDetailVo sysDictTypeToSysDictTypeDetailVo(SysDictType source) {
         if (source == null) {
             return null;
@@ -108,6 +145,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 提取字典类型选择器需要的字段。
+     *
+     * @param source 字典类型实体
+     * @return 字典类型选项，源对象为空时返回 null
+     */
     public SysDictTypeOptionVo sysDictTypeToSysDictTypeOptionVo(SysDictType source) {
         if (source == null) {
             return null;
@@ -120,6 +163,12 @@ public class SysDictTypeConverter {
         return result;
     }
 
+    /**
+     * 按 Excel 模板组装字典类型导出行。
+     *
+     * @param source 字典类型实体
+     * @return 一行字典类型导出数据
+     */
     public SysDictTypeExportPojo sysDictTypeToSysDictTypeExportPojo(SysDictType source) {
         SysDictTypeExportPojo row = new SysDictTypeExportPojo();
         row.setDictId(source.getId());

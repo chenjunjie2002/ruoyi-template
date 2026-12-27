@@ -6,15 +6,25 @@ package com.ruoyi.common.utils.sign;
  * @author ruoyi
  */
 public final class Base64 {
+    /** 按 ASCII 码索引的解码表长度。 */
     static private final int BASELENGTH = 128;
+    /** Base64 编码字符表长度。 */
     static private final int LOOKUPLENGTH = 64;
+    /** 每组待编码数据的位数。 */
     static private final int TWENTYFOURBITGROUP = 24;
+    /** 一个字节包含的位数。 */
     static private final int EIGHTBIT = 8;
+    /** 两个字节包含的位数。 */
     static private final int SIXTEENBIT = 16;
+    /** 一组 Base64 编码产生的字符数。 */
     static private final int FOURBYTE = 4;
+    /** 判断字节最高位的符号掩码。 */
     static private final int SIGN = -128;
+    /** 补齐末尾编码组使用的填充字符。 */
     static private final char PAD = '=';
+    /** 将 Base64 字符映射为六位数值的解码表。 */
     static final private byte[] base64Alphabet = new byte[BASELENGTH];
+    /** 将六位数值映射为 Base64 字符的编码表。 */
     static final private char[] lookUpBase64Alphabet = new char[LOOKUPLENGTH];
 
     static {
@@ -50,23 +60,41 @@ public final class Base64 {
         lookUpBase64Alphabet[63] = (char) '/';
     }
 
+    /**
+     * 识别 Base64 文本允许忽略的空白字符。
+     *
+     * @param octect 待读取的字符
+     * @return 为空格、制表符或换行字符时为 true
+     */
     private static boolean isWhiteSpace(char octect) {
         return (octect == 0x20 || octect == 0xd || octect == 0xa || octect == 0x9);
     }
 
+    /**
+     * 识别 Base64 末尾的填充符。
+     *
+     * @param octect 待读取的字符
+     * @return 字符为等号时为 true
+     */
     private static boolean isPad(char octect) {
         return (octect == PAD);
     }
 
+    /**
+     * 按解码表判断字符是否属于 Base64 字母表。
+     *
+     * @param octect 待读取的字符
+     * @return 字符可以转换为六位数据时为 true
+     */
     private static boolean isData(char octect) {
         return (octect < BASELENGTH && base64Alphabet[octect] != -1);
     }
 
     /**
-     * Encodes hex octects into Base64
+     * 按 Base64 字母表将原始字节编码为文本。
      *
-     * @param binaryData Array containing binaryData
-     * @return Encoded Base64 array
+     * @param binaryData 原始字节数组
+     * @return 带必要填充的 Base64 字符串
      */
     public static String encode(byte[] binaryData) {
         if (binaryData == null) {
@@ -135,10 +163,10 @@ public final class Base64 {
     }
 
     /**
-     * Decodes Base64 data into octects
+     * 忽略空白后按四字符一组解码 Base64 文本。
      *
-     * @param encoded string containing Base64 data
-     * @return Array containind decoded data.
+     * @param encoded Base64 字符串
+     * @return 解码后的字节数组，格式错误时为 null
      */
     public static byte[] decode(String encoded) {
         if (encoded == null) {
@@ -230,10 +258,10 @@ public final class Base64 {
     }
 
     /**
-     * remove WhiteSpace from MIME containing encoded Base64 data.
+     * 在原字符数组内压紧非空白字符。
      *
-     * @param data the byte array of base64 data (with WS)
-     * @return the new length
+     * @param data 会被原地修改的 Base64 字符数组
+     * @return 压紧后的有效字符数
      */
     private static int removeWhiteSpace(char[] data) {
         if (data == null) {

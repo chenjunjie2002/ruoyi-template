@@ -46,7 +46,9 @@ public class SysOperLog extends BaseEntity {
     private String title;
 
     /**
-     * 业务类型（0其它 1新增 2修改 3删除）
+     * 业务操作类型
+     *
+     * @see com.ruoyi.common.enums.BusinessType
      */
     @TableField(value = "`business_type`")
     private Integer businessType;
@@ -59,14 +61,18 @@ public class SysOperLog extends BaseEntity {
     private String method;
 
     /**
-     * 请求方式
+     * HTTP 请求方法
+     *
+     * @see com.ruoyi.common.enums.LogRequestMethod
      */
     @TableField(value = "`request_method`")
     @Size(max = 10, message = "请求方式最大长度要小于 10")
     private String requestMethod;
 
     /**
-     * 操作类别（0其它 1后台用户 2手机端用户）
+     * 操作人类别
+     *
+     * @see com.ruoyi.common.enums.OperatorType
      */
     @TableField(value = "`operator_type`")
     private Integer operatorType;
@@ -100,7 +106,9 @@ public class SysOperLog extends BaseEntity {
     private String operLocation;
 
     /**
-     * 操作状态（0正常 1异常）
+     * 操作状态
+     *
+     * @see com.ruoyi.common.enums.BusinessStatus
      */
     @TableField(value = "`status`")
     private Integer status;
@@ -112,9 +120,7 @@ public class SysOperLog extends BaseEntity {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date operTime;
 
-    /**
-     * 消耗时间
-     */
+    /** 调用耗时（毫秒） */
     @TableField(value = "`cost_time`")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long costTime;
@@ -150,6 +156,8 @@ public class SysOperLog extends BaseEntity {
 
     /**
      * 日志来源
+     *
+     * @see com.ruoyi.common.enums.LogSource
      */
     @TableField(value = "`log_source`")
     @Size(max = 16, message = "日志来源最大长度要小于 16")
@@ -171,6 +179,8 @@ public class SysOperLog extends BaseEntity {
 
     /**
      * 业务返回码
+     *
+     * @see com.ruoyi.common.enums.ErrorCodeEnums
      */
     @TableField(value = "`business_code`")
     private Integer businessCode;
@@ -224,39 +234,74 @@ public class SysOperLog extends BaseEntity {
     @TableField(value = "`response_headers`")
     private String responseHeaders;
 
+    /** 日志主键对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 模块标题对应的数据库列名 */
     public static final String COL_TITLE = "title";
+    /** 业务类型对应的数据库列名 */
     public static final String COL_BUSINESS_TYPE = "business_type";
+    /** 方法名称对应的数据库列名 */
     public static final String COL_METHOD = "method";
+    /** 请求方式对应的数据库列名 */
     public static final String COL_REQUEST_METHOD = "request_method";
+    /** 操作类别对应的数据库列名 */
     public static final String COL_OPERATOR_TYPE = "operator_type";
+    /** 操作人员对应的数据库列名 */
     public static final String COL_OPER_NAME = "oper_name";
+    /** 部门名称对应的数据库列名 */
     public static final String COL_DEPT_NAME = "dept_name";
+    /** 主机地址对应的数据库列名 */
     public static final String COL_OPER_IP = "oper_ip";
+    /** 操作地点对应的数据库列名 */
     public static final String COL_OPER_LOCATION = "oper_location";
+    /** 状态对应的数据库列名 */
     public static final String COL_STATUS = "status";
+    /** 调用开始时间对应的数据库列名 */
     public static final String COL_OPER_TIME = "oper_time";
+    /** 消耗时间对应的数据库列名 */
     public static final String COL_COST_TIME = "cost_time";
+    /** 变更操作编号对应的数据库列名 */
     public static final String COL_CHANGE_EVENT_ID = "change_event_id";
+    /** 调用链编号对应的数据库列名 */
     public static final String COL_TRACE_ID = "trace_id";
+    /** 实际父节点对应的数据库列名 */
     public static final String COL_PARENT_SYS_OPER_LOG_ID = "parent_sys_oper_log_id";
+    /** 分支内前序节点对应的数据库列名 */
     public static final String COL_PREVIOUS_SYS_OPER_LOG_ID = "previous_sys_oper_log_id";
+    /** 日志来源对应的数据库列名 */
     public static final String COL_LOG_SOURCE = "log_source";
+    /** 服务名称对应的数据库列名 */
     public static final String COL_SERVICE_NAME = "service_name";
+    /** HTTP 状态码对应的数据库列名 */
     public static final String COL_HTTP_STATUS = "http_status";
+    /** 业务返回码对应的数据库列名 */
     public static final String COL_BUSINESS_CODE = "business_code";
+    /** 是否允许清除对应的数据库列名 */
     public static final String COL_CLEARABLE = "clearable";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 请求地址对应的数据库列名 */
     public static final String COL_OPER_URL = "oper_url";
+    /** 请求参数对应的数据库列名 */
     public static final String COL_OPER_PARAM = "oper_param";
+    /** 响应体对应的数据库列名 */
     public static final String COL_JSON_RESULT = "json_result";
+    /** 异常信息对应的数据库列名 */
     public static final String COL_ERROR_MSG = "error_msg";
+    /** 请求头对应的数据库列名 */
     public static final String COL_REQUEST_HEADERS = "request_headers";
+    /** 请求体对应的数据库列名 */
     public static final String COL_REQUEST_BODY = "request_body";
+    /** 响应头对应的数据库列名 */
     public static final String COL_RESPONSE_HEADERS = "response_headers";
 }

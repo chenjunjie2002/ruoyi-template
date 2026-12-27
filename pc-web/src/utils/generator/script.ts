@@ -1,12 +1,25 @@
 import {trigger, type FormConfig, type FormField, type FieldOption, type OutputType} from './config'
 
+/** 将表单上传限制从 KB、MB 或 GB 换算为字节的倍率。 */
 const units: Record<'KB' | 'MB' | 'GB', number> = {KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3}
 
 // 生成脚本中的字符串和对象由 JSON 引用，避免引号、换行或结束标签破坏组件。
+/**
+ * 将配置值转换为可嵌入脚本的字面量，转义可能截断脚本的左尖括号。
+ *
+ * @param value - 待序列化值
+ * @returns 序列化后的源码片段，未定义时返回 undefined 文本
+ */
 function literal(value: unknown): string {
     return JSON.stringify(value)?.replace(/</g, '\\u003c') ?? 'undefined'
 }
 
+/**
+ * 按控件触发方式生成必填及正则校验。
+ *
+ * @param field - 包含校验配置的字段
+ * @returns 校验规则的源码片段数组，无触发方式时为空
+ */
 function rules(field: FormField): string[] {
     const event: 'blur' | 'change' | undefined = field.tag ? trigger[field.tag] : undefined
     if (!event) return []
@@ -24,6 +37,12 @@ function rules(field: FormField): string[] {
     return result
 }
 
+/**
+ * 生成上传地址、手动提交引用和文件大小及类型校验。
+ *
+ * @param field - 上传控件配置
+ * @returns 上传字段相关的脚本片段
+ */
 function uploadScript(field: FormField): string {
     const name: string | undefined = field.vModel
     const lines: string[] = []
@@ -51,6 +70,12 @@ function uploadScript(field: FormField): string {
     return lines.join('\n')
 }
 
+/**
+ * 根据控件和初始值推断表单字段类型。
+ *
+ * @param field - 表单字段配置
+ * @returns 生成脚本使用的 TypeScript 类型文本
+ */
 function modelType(field: FormField): string {
     switch (field.tag) {
         case 'el-upload': return 'UploadUserFile[]'
@@ -69,6 +94,13 @@ function modelType(field: FormField): string {
 }
 
 // 从当前设计数据生成 Vue 3 组合式 API 组件，生成过程不改动表单选项。
+/**
+ * 将字段树转换为数据模型、校验和提交重置方法。
+ *
+ * @param config - 完整表单配置
+ * @param type - 独立文件或弹窗输出形式
+ * @returns 可写入 Vue 组件的脚本主体
+ */
 export function makeUpScript(config: FormConfig, type: OutputType): string {
     const {formRef, formModel, formRules}: FormConfig = config
     const data: string[] = []

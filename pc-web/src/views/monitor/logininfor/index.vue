@@ -55,6 +55,12 @@ import {cleanLogininfor, delLogininfor, list, unlockLogininfor} from "@/api/moni
 import type {LogininforQueryParams, SysLogininfor} from '@/types/api/monitor/logininfor'
 
 const inspection: Ref<SysLogininfor | undefined> = ref<SysLogininfor>()
+/**
+ * 按当前权限和记录状态生成登录日志行操作。
+ *
+ * @param row - 当前登录日志记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysLogininfor): RowActions {
   return {
     detail: checkPermi(['monitor:logininfor:query']) && ((): void => { inspection.value = row }),
@@ -64,6 +70,7 @@ function rowActions(row: SysLogininfor): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 登录日志列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['monitor:logininfor:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'infoId', title: '访问编号'},
@@ -87,6 +94,7 @@ const showSearch: Ref<boolean> = ref<boolean>(true)
 const ids: Ref<string[]> = ref<string[]>([])
 const multiple: Ref<boolean> = ref<boolean>(true)
 const total: Ref<number> = ref<number>(0)
+/** 登录日志重置筛选时恢复的默认排序。 */
 const defaultSort: Ref<{ prop: string; order: string }> = ref<{ prop: string; order: string }>({prop: 'loginTime', order: 'descending'})
 
 // 查询参数
@@ -99,7 +107,11 @@ const queryParams: Ref<LogininforQueryParams> = ref<LogininforQueryParams>({
   isAsc: undefined
 })
 
-/** 查询登录日志列表 */
+/**
+ * 按当前筛选和分页条件查询登录日志，同步列表和总数。
+ *
+ * @returns 本次登录日志列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysLogininfor>>(queryParams.value, (): Promise<PageRes<SysLogininfor>> => list(queryParams.value), (response: PageRes<SysLogininfor>): void => {
     logininforList.value = response.data
@@ -110,33 +122,46 @@ function getList(): Promise<void> {
   })
 }
 
-/** 搜索按钮操作 */
+/** 将登录日志查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置登录日志筛选条件、页码和默认排序并重新加载。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.pageNum = FIRST_PAGE
   handleSortChange(defaultSort.value)
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的登录日志编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的登录日志记录
+ */
 function handleSelectionChange(selection: SysLogininfor[]): void {
   ids.value = selection.map((item: SysLogininfor): string => item.infoId!)
   multiple.value = !selection.length
 }
 
-/** 排序触发事件 */
+/**
+ * 根据表头排序事件更新登录日志查询的排序字段和方向。
+ *
+ * @param column - 表头列名和排序方向
+ */
 function handleSortChange(column: {prop: string, order: string}): void {
   queryParams.value.orderByColumn = column.prop
   queryParams.value.isAsc = column.order
   getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定登录日志，成功后重新查询列表。
+ *
+ * @param infoIds - 单个登录日志编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(infoIds: string[]): Promise<void> {
   return modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?', '删除').then(function (): Promise<R<void>> {
     return delLogininfor(infoIds)
@@ -147,7 +172,11 @@ function handleDelete(infoIds: string[]): Promise<void> {
   })
 }
 
-/** 清空按钮操作 */
+/**
+ * 确认后清空全部登录日志并刷新列表。
+ *
+ * @returns 日志清空确认及请求任务
+ */
 function handleClean(): Promise<void> {
   return modal.confirm("是否确认清空所有登录日志数据项?", "清空").then(function (): Promise<R<void>> {
     return cleanLogininfor()
@@ -158,7 +187,12 @@ function handleClean(): Promise<void> {
   })
 }
 
-/** 解锁按钮操作 */
+/**
+ * 确认后解除登录账号的登录失败锁定。
+ *
+ * @param username - 需要解锁的登录名
+ * @returns 账号解锁确认及请求任务
+ */
 function handleUnlock(username: string): Promise<void> {
   return modal.confirm('是否确认解锁用户"' + username + '"数据项?').then(function (): Promise<R<void>> {
     return unlockLogininfor(username)
@@ -168,7 +202,11 @@ function handleUnlock(username: string): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出登录日志并下载 Excel 文件。
+ *
+ * @returns 登录日志文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("monitor/logininfor/export", {
     ...queryParams.value,

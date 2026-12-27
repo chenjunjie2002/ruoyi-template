@@ -20,7 +20,10 @@ public class SqlUtil {
     private static final int ORDER_BY_MAX_LENGTH = 500;
 
     /**
-     * 检查字符，防止注入绕过
+     * 校验排序表达式的允许字符和长度，违规时抛出业务异常。
+     *
+     * @param value 待校验的排序表达式
+     * @return 通过检查的原始排序表达式
      */
     public static String escapeOrderBySql(String value) {
         if (StringUtils.isNotEmpty(value) && !isValidOrderBySql(value)) {
@@ -33,7 +36,10 @@ public class SqlUtil {
     }
 
     /**
-     * 验证 order by 语法是否符合规范
+     * 按排序字符白名单匹配表达式。
+     *
+     * @param value 待校验的排序表达式
+     * @return 仅包含允许字符时为 true
      */
     public static boolean isValidOrderBySql(String value) {
         return value.matches(SQL_PATTERN);

@@ -13,8 +13,12 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysLoginDto {
+    /** 登录账号（2 至 20 个字符） */
     private String username;
+    /** 登录密码，长度为 5 至 20 个字符 */
     private String password;
+    /** 验证码答案，开启图形验证码时必填 */
     private String code;
+    /** 获取验证码时返回的标识，与答案成对提交 */
     private String uuid;
 }

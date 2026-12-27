@@ -15,30 +15,72 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @EqualsAndHashCode(callSuper = true)
 public class SysRoleAllocatedUserListDto extends BasePageDto {
+    /** 角色编号 */
     private String roleId;
+    /** 用户登录账号关键字 */
     private String userName;
+    /** 手机号码关键字 */
     private String phonenumber;
+    /**
+     * 账号状态
+     *
+     * @see com.ruoyi.common.enums.UserStatus
+     */
     private String status;
+    /** 精确匹配的用户编号 */
     private String filterUserId;
+    /** 用户昵称关键字 */
     private String filterNickName;
+    /** 精确匹配所属部门编号，不含下级部门 */
     private String filterDeptId;
+    /** 创建起始时间（yyyy-MM-dd HH:mm:ss） */
     private String beginCreateTime;
+    /** 创建截止时间（yyyy-MM-dd HH:mm:ss） */
     private String endCreateTime;
+    /**
+     * 用户类型
+     *
+     * @see com.ruoyi.common.enums.UserType
+     */
     private String filterUserType;
+    /** 邮箱地址关键字 */
     private String filterEmail;
+    /**
+     * 用户性别
+     *
+     * @see com.ruoyi.common.enums.UserSex
+     */
     private String filterSex;
+    /** 头像访问地址关键字 */
     private String filterAvatar;
+    /**
+     * 是否已设置密码
+     *
+     * @see com.ruoyi.common.enums.BinaryFlag
+     */
     private String filterPasswordSet;
+    /** 最近一次登录的 IP 地址关键字 */
     private String filterLoginIp;
+    /** 最近登录起始时间（yyyy-MM-dd HH:mm:ss） */
     private String beginLoginDate;
+    /** 最近登录截止时间（yyyy-MM-dd HH:mm:ss） */
     private String endLoginDate;
+    /** 密码更新起始时间（yyyy-MM-dd HH:mm:ss） */
     private String beginPwdUpdateDate;
+    /** 密码更新截止时间（yyyy-MM-dd HH:mm:ss） */
     private String endPwdUpdateDate;
+    /** 创建人账号关键字 */
     private String filterCreateBy;
+    /** 最后修改人账号关键字 */
     private String filterUpdateBy;
+    /** 最后修改起始时间（yyyy-MM-dd HH:mm:ss） */
     private String beginUpdateTime;
+    /** 最后修改截止时间（yyyy-MM-dd HH:mm:ss） */
     private String endUpdateTime;
+    /** 备注关键字 */
     private String filterRemark;
+    /** 按用户创建时间筛选请使用 beginCreateTime，本查询未使用此字段 */
     private String beginTime;
+    /** 按用户创建时间筛选请使用 endCreateTime，本查询未使用此字段 */
     private String endTime;
 }

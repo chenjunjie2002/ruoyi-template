@@ -47,18 +47,27 @@ import type {Ref, ComputedRef, TemplateRef} from 'vue'
 import type {TableColumnMenu} from '@/types/api/common'
 import type {PopoverInstance} from 'element-plus/es/components/popover'
 
+/** 列表工具条的搜索、刷新和列设置选项。 */
 interface ToolbarProps {
+  /** 是否展开筛选区。 */
   showSearch?: boolean
+  /** 当前表格的列设置菜单。 */
   columns?: TableColumnMenu
+  /** 是否提供筛选区开关。 */
   search?: boolean
+  /** 是否提供刷新按钮。 */
   refresh?: boolean
 }
 
+/** 搜索区显隐和刷新列表的通知。 */
 interface ToolbarEvents {
+  /** 同步筛选区显隐状态。 */
   (event: 'update:showSearch', value: boolean): void
+  /** 请求父组件刷新列表。 */
   (event: 'queryTable'): void
 }
 
+/** 合并默认值后的工具条配置。 */
 type ToolbarSettings = Required<Omit<ToolbarProps, 'columns'>> & Pick<ToolbarProps, 'columns'>
 const props: Readonly<ToolbarSettings> = withDefaults(defineProps<ToolbarProps>(), {
   showSearch: true,
@@ -73,23 +82,31 @@ const hiddenCount: ComputedRef<number> = computed<number>((): number => props.co
 const toolbar: TemplateRef<HTMLElement> = useTemplateRef<HTMLElement>('toolbar')
 const settings: TemplateRef<HTMLElement> = useTemplateRef<HTMLElement>('settings')
 
+/**
+ * 取消本页可清除的选择，并为键盘操作恢复工具栏焦点。
+ *
+ * @param event - 清空按钮的点击事件
+ */
 function clearPage(event: MouseEvent): void {
   props.columns?.selection?.clearPage()
   if (!event.detail) toolbar.value?.querySelector<HTMLElement>('.el-button:not(:disabled)')?.focus({preventScroll: true})
 }
 
+/** 通过键盘打开列设置时将焦点移入可用选项。 */
 function focusColumns(): void {
   if (toolbar.value?.querySelector('.column-trigger:focus-visible')) {
     settings.value?.querySelector<HTMLInputElement>('input[type=checkbox]:enabled')?.focus()
   }
 }
 
+/** 收起列设置并将焦点交还触发按钮。 */
 function closeColumns(): void {
   open.value = false
   toolbar.value?.querySelector<HTMLElement>('.column-trigger')?.focus({preventScroll: true})
 }
 
 let transition: Animation | undefined
+/** 取消尚未结束的筛选区域过渡并清理动画引用。 */
 function cancelTransition(): void {
   transition?.cancel()
   transition = undefined
@@ -100,6 +117,12 @@ onDeactivated((): void => {
 })
 onBeforeUnmount(cancelTransition)
 
+/**
+ * 切换筛选区显示状态，连续操作时从当前动画位置反向播放。
+ *
+ * @param event - 显隐按钮的点击事件
+ * @returns 筛选区显示和过渡准备任务
+ */
 async function toggleSearch(event: MouseEvent): Promise<void> {
   // 连续切换时从当前位置反向播放，避免多个延迟回调互相覆盖显隐状态。
   if (transition) {
@@ -116,6 +139,7 @@ async function toggleSearch(event: MouseEvent): Promise<void> {
     emits('update:showSearch', true)
     await nextTick()
   }
+  // 在过渡完成时同步筛选区显隐并恢复键盘焦点。
   function finish(hidden: boolean): void {
     if (hidden) emits('update:showSearch', false)
     else if (!event.detail && toolbar.value?.querySelector('[data-action=search]:focus')) {

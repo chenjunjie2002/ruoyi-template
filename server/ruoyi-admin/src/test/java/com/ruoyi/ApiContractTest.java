@@ -70,7 +70,13 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/** 通过反射和模拟请求检查控制器模型、参数边界及错误响应。 */
 class ApiContractTest {
+    /**
+     * 递归检查控制器的参数和返回类型，确保嵌套字段也使用明确的接口模型。
+     *
+     * @throws ClassNotFoundException 无法加载扫描到的控制器类型时
+     */
     @Test
     void controllerContractsAreTypedIncludingNestedFields() throws ClassNotFoundException {
         ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
@@ -130,6 +136,13 @@ class ApiContractTest {
         assertThat(owners).containsKeys(SysUserListDto.class, SysUserListVo.class);
     }
 
+    /**
+     * 校验类型及其嵌套成员，并检查同一个业务模型是否被多个接口共用。
+     *
+     * @param type 待检查的泛型、数组或普通类型
+     * @param method 声明该类型的接口方法
+     * @param owners 已检查模型及其所属接口
+     */
     private void checkType(Type type, Method method, Map<Class<?>, Method> owners) {
         if (type instanceof ParameterizedType generic) {
             assertThat(Map.class.isAssignableFrom((Class<?>) generic.getRawType())).as(method.toString()).isFalse();
@@ -164,6 +177,11 @@ class ApiContractTest {
         }
     }
 
+    /**
+     * 验证客户端提供的扁平筛选条件无法覆盖服务端数据范围。
+     *
+     * @throws Exception 模拟查询请求或解析筛选条件失败时
+     */
     @Test
     void flatFiltersNeverBindInternalScope() throws Exception {
         ObjectMapper mapper = new ObjectMapper().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
@@ -177,6 +195,11 @@ class ApiContractTest {
                 .doesNotContain("params", "searchValue");
     }
 
+    /**
+     * 验证在线会话按时间筛选时包含结束秒内的全部记录。
+     *
+     * @throws Exception 构造查询时间范围或执行模拟请求失败时
+     */
     @Test
     void onlineDateRangeIncludesTheWholeLastSecond() throws Exception {
         SysUserOnlineListDto filter = new ObjectMapper().readValue("""
@@ -191,6 +214,7 @@ class ApiContractTest {
         assertThat(SysUserOnlineServiceImplFacility.matchesSession(session, filter)).isFalse();
     }
 
+    /** 验证缺失的详情返回冲突，空列表和无返回值的成功请求仍视为有效。 */
     @Test
     void missingDetailsConflictButVoidSuccessAndEmptyListsRemainValid() {
         assertThatThrownBy(() -> R.detail(null)).isInstanceOfSatisfying(ServiceException.class,
@@ -200,6 +224,11 @@ class ApiContractTest {
         assertThat(R.ok(List.of()).getCode()).isEqualTo(R.SUCCESS);
     }
 
+    /**
+     * 验证非法请求返回客户端错误码且不暴露 Java 类型和内部异常。
+     *
+     * @throws Exception 模拟非法请求或读取错误响应失败时
+     */
     @Test
     void invalidRequestsUseClientErrorCodesWithoutExposingJavaDetails() throws Exception {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new SysUserController())
@@ -216,6 +245,7 @@ class ApiContractTest {
         mvc.perform(get(path)).andExpect(jsonPath("$.code").value(HttpStatus.BAD_METHOD));
     }
 
+    /** 验证分页转换保留原始总数并排除内部字段。 */
     @Test
     void paginationKeepsTheOriginalTotalAndExcludesInternalFields() {
         SysUser user = new SysUser();
@@ -244,6 +274,11 @@ class ApiContractTest {
         assertThat(empty.getData()).isEmpty();
     }
 
+    /**
+     * 验证文件请求可接受上限大小的 Base64 正文，流式读取仍受限。
+     *
+     * @throws Exception 构造或读取上传请求正文失败时
+     */
     @Test
     void fileBodiesAllowFullSizeBase64AndBoundStreamingReads() throws Exception {
         ISysUserService users = mock(ISysUserService.class);
@@ -268,6 +303,11 @@ class ApiContractTest {
                 .isInstanceOf(ServiceException.class).hasMessageContaining("大小限制");
     }
 
+    /**
+     * 验证 JSON 正文绑定字符串主键并拒绝非法页码和旧请求方式。
+     *
+     * @throws Exception 执行模拟接口请求或读取响应失败时
+     */
     @Test
     void jsonBodyBindsStringIdsAndRejectsInvalidPagesAndLegacyVerbs() throws Exception {
         ISysUserService users = mock(ISysUserService.class);

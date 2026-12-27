@@ -13,6 +13,13 @@ import static com.ruoyi.common.constant.OperLogConstants.*;
 /** 只用于控制台。消息按 Feign 标记着色，其余消息保留原样。 */
 public class ConsoleColorConverter extends ColorConverter {
 
+    /**
+     * 根据 Feign 请求状态为消息着色，其他区域单独处理调试级别。
+     *
+     * @param event 控制台日志事件
+     * @param in 待渲染文本
+     * @return 带控制台颜色的文本或原文
+     */
     @Override
     protected String transform(ILoggingEvent event, String in) {
         if ("message".equals(getFirstOption())) {

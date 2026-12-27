@@ -125,11 +125,37 @@ import {changePermissions} from '@/router'
 import type {SysOperLog} from '@/types/api/monitor/operlog'
 import {checkPermi} from '@/utils/permission'
 
-interface Props {visible: boolean, row: SysOperLog, initialTab: 'overview' | 'topology'}
+/** 操作日志详情弹窗接收的参数。 */
+interface Props {
+  /** 当前是否显示弹窗 */
+  visible: boolean,
+  /** 选中的操作日志 */
+  row: SysOperLog,
+  /** 初始页签，overview 为概览，topology 为调用拓扑 */
+  initialTab: 'overview' | 'topology'
+}
 const props: Readonly<Props> = defineProps<Props>()
-const emit: (event: 'update:visible', value: boolean) => void = defineEmits<{ (e: 'update:visible', val: boolean): void }>()
+const emit: (event: 'update:visible', value: boolean) => void = defineEmits<{
+  /**
+   * 通知父组件同步日志详情弹窗的显示状态。
+   *
+   * @param e - 弹窗显隐更新事件名
+   * @param val - 新的显示状态
+   */
+  (e: 'update:visible', val: boolean): void
+}>()
 const dialogVisible: WritableComputedRef<boolean> = computed<boolean>({
+  /**
+   * 读取父组件传入的弹窗显示状态。
+   *
+   * @returns 当前是否打开详情弹窗
+   */
   get: (): boolean => props.visible,
+  /**
+   * 将弹窗的显示状态同步给父组件。
+   *
+   * @param val - 新的显示状态
+   */
   set: (val: boolean): void => emit('update:visible', val)
 })
 const {sys_oper_type}: Record<"sys_oper_type", ComputedRef<DictOption[]>> = useDict('sys_oper_type')
@@ -148,12 +174,15 @@ const detailFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' |
 const traceFailure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
 let detailRequest: number = 0
 let traceRequest: number = 0
+/** 请求参数、请求头和请求体的字段名与展示标题。 */
 const requestParts: readonly [readonly ["operParam", "请求参数"], readonly ["requestHeaders", "请求头"], readonly ["requestBody", "请求体"]] = [['operParam', '请求参数'], ['requestHeaders', '请求头'], ['requestBody', '请求体']] as const
+/** 响应头和响应体的字段名与展示标题。 */
 const responseParts: readonly [readonly ["responseHeaders", "响应头"], readonly ["jsonResult", "响应体"]] = [['responseHeaders', '响应头'], ['jsonResult', '响应体']] as const
 const options: ComputedRef<typeof requestParts | typeof responseParts> = computed<typeof requestParts | typeof responseParts>((): typeof requestParts | typeof responseParts => tab.value === 'request' ? requestParts : responseParts)
 const part: Ref<typeof requestParts[number][0] | typeof responseParts[number][0]> = ref<typeof requestParts[number][0] | typeof responseParts[number][0]>('operParam')
 const content: ComputedRef<string> = computed<string>((): string => (tab.value === 'error' ? form.value.errorMsg : form.value[part.value]) || '')
 const displayContent: ComputedRef<string | null | undefined> = computed<string | null | undefined>((): string | null | undefined => formatLogJson(content.value))
+/** 日志详情字段，依次存放标签、显示值和可选的显示标记。 */
 type LogField = readonly [string, string | number | undefined | null, boolean?]
 const fields: ComputedRef<readonly LogField[]> = computed<readonly LogField[]>((): readonly LogField[] => {
   const item: typeof form.value = form.value
@@ -176,11 +205,18 @@ const fields: ComputedRef<readonly LogField[]> = computed<readonly LogField[]>((
   ] as const
 })
 
+/** 关闭详情弹窗，按关联事件编号跳转到变更日志。 */
 function openChanges(): void {
   dialogVisible.value = false
   router.push({name: 'ChangeLog', query: {operationId: form.value.changeEventId}})
 }
 
+/**
+ * 复制当前日志片段并反馈复制结果。
+ *
+ * @param text - 待复制的日志文本
+ * @returns 剪贴板写入和提示任务
+ */
 async function copyText(text: string): Promise<void> {
   try {
     await copy(text)
@@ -190,6 +226,7 @@ async function copyText(text: string): Promise<void> {
   }
 }
 
+/** 按传入日志和初始页签初始化详情弹窗。 */
 function open(): void {
   selectedId.value = props.row.operId!
   tab.value = props.initialTab
@@ -214,6 +251,7 @@ watch(selectedId, (): void => {
   if (selectedId.value !== form.value.operId) form.value = {}
 }, {flush: 'sync'})
 
+/** 切换日志页签时按需加载调用链或当前节点的报文明细。 */
 function displayTab(): void {
   if (!dialogVisible.value) return
   if (tab.value === 'topology') {
@@ -224,6 +262,11 @@ function displayTab(): void {
   if (selectedId.value !== form.value.operId && !loading.value && !detailFailure.value) loadDetail()
 }
 
+/**
+ * 请求所选节点的完整日志，仅回填最近一次请求的结果。
+ *
+ * @returns 节点详情加载任务
+ */
 async function loadDetail(): Promise<void> {
   const id: string = selectedId.value
   const request: number = ++detailRequest
@@ -240,6 +283,11 @@ async function loadDetail(): Promise<void> {
   }
 }
 
+/**
+ * 按入口日志的链路编号重新加载调用拓扑。
+ *
+ * @returns 调用链查询及节点更新任务
+ */
 async function refreshTrace(): Promise<void> {
   const trace: string | undefined = props.row.traceId
   if (!trace) return
@@ -261,17 +309,40 @@ async function refreshTrace(): Promise<void> {
 }
 
 // 位置按前序关系计算，不根据完成时间猜测并发顺序。被独立清理的上游节点保留断点。
+/** 操作日志调用拓扑中的节点。 */
 interface Vertex {
+  /** 操作日志编号 */
   id: string
+  /** 节点日志，上游记录缺失时为空 */
   log?: SysOperLog
+  /** 直接连接的后续节点 */
   children: Vertex[]
+  /** 节点横坐标 */
   x: number
+  /** 节点纵坐标 */
   y: number
 }
+/** 调用拓扑节点尺寸、水平和垂直间距及画布边距。 */
 const box: { width: number; height: number; gap: number; rowGap: number; padding: number } = {width: 172, height: 80, gap: 46, rowGap: 22, padding: 17}
-type TraceGraph = {vertices: Vertex[], edges: {id: string, d: string}[], width: number, height: number}
+/** 调用拓扑布局完成后的绘制数据。 */
+type TraceGraph = {
+  /** 已定位的节点 */
+  vertices: Vertex[],
+  /** 连接节点的路径列表 */
+  edges: {
+    /** 连线唯一标识 */
+    id: string,
+    /** SVG 路径数据 */
+    d: string
+  }[],
+  /** 拓扑画布宽度 */
+  width: number,
+  /** 拓扑画布高度 */
+  height: number
+}
 const graph: ComputedRef<TraceGraph> = computed<TraceGraph>((): TraceGraph => {
   const vertices: Map<string, Vertex> = new Map<string, Vertex>()
+  // 按日志编号复用或补建拓扑节点，允许先处理缺失的上游节点。
   function ensure(id: string): Vertex {
     if (!vertices.has(id)) vertices.set(id, {id, children: [], x: 0, y: 0})
     return vertices.get(id)!
@@ -323,9 +394,33 @@ const graph: ComputedRef<TraceGraph> = computed<TraceGraph>((): TraceGraph => {
   return {vertices: order, edges, width, height: height + box.padding - box.rowGap}
 })
 
+/**
+ * 解析操作日志的来源名称。
+ *
+ * @param item - 操作日志
+ * @returns 来源名称，未指定时返回占位符
+ */
 const source: (item: SysOperLog) => string = (item: SysOperLog): string => item.logSource ? operLogSources[item.logSource] : '—'
+/**
+ * 将节点耗时格式化为毫秒文本。
+ *
+ * @param item - 操作日志
+ * @returns 带毫秒单位的耗时，缺失时返回占位符
+ */
 const duration: (item: SysOperLog) => string = (item: SysOperLog): string => item.costTime == null ? '—' : item.costTime + ' ms'
+/**
+ * 截取完整调用路径末尾的方法名。
+ *
+ * @param item - 操作日志
+ * @returns 方法短名，缺少调用路径时返回 undefined
+ */
 const methodName: (item: SysOperLog) => string | undefined = (item: SysOperLog): string | undefined => item.method?.split('.').pop()
+/**
+ * 按字符显示宽度截断过长的拓扑节点文本。
+ *
+ * @param value - 原始节点文本
+ * @returns 适合在节点内展示的文本，截断时附加省略号
+ */
 function compact(value: string = ''): string {
   let result: string = ''
   let units: number = 0
@@ -336,12 +431,23 @@ function compact(value: string = ''): string {
   }
   return result
 }
+/**
+ * 组合调用来源、服务、方法、耗时和状态，标记上游缺失的节点。
+ *
+ * @param node - 拓扑节点
+ * @returns 完整的节点说明文本
+ */
 function nodeLabel(node: Vertex): string {
   const item: SysOperLog | undefined = node.log
   if (!item) return '上游日志缺失 ' + node.id
   return [source(item), item.serviceName, item.title, item.method, duration(item),
     item.status === 0 ? '正常' : '异常', node.id].join(' ')
 }
+/**
+ * 选中含日志的拓扑节点并切换到该节点的概览页签。
+ *
+ * @param node - 点击的拓扑节点
+ */
 function choose(node: Vertex): void {
   if (!node.log) return
   selectedId.value = node.id

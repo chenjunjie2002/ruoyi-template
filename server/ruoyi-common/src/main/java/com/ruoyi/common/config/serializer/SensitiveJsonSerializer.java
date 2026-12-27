@@ -20,8 +20,21 @@ import java.util.Objects;
  * @author ruoyi
  */
 public class SensitiveJsonSerializer extends JsonSerializer<String> implements ContextualSerializer {
+    /**
+     * 当前属性使用的脱敏规则。
+     *
+     * @see com.ruoyi.common.enums.DesensitizedType
+     */
     private DesensitizedType desensitizedType;
 
+    /**
+     * 按当前用户权限对敏感字符串脱敏后写入 JSON。
+     *
+     * @param value 待输出的字符串
+     * @param gen JSON 输出器
+     * @param serializers 当前序列化上下文
+     * @throws IOException 向 JSON 输出流写入属性值失败时
+     */
     @Override
     public void serialize(String value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
         if (desensitization()) {
@@ -31,6 +44,14 @@ public class SensitiveJsonSerializer extends JsonSerializer<String> implements C
         }
     }
 
+    /**
+     * 为标有 Sensitive 的字符串属性选择脱敏策略，其他属性使用默认序列化器。
+     *
+     * @param prov 序列化器提供者
+     * @param property 当前待序列化的属性
+     * @return 适用于该属性的序列化器
+     * @throws JsonMappingException 无法为当前属性确定适用的序列化器时
+     */
     @Override
     public JsonSerializer<?> createContextual(SerializerProvider prov, BeanProperty property)
             throws JsonMappingException {
@@ -43,7 +64,9 @@ public class SensitiveJsonSerializer extends JsonSerializer<String> implements C
     }
 
     /**
-     * 是否需要脱敏处理
+     * 判断当前会话是否需要隐藏敏感字段原值。
+     *
+     * @return 非管理员或无法确定登录身份时为 true
      */
     private boolean desensitization() {
         try {

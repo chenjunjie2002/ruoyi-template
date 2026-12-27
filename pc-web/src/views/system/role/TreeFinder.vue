@@ -17,13 +17,22 @@ import type {Ref, ComputedRef} from 'vue'
 import type {TreeInstance} from 'element-plus'
 import type {TreeSelect} from '@/types/api/common'
 
-interface Props {tree?: TreeInstance | null, nodes: TreeSelect[], placeholder: string}
+/** 授权树查找器接收的节点和定位参数。 */
+interface Props {
+  /** 待定位的树组件实例 */
+  tree?: TreeInstance | null,
+  /** 用于遍历搜索的完整节点树 */
+  nodes: TreeSelect[],
+  /** 查找框的占位提示 */
+  placeholder: string
+}
 const props: Readonly<Props> = defineProps<Props>()
 const query: Ref<string> = ref<string>('')
 const term: ComputedRef<string> = computed<string>((): string => query.value.trim().toLowerCase())
 const index: Ref<number> = ref<number>(0)
 const matches: ComputedRef<string[]> = computed<string[]>((): string[] => {
   const ids: string[] = []
+  // 深度优先遍历完整权限树并收集名称命中的节点编号。
   function visit(nodes: TreeSelect[]): void {
     for (const node of nodes) {
       if (node.id && node.label?.toLowerCase().includes(term.value)) ids.push(node.id)
@@ -35,9 +44,19 @@ const matches: ComputedRef<string[]> = computed<string[]>((): string[] => {
 })
 watch(matches, (): void => { index.value = 0 })
 
+/**
+ * 在命中节点之间循环移动定位位置。
+ *
+ * @param step - 移动步数，正数向后，负数向前
+ */
 function advance(step: number): void {
   if (matches.value.length) index.value = (index.value + step + matches.value.length) % matches.value.length
 }
+/**
+ * 处理回车、方向键和 Esc，输入法组字时不移动查找位置。
+ *
+ * @param event - 查找输入框键盘事件
+ */
 function onKey(event: KeyboardEvent): void {
   if (!(event.target instanceof HTMLInputElement) || event.isComposing || event.keyCode === 229) return
   if (event.key === 'Escape' && query.value) query.value = ''

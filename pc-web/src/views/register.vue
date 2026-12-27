@@ -103,7 +103,9 @@ import {usePasswordRule} from "@/utils/passwordRule"
 import type {RegisterForm} from '@/types/api/login'
 
 const settings: ReturnType<typeof useSettingsStore> = useSettingsStore()
+/** 注册页展示的应用名称。 */
 const title: string = import.meta.env.VITE_APP_TITLE
+/** 注册页底部展示的站点信息。 */
 const footerContent: string = defaultSettings.footerContent
 const router: Router = useRouter()
 const registerRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('registerRef')
@@ -117,6 +119,13 @@ const registerForm: Ref<RegisterForm> = ref<RegisterForm>({
   uuid: ""
 })
 
+/**
+ * 核对确认密码与新密码是否一致。
+ *
+ * @param _rule - 表单校验器传入的规则
+ * @param value - 确认密码输入值
+ * @param callback - 校验完成回调，不一致时传入错误
+ */
 const equalToPassword: (rule: unknown, value: string, callback: (error?: Error) => void) => void = (_rule: unknown, value: string, callback: (error?: Error) => void): void => {
   if (registerForm.value.password !== value) {
     callback(new Error("两次输入的密码不一致"))
@@ -125,6 +134,7 @@ const equalToPassword: (rule: unknown, value: string, callback: (error?: Error) 
   }
 }
 
+/** 注册账号、密码、确认密码及验证码的表单校验规则。 */
 const registerRules: FormRules = {
   username: [
     {required: true, trigger: 'blur', message: "请输入您的账号"},
@@ -141,10 +151,20 @@ const codeUrl: Ref<string> = ref<string>("")
 const loading: Ref<boolean> = ref<boolean>(false)
 const captchaEnabled: Ref<boolean> = ref<boolean>(true)
 
+/**
+ * 回车符合提交条件时注册，跳过输入法组字过程。
+ *
+ * @param event - 注册表单键盘事件
+ */
 function onEnter(event: KeyboardEvent): void {
   if (submitOnEnter(event)) void handleRegister()
 }
 
+/**
+ * 校验并提交注册资料，确认成功提示后跳转登录页，失败时按需刷新验证码。
+ *
+ * @returns 注册请求及后续页面处理任务
+ */
 async function handleRegister(): Promise<void> {
   if (loading.value) return
   loading.value = true
@@ -164,6 +184,7 @@ async function handleRegister(): Promise<void> {
   }
 }
 
+/** 读取注册验证码开关，启用时填充验证码图片及请求标识。 */
 function getCode(): void {
   getCodeImg().then(({data}: R<CaptchaInfoResult>): void => {
     captchaEnabled.value = data.captchaEnabled

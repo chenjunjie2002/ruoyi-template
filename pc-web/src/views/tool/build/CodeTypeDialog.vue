@@ -29,12 +29,16 @@ const open: Ref<boolean> = defineModel<boolean>({required: true})
 const props: Readonly<{showFileName: boolean}> = defineProps({
   showFileName: Boolean
 })
-const emit: (event: 'confirm', data: CodeOptions) => void = defineEmits<{confirm: [data: CodeOptions]}>()
+const emit: (event: 'confirm', data: CodeOptions) => void = defineEmits<{
+  /** 返回表单代码的生成方式及文件名 */
+  confirm: [data: CodeOptions]
+}>()
 const formData: Ref<CodeOptions> = ref<CodeOptions>({
   fileName: '',
   type: 'file'
 })
 const codeTypeForm: Ref<FormInstance | undefined> = ref<FormInstance>()
+/** 生成选项与文件名的校验规则。 */
 const rules: FormRules<CodeOptions> = {
   fileName: [{
     required: true,
@@ -47,6 +51,7 @@ const rules: FormRules<CodeOptions> = {
     trigger: 'change'
   }]
 }
+/** 生成表单代码时可用的输出形式。 */
 const typeOptions: Ref<{label: string, value: OutputType}[]> = ref<{label: string, value: OutputType}[]>([
   {
     label: '页面',
@@ -58,16 +63,19 @@ const typeOptions: Ref<{label: string, value: OutputType}[]> = ref<{label: strin
   }
 ])
 
+/** 下载代码时用时间戳生成默认的 Vue 文件名。 */
 function onOpen(): void {
   if (props.showFileName) {
     formData.value.fileName = `${+new Date()}.vue`
   }
 }
 
+/** 关闭代码生成选项弹窗。 */
 function onClose(): void {
   open.value = false
 }
 
+/** 校验生成选项，向父组件提交表单副本后关闭弹窗。 */
 function handelConfirm(): void {
   codeTypeForm.value?.validate((valid: boolean): void => {
     if (!valid) return

@@ -70,6 +70,12 @@ import OperlogDetail from './detail.vue'
 import {cleanOperlog, delOperlog, list} from "@/api/monitor/operlog"
 import type {OperlogQueryParams, SysOperLog} from '@/types/api/monitor/operlog'
 
+/**
+ * 按当前权限和记录状态生成操作日志行操作。
+ *
+ * @param row - 当前操作日志记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysOperLog): RowActions {
   return {
     detail: checkPermi(['monitor:operlog:query']) && ((): void => handleDetail(row)),
@@ -79,6 +85,7 @@ function rowActions(row: SysOperLog): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 操作日志列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['monitor:operlog:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'operId', title: '日志编号', weight: 1.3},
@@ -105,9 +112,14 @@ const ids: Ref<string[]> = ref<string[]>([])
 const detailTab: Ref<'overview' | 'topology'> = ref<'overview' | 'topology'>('overview')
 const multiple: Ref<boolean> = ref<boolean>(true)
 const total: Ref<number> = ref<number>(0)
+/** 操作日志重置筛选时恢复的默认排序。 */
 const defaultSort: Ref<{ prop: string; order: string }> = ref<{ prop: string; order: string }>({prop: 'operTime', order: 'descending'})
 
-type FormState = {queryParams: OperlogQueryParams}
+/** 操作日志列表的查询状态。 */
+type FormState = {
+  /** 操作日志筛选条件和分页参数 */
+  queryParams: OperlogQueryParams
+}
 const data: FormState = reactive<FormState>({
   queryParams: {
     ...DEFAULT_PAGINATION,
@@ -121,7 +133,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询操作日志 */
+/**
+ * 按当前筛选和分页条件查询操作日志，同步列表和总数。
+ *
+ * @returns 本次操作日志列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysOperLog>>(queryParams.value, (): Promise<PageRes<SysOperLog>> => list(queryParams.value), (response: PageRes<SysOperLog>): void => {
     operlogList.value = response.data
@@ -132,42 +148,66 @@ function getList(): Promise<void> {
   })
 }
 
-/** 搜索按钮操作 */
+/** 将操作日志查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置操作日志筛选条件、页码和默认排序并重新加载。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.pageNum = FIRST_PAGE
   handleSortChange(defaultSort.value)
 }
 
+/**
+ * 判断操作日志是否允许清除。
+ *
+ * @param row - 当前操作日志
+ * @returns 仅当清除标记明确为 true 时允许删除
+ */
 const canDelete: (row: SysOperLog) => boolean = (row: SysOperLog): boolean => row.clearable === true
 
-/** 多选框选中数据 */
+/**
+ * 从勾选项中保留可清除的操作日志编号并更新批量操作状态。
+ *
+ * @param selection - 表格当前选中的日志
+ */
 function handleSelectionChange(selection: SysOperLog[]): void {
   ids.value = selection.filter((item: SysOperLog): boolean | undefined => item.clearable).map((item: SysOperLog): string => item.operId!)
   multiple.value = !ids.value.length
 }
 
-/** 排序触发事件 */
+/**
+ * 根据表头排序事件更新操作日志查询的排序字段和方向。
+ *
+ * @param column - 表头列名和排序方向
+ */
 function handleSortChange(column: {prop: string, order: string}): void {
   queryParams.value.orderByColumn = column.prop
   queryParams.value.isAsc = column.order
   getList()
 }
 
-/** 详细按钮操作 */
+/**
+ * 打开指定日志的详情并定位初始页签。
+ *
+ * @param row - 待查看的操作日志
+ * @param tab - 初始页签，默认显示概览
+ */
 function handleDetail(row: SysOperLog, tab: 'overview' | 'topology' = 'overview'): void {
   detailTab.value = tab
   detailRow.value = row
   detailVisible.value = true
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定操作日志，成功后重新查询列表。
+ *
+ * @param operIds - 单个操作日志编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(operIds: string[]): Promise<void> {
   return modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?', '删除').then(function (): Promise<R<number>> {
     return delOperlog(operIds)
@@ -178,7 +218,11 @@ function handleDelete(operIds: string[]): Promise<void> {
   })
 }
 
-/** 清空按钮操作 */
+/**
+ * 确认后清除允许删除的操作日志并显示实际清除数。
+ *
+ * @returns 日志清理及结果提示任务
+ */
 function handleClean(): Promise<void> {
   return modal.confirm("是否确认清空所有可清除的操作日志？", "清空").then(function (): Promise<R<number>> {
     return cleanOperlog()
@@ -189,7 +233,11 @@ function handleClean(): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出操作日志并下载 Excel 文件。
+ *
+ * @returns 操作日志文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("monitor/operlog/export", {
     ...queryParams.value,

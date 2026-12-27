@@ -41,7 +41,9 @@ public class SysChangeLog extends BaseEntity {
     private String eventId;
 
     /**
-     * 发起功能
+     * 发起功能标识，取自变更选项 sources
+     *
+     * @see com.ruoyi.common.enums.ChangeSource
      */
     @TableField(value = "`source_key`")
     @Size(max = 32, message = "发起功能最大长度要小于 32")
@@ -49,7 +51,9 @@ public class SysChangeLog extends BaseEntity {
     private String sourceKey;
 
     /**
-     * 变更动作
+     * 变更动作标识，取自变更选项 actions
+     *
+     * @see com.ruoyi.common.enums.ChangeAction
      */
     @TableField(value = "`action_key`")
     @Size(max = 32, message = "变更动作最大长度要小于 32")
@@ -73,7 +77,9 @@ public class SysChangeLog extends BaseEntity {
     private String actorName;
 
     /**
-     * 对象类型
+     * 发生变更的业务对象类型，取自变更选项 objects
+     *
+     * @see com.ruoyi.common.enums.ChangeObjectType
      */
     @TableField(value = "`object_type`")
     @Size(max = 32, message = "对象类型最大长度要小于 32")
@@ -117,23 +123,42 @@ public class SysChangeLog extends BaseEntity {
     @NotBlank(message = "字段差异，按字段标识保存变更前后的值不能为空")
     private String changes;
 
+    /** 变更编号对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 操作编号对应的数据库列名 */
     public static final String COL_EVENT_ID = "event_id";
+    /** 发起功能对应的数据库列名 */
     public static final String COL_SOURCE_KEY = "source_key";
+    /** 变更动作对应的数据库列名 */
     public static final String COL_ACTION_KEY = "action_key";
+    /** 操作人编号对应的数据库列名 */
     public static final String COL_SYS_USER_ID = "sys_user_id";
+    /** 操作账号对应的数据库列名 */
     public static final String COL_ACTOR_NAME = "actor_name";
+    /** 对象类型对应的数据库列名 */
     public static final String COL_OBJECT_TYPE = "object_type";
+    /** 记录编号对应的数据库列名 */
     public static final String COL_OBJECT_ID = "object_id";
+    /** 操作时的记录名称对应的数据库列名 */
     public static final String COL_OBJECT_NAME = "object_name";
+    /** 变更时用户所属部门对应的数据库列名 */
     public static final String COL_SYS_DEPT_ID = "sys_dept_id";
+    /** 授权关系涉及的角色编号对应的数据库列名 */
     public static final String COL_SYS_ROLE_ID = "sys_role_id";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 字段差异对应的数据库列名 */
     public static final String COL_CHANGES = "changes";
 }

@@ -82,12 +82,18 @@ const registerForm: Ref<Credentials & {confirmPassword: string}> = ref<Credentia
 })
 
 // 用户登录
+/** 从注册页回到登录页。 */
 function handleUserLogin(): void {
   tab.redirectTo('/pages/login')
 }
 
 const submitting: Ref<boolean> = ref<boolean>(false)
 
+/**
+ * 读取注册验证码开关并在启用时刷新图片和校验标识。
+ *
+ * @returns 注册验证码刷新任务
+ */
 async function getCode(): Promise<void> {
   try {
     const {data}: R<Captcha> = await getCodeImg()
@@ -101,11 +107,22 @@ async function getCode(): Promise<void> {
   }
 }
 
+/**
+ * 定位校验失败的输入框并提示原因。
+ *
+ * @param key - 需要定位的字段
+ * @param message - 校验提示
+ */
 function invalid(key: string, message: string): void {
   locateField(key)
   modal.msgWarning(message)
 }
 
+/**
+ * 检查账号、确认密码和验证码后发起注册。
+ *
+ * @returns 账号注册及成功后导航任务
+ */
 async function handleRegister(): Promise<void> {
   if (submitting.value) return
   const {username, password, confirmPassword, code, uuid}: typeof registerForm.value = registerForm.value

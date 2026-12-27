@@ -12,7 +12,9 @@ import java.lang.annotation.*;
 @Documented
 public @interface DataScope {
     /**
-     * 权限字符（用于多个角色匹配符合要求的权限）默认根据权限注解@ss获取，多个权限用逗号分隔开来
+     * 指定用于匹配用户角色的查询权限。
+     *
+     * @return 逗号分隔的权限标识，留空时使用当前鉴权上下文
      */
     public String permission() default "";
 }

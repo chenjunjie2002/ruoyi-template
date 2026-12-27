@@ -30,7 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 菜单信息
+ * 菜单管理
+ * 维护目录、页面菜单、按钮权限和授权树。
  *
  * @author ruoyi
  */
@@ -41,7 +42,11 @@ public class SysMenuController {
     private ISysMenuService menuService;
 
     /**
-     * 获取菜单列表
+     * 查询菜单列表
+     * 按当前用户权限筛选，客户端可按 parentId 组装树。需要 system:menu:list 权限。
+     *
+     * @param sysMenuListDto 菜单筛选条件，无条件时发送空对象
+     * @return 未分页的菜单列表
      */
     @PreAuthorize("@ss.hasPermi('system:menu:list')")
     @PostMapping("/list")
@@ -52,7 +57,11 @@ public class SysMenuController {
     }
 
     /**
-     * 根据菜单编号获取详细信息
+     * 获取菜单详情
+     * 读取单个目录、菜单或按钮的配置。需要 system:menu:query 权限。
+     *
+     * @param request 菜单编号
+     * @return 菜单的路由、权限、显示配置及版本号
      */
     @PreAuthorize("@ss.hasPermi('system:menu:query')")
     @PostMapping("/detail")
@@ -61,7 +70,11 @@ public class SysMenuController {
     }
 
     /**
-     * 获取菜单下拉树列表
+     * 查询菜单选择树
+     * 按当前账号可见的菜单构建树形选项。需要登录。
+     *
+     * @param sysMenuTreeDto 菜单筛选条件，无条件时发送空对象
+     * @return 带禁用标记的菜单树
      */
     @PostMapping("/treeselect")
     public R<List<SysMenuTreeVo>> treeselect(@Valid @RequestBody SysMenuTreeDto sysMenuTreeDto) {
@@ -70,7 +83,11 @@ public class SysMenuController {
     }
 
     /**
-     * 加载对应角色菜单列表树
+     * 查询角色菜单授权树
+     * 在可见菜单树中回显指定角色已选的菜单。需要登录。
+     *
+     * @param request 待配置的角色编号
+     * @return 菜单树及已选菜单编号
      */
     @PostMapping("/roleMenuTreeselect")
     public R<SysRoleMenuTreeVo> roleMenuTreeselect(@Valid @RequestBody SysRoleMenuTreeDto request) {
@@ -79,6 +96,10 @@ public class SysMenuController {
 
     /**
      * 新增菜单
+     * 按节点类型校验路由与权限，外链地址须以 http:// 或 https:// 开头。需要 system:menu:add 权限。
+     *
+     * @param sysMenuCreateDto 上级编号、节点类型、路由及权限配置
+     * @return 菜单创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:add')")
     @Log(title = "菜单管理", businessType = BusinessType.INSERT)
@@ -89,6 +110,10 @@ public class SysMenuController {
 
     /**
      * 修改菜单
+     * 按版本更新节点，不能把自己或自己的下级设为上级。需要 system:menu:edit 权限。
+     *
+     * @param sysMenuEditDto 菜单编号、版本号和节点配置
+     * @return 菜单修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:edit')")
     @Log(title = "菜单管理", businessType = BusinessType.UPDATE)
@@ -98,7 +123,11 @@ public class SysMenuController {
     }
 
     /**
-     * 保存菜单排序
+     * 批量调整菜单顺序
+     * 菜单编号、顺序和版本按数组下标对应，任一记录冲突时整批回滚。需要 system:menu:edit 权限。
+     *
+     * @param sysMenuSortDto 等长的菜单编号、显示顺序和版本号数组
+     * @return 排序保存结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:edit')")
     @Log(title = "保存菜单排序", businessType = BusinessType.UPDATE)
@@ -110,6 +139,10 @@ public class SysMenuController {
 
     /**
      * 删除菜单
+     * 存在子节点或已分配给角色的菜单无法删除。需要 system:menu:remove 权限。
+     *
+     * @param request 待删除的菜单编号
+     * @return 菜单删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:remove')")
     @Log(title = "菜单管理", businessType = BusinessType.DELETE)

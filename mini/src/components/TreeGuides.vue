@@ -9,7 +9,14 @@ import type {PropType} from 'vue'
 import type {TreeRow} from '@shared/tree-branches'
 
 defineOptions({options: {virtualHost: true}})
-defineProps({branch: {type: Object as PropType<Pick<TreeRow<unknown>, 'lines' | 'open'>>, required: true}, active: Boolean, dot: Boolean})
+defineProps({
+  /** 当前树节点的层级连线和展开状态。 */
+  branch: {type: Object as PropType<Pick<TreeRow<unknown>, 'lines' | 'open'>>, required: true},
+  /** 是否突出当前分支。 */
+  active: Boolean,
+  /** 是否显示节点圆点。 */
+  dot: Boolean
+})
 </script>
 
 <style scoped lang="scss">

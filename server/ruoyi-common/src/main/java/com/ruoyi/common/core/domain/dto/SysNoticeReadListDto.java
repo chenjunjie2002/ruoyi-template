@@ -16,15 +16,25 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @EqualsAndHashCode(callSuper = true)
 public class SysNoticeReadListDto extends BasePageDto {
+    /** 通知公告编号 */
     @NotBlank
     private String noticeId;
+    /** 账号或昵称关键字，匹配任一即可 */
     private String keyword;
+    /** 用户登录账号关键字 */
     private String filterUserName;
+    /** 用户昵称关键字 */
     private String filterNickName;
+    /** 部门名称关键字 */
     private String filterDeptName;
+    /** 手机号码关键字 */
     private String filterPhonenumber;
+    /** 阅读起始时间（yyyy-MM-dd HH:mm:ss） */
     private String beginReadTime;
+    /** 阅读截止时间（yyyy-MM-dd HH:mm:ss） */
     private String endReadTime;
+    /** 阅读记录编号 */
     private String filterReadId;
+    /** 精确匹配的用户编号 */
     private String filterUserId;
 }

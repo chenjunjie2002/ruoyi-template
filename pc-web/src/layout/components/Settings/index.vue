@@ -121,26 +121,46 @@ const predefineColors: Ref<string[]> = ref<string[]>([
   "hsl(0 75% 42%)"
 ])
 
-/** 是否需要dynamicTitle */
+/** 按动态标题偏好重新应用当前页面标题。 */
 function dynamicTitleChange(): void {
   useSettingsStore().setTitle(useSettingsStore().title)
 }
 
+/**
+ * 校验外观选项后应用所选模式。
+ *
+ * @param mode - 控件提供的候选值
+ */
 function changeAppearance(mode: string | number | boolean | undefined): void {
   if (isAppearanceMode(mode)) settingsStore.setAppearance(mode)
 }
 
+/**
+ * 更新主题色，清空时使用默认颜色。
+ *
+ * @param value - 选中的主题色
+ */
 function themeChange(value: string | null): void {
   theme.value = value || DEFAULT_THEME
   settingsStore.theme = theme.value
   handleThemeStyle(theme.value)
 }
 
+/**
+ * 同步侧栏主题与本地选中值。
+ *
+ * @param val - 侧栏主题标识
+ */
 function handleTheme(val: string): void {
   settingsStore.sideTheme = val
   sideTheme.value = val
 }
 
+/**
+ * 同步导航布局设置与当前预览。
+ *
+ * @param val - 导航布局编号
+ */
 function handleNavType(val: number): void {
   settingsStore.navType = val
   navType.value = val
@@ -156,6 +176,7 @@ watch(navType, (mode: number, previous: number | undefined): void => {
   }
 }, {immediate: true})
 
+/** 将布局偏好和标签页状态保存在当前浏览器。 */
 function saveSetting(): void {
   modal.loading("正在保存到本地，请稍候...")
   useTagsViewStore().persistViews()
@@ -176,6 +197,7 @@ function saveSetting(): void {
   setTimeout(modal.closeLoading, 1000)
 }
 
+/** 清除布局和已访问标签页缓存并刷新页面。 */
 function resetSetting(): void {
   useTagsViewStore().clearVisitedViews()
   modal.loading("正在清除设置缓存并刷新，请稍候...")
@@ -185,6 +207,7 @@ function resetSetting(): void {
   }, 1000)
 }
 
+/** 打开布局设置面板。 */
 function openSetting(): void {
   showSettings.value = true
 }

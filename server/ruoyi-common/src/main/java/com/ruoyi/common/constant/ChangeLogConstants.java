@@ -11,46 +11,76 @@ import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 import java.util.Map;
 import java.util.Set;
 
 /** 变更审计的稳定标识和显示名称。历史记录保存字段标识，三端统一取这里的中文名。 */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ChangeLogConstants {
+    /** 每页最多返回的变更记录数 */
     public static final int MAX_PAGE_SIZE = 100;
 
-    private ChangeLogConstants() {
-    }
-
+    /** 在请求上下文中传递变更事件编号的属性名 */
     public static final String EVENT_ATTRIBUTE = ChangeLogConstants.class.getName() + ".eventId";
+    /** 用户管理的来源和用户对象标识 */
     public static final String USER = "user";
+    /** 角色管理的来源和角色对象标识 */
     public static final String ROLE = "role";
+    /** 菜单管理的来源和菜单对象标识 */
     public static final String MENU = "menu";
+    /** 部门管理的来源和部门对象标识 */
     public static final String DEPT = "dept";
+    /** 岗位管理的来源和岗位对象标识 */
     public static final String POST = "post";
+    /** 字典管理的来源和字典类型对象标识 */
     public static final String DICT = "dict";
+    /** 字典项对象标识，归属字典管理 */
     public static final String DATA = "data";
+    /** 参数设置的来源和参数对象标识 */
     public static final String CONFIG = "config";
+    /** 通知公告的来源和公告对象标识 */
     public static final String NOTICE = "notice";
+    /** 批量保存显示顺序的动作标识 */
     public static final String SORT = "sort";
+    /** 查看部门变更记录所需的业务权限 */
     public static final String DEPT_QUERY = "system:dept:query";
+    /** 识别密码、口令等敏感键名的正则表达式，忽略大小写 */
     public static final String PASSWORD_KEY_PATTERN = "(?i)(password|passwd|passphrase|pwd|口令|密码)";
+    /** 代替敏感字段原值的固定掩码 */
     public static final String MASK = "******";
+    /** 部门邮箱在变更明细中的显示名称 */
     public static final String DEPT_EMAIL_LABEL = "邮箱";
+    /** 公告状态码与显示名称的对应关系 */
     public static final Map<String, String> NOTICE_STATUS = Map.of("0", "正常", "1", "关闭");
+    /** 新增记录的动作标识 */
     public static final String CREATE = "create";
+    /** 修改记录的动作标识 */
     public static final String UPDATE = "update";
+    /** 删除记录的动作标识 */
     public static final String DELETE = "delete";
+    /** 启用或停用记录的动作标识 */
     public static final String CHANGE_STATUS = "status";
+    /** 重置密码的动作标识，仅记录操作，不保存密码 */
     public static final String RESET_PASSWORD = "resetPassword";
+    /** 分配权限的动作标识 */
     public static final String GRANT = "grant";
+    /** 撤销授权的动作标识 */
     public static final String REVOKE = "revoke";
+    /** 调整角色数据范围的动作标识 */
     public static final String SCOPE = "scope";
+    /** 批量导入的动作标识 */
     public static final String IMPORT = "import";
+    /** 查看用户变更记录所需的业务权限 */
     public static final String USER_QUERY = "system:user:query";
+    /** 查看角色变更记录所需的业务权限 */
     public static final String ROLE_QUERY = "system:role:query";
+    /** 查看已删除对象的完整变更明细所需的权限 */
     public static final String DELETED_DETAIL = "monitor:changelog:deleted";
 
+    /** 业务对象类型与显示名称的映射 */
     public static final Map<String, String> OBJECTS = Map.ofEntries(
             Map.entry(USER, "用户"),
             Map.entry(ROLE, "角色"),
@@ -61,6 +91,7 @@ public final class ChangeLogConstants {
             Map.entry(DATA, "字典数据"),
             Map.entry(CONFIG, "参数"),
             Map.entry(NOTICE, "公告"));
+    /** 发起功能标识与显示名称的映射 */
     public static final Map<String, String> SOURCES = Map.ofEntries(
             Map.entry(USER, "用户管理"),
             Map.entry(ROLE, "角色管理"),
@@ -70,6 +101,7 @@ public final class ChangeLogConstants {
             Map.entry(DICT, "字典管理"),
             Map.entry(CONFIG, "参数设置"),
             Map.entry(NOTICE, "通知公告"));
+    /** 各对象类型对应的业务查询权限 */
     public static final Map<String, String> QUERY_PERMISSIONS = Map.ofEntries(
             Map.entry(USER, USER_QUERY),
             Map.entry(ROLE, ROLE_QUERY),
@@ -80,6 +112,7 @@ public final class ChangeLogConstants {
             Map.entry(DATA, "system:dict:query"),
             Map.entry(CONFIG, "system:config:query"),
             Map.entry(NOTICE, "system:notice:query"));
+    /** 变更动作标识与显示名称的映射 */
     public static final Map<String, String> ACTIONS = Map.ofEntries(
             Map.entry(CREATE, "新增"), Map.entry(UPDATE, "修改"), Map.entry(DELETE, "删除"),
             Map.entry(CHANGE_STATUS, "状态修改"), Map.entry(RESET_PASSWORD, "重置密码"),
@@ -106,11 +139,18 @@ public final class ChangeLogConstants {
                     Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD, "本部门及以下数据权限",
                     Constants.Dept.DATA_SCOPE_SELF, "仅本人数据权限")));
 
-    /** 审计和导出使用同一套字段文本。空值保持为空，未知值保留原值。 */
+    /**
+     * 将已登记字段的代码转换为审计和导出共用的显示文本。
+     *
+     * @param field 已配置值映射的字段名
+     * @param value 业务字段的原始值
+     * @return 显示文本，空值保持为空，未知代码保留原值
+     */
     public static String label(String field, String value) {
         return value == null ? null : VALUE_LABELS.get(field).getOrDefault(value, value);
     }
 
+    /** 对普通账号隐藏前后值的敏感字段集合 */
     public static final Set<String> SENSITIVE_FIELDS = Set.of(
             SysUser.Fields.email, SysUser.Fields.phonenumber, SysUser.Fields.avatar,
             SysDept.Fields.phone, SysConfig.Fields.configValue);
@@ -120,6 +160,7 @@ public final class ChangeLogConstants {
             SysUser.Fields.nickName, SysUser.Fields.email, SysUser.Fields.phonenumber,
             SysUser.Fields.sex, SysUser.Fields.avatar, BaseEntity.Fields.remark);
 
+    /** 可展示的审计字段标识与中文名称的映射 */
     public static final Map<String, String> FIELDS = Map.<String, String>ofEntries(
             Map.entry(SysUser.Fields.userName, "用户名称"), Map.entry(SysUser.Fields.nickName, "用户昵称"),
             Map.entry(SysUser.Fields.userType, "用户类型"), Map.entry(SysUser.Fields.sysDeptId, "归属部门"),

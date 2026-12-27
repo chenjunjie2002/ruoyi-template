@@ -35,12 +35,20 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 
+/** 腾讯云 COS 存储实现，支持表单直传、签名读取和对象管理。 */
 @Component
 @ConditionalOnProperty(name = "storage.type", havingValue = "cos")
 public class CosFileStorage implements IFileStorage {
+    /** 用于签名和操作存储对象的 COS 客户端。 */
     private final COSClient client;
+    /** COS 存储桶及地域配置。 */
     private final StorageProperties.Cos config;
 
+    /**
+     * 根据腾讯云凭据和地域初始化 COS 客户端。
+     *
+     * @param properties COS 存储配置
+     */
     public CosFileStorage(StorageProperties properties) {
         config = properties.getCos();
         if (config == null || StrUtil.hasBlank(config.getBucket(), config.getRegion(),
@@ -52,21 +60,41 @@ public class CosFileStorage implements IFileStorage {
         client = new COSClient(new BasicCOSCredentials(config.getSecretId(), config.getSecretKey()), settings);
     }
 
+    /** 关闭 COS 客户端并释放连接资源。 */
     @PreDestroy
     public void close() {
         client.shutdown();
     }
 
+    /**
+     * 获取文件登记使用的存储空间标识，避免跨存储空间误操作同名对象。
+     *
+     * @return 与文件元数据对应的存储空间名
+     */
     @Override
     public String getBucket() {
         return "cos:" + config.getBucket();
     }
 
+    /**
+     * 取得客户端访问公开资源时使用的地址前缀。
+     *
+     * @return 公开资源根地址
+     */
     @Override
     public String getResourceHost() {
         return "https://" + config.getBucket() + ".cos." + config.getRegion() + ".myqcloud.com";
     }
 
+    /**
+     * 为单个对象签发上传凭据，可同时签发重试前的探测凭据。
+     *
+     * @param key 服务端分配的对象键
+     * @param contentType 允许上传的媒体类型
+     * @param size 指定的文件字节数，未指定时使用全局大小限制
+     * @param probe 是否需要探测已上传对象
+     * @return 上传地址、签名或本地票据及成功状态码
+     */
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
@@ -99,6 +127,14 @@ public class CosFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 按对象键前缀分批列出文件。
+     *
+     * @param prefix 限定扫描范围的键前缀
+     * @param continuation 上一次返回的游标，首批传 null
+     * @param limit 本批最多读取的对象数
+     * @return 对象元数据及下一批游标
+     */
     @Override
     public FilePagePojo list(String prefix, String continuation, int limit) {
         ListObjectsRequest request = new ListObjectsRequest();
@@ -116,6 +152,12 @@ public class CosFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 读取单个文件的存储信息。
+     *
+     * @param key 待读取的对象键
+     * @return 文件大小、修改时间等元数据
+     */
     @Override
     public FilePagePojo.Entry metadata(String key) {
         try {
@@ -126,6 +168,15 @@ public class CosFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 为预览或下载签发临时访问凭据。
+     *
+     * @param key 可访问的对象键
+     * @param disposition 响应的 Content-Disposition 值
+     * @param contentType 读取时使用的媒体类型
+     * @param expires 凭据过期时间
+     * @return 临时地址及本地模式所需的读取票据
+     */
     @Override
     public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(config.getBucket(), key);
@@ -139,6 +190,11 @@ public class CosFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 从当前存储空间移除指定文件。
+     *
+     * @param key 待删除的对象键
+     */
     @Override
     public void delete(String key) {
         try {

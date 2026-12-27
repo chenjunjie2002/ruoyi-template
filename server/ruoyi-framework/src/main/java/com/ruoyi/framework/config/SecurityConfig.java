@@ -56,7 +56,11 @@ public class SecurityConfig {
     private PermitAllUrlProperties permitAllUrl;
 
     /**
-     * 身份验证实现
+     * 从 Spring Security 配置获取登录认证入口。
+     *
+     * @param authenticationConfiguration 当前认证配置
+     * @return 负责认证登录凭据的管理器
+     * @throws Exception 创建认证管理器失败时
      */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
@@ -64,19 +68,11 @@ public class SecurityConfig {
     }
 
     /**
-     * anyRequest          |   匹配所有请求路径
-     * access              |   SpringEl表达式结果为true时可以访问
-     * anonymous           |   匿名可以访问
-     * denyAll             |   用户不能访问
-     * fullyAuthenticated  |   用户完全认证可以访问（非remember-me下自动登录）
-     * hasAnyAuthority     |   如果有参数，参数表示权限，则其中任何一个权限可以访问
-     * hasAnyRole          |   如果有参数，参数表示角色，则其中任何一个角色可以访问
-     * hasAuthority        |   如果有参数，参数表示权限，则其权限可以访问
-     * hasIpAddress        |   如果有参数，参数表示IP地址，如果用户IP和参数匹配，则可以访问
-     * hasRole             |   如果有参数，参数表示角色，则其角色可以访问
-     * permitAll           |   用户可以任意访问
-     * rememberMe          |   允许通过remember-me登录的用户访问
-     * authenticated       |   用户登录后可访问
+     * 配置无状态鉴权、匿名 POST 路径、静态资源放行及令牌过滤器。
+     *
+     * @param httpSecurity HTTP 安全策略构建器
+     * @return 用于请求认证与授权的安全过滤器链
+     * @throws Exception 构建安全过滤器链失败时
      */
     @Bean
     protected SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
@@ -113,7 +109,9 @@ public class SecurityConfig {
     }
 
     /**
-     * 强散列哈希加密实现
+     * 创建账号密码保存和比对使用的 BCrypt 编码器。
+     *
+     * @return BCrypt 密码编码器
      */
     @Bean
     public BCryptPasswordEncoder bCryptPasswordEncoder() {

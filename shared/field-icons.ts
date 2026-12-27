@@ -1,21 +1,43 @@
 import {colorIcon} from './color-icons'
 
 // 详情、编辑与变更记录共用字段图标。保留各端的原生图标和语义色作为后备。
+/** 业务字段在 PC 和移动端的图标、颜色及备用资源。 */
 export interface FieldIcon {
+  /** PC 端图标名 */
   pc: string
+  /** 移动端图标名 */
   mobile: string
+  /** 后备图标使用的主题 CSS 变量 */
   color: string
+  /** 优先显示的彩色图标资源地址 */
   artwork: string
 }
 
+/**
+ * 为业务字段创建跨端图标配置。
+ *
+ * @param pc - PC 端图标名
+ * @param mobile - 移动端图标名
+ * @param tone - 主题中的色调标识
+ * @returns 优先展示彩色资源、缺失时使用原生图标的配置
+ */
 function field(pc: string, mobile: string, tone: string): FieldIcon {
   // Element Plus 的 Message 表示信封，菜单里的 message 表示通知公告。
   const artwork: string = colorIcon(pc === 'Message' ? 'email' : pc)
   return {pc, mobile, color: 'var(--btn-' + tone + ')', artwork}
 }
 
+/** 由业务字段名称索引的图标配置。 */
 const fields: Map<string, FieldIcon> = new Map<string, FieldIcon>()
 
+/**
+ * 为具有相同业务含义的一组字段注册同一图标。
+ *
+ * @param pc - PC 端图标名
+ * @param mobile - 移动端图标名
+ * @param tone - 主题色调标识
+ * @param labels - 可识别的完整字段名
+ */
 function group(pc: string, mobile: string, tone: string, ...labels: string[]): void {
   const icon: FieldIcon = field(pc, mobile, tone)
   for (const label of labels) fields.set(label, icon)
@@ -64,9 +86,17 @@ group('Histogram', 'bars', 'violet', '已用大小')
 group('PieChart', 'bars', 'blue', '已用百分比')
 group('Odometer', 'refreshempty', 'teal', '上传速度')
 group('Operation', 'gear', 'violet', '操作')
+/** 编号、代码及主键类字段的通用图标。 */
 const identifier: FieldIcon = field('Tickets', 'scan', 'slate')
+/** 无匹配配置时显示的默认字段图标。 */
 const fallback: FieldIcon = field('Document', 'info', 'slate')
 
+/**
+ * 按字段显示名称查找图标。
+ *
+ * @param label - 表头、详情或变更记录中的字段名称
+ * @returns 匹配的图标或适用于编号、普通字段的后备图标
+ */
 export function fieldIcon(label: string = ''): FieldIcon {
   return fields.get(label) || (/(编号|编码|代码|ID|主键|序号)$/.test(label) ? identifier : fallback)
 }

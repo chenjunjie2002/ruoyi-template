@@ -20,27 +20,46 @@ import {useMediaQuery} from '@vueuse/core'
 import {scrollTo} from '@/utils/scroll-to'
 
 const compact: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 991px)')
+/** 分页器的页码、每页条数与布局设置。 */
 interface PaginationProps {
+  /** 查询结果总记录数。 */
   total: number
+  /** 从一开始的当前页码。 */
   page?: number
+  /** 当前每页条数。 */
   limit?: number
+  /** 候选的每页条数。 */
   pageSizes?: number[]
+  /** 显示的页码按钮数量。 */
   pagerCount?: number
+  /** 分页控件排列方式。 */
   layout?: string
+  /** 是否显示按钮背景。 */
   background?: boolean
+  /** 翻页时是否自动滚动。 */
   autoScroll?: boolean
+  /** 是否隐藏分页器。 */
   hidden?: boolean
 }
 
+/** 分页绑定值和查询条件变更事件。 */
 interface PaginationEvents {
+  /** 同步当前页码。 */
   (event: 'update:page', value: number): void
+  /** 同步每页条数。 */
   (event: 'update:limit', value: number): void
+  /** 通知父组件使用新页码和每页条数查询。 */
   (event: 'pagination', value: {page: number, limit: number}): void
 }
 
 const props: Readonly<Required<PaginationProps>> = withDefaults(defineProps<PaginationProps>(), {
   page: 1,
   limit: 20,
+  /**
+   * 生成分页器的默认每页条数选项。
+   *
+   * @returns 可选择的每页条数
+   */
   pageSizes: (): number[] => [10, 20, 30, 50],
   pagerCount: 7, // 在紧凑布局中最多展示 5 个页码。
   layout: 'total, sizes, prev, pager, next, jumper',
@@ -51,22 +70,47 @@ const props: Readonly<Required<PaginationProps>> = withDefaults(defineProps<Pagi
 
 const emit: PaginationEvents = defineEmits<PaginationEvents>()
 const currentPage: WritableComputedRef<number> = computed<number>({
+  /**
+   * 读取父组件绑定的当前页码。
+   *
+   * @returns 当前页码
+   */
   get(): number {
     return props.page
   },
+  /**
+   * 通知父组件页码发生变化。
+   *
+   * @param val - 目标页码
+   */
   set(val: number): void {
     emit('update:page', val)
   }
 })
 const pageSize: WritableComputedRef<number> = computed<number>({
+  /**
+   * 读取父组件绑定的每页条数。
+   *
+   * @returns 当前每页条数
+   */
   get(): number {
     return props.limit
   },
+  /**
+   * 通知父组件每页条数发生变化。
+   *
+   * @param val - 新的每页条数
+   */
   set(val: number): void {
     emit('update:limit', val)
   }
 })
 
+/**
+ * 更新每页条数并在原页超出结果范围时回到首页。
+ *
+ * @param val - 新选择的每页条数
+ */
 function handleSizeChange(val: number): void {
   if (currentPage.value * val > props.total) {
     currentPage.value = 1
@@ -77,6 +121,11 @@ function handleSizeChange(val: number): void {
   }
 }
 
+/**
+ * 通知父组件加载目标页，并按组件配置处理滚动。
+ *
+ * @param val - 目标页码
+ */
 function handleCurrentChange(val: number): void {
   emit('pagination', {page: val, limit: pageSize.value})
   if (props.autoScroll) {

@@ -42,15 +42,18 @@ import {queryFailure} from '@/utils/ruoyi'
 import {getServer, type ServerInfo} from '@/api/monitor/server'
 
 const server: Ref<Partial<ServerInfo>> = ref<Partial<ServerInfo>>({})
+/** 服务与运行环境参数表的列定义。 */
 const propertyColumns: ({ key: string; title: string; align: string; weight?: undefined } | { key: string; title: string; weight: number; align: string })[] = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'value', title: '值', weight: 3, align: 'left'}
 ]
+/** 服务器和 JVM 内存指标的对照列。 */
 const memoryColumns: ({ key: string; title: string; align: string } | { key: string; title: string; align?: undefined })[] = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'mem', title: '内存'},
   {key: 'jvm', title: 'JVM'}
 ]
+/** 磁盘分区容量和使用率的显示列。 */
 const diskColumns: ({ key: string; title: string; align: string; weight: number } | { key: string; title: string; align?: undefined; weight?: undefined })[] = [
   {key: 'dirName', title: '盘符路径', align: 'left', weight: 1.4},
   {key: 'sysTypeName', title: '文件系统'},
@@ -60,7 +63,13 @@ const diskColumns: ({ key: string; title: string; align: string; weight: number 
   {key: 'used', title: '已用大小'},
   {key: 'usage', title: '已用百分比'}
 ]
-type Metric = {name: string, value?: string | number}
+/** 服务器监控的单项指标。 */
+type Metric = {
+  /** 指标显示名称 */
+  name: string,
+  /** 指标值，未采集时可为空 */
+  value?: string | number
+}
 const cpuRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
   const {cpu}: typeof server.value = server.value
   if (!cpu) return []
@@ -71,7 +80,19 @@ const cpuRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
     {name: '当前空闲率', value: cpu.free + '%'}
   ]
 })
-type MemoryRow = {name: string, mem?: string, jvm?: string, memWarning?: boolean, jvmWarning?: boolean}
+/** 同一指标下的主机和 JVM 内存数据。 */
+type MemoryRow = {
+  /** 内存指标名称 */
+  name: string,
+  /** 主机内存显示值 */
+  mem?: string,
+  /** JVM 内存显示值 */
+  jvm?: string,
+  /** 主机内存是否触发告警 */
+  memWarning?: boolean,
+  /** JVM 内存是否触发告警 */
+  jvmWarning?: boolean
+}
 const memoryRows: ComputedRef<MemoryRow[]> = computed<MemoryRow[]>((): MemoryRow[] => {
   const {mem, jvm}: typeof server.value = server.value
   if (!mem && !jvm) return []
@@ -111,6 +132,7 @@ const javaRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
 
 
 const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+/** 请求服务监控快照并记录加载失败状态，供页面重试。 */
 function getList(): void {
   failure.value = undefined
   modal.loading("正在加载服务监控数据，请稍候！")

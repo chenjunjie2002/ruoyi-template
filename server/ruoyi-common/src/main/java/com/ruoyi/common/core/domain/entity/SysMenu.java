@@ -85,33 +85,43 @@ public class SysMenu extends BaseEntity {
     private String routeName;
 
     /**
-     * 是否为外链（0是 1否）
+     * 是否为外链
+     *
+     * @see com.ruoyi.common.enums.MenuFrame
      */
     @TableField(value = "`is_frame`")
     private String isFrame;
 
     /**
-     * 是否缓存（0缓存 1不缓存）
+     * 页面缓存设置
+     *
+     * @see com.ruoyi.common.enums.MenuCache
      */
     @TableField(value = "`is_cache`")
     private String isCache;
 
     /**
-     * 菜单类型（M目录 C菜单 F按钮）
+     * 菜单节点类型
+     *
+     * @see com.ruoyi.common.enums.MenuType
      */
     @TableField(value = "`menu_type`")
     @Size(max = 1, message = "菜单类型（M目录 C菜单 F按钮）最大长度要小于 1")
     private String menuType;
 
     /**
-     * 菜单状态（0显示 1隐藏）
+     * 菜单可见性
+     *
+     * @see com.ruoyi.common.enums.MenuVisibility
      */
     @TableField(value = "`visible`")
     @Size(max = 1, message = "菜单状态（0显示 1隐藏）最大长度要小于 1")
     private String visible;
 
     /**
-     * 菜单状态（0正常 1停用）
+     * 菜单状态
+     *
+     * @see com.ruoyi.common.enums.EnableStatus
      */
     @TableField(value = "`status`")
     @Size(max = 1, message = "菜单状态（0正常 1停用）最大长度要小于 1")
@@ -131,32 +141,56 @@ public class SysMenu extends BaseEntity {
     @Size(max = 100, message = "菜单图标最大长度要小于 100")
     private String icon;
 
+    /** 上级菜单名称 */
     @TableField(exist = false)
     private String parentName;
 
+    /** 当前菜单的直接子节点 */
     @TableField(exist = false)
     private List<SysMenu> children = new ArrayList<SysMenu>();
 
+    /** 菜单编号对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 菜单名称对应的数据库列名 */
     public static final String COL_MENU_NAME = "menu_name";
+    /** 父菜单编号对应的数据库列名 */
     public static final String COL_SYS_MENU_ID = "sys_menu_id";
+    /** 显示顺序对应的数据库列名 */
     public static final String COL_ORDER_NUM = "order_num";
+    /** 路由地址对应的数据库列名 */
     public static final String COL_PATH = "path";
+    /** 组件路径对应的数据库列名 */
     public static final String COL_COMPONENT = "component";
+    /** 路由参数对应的数据库列名 */
     public static final String COL_QUERY = "query";
+    /** 路由名称对应的数据库列名 */
     public static final String COL_ROUTE_NAME = "route_name";
+    /** 是否为外链对应的数据库列名 */
     public static final String COL_IS_FRAME = "is_frame";
+    /** 是否缓存对应的数据库列名 */
     public static final String COL_IS_CACHE = "is_cache";
+    /** 菜单类型对应的数据库列名 */
     public static final String COL_MENU_TYPE = "menu_type";
+    /** 菜单状态对应的数据库列名 */
     public static final String COL_VISIBLE = "visible";
+    /** 状态对应的数据库列名 */
     public static final String COL_STATUS = "status";
+    /** 权限标识对应的数据库列名 */
     public static final String COL_PERMS = "perms";
+    /** 菜单图标对应的数据库列名 */
     public static final String COL_ICON = "icon";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
 }

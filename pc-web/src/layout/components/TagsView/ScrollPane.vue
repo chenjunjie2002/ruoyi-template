@@ -14,6 +14,7 @@
 import type {ComputedRef, TemplateRef} from 'vue'
 import {useResizeObserver} from '@vueuse/core'
 
+/** 在标签区域滚动或尺寸变化时通知父组件。 */
 const emit: (event: 'scroll' | 'resize') => void = defineEmits(['scroll', 'resize'])
 const scrollContainer: TemplateRef<{wrapRef: HTMLElement}> = useTemplateRef<{wrapRef: HTMLElement}>('scrollContainer')
 const scrollWrapper: ComputedRef<HTMLElement> = computed<HTMLElement>((): HTMLElement => scrollContainer.value!.wrapRef)
@@ -24,6 +25,11 @@ useResizeObserver([
   computed((): HTMLElement | null | undefined => scrollContainer.value?.wrapRef?.querySelector<HTMLElement>('.el-scrollbar__view'))
 ], (): void => emit('resize'))
 
+/**
+ * 在标签页溢出时将滚轮位移转换为水平滚动。
+ *
+ * @param e - 滚轮事件
+ */
 function handleScroll(e: WheelEvent): void {
   if (e.ctrlKey || scrollWrapper.value.scrollWidth <= scrollWrapper.value.clientWidth) return
   e.preventDefault()
@@ -31,6 +37,11 @@ function handleScroll(e: WheelEvent): void {
   scrollWrapper.value.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? distance * 16 : distance
 }
 
+/**
+ * 滚动至指定横向位置，并尊重减少动效的偏好。
+ *
+ * @param target - 目标水平偏移量，单位为像素
+ */
 function smoothScrollTo(target: number): void {
   scrollWrapper.value.scrollTo({
     left: target,
@@ -38,6 +49,11 @@ function smoothScrollTo(target: number): void {
   })
 }
 
+/**
+ * 将当前标签移动到可见范围内。
+ *
+ * @param currentTag - 目标标签的路径信息
+ */
 function moveToTarget(currentTag: { path: string }): void {
   const wrapper: HTMLElement = scrollWrapper.value
   const active: HTMLElement | undefined = Array.from(wrapper.querySelectorAll<HTMLElement>('.tags-view-item'))
@@ -54,15 +70,22 @@ function moveToTarget(currentTag: { path: string }): void {
   }
 }
 
+/** 滚动到标签列表最左端。 */
 function scrollToStart(): void {
   smoothScrollTo(0)
 }
 
+/** 滚动到标签列表最右端。 */
 function scrollToEnd(): void {
   const $scrollWrapper: HTMLElement = scrollWrapper.value
   smoothScrollTo($scrollWrapper.scrollWidth - $scrollWrapper.clientWidth)
 }
 
+/**
+ * 检查标签栏左右两侧是否仍有可滚动内容。
+ *
+ * @returns 左右方向的可滚动状态
+ */
 function getScrollState(): { canLeft: boolean; canRight: boolean } {
   const $scrollWrapper: HTMLElement = scrollWrapper.value
   return {

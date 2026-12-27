@@ -31,11 +31,18 @@ import useSettingsStore from '@/store/modules/settings'
 
 const settings: ReturnType<typeof useSettingsStore> = useSettingsStore()
 const cache: Ref<CacheInfo | undefined> = ref<CacheInfo>()
+/** 缓存运行信息的指标与数值列配置。 */
 const infoColumns: ({ key: string; title: string; align: string; weight?: undefined } | { key: string; title: string; align: string; weight: number })[] = [
   {key: 'name', title: '属性', align: 'left'},
   {key: 'value', title: '值', align: 'left', weight: 2}
 ]
-type CacheMetric = {name: string, value: string | number}
+/** 缓存运行信息表的一项指标。 */
+type CacheMetric = {
+  /** 指标显示名称 */
+  name: string,
+  /** 格式化后的指标值 */
+  value: string | number
+}
 const infoRows: ComputedRef<CacheMetric[]> = computed<CacheMetric[]>((): CacheMetric[] => {
   if (!cache.value) return []
   const {info, dbSize}: typeof cache.value = cache.value
@@ -57,6 +64,7 @@ const infoRows: ComputedRef<CacheMetric[]> = computed<CacheMetric[]>((): CacheMe
 const commandstats: Ref<HTMLElement | null> = ref<HTMLElement | null>(null)
 const usedmemory: Ref<HTMLElement | null> = ref<HTMLElement | null>(null)
 
+/** 读取当前主题的文字和图表颜色，同步命令统计图和内存使用图。 */
 function updateChartTheme(): void {
   const style: CSSStyleDeclaration = getComputedStyle(document.documentElement)
   const foreground: string = style.getPropertyValue('--admin-body').trim()
@@ -87,6 +95,7 @@ function updateChartTheme(): void {
 
 watch((): (string | boolean)[] => [settings.isDark, settings.theme], updateChartTheme, {flush: 'post'})
 
+/** 在视图更新后调整可见缓存图表的尺寸。 */
 function resizeCharts(): void {
   nextTick((): void => {
     for (const element of [commandstats.value, usedmemory.value]) {
@@ -108,6 +117,7 @@ onBeforeUnmount((): void => {
 })
 
 const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+/** 加载缓存监控数据，填充指标表并绘制命令统计和内存使用图。 */
 function getList(): void {
   failure.value = undefined
   modal.loading("正在加载缓存监控数据，请稍候！")

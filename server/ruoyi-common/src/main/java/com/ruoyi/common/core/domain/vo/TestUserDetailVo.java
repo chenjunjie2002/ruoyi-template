@@ -6,13 +6,17 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+/** 演示用户详情。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class TestUserDetailVo {
+    /** 演示用户的整数编号 */
     private Integer userId;
+    /** 演示用户名 */
     private String username;
+    /** 手机号码 */
     private String mobile;
 }

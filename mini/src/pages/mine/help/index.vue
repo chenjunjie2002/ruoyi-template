@@ -27,6 +27,7 @@ import {ref, type Ref} from 'vue'
 import tab from '@/plugins/tab'
 
 const current: Ref<number> = ref<number>(0)
+/** 常见问题的分组、标题和解答。 */
 const list: { title: string; childList: { title: string; content: string }[] }[] = [{
   title: '若依问题',
   childList: [{
@@ -58,6 +59,11 @@ const list: { title: string; childList: { title: string; content: string }[] }[]
   }]
 const categories: string[] = list.map((group: { title: string; childList: { title: string; content: string }[] }): string => group.title)
 
+/**
+ * 在文本详情页展示帮助条目的标题和内容。
+ *
+ * @param item - 点选的帮助问题
+ */
 function handleText(item: {title: string; content: string}): void {
   tab.navigateTo('/pages/common/textview/index?title=' + encodeURIComponent(item.title)
       + '&content=' + encodeURIComponent(item.content))

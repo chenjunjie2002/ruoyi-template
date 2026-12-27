@@ -115,7 +115,19 @@ import type {DeptQueryParams, SysDept} from '@/types/api/system/dept'
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:dept:query']))
+/**
+ * 判断上级部门选项是否需要禁用。
+ *
+ * @param row - 候选上级部门
+ * @returns 部门未启用时为 true
+ */
 const deptDisabled: (row: SysDept) => boolean = (row: SysDept): boolean => row.status !== normalStatus
+/**
+ * 按当前权限和记录状态生成部门行操作。
+ *
+ * @param row - 当前部门记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysDept): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -130,6 +142,7 @@ function rowActions(row: SysDept): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 部门列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   {key: 'deptName', icon: 'tree', title: '部门名称', weight: 2.1, align: 'left'},
   {key: 'orderNum', title: '排序', weight: 1.24},
@@ -152,7 +165,15 @@ const isExpandAll: Ref<boolean> = ref<boolean>(true)
 const originalOrders: Ref<Record<string, number>> = ref<Record<string, number>>({})
 const savingSort: Ref<boolean> = ref<boolean>(false)
 
-type FormState = {form: SysDept, rules: FormRules, queryParams: DeptQueryParams}
+/** 部门管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的部门资料 */
+  form: SysDept,
+  /** 部门表单校验规则 */
+  rules: FormRules,
+  /** 部门列表筛选条件 */
+  queryParams: DeptQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysDept,
   queryParams: {
@@ -170,7 +191,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询部门列表 */
+/**
+ * 查询部门列表并构建树，记录各节点初始顺序供保存时比较。
+ *
+ * @returns 部门树加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<R<SysDept[]>>(queryParams.value, (): Promise<R<SysDept[]>> => listDept(queryParams.value), (response: R<SysDept[]>): void => {
     deptList.value = handleTree(response.data, "deptId")
@@ -180,7 +205,7 @@ function getList(): Promise<void> {
   })
 }
 
-/** 取消按钮 */
+/** 关闭部门编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -189,7 +214,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复部门表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     deptId: undefined,
@@ -204,18 +229,23 @@ function reset(): void {
   deptRef.value?.resetFields()
 }
 
-/** 搜索按钮操作 */
+/** 应用当前筛选条件并重新加载部门树。 */
 function handleQuery(): void {
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置筛选表单并重新加载部门树。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 新增按钮操作 */
+/**
+ * 加载可用的上级部门并打开新增表单，丢弃过期请求的结果。
+ *
+ * @param row - 预选的上级部门，未指定时使用默认值
+ * @returns 上级选项加载和新增表单初始化任务
+ */
 async function handleAdd(row?: SysDept): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -227,11 +257,17 @@ async function handleAdd(row?: SysDept): Promise<void> {
   open.value = true
 }
 
+/** 在全部展开和全部折叠之间切换部门树。 */
 function toggleExpandAll(): void {
   isExpandAll.value = !isExpandAll.value
 }
 
-/** 修改按钮操作 */
+/**
+ * 并行加载部门详情与上级候选项，草稿仍有效时打开编辑表单。
+ *
+ * @param row - 待修改的部门节点
+ * @returns 详情及上级选项加载任务
+ */
 async function handleUpdate(row: SysDept): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -243,7 +279,11 @@ async function handleUpdate(row: SysDept): Promise<void> {
   open.value = true
 }
 
-/** 提交按钮 */
+/**
+ * 校验部门表单，按编号区分新增和修改，保存成功后刷新列表。
+ *
+ * @returns 表单校验与部门保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(deptRef.value)) return
   const editing: boolean = form.value.deptId != null
@@ -253,7 +293,11 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 递归记录原始排序 */
+/**
+ * 递归记录各部门节点的原显示顺序。
+ *
+ * @param list - 本层及下级部门节点
+ */
 function recordOriginalOrders(list: SysDept[]): void {
   list.forEach((item: SysDept): void => {
     if (item.deptId && item.orderNum != null) originalOrders.value[item.deptId] = item.orderNum
@@ -263,9 +307,14 @@ function recordOriginalOrders(list: SysDept[]): void {
   })
 }
 
-/** 保存排序 */
+/**
+ * 校验顺序变化的部门节点，按编号、目标顺序和原版本批量保存。
+ *
+ * @returns 部门排序校验和保存任务
+ */
 async function handleSaveSort(): Promise<void> {
   const changes: SysDept[] = []
+  // 逐层比较部门显示顺序，仅收集相对初始值有变化的节点。
   const collectChanged: (list: SysDept[]) => void = (list: SysDept[]): void => {
     list.forEach((item: SysDept): void => {
       if (String(originalOrders.value[item.deptId!]) !== String(item.orderNum)) {
@@ -298,7 +347,12 @@ async function handleSaveSort(): Promise<void> {
   await getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 按名称确认删除单个部门，成功后刷新树。
+ *
+ * @param row - 待删除的部门节点
+ * @returns 部门删除确认及请求任务
+ */
 function handleDelete(row: SysDept): Promise<void> {
   reset()
   return modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?', '删除').then(function (): Promise<R<void>> {

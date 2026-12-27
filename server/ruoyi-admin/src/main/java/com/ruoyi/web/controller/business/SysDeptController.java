@@ -27,7 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 部门信息
+ * 部门管理
+ * 维护部门层级、负责人和显示顺序。
  *
  * @author ruoyi
  */
@@ -38,7 +39,11 @@ public class SysDeptController {
     private ISysDeptService deptService;
 
     /**
-     * 获取部门列表
+     * 查询部门列表
+     * 在可见范围内筛选部门，客户端可按 parentId 组装树。需要 system:dept:list 权限。
+     *
+     * @param sysDeptListDto 部门筛选条件，无条件时发送空对象
+     * @return 未分页的部门列表
      */
     @PreAuthorize("@ss.hasPermi('system:dept:list')")
     @PostMapping("/list")
@@ -49,7 +54,11 @@ public class SysDeptController {
     }
 
     /**
-     * 查询部门列表（排除节点）
+     * 查询可选上级部门
+     * 从可见部门中排除当前部门及其全部下级，供编辑时选择上级。需要 system:dept:list 权限。
+     *
+     * @param request 当前部门编号
+     * @return 可作为上级的部门列表
      */
     @PreAuthorize("@ss.hasPermi('system:dept:list')")
     @PostMapping("/list/exclude")
@@ -58,7 +67,11 @@ public class SysDeptController {
     }
 
     /**
-     * 根据部门编号获取详细信息
+     * 获取部门详情
+     * 校验数据范围后读取部门资料。需要 system:dept:query 权限。
+     *
+     * @param request 部门编号
+     * @return 部门资料及版本号
      */
     @PreAuthorize("@ss.hasPermi('system:dept:query')")
     @PostMapping("/detail")
@@ -68,6 +81,10 @@ public class SysDeptController {
 
     /**
      * 新增部门
+     * 在指定上级下创建部门并设置显示顺序。需要 system:dept:add 权限。
+     *
+     * @param sysDeptCreateDto 上级编号、部门名称、显示顺序及联系信息
+     * @return 部门创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:add')")
     @Log(title = "部门管理", businessType = BusinessType.INSERT)
@@ -78,6 +95,10 @@ public class SysDeptController {
 
     /**
      * 修改部门
+     * 按版本更新部门资料，调整上级时同步维护下级部门的祖级路径。需要 system:dept:edit 权限。
+     *
+     * @param sysDeptEditDto 部门编号、版本号和部门资料
+     * @return 部门修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:edit')")
     @Log(title = "部门管理", businessType = BusinessType.UPDATE)
@@ -87,7 +108,11 @@ public class SysDeptController {
     }
 
     /**
-     * 保存部门排序
+     * 批量调整部门顺序
+     * 部门编号、顺序和版本按数组下标对应，任一记录冲突时整批回滚。需要 system:dept:edit 权限。
+     *
+     * @param sysDeptSortDto 等长的部门编号、显示顺序和版本号数组
+     * @return 排序保存结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:edit')")
     @Log(title = "保存部门排序", businessType = BusinessType.UPDATE)
@@ -99,6 +124,10 @@ public class SysDeptController {
 
     /**
      * 删除部门
+     * 存在下级部门、关联用户或角色数据权限时无法删除。需要 system:dept:remove 权限。
+     *
+     * @param request 待删除的部门编号
+     * @return 部门删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:remove')")
     @Log(title = "部门管理", businessType = BusinessType.DELETE)

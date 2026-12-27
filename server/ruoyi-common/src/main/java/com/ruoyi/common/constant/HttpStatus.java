@@ -26,14 +26,10 @@ public class HttpStatus {
      */
     public static final int NO_CONTENT = 204;
 
-    /**
-     * 资源已被移除
-     */
+    /** 资源已永久迁移到新地址 */
     public static final int MOVED_PERM = 301;
 
-    /**
-     * 重定向
-     */
+    /** 另见其他资源，按重定向地址访问 */
     public static final int SEE_OTHER = 303;
 
     /**
@@ -46,14 +42,10 @@ public class HttpStatus {
      */
     public static final int BAD_REQUEST = 400;
 
-    /**
-     * 未授权
-     */
+    /** 请求未通过身份认证 */
     public static final int UNAUTHORIZED = 401;
 
-    /**
-     * 访问受限，授权过期
-     */
+    /** 当前身份没有访问该资源的权限 */
     public static final int FORBIDDEN = 403;
 
     /**
@@ -86,8 +78,6 @@ public class HttpStatus {
      */
     public static final int NOT_IMPLEMENTED = 501;
 
-    /**
-     * 系统警告消息
-     */
+    /** 应用层警告码，表示需向用户展示提醒 */
     public static final int WARN = 601;
 }

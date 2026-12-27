@@ -1,17 +1,43 @@
 // PC 与 H5 使用同一幅液银，按需传入各端自己的着色器依赖，微信端不打包 WebGL。
+/** 登录页背景使用的着色器实例。 */
 interface Shader {
+    /**
+     * 调整背景着色器的播放速度。
+     *
+     * @param speed - 动画速率，0 暂停
+     */
     setSpeed(speed: number): void
+    /**
+     * 释放画布及着色器占用的资源。
+     */
     dispose(): void
+    /** 着色器绘制背景所用的画布 */
     canvasElement: HTMLCanvasElement
 }
 
+/** 当前端按需传入的 WebGL 背景渲染依赖。 */
 interface ShaderLibrary {
+    /** 将片元着色器挂载到给定容器的构造函数 */
     ShaderMount: new (element: HTMLElement, source: string, uniforms: Record<string, number | boolean | number[]>,
                       options: WebGLContextAttributes, speed: number, frame: number, ratio: number, limit: number) => Shader
+    /** 液态金属效果的片元着色器源码 */
     liquidMetalFragmentShader: string
-    LiquidMetalShapes: {metaballs: number}
+    /** 着色器支持的形状编号 */
+    LiquidMetalShapes: {
+    /** 登录背景使用的融合球体形状编号 */
+    metaballs: number
+  }
 }
 
+/**
+ * 创建登录页使用的透明背景着色器。
+ *
+ * @param element - 承载背景画布的元素
+ * @param options - 按需加载的着色器依赖
+ * @param speed - 初始动画速率
+ * @param pixelLimit - 画布允许渲染的像素数上限
+ * @returns 已关联当前容器的着色器实例
+ */
 function createLiquidMetal(element: HTMLElement, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}: ShaderLibrary,
                            speed: number, pixelLimit: number): Shader {
     return new ShaderMount(element, liquidMetalFragmentShader, {
@@ -25,6 +51,14 @@ function createLiquidMetal(element: HTMLElement, {ShaderMount, liquidMetalFragme
 }
 
 // 仅在登录和注册挂载，隐藏时由 ShaderMount 暂停。加载失败或设备不支持 WebGL2 时显示同一帧静态图。
+/**
+ * 在登录或注册页挂载动态背景并跟随减少动态效果偏好，加载失败时保留静态背景。
+ *
+ * @param element - 承载背景的容器
+ * @param lib - 当前端提供的着色器库
+ * @param pixelLimit - 画布像素数上限
+ * @returns 注销监听并释放着色器的清理函数
+ */
 export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixelLimit: number): () => void {
     const media: MediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)')
     let mount: Shader | undefined
@@ -52,6 +86,12 @@ export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixe
 }
 
 // 同心折射线在文字下方扩散。选中切换时从实时的 --liquid-image 读取曲面，避免按下前的底图盖住新状态。
+/**
+ * 从指针按下位置向元素边缘扩散波纹，缺少所需浏览器能力时跳过。
+ *
+ * @param item - 触发效果的按钮或菜单项
+ * @param event - 用于确定起点的指针事件
+ */
 export function playGlassRipple(item: HTMLElement, event: PointerEvent): void {
     const rect: DOMRect = item.getBoundingClientRect()
     if (!rect.width || !rect.height || !window.CSS?.registerProperty || !item.animate) return

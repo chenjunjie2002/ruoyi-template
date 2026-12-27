@@ -99,6 +99,12 @@ import type {DictTypeQueryParams, SysDictType} from '@/types/api/system/dict'
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:dict:query']))
+/**
+ * 按当前权限和记录状态生成字典类型行操作。
+ *
+ * @param row - 当前字典类型记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysDictType): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -113,6 +119,7 @@ function rowActions(row: SysDictType): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 字典类型列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:dict:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'dictId', title: '字典编号'},
@@ -139,7 +146,15 @@ const title: Ref<string> = ref<string>("")
 const drawerVisible: Ref<boolean> = ref<boolean>(false)
 const drawerRow: Ref<SysDictType> = ref<SysDictType>({})
 
-type FormState = {form: SysDictType, rules: FormRules, queryParams: DictTypeQueryParams}
+/** 字典类型管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的字典类型资料 */
+  form: SysDictType,
+  /** 字典类型表单校验规则 */
+  rules: FormRules,
+  /** 字典类型列表筛选条件 */
+  queryParams: DictTypeQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysDictType,
   queryParams: {
@@ -156,7 +171,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询字典类型列表 */
+/**
+ * 按当前筛选和分页条件查询字典类型，同步列表和总数。
+ *
+ * @returns 本次字典类型列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysDictType>>(queryParams.value, (): Promise<PageRes<SysDictType>> => listType(queryParams.value), (response: PageRes<SysDictType>): void => {
     typeList.value = response.data
@@ -167,7 +186,7 @@ function getList(): Promise<void> {
   })
 }
 
-/** 取消按钮 */
+/** 关闭字典类型编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -176,7 +195,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复字典类型表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     dictId: undefined,
@@ -188,44 +207,61 @@ function reset(): void {
   dictRef.value?.resetFields()
 }
 
-/** 搜索按钮操作 */
+/** 将字典类型查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置字典类型筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 新增按钮操作 */
+/** 恢复默认值并打开新增字典类型的表单。 */
 function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加字典类型"
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的字典类型编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的字典类型记录
+ */
 function handleSelectionChange(selection: SysDictType[]): void {
   ids.value = selection.map((item: SysDictType): string => item.dictId!)
   multiple.value = !selection.length
 }
 
-/** 字典数据抽屉 */
+/**
+ * 查看指定字典类型及其数据预览。
+ *
+ * @param row - 当前字典类型
+ */
 function handleViewData(row: SysDictType): void {
   reset()
   drawerRow.value = row
   drawerVisible.value = true
 }
 
-/** 字典数据列表页面 */
+/**
+ * 打开所选类型的字典数据管理页签。
+ *
+ * @param row - 包含类型主键的字典记录
+ */
 function handleDataList(row: SysDictType): void {
   tab.openPage("字典数据", '/system/dict-data/index/' + row.dictId)
 }
 
-/** 修改按钮操作 */
+/**
+ * 读取字典类型详情，草稿仍有效时回填并打开编辑表单。
+ *
+ * @param row - 选中的字典类型记录
+ * @returns 字典类型详情加载和表单回填任务
+ */
 function handleUpdate(row: SysDictType): Promise<void> {
   reset()
   const dictId: string = row.dictId!
@@ -238,7 +274,11 @@ function handleUpdate(row: SysDictType): Promise<void> {
   })
 }
 
-/** 提交按钮 */
+/**
+ * 校验并保存字典类型，刷新字典缓存和列表。
+ *
+ * @returns 字典类型校验和保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(dictRef.value)) return
   const editing: boolean = form.value.dictId != null
@@ -249,7 +289,12 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定字典类型，成功后重新查询列表。
+ *
+ * @param dictIds - 单个字典类型编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(dictIds: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除字典编号为"' + dictIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
@@ -262,14 +307,22 @@ function handleDelete(dictIds: string[]): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出字典类型并下载 Excel 文件。
+ *
+ * @returns 字典类型文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("system/dict/type/export", {
     ...queryParams.value
   }, `dict_${new Date().getTime()}.xlsx`)
 }
 
-/** 刷新缓存按钮操作 */
+/**
+ * 重建服务端字典缓存并触发前端字典选项刷新。
+ *
+ * @returns 服务端字典缓存刷新任务
+ */
 function handleRefreshCache(): Promise<void> {
   return refreshCache().then((): void => {
     modal.msgSuccess("刷新成功")

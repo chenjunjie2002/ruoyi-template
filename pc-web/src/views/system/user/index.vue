@@ -189,8 +189,20 @@ import type {SysRole} from '@/types/api/system/role'
 import type {SysPost} from '@/types/api/system/post'
 
 const userStore: ReturnType<typeof useUserStore> = useUserStore()
+/**
+ * 排除内置管理员和当前登录账号，判断用户能否删除。
+ *
+ * @param row - 目标用户
+ * @returns 允许选择该用户进行删除时为 true
+ */
 const canDelete: (row: SysUser) => boolean = (row: SysUser): boolean => row.userId !== adminUserId && row.userId !== userStore.id
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:user:query']))
+/**
+ * 按当前权限和记录状态生成用户行操作。
+ *
+ * @param row - 当前用户记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysUser): RowActions {
   return {
     detail: canQuery.value && ((): void => handleViewData(row)),
@@ -224,7 +236,15 @@ const deptOptions: Ref<TreeSelect[]> = ref<TreeSelect[]>([])
 const {loading: deptLoading, failure: deptFailure, loadTable: loadDeptTree}: ReturnType<typeof useTableQuery> = useTableQuery()
 const deptError: ComputedRef<"无权限访问" | "部门加载失败"> = computed<"无权限访问" | "部门加载失败">((): "无权限访问" | "部门加载失败" => deptFailure.value === 'forbidden' ? '无权限访问' : '部门加载失败')
 const postOptions: Ref<SysPost[]> = ref<SysPost[]>([])
-type UserOption = {value: string, label: string, disabled: boolean}
+/** 用户表单中的角色或岗位选择项。 */
+type UserOption = {
+  /** 角色或岗位编号 */
+  value: string,
+  /** 选项名称 */
+  label: string,
+  /** 该项是否停用并禁止选择 */
+  disabled: boolean
+}
 const postChoices: ComputedRef<UserOption[]> = computed<UserOption[]>((): UserOption[] => postOptions.value.map((item: SysPost): UserOption => ({
   value: item.postId!, label: item.postName!, disabled: item.status === '1'
 })))
@@ -233,6 +253,7 @@ const roleChoices: ComputedRef<UserOption[]> = computed<UserOption[]>((): UserOp
   value: item.roleId!, label: item.roleName!, disabled: item.status === '1'
 })))
 
+/** 用户列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:user:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'userId', title: '用户编号'},
@@ -245,7 +266,15 @@ const tableColumns: TableColumn[] = [
   {key: 'actions', title: '操作', weight: 2.05}
 ]
 
-type FormState = {form: SysUser, rules: FormRules, queryParams: UserQueryParams}
+/** 用户管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的用户资料 */
+  form: SysUser,
+  /** 用户表单校验规则 */
+  rules: FormRules,
+  /** 用户列表筛选条件 */
+  queryParams: UserQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysUser,
   queryParams: {
@@ -271,7 +300,11 @@ const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
 useEventBus('user-roles-changed').on(getList)
 
-/** 查询用户列表 */
+/**
+ * 按当前筛选和分页条件查询用户，同步列表和总数。
+ *
+ * @returns 本次用户列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysUser>>(queryParams.value, (): Promise<PageRes<SysUser>> => listUser(queryParams.value), (res: PageRes<SysUser>): void => {
     userList.value = res.data
@@ -282,25 +315,33 @@ function getList(): Promise<void> {
   })
 }
 
-/** 查询部门下拉树结构 */
+/**
+ * 读取部门选择树，停用节点保留名称供回显并禁止选择。
+ *
+ * @returns 部门选择树加载任务
+ */
 function getDeptTree(): Promise<void> {
   // 树选择器按 disabled 禁选，保留原部门名称供历史用户回显。
   return loadDeptTree<R<TreeSelect[]>>({}, deptTreeSelect, ({data}: R<TreeSelect[]>): void => { deptOptions.value = data }, (): void => { deptOptions.value = [] })
 }
 
-/** 节点单击事件 */
+/**
+ * 按选中部门编号从第一页查询用户。
+ *
+ * @param data - 点击的部门树节点
+ */
 function handleNodeClick(data: {id?: string}): void {
   queryParams.value.deptId = data.id
   handleQuery()
 }
 
-/** 搜索按钮操作 */
+/** 将用户查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 清空表单及部门树选择，从第一页查询用户。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.deptId = undefined
@@ -308,7 +349,12 @@ function resetQuery(): void {
   handleQuery()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定用户，成功后重新查询列表。
+ *
+ * @param userIds - 单个用户编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(userIds: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
@@ -320,14 +366,22 @@ function handleDelete(userIds: string[]): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出用户并下载 Excel 文件。
+ *
+ * @returns 用户文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("system/user/export", {
     ...queryParams.value,
   }, `user_${new Date().getTime()}.xlsx`)
 }
 
-/** 用户状态修改  */
+/**
+ * 确认用户启停操作，取消或失败时还原开关状态。
+ *
+ * @param row - 带目标状态和原版本号的用户
+ */
 function handleStatusChange(row: SysUser): void {
   reset()
   const text: string = row.status === "0" ? "启用" : "停用"
@@ -342,13 +396,22 @@ function handleStatusChange(row: SysUser): void {
   })
 }
 
-/** 跳转角色分配 */
+/**
+ * 打开所选用户的角色授权页面。
+ *
+ * @param row - 待授权的用户
+ */
 function handleAuthRole(row: SysUser): void {
   const userId: string | undefined = row.userId
   router.push("/system/user-auth/role/" + userId)
 }
 
-/** 重置密码按钮操作 */
+/**
+ * 提示输入并校验新密码，确认后重置指定用户的密码。
+ *
+ * @param row - 目标用户
+ * @returns 新密码输入、校验和提交任务
+ */
 function handleResetPwd(row: SysUser): Promise<void> {
   reset()
   return ElMessageBox.prompt(`请输入「${row.userName}」的新密码`, "重置密码", {
@@ -365,25 +428,33 @@ function handleResetPwd(row: SysUser): Promise<void> {
   })
 }
 
-/** 选择条数  */
+/**
+ * 收集勾选的用户编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的用户记录
+ */
 function handleSelectionChange(selection: SysUser[]): void {
   ids.value = selection.map((item: SysUser): string => item.userId!)
   multiple.value = !selection.length
 }
 
-/** 详情按钮操作 */
+/**
+ * 按用户编号打开只读详情。
+ *
+ * @param row - 待查看的用户
+ */
 function handleViewData(row: SysUser): void {
   reset()
   userViewRef.value?.open(row.userId!)
 }
 
-/** 导入按钮操作 */
+/** 重置编辑草稿并打开 Excel 用户导入窗口。 */
 function handleImport(): void {
   reset()
   importUserRef.value?.open()
 }
 
-/** 重置操作表单 */
+/** 恢复用户表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     userId: undefined,
@@ -402,7 +473,7 @@ function reset(): void {
   userRef.value?.resetFields()
 }
 
-/** 取消按钮 */
+/** 关闭用户编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -411,7 +482,11 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 新增按钮操作 */
+/**
+ * 并行读取角色、岗位选项和初始密码，密码读取失败时允许手动填写。
+ *
+ * @returns 新增用户表单初始化任务
+ */
 async function handleAdd(): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -427,7 +502,12 @@ async function handleAdd(): Promise<void> {
   open.value = true
 }
 
-/** 修改按钮操作 */
+/**
+ * 加载用户详情、已有授权及可选角色和岗位，仅回填仍有效的草稿。
+ *
+ * @param row - 待编辑的用户
+ * @returns 用户编辑表单初始化任务
+ */
 function handleUpdate(row: SysUser): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -445,7 +525,11 @@ function handleUpdate(row: SysUser): Promise<void> {
   })
 }
 
-/** 提交按钮 */
+/**
+ * 校验用户表单，按编号区分新增和修改，保存成功后刷新列表。
+ *
+ * @returns 表单校验与用户保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(userRef.value)) return
   const editing: boolean = form.value.userId != null

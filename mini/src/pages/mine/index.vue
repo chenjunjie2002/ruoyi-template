@@ -39,6 +39,7 @@ import {useUserStore} from '@/store'
 import tab from '@/plugins/tab'
 
 const user: ReturnType<typeof useUserStore> = useUserStore()
+/** 个人中心的功能入口及跳转地址。 */
 const items: { title: string; icon: string; path: string }[] = [
   {title: '编辑资料', icon: colorIcon('compose'), path: 'info/edit'},
   {title: '修改头像', icon: colorIcon('camera'), path: 'avatar/index'},
@@ -47,6 +48,11 @@ const items: { title: string; icon: string; path: string }[] = [
   {title: '应用设置', icon: colorIcon('gear'), path: 'setting/index'}
 ]
 
+/**
+ * 打开个人中心下指定的功能页面。
+ *
+ * @param path - 相对于个人中心的页面路径
+ */
 function open(path: string): void {
   tab.navigateTo('/pages/mine/' + path)
 }

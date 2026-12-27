@@ -16,10 +16,13 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserAssignRoleDto {
+    /** 用户编号 */
     @NotBlank
     private String userId;
+    /** 打开授权页面时读取的用户版本号 */
     @NotNull
     @PositiveOrZero
     private Integer version;
+    /** 保存后的完整角色编号列表，空数组表示清空授权 */
     private String[] roleIds;
 }

@@ -20,5 +20,11 @@ import java.lang.annotation.Target;
 @JacksonAnnotationsInside
 @JsonSerialize(using = SensitiveJsonSerializer.class)
 public @interface Sensitive {
+    /**
+     * 为字符串属性指定脱敏规则。
+     *
+     * @return 脱敏类型
+     * @see com.ruoyi.common.enums.DesensitizedType
+     */
     DesensitizedType desensitizedType();
 }

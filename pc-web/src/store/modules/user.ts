@@ -12,8 +12,10 @@ import defAva from '@/assets/images/profile.jpg'
 import {createUserActions, createUserState, type UserActions, type UserState} from '@shared/stores/user'
 import {DEFAULT_ROLE} from '@shared/constants/auth'
 
+/** PC 用户状态与登录、退出和资料同步操作。 */
 type UserSetup = ToRefs<UserState> & UserActions
 
+/** 当前账号的会话信息及登录、退出操作。 */
 const useUserStore: SetupStoreDefinition<'user', UserSetup> = defineStore<'user', UserSetup>('user', (): UserSetup => {
     const state: UserState = reactive<UserState>(createUserState<string | undefined>(getToken()))
 

@@ -79,14 +79,14 @@ import java.util.stream.Collectors;
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
- * 用户 业务层处理
+ * 管理账号、个人资料、授权关系和用户导入。
  *
  * @author ruoyi
  */
 @Service
 @Log4j2
 public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements ISysUserService {
-    // Swagger 演示接口只操作独立的内存数据，禁止读写系统账号。
+    /** Swagger 演示接口按编号存放的独立内存用户，禁止读写系统账号。 */
     private final ConcurrentMap<Integer, SysUser> testUsers = new ConcurrentSkipListMap<Integer, SysUser>();
 
     {
@@ -137,10 +137,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     protected Validator validator;
 
     /**
-     * 根据条件分页查询用户列表
+     * 按条件查询当前数据范围内的全部用户，用于导出等不分页的场景。
      *
-     * @param user 用户信息
-     * @return 用户信息集合信息
+     * @param user 用户筛选条件
+     * @return 匹配的用户列表
      */
     @Override
     @DataScope
@@ -148,6 +148,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return userMapper.selectUserList(user, null);
     }
 
+    /**
+     * 分页查询当前数据范围内的用户。
+     *
+     * @param user 用户筛选条件
+     * @param page 请求页码和每页条数
+     * @return 填入用户列表和总数的分页对象
+     */
     @Override
     @DataScope
     public IPage<SysUser> selectUserList(SysUserQueryPojo user, IPage<SysUser> page) {
@@ -155,10 +162,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 根据条件分页查询已分配用户角色列表
+     * 分页查询当前数据范围内的已获指定角色的用户。
      *
-     * @param user 用户信息
-     * @return 用户信息集合信息
+     * @param user 已获指定角色的用户筛选条件
+     * @param page 请求页码和每页条数
+     * @return 填入已获指定角色的用户列表和总数的分页对象
      */
     @Override
     @DataScope
@@ -167,10 +175,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 根据条件分页查询未分配用户角色列表
+     * 分页查询当前数据范围内的尚未获指定角色的用户。
      *
-     * @param user 用户信息
-     * @return 用户信息集合信息
+     * @param user 尚未获指定角色的用户筛选条件
+     * @param page 请求页码和每页条数
+     * @return 填入尚未获指定角色的用户列表和总数的分页对象
      */
     @Override
     @DataScope
@@ -179,10 +188,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 通过用户名查询用户
+     * 按登录用户名读取用户资料及部门信息，并补充其登录角色。
      *
-     * @param userName 用户名
-     * @return 用户对象信息
+     * @param userName 登录用户名
+     * @return 包含角色列表的用户资料，未匹配时返回 null
      */
     @Override
     public SysUser selectUserByUserName(String userName) {
@@ -194,10 +203,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 通过用户ID查询用户
+     * 按编号读取用户资料及部门信息，并补充其登录角色。
      *
-     * @param userId 用户ID
-     * @return 用户对象信息
+     * @param userId 用户编号
+     * @return 包含角色列表的用户资料，未匹配时返回 null
      */
     @Override
     public SysUser selectUserById(String userId) {
@@ -209,10 +218,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 查询用户所属角色组
+     * 汇总用户关联的角色名称。
      *
-     * @param userName 用户名
-     * @return 结果
+     * @param userName 登录用户名
+     * @return 以逗号分隔的角色名称，未分配角色时为空字符串
      */
     @Override
     public String selectUserRoleGroup(String userName) {
@@ -224,10 +233,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 查询用户所属岗位组
+     * 汇总用户关联的岗位名称。
      *
-     * @param userName 用户名
-     * @return 结果
+     * @param userName 登录用户名
+     * @return 以逗号分隔的岗位名称，未分配岗位时为空字符串
      */
     @Override
     public String selectUserPostGroup(String userName) {
@@ -239,10 +248,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 校验用户名称是否唯一
+     * 校验登录账号是否已被其他用户占用。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 包含待校验登录名的用户，编辑时需提供用户编号
+     * @return 账号未占用或属于当前记录时为 true
      */
     @Override
     public boolean checkUserNameUnique(SysUser user) {
@@ -250,10 +259,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 校验手机号码是否唯一
+     * 校验手机号是否已被其他用户占用。
      *
-     * @param user 用户信息
-     * @return
+     * @param user 包含待校验手机号的用户，编辑时需提供用户编号
+     * @return 手机号未占用或属于当前记录时为 true
      */
     @Override
     public boolean checkPhoneUnique(SysUser user) {
@@ -261,10 +270,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 校验email是否唯一
+     * 校验邮箱是否已被其他用户占用。
      *
-     * @param user 用户信息
-     * @return
+     * @param user 包含待校验邮箱的用户，编辑时需提供用户编号
+     * @return 邮箱未占用或属于当前记录时为 true
      */
     @Override
     public boolean checkEmailUnique(SysUser user) {
@@ -272,15 +281,20 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 校验用户是否有数据权限
+     * 校验指定用户是否在当前操作人的数据范围内，管理员免检。
      *
-     * @param userId 用户id
+     * @param userId 待操作的用户编号
      */
     @Override
     public void checkUserDataScope(String userId) {
         checkUsers(userId);
     }
 
+    /**
+     * 将目标用户去重后批量校验数据权限，管理员免检。
+     *
+     * @param userIds 待操作的用户编号
+     */
     private void checkUsers(String... userIds) {
         if (SecurityUtils.isAdmin() || ArrayUtil.isEmpty(userIds)) {
             return;
@@ -294,6 +308,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         SysUserServiceImplFacility.checkDataScope(ids, visible);
     }
 
+    /**
+     * 校验部门、角色和岗位引用及账号、手机号和邮箱的唯一性。
+     *
+     * @param user 准备保存的用户资料
+     * @param create 是否为新增操作
+     */
     private void checkUserFields(SysUser user, boolean create) {
         String deptId = user.getSysDeptId();
         deptService.checkDeptDataScope(deptId);
@@ -316,10 +336,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 新增保存用户信息
+     * 校验用户资料后生成编号并新增用户，同步建立岗位和角色关联。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 包含账号资料及所选岗位和角色的用户
+     * @return 新增用户成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -342,10 +362,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 注册用户信息
+     * 为注册账号生成编号并保存用户基础资料。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 待注册的账号资料
+     * @return 是否成功写入用户记录
      */
     @Override
     public boolean registerUser(SysUser user) {
@@ -354,10 +374,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 修改保存用户信息
+     * 按版本更新用户资料并整体替换角色和岗位，保留原密码和头像。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 携带原版本号、完整岗位及角色编号的用户资料
+     * @return 更新成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -387,11 +407,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 用户授权角色
+     * 校验用户和角色权限后按用户版本整体替换角色授权，提交后使权限缓存失效。
      *
-     * @param userId  用户ID
-     * @param roleIds 角色组
-     * @param version 打开授权页时读取的用户版本
+     * @param userId 待授权的用户编号
+     * @param roleIds 完整角色编号数组，空数组表示撤销全部角色
+     * @param version 用户原版本号
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -411,10 +431,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 修改用户状态
+     * 校验可操作性和数据权限后按版本修改账号状态，提交后使权限缓存失效。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 用户编号、原版本号和目标状态
+     * @return 更新成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -430,10 +450,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 修改用户基本信息
+     * 按用户编号和版本号保存个人资料。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 带原版本号的个人资料变更信息
+     * @return 更新成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -445,11 +465,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 修改用户头像
+     * 读取用户当前版本并更新头像，成功后替换头像对应的文件引用。
      *
-     * @param userId 用户ID
-     * @param avatar 头像地址
-     * @return 结果
+     * @param userId 用户编号
+     * @param avatar 新头像的资源地址
+     * @return 是否更新成功，版本冲突时返回 false
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -465,12 +485,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 更新用户登录信息（IP和登录时间）
+     * 按用户编号保存最近一次登录的 IP 和时间。
      *
-     * @param userId    用户ID
-     * @param loginIp   登录IP地址
-     * @param loginDate 登录时间
-     * @return 结果
+     * @param userId 用户编号
+     * @param loginIp 登录 IP 地址
+     * @param loginDate 本次登录时间
      */
     public void updateLoginInfo(String userId, String loginIp, Date loginDate) {
         SysUser user = new SysUser(userId);
@@ -482,10 +501,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 重置用户密码
+     * 校验目标用户和数据权限后按最新版本重置密码。
      *
-     * @param user 用户信息
-     * @return 结果
+     * @param user 用户编号和已加密的新密码
+     * @return 重置成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -501,11 +520,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 重置用户密码
+     * 按指定用户版本保存新密码并更新密码修改时间。
      *
-     * @param userId   用户ID
-     * @param password 密码
-     * @return 结果
+     * @param userId 用户编号
+     * @param password 已加密的新密码
+     * @param version 用户原版本号
+     * @return 修改成功时返回 1
      */
     @Override
     public int resetUserPwd(String userId, String password, Integer version) {
@@ -519,18 +539,18 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 新增用户角色信息
+     * 提取用户已选角色并批量建立授权关联。
      *
-     * @param user 用户对象
+     * @param user 携带用户编号和角色编号数组的用户
      */
     public void insertUserRole(SysUser user) {
         this.insertUserRole(user.getId(), user.getRoleIds());
     }
 
     /**
-     * 新增用户岗位信息
+     * 批量建立用户与岗位的关联，未选择岗位时跳过。
      *
-     * @param user 用户对象
+     * @param user 携带用户编号和岗位编号数组的用户
      */
     public void insertUserPost(SysUser user) {
         String[] posts = user.getPostIds();
@@ -548,10 +568,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 新增用户角色信息
+     * 批量建立用户与角色的关联，未选择角色时跳过。
      *
-     * @param userId  用户ID
-     * @param roleIds 角色组
+     * @param userId 用户编号
+     * @param roleIds 所选角色编号数组
      */
     public void insertUserRole(String userId, String[] roleIds) {
         if (StringUtils.isNotEmpty(roleIds)) {
@@ -568,10 +588,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 通过用户ID删除用户
+     * 校验删除限制和数据权限后删除用户，移除角色、岗位和头像引用。
      *
-     * @param userId 用户ID
-     * @return 结果
+     * @param userId 用户编号
+     * @return 删除成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -591,10 +611,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 批量删除用户信息
+     * 校验全部用户的删除权限后批量删除，同步清理授权、岗位和头像引用。
      *
-     * @param userIds 需要删除的用户ID
-     * @return 结果
+     * @param userIds 待删除的用户编号数组
+     * @return 实际删除的用户数
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -614,11 +634,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 导入用户数据
+     * 分批校验并逐行提交导入数据，存在失败行时抛出汇总错误，成功行保留。
      *
-     * @param rows            待校验的用户导入行
-     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
-     * @return 结果
+     * @param rows 从导入模板解析的用户记录
+     * @param isUpdateSupport 为 true 时允许更新同名账号
+     * @return 全部成功时的导入条数和逐行处理结果
      */
     @Override
     public String importUser(List<SysUserImportPojo> rows, Boolean isUpdateSupport) {
@@ -707,6 +727,14 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return successMsg.toString();
     }
 
+    /**
+     * 在独立事务中保存一条已校验的导入记录，更新用户时同步维护版本和权限缓存。
+     *
+     * @param user 待保存的用户资料
+     * @param insert 为 true 时新增账号，为 false 时更新已有账号
+     * @param eventId 关联同一次导入审计记录的事件编号
+     * @return 成功写入的用户数
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = USER, action = IMPORT, idField = SysUser.Fields.id, insertArgument = 1, batchArgument = 2)
@@ -723,36 +751,78 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return rows;
     }
 
+    /**
+     * 批量插入用户，遇到重复键时更新已存在的记录。
+     *
+     * @param list 非空的用户列表
+     * @return 数据库返回的受影响行数，可能与输入条数不同
+     */
     @Override
     public int batchInsertOrUpdate(List<SysUser> list) {
         return baseMapper.batchInsertOrUpdate(list);
     }
 
+    /**
+     * 按主键批量物理删除用户，调用前须确认允许移除原始记录。
+     *
+     * @param list 待删除的用户主键列表，不能为空
+     * @return 实际删除的记录数
+     */
     @Override
     public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 
+    /**
+     * 按主键批量更新用户，映射列的空值也会参与写入。
+     *
+     * @param list 包含主键和目标字段值的非空列表
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int updateBatch(List<SysUser> list) {
         return baseMapper.updateBatch(list);
     }
 
+    /**
+     * 批量新增用户，空值字段使用数据库列的默认值。
+     *
+     * @param list 非空的用户列表
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int batchInsertSelectiveUseDefaultForNull(List<SysUser> list) {
         return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
     }
 
+    /**
+     * 插入用户，遇到重复键时更新已存在的记录。
+     *
+     * @param record 待写入的用户
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int insertOnDuplicateUpdate(SysUser record) {
         return baseMapper.insertOnDuplicateUpdate(record);
     }
 
+    /**
+     * 仅使用有值的字段插入用户，遇到重复键时更新相应字段。
+     *
+     * @param record 待写入的用户，省略空字段可保留已有值
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int insertOnDuplicateUpdateSelective(SysUser record) {
         return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 
+    /**
+     * 为用户新增或编辑页组装角色和岗位选项，编辑时附带现有资料及已选项。
+     *
+     * @param userId 待编辑的用户编号，新增时传 null
+     * @return 表单所需的可选项和用户详情
+     */
     @Override
     public SysUserDetailVo detail(String userId) {
         SysUserDetailVo result = new SysUserDetailVo();
@@ -771,6 +841,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return result;
     }
 
+    /**
+     * 校验数据权限后组装用户资料及带选中标记的角色选项。
+     *
+     * @param userId 待授权的用户编号
+     * @return 角色授权页所需的用户和角色数据
+     */
     @Override
     public SysUserAuthRoleVo roleOptions(String userId) {
         checkUserDataScope(userId);
@@ -782,6 +858,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                         .map(SysRoleConverter::sysRoleToSysUserAuthRoleVoRoleVo).toList());
     }
 
+    /**
+     * 从数据库读取当前用户资料和对应版本，并附带角色及岗位名称。
+     *
+     * @param loginUser 当前登录会话
+     * @return 当前用户的个人资料及所属角色和岗位
+     */
     @Override
     public SysProfileVo currentProfile(LoginUser loginUser) {
         // 多个会话可同时编辑，展示内容和提交版本必须来自同一次读取。
@@ -792,6 +874,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 .setPostGroup(selectUserPostGroup(loginUser.getUsername()));
     }
 
+    /**
+     * 校验手机号和邮箱唯一性后按版本保存个人资料，并同步当前会话中的用户信息。
+     *
+     * @param loginUser 当前登录会话
+     * @param updateUserProfileDto 个人资料和原版本号
+     */
     @Override
     public void updateCurrentProfile(LoginUser loginUser, UpdateUserProfileDto updateUserProfileDto) {
         SysUser user = SysUserConverter.updateUserProfileDtoToSysUser(updateUserProfileDto);
@@ -812,6 +900,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         }
     }
 
+    /**
+     * 核对原密码并校验新密码，保存加密密码后同步当前会话的密码及更新时间。
+     *
+     * @param loginUser 当前登录会话
+     * @param updatePasswordDto 原密码和新密码
+     */
     @Override
     public void updateCurrentPassword(LoginUser loginUser, UpdatePasswordDto updatePasswordDto) {
         String userId = loginUser.getUserId();
@@ -825,6 +919,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         loginUser.getUser().setPassword(password);
     }
 
+    /**
+     * 核验头像对象键归属后更新头像及文件引用，并同步当前会话。
+     *
+     * @param loginUser 当前登录会话
+     * @param updateAvatarDto 新头像的存储对象键
+     * @return 更新后的头像访问地址
+     */
     @Override
     public UpdateAvatarVo updateCurrentAvatar(LoginUser loginUser, UpdateAvatarDto updateAvatarDto) {
         String key = updateAvatarDto.getKey();
@@ -837,32 +938,65 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return new UpdateAvatarVo().setUrl(avatar);
     }
 
+    /**
+     * 读取内存中的演示用户列表。
+     *
+     * @return 当前进程保存的演示用户
+     */
     @Override
     public List<TestUserListVo> listTestUsers() {
         return testUsers.values().stream().map(SysUserConverter::sysUserToTestUserListVo).toList();
     }
 
+    /**
+     * 按编号查询内存中的演示用户并校验其存在。
+     *
+     * @param userId 演示用户编号
+     * @return 演示用户详情
+     */
     @Override
     public TestUserDetailVo getTestUser(Integer userId) {
         return SysUserConverter.sysUserToTestUserDetailVo(SysUserServiceImplFacility.requireUser(testUsers.get(userId)));
     }
 
+    /**
+     * 按编号写入内存中的演示用户，相同编号会覆盖原记录。
+     *
+     * @param testUserCreateDto 演示用户新增请求
+     */
     @Override
     public void saveTestUser(TestUserCreateDto testUserCreateDto) {
         testUsers.put(testUserCreateDto.getUserId(), SysUserConverter.testUserCreateDtoToSysUser(testUserCreateDto));
     }
 
+    /**
+     * 按编号替换内存中已有的演示用户资料。
+     *
+     * @param testUserUpdateDto 包含演示用户编号的更新请求
+     */
     @Override
     public void updateTestUser(TestUserUpdateDto testUserUpdateDto) {
         SysUser user = SysUserConverter.testUserUpdateDtoToSysUser(testUserUpdateDto);
         SysUserServiceImplFacility.requireUser(testUsers.replace(testUserUpdateDto.getUserId(), user));
     }
 
+    /**
+     * 按编号移除内存中的演示用户并校验删除结果。
+     *
+     * @param userId 演示用户编号
+     */
     @Override
     public void deleteTestUser(Integer userId) {
         SysUserServiceImplFacility.requireUser(testUsers.remove(userId));
     }
 
+    /**
+     * 按用户导入模板读取 Excel 首个工作表并逐行导入。
+     *
+     * @param sysUserImportDto 包含文件字节和同名账号更新标记的导入请求
+     * @return 全部成功时的导入条数和逐行处理结果
+     * @throws IOException 关闭导入文件输入流失败
+     */
     @Override
     public String importData(SysUserImportDto sysUserImportDto) throws IOException {
         List<SysUserImportPojo> rows;

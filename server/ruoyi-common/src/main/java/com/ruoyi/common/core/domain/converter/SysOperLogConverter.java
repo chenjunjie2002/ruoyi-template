@@ -15,9 +15,16 @@ import com.ruoyi.common.enums.OperatorType;
 import com.ruoyi.common.interf.IEnums;
 import lombok.experimental.UtilityClass;
 
+/** 转换操作日志筛选条件、列表摘要、完整报文及调用链节点。 */
 @UtilityClass
 public class SysOperLogConverter {
 
+    /**
+     * 提取操作日志列表请求中的筛选条件。
+     *
+     * @param source 操作日志列表请求
+     * @return 供操作日志查询使用的条件对象
+     */
     public SysOperLogQueryPojo sysOperLogListDtoToSysOperLogQueryPojo(SysOperLogListDto source) {
         SysOperLogQueryPojo result = new SysOperLogQueryPojo();
         result.setTraceId(source.getTraceId());
@@ -58,6 +65,12 @@ public class SysOperLogConverter {
         return result;
     }
 
+    /**
+     * 提取操作日志导出请求中的筛选条件。
+     *
+     * @param source 操作日志导出请求
+     * @return 供操作日志查询使用的条件对象
+     */
     public SysOperLogQueryPojo sysOperLogExportDtoToSysOperLogQueryPojo(SysOperLogExportDto source) {
         SysOperLogQueryPojo result = new SysOperLogQueryPojo();
         result.setTraceId(source.getTraceId());
@@ -98,6 +111,12 @@ public class SysOperLogConverter {
         return result;
     }
 
+    /**
+     * 提取操作日志列表摘要，省略请求体、响应体和异常详情。
+     *
+     * @param sysOperLog 操作日志
+     * @return 操作日志列表项
+     */
     public SysOperLogListVo sysOperLogToSysOperLogListVo(SysOperLog sysOperLog) {
         SysOperLogListVo result = new SysOperLogListVo();
         result.setOperId(sysOperLog.getId());
@@ -126,6 +145,12 @@ public class SysOperLogConverter {
         return result;
     }
 
+    /**
+     * 组装单条操作日志的调用信息、请求响应报文和异常详情。
+     *
+     * @param sysOperLog 完整操作日志
+     * @return 操作日志详情
+     */
     public SysOperLogDetailVo sysOperLogToSysOperLogDetailVo(SysOperLog sysOperLog) {
         SysOperLogDetailVo result = new SysOperLogDetailVo();
         result.setOperId(sysOperLog.getId());
@@ -160,6 +185,12 @@ public class SysOperLogConverter {
         return result;
     }
 
+    /**
+     * 提取调用链展示所需的节点、父子关系和前序关系。
+     *
+     * @param sysOperLog 操作日志
+     * @return 带状态和耗时的调用节点
+     */
     public SysOperLogTraceVo sysOperLogToSysOperLogTraceVo(SysOperLog sysOperLog) {
         SysOperLogTraceVo result = new SysOperLogTraceVo();
         result.setOperId(sysOperLog.getId());
@@ -179,6 +210,12 @@ public class SysOperLogConverter {
         return result;
     }
 
+    /**
+     * 将操作类型、人员类别和状态转换为展示文本，为耗时补充毫秒单位。
+     *
+     * @param source 操作日志
+     * @return Excel 汇总表的一行数据
+     */
     public SysOperLogExportPojo sysOperLogToSysOperLogExportPojo(SysOperLog source) {
         SysOperLogExportPojo row = new SysOperLogExportPojo();
         row.setOperId(source.getId());
@@ -211,6 +248,13 @@ public class SysOperLogConverter {
         return row;
     }
 
+    /**
+     * 按数值查找枚举的展示文本。
+     *
+     * @param types 可选的枚举项
+     * @param value 待转换的业务编码
+     * @return 匹配的名称，未知编码保留数值文本，空编码返回 null
+     */
     private String label(IEnums<String, Integer>[] types, Integer value) {
         for (IEnums<String, Integer> type : types) {
             if (type.getValue().equals(value)) {

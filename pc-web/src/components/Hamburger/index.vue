@@ -11,13 +11,18 @@
 
 <script setup lang="ts">
 defineProps({
+  /** 侧栏是否展开。 */
   isActive: {
     type: Boolean,
     default: false
   }
 })
 
-const emit: (event: 'toggleClick') => void = defineEmits<{toggleClick: []}>()
+const emit: (event: 'toggleClick') => void = defineEmits<{
+  /** 切换侧边栏时发出的通知。 */
+  toggleClick: []
+}>()
+/** 通知父组件切换侧边栏的折叠状态。 */
 function toggleClick(): void {
   emit('toggleClick')
 }

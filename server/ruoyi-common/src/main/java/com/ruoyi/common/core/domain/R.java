@@ -12,8 +12,9 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 响应信息主体
+ * 统一业务响应，调用方根据 code 判断操作结果。
  *
+ * @param <T> 业务数据类型，无数据时使用 Void
  * @author ruoyi
  */
 @Data
@@ -22,6 +23,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @FieldNameConstants
 public class R<T> implements Serializable {
+    /** Java 序列化版本标识 */
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -35,13 +37,26 @@ public class R<T> implements Serializable {
      */
     public static final int FAIL = ErrorCodeEnums.FAIL.getValue();
 
+    /**
+     * 业务状态码，200 表示成功，其他值结合 msg 判断原因
+     *
+     * @see com.ruoyi.common.enums.ErrorCodeEnums
+     */
     private int code;
 
+    /** 操作结果提示或失败原因 */
     private String msg;
 
+    /** 业务数据，无需返回数据时为空 */
     private T data;
 
-    /** 写入未命中时交给统一异常处理，避免返回空的成功响应。 */
+    /**
+     * 校验写入影响的行数，未命中时交由统一异常处理。
+     *
+     * @param affectedRows 本次写入影响的行数
+     * @return 无业务数据的成功响应
+     * @throws ServiceException 写入未影响任何记录
+     */
     public static R<Void> changed(int affectedRows) {
         if (affectedRows <= 0) {
             throw new ServiceException(ErrorCodeEnums.FAIL);
@@ -49,7 +64,14 @@ public class R<T> implements Serializable {
         return ok();
     }
 
-    /** 列表打开后记录可能已删除。仅必需单条详情使用此契约。 */
+    /**
+     * 构建必需的单条详情响应，记录已不存在时报告版本冲突。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param data 查到的详情，缺失时为 null
+     * @return 包含该记录的成功响应
+     * @throws ServiceException 必需的详情不存在
+     */
     public static <T> R<T> detail(T data) {
         if (data == null) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
@@ -57,38 +79,104 @@ public class R<T> implements Serializable {
         return ok(data);
     }
 
+    /**
+     * 构建无业务数据的成功响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @return 业务码为 200 的成功响应
+     */
     public static <T> R<T> ok() {
         return restResult(null, SUCCESS, "操作成功");
     }
 
+    /**
+     * 构建带业务数据的成功响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param data 业务数据
+     * @return 业务码为 200 的成功响应
+     */
     public static <T> R<T> ok(T data) {
         return restResult(data, SUCCESS, "操作成功");
     }
 
+    /**
+     * 构建带数据和自定义提示的成功响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param data 业务数据
+     * @param msg 返回给调用方的提示
+     * @return 业务码为 200 的成功响应
+     */
     public static <T> R<T> ok(T data, String msg) {
         return restResult(data, SUCCESS, msg);
     }
 
+    /**
+     * 构建无业务数据的失败响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @return 使用默认失败码的失败响应
+     */
     public static <T> R<T> no() {
         return restResult(null, FAIL, "操作失败");
     }
 
+    /**
+     * 构建带自定义提示的失败响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param msg 返回给调用方的提示
+     * @return 使用默认失败码的失败响应
+     */
     public static <T> R<T> no(String msg) {
         return restResult(null, FAIL, msg);
     }
 
+    /**
+     * 构建带业务数据的失败响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param data 随错误返回的业务数据
+     * @return 使用默认失败码的失败响应
+     */
     public static <T> R<T> no(T data) {
         return restResult(data, FAIL, "操作失败");
     }
 
+    /**
+     * 构建带数据和自定义提示的失败响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param data 随错误返回的业务数据
+     * @param msg 返回给调用方的提示
+     * @return 使用默认失败码的失败响应
+     */
     public static <T> R<T> no(T data, String msg) {
         return restResult(data, FAIL, msg);
     }
 
+    /**
+     * 构建指定业务码和提示的失败响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param code 业务错误码
+     * @param msg 返回给调用方的提示
+     * @return 使用传入业务码的失败响应
+     */
     public static <T> R<T> no(int code, String msg) {
         return restResult(null, code, msg);
     }
 
+    /**
+     * 使用指定的业务码、提示和数据构建响应。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param data 业务数据
+     * @param code 业务状态码
+     * @param msg 返回给调用方的提示
+     * @return 填充后的统一响应
+     */
     private static <T> R<T> restResult(T data, int code, String msg) {
         R<T> apiResult = new R<T>();
         apiResult.setCode(code);
@@ -97,10 +185,24 @@ public class R<T> implements Serializable {
         return apiResult;
     }
 
+    /**
+     * 判断调用是否未返回成功业务码。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param ret 待检查的响应
+     * @return 响应为空或业务码不为 200 时返回 true
+     */
     public static <T> Boolean isError(R<T> ret) {
         return !isSuccess(ret);
     }
 
+    /**
+     * 判断调用是否返回成功业务码。
+     *
+     * @param <T> 响应中的业务数据类型
+     * @param ret 待检查的响应
+     * @return 响应非空且业务码为 200 时返回 true
+     */
     public static <T> Boolean isSuccess(R<T> ret) {
         return R.SUCCESS == ret.getCode();
     }

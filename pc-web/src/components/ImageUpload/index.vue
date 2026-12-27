@@ -55,32 +55,54 @@ import {uploadFile} from '@/api/common'
 import Sortable, {type SortableEvent} from 'sortablejs'
 import type {UploadFileResult} from '@/types/api/common'
 
+/** 上传列表中的图片记录。 */
 interface UploadImageItem {
+  /** 文件在当前上传列表内的标识。 */
   uid?: number;
+  /** 原始文件名。 */
   name: string;
+  /** 文件访问地址。 */
   url: string;
 }
 
+/** 允许传入的图片地址、图片记录或混合列表。 */
 type UploadValue = string | UploadImageItem | (string | UploadImageItem)[]
+/** 图片数量、格式和上传交互限制。 */
 interface UploadProps {
+  /** 当前绑定的文件值。 */
   modelValue?: UploadValue
+  /** 允许的文件数量。 */
   limit?: number
+  /** 单个文件大小上限（MiB）。 */
   fileSize?: number
+  /** 允许的文件扩展名。 */
   fileType?: string[]
+  /** 是否显示上传限制说明。 */
   isShowTip?: boolean
+  /** 是否禁用上传操作。 */
   disabled?: boolean
+  /** 是否启用拖动排序。 */
   drag?: boolean
 }
 
+/** 上传状态和图片值变更事件。 */
 interface UploadEvents {
+  /** 通知父组件上传状态发生变化。 */
   (event: 'uploading', busy: boolean): void
+  /** 同步绑定值。 */
   (event: 'update:modelValue', value: string): void
 }
 
+/** 合并默认值后的图片上传配置。 */
 type ResolvedUploadProps = Required<Omit<UploadProps, 'modelValue'>> & Pick<UploadProps, 'modelValue'>
 const props: Readonly<ResolvedUploadProps> = withDefaults(defineProps<UploadProps>(), {
   limit: 5,
   fileSize: 5, // MB
+  /**
+   * 创建当前上传组件默认允许的扩展名列表。
+   *
+   * @returns 默认扩展名数组
+   */
   fileType: (): string[] => ["png", "jpg", "jpeg"],
   isShowTip: true,
   disabled: false,
@@ -122,6 +144,12 @@ watch((): UploadValue | undefined => props.modelValue, (val: UploadValue | undef
 }, {deep: true, immediate: true})
 
 // 上传前校验
+/**
+ * 按组件的文件类型和大小限制校验本次选择。
+ *
+ * @param file - 待上传的原始文件
+ * @returns 满足上传条件时为 true
+ */
 function handleBeforeUpload(file: UploadRawFile): boolean {
   const extension: string | undefined = file.name.split('.').pop()?.toLowerCase()
   const allowed: boolean = !props.fileType.length || props.fileType.some((type: string): boolean => type.toLowerCase() === extension)
@@ -145,11 +173,18 @@ function handleBeforeUpload(file: UploadRawFile): boolean {
 }
 
 // 文件个数超出
+/** 在选择数量超过组件限制时提示最大文件数。 */
 function handleExceed(): void {
   modal.msgError(`上传文件数量不能超过 ${props.limit} 个!`)
 }
 
 // 上传成功回调
+/**
+ * 仅接收仍在等待的上传结果，并在批次完成后合并文件地址。
+ *
+ * @param event - 包含 url 的上传结果
+ * @param file - 对应的上传文件
+ */
 function handleUploadSuccess({url}: UploadFileResult, file: UploadFile): void {
   if (!pending.delete(file.uid)) return
   uploadList.value.push({name: url, url})
@@ -157,6 +192,12 @@ function handleUploadSuccess({url}: UploadFileResult, file: UploadFile): void {
 }
 
 // 删除图片
+/**
+ * 移除待上传图片或已完成图片，避免并发上传期间错删列表项。
+ *
+ * @param file - 请求移除的图片
+ * @returns 允许上传组件移除该条目时为 true
+ */
 function handleDelete(file: UploadFile): boolean {
   if (file.status === 'uploading' || file.status === 'ready') {
     pending.delete(file.uid)
@@ -174,6 +215,7 @@ function handleDelete(file: UploadFile): boolean {
 }
 
 // 上传结束处理
+/** 所有在途上传结束后将本批成功项合并到列表并同步绑定值。 */
 function uploadedSuccessfully(): void {
   if (!uploading.value && uploadList.value.length) {
     fileList.value = fileList.value.filter((f: UploadImageItem): boolean => f.url !== undefined).concat(uploadList.value)
@@ -183,6 +225,12 @@ function uploadedSuccessfully(): void {
 }
 
 // 上传失败
+/**
+ * 结束失败文件的等待状态，忽略主动取消并检查本批是否完成。
+ *
+ * @param error - 上传失败原因
+ * @param file - 失败的文件
+ */
 function handleUploadError(error: Error, file: UploadFile): void {
   if (!pending.delete(file.uid)) return
   if (!axios.isCancel(error)) modal.msgError(error.message || '上传图片失败')
@@ -190,12 +238,24 @@ function handleUploadError(error: Error, file: UploadFile): void {
 }
 
 // 预览
+/**
+ * 使用选中的图片地址打开预览弹窗。
+ *
+ * @param file - 需要预览的图片
+ */
 function handlePictureCardPreview(file: UploadFile): void {
   dialogImageUrl.value = file.url || ''
   dialogVisible.value = true
 }
 
 // 对象转成指定字符串分隔
+/**
+ * 按当前展示顺序将文件地址拼接为表单值。
+ *
+ * @param list - 已上传文件列表
+ * @param separator - 地址间隔符，缺省使用逗号
+ * @returns 拼接后的文件地址文本
+ */
 function listToString(list: UploadImageItem[], separator?: string): string {
   let strs: string = ""
   separator = separator || ","
@@ -214,7 +274,9 @@ onMounted((): void => {
       const element: HTMLElement | null | undefined = imageUpload.value?.$el.querySelector<HTMLElement>('.el-upload-list')
       if (element) {
         Sortable.create(element, {
+          // 检查当前上传状态是否允许拖动排序。
           onMove: (): boolean => !uploading.value,
+          // 按拖动前后的下标移动条目并同步新的文件顺序。
           onEnd: (evt: SortableEvent): void => {
             const movedItem: UploadImageItem = fileList.value.splice(evt.oldIndex, 1)[0]
             fileList.value.splice(evt.newIndex, 0, movedItem)

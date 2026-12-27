@@ -43,6 +43,7 @@ watchEffect((): void => {
   addIframe()
 })
 
+/** 将当前内链页面加入已打开的内嵌页面集合。 */
 function addIframe(): void {
   if (route.meta.link) {
     useTagsViewStore().addIframeView(route)

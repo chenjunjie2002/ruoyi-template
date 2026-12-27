@@ -2,9 +2,13 @@ import * as XLSX from '@e965/xlsx'
 import {unzipSync, type UnzipFileInfo} from 'fflate'
 
 // 只读首张工作表的文本，不执行公式、宏，也不向外部服务发送工作簿。
+/** Excel 预览读取首个工作表的最大行数。 */
 const maxRows: number = 50
+/** Excel 预览展示的最大列数。 */
 const maxCols: number = 20
+/** 预览 XLSX 前允许的解压总字节数上限。 */
 const maxArchiveBytes: number = 32 * 1024 * 1024
+/** 预览 XLSX 前允许的压缩包条目数上限。 */
 const maxEntries: number = 1024
 self.onmessage = (event: MessageEvent<ArrayBuffer>): void => {
     try {

@@ -10,29 +10,7 @@ import {createRouter, createWebHistory} from 'vue-router'
 /* Layout */
 import Layout from '@/layout/index.vue'
 
-/**
- * Note: 路由配置项
- *
- * hidden: true                     // 当设置 true 的时候该路由不会再侧边栏出现 如401，login等页面，或者如一些编辑页面/edit/1
- * alwaysShow: true                 // 当你一个路由下面的 children 声明的路由大于1个时，自动会变成嵌套的模式--如组件页面
- *                                  // 只有一个时，会将那个子路由当做根路由显示在侧边栏--如引导页面
- *                                  // 若你想不管路由下面的 children 声明的个数都显示你的根路由
- *                                  // 你可以设置 alwaysShow: true，这样它就会忽略之前定义的规则，一直显示根路由
- * redirect: noRedirect             // 当设置 noRedirect 的时候该路由在面包屑导航中不可被点击
- * name:'router-name'               // 设定路由的名字，一定要填写不然使用<keep-alive>时会出现各种问题
- * query: '{"id": 1, "name": 'ry'}' // 访问路由的默认传递参数
- * roles: ['admin', 'common']       // 访问路由的角色权限
- * permissions: ['a:a:a', 'b:b:b']  // 访问路由的菜单权限
- * meta : {
- noCache: true                   // 如果设置为true，则不会被 <keep-alive> 缓存(默认 false)
- title: 'title'                  // 设置该路由在侧边栏和面包屑中展示的名字
- icon: 'svg-name'                // 设置该路由的图标，对应路径src/assets/icons/svg
- breadcrumb: false               // 如果设置为false，则不会在breadcrumb面包屑中显示
- activeMenu: '/system/user'      // 当路由设置了该属性，则会高亮相对应的侧边栏。
- }
- */
-
-// 公共路由
+/** 无需动态加载菜单即可注册的基础路由。 */
 export const constantRoutes: AppRoute[] = [
     {
         path: '/redirect',
@@ -41,27 +19,52 @@ export const constantRoutes: AppRoute[] = [
         children: [
             {
                 path: '/redirect/:path(.*)',
+                /**
+                 * 按需加载路由重定向页面。
+                 *
+                 * @returns 对应的 Vue 页面模块
+                 */
                 component: (): Promise<{default: RouteComponent}> => import('@/views/redirect/index.vue')
             }
         ]
     },
     {
         path: '/login',
+        /**
+         * 按需加载登录页面。
+         *
+         * @returns 对应的 Vue 页面模块
+         */
         component: (): Promise<{default: RouteComponent}> => import('@/views/login.vue'),
         hidden: true
     },
     {
         path: '/register',
+        /**
+         * 按需加载用户注册页面。
+         *
+         * @returns 对应的 Vue 页面模块
+         */
         component: (): Promise<{default: RouteComponent}> => import('@/views/register.vue'),
         hidden: true
     },
     {
         path: "/:pathMatch(.*)*",
+        /**
+         * 按需加载页面不存在提示页面。
+         *
+         * @returns 对应的 Vue 页面模块
+         */
         component: (): Promise<{default: RouteComponent}> => import('@/views/error/404.vue'),
         hidden: true
     },
     {
         path: '/401',
+        /**
+         * 按需加载无权限提示页面。
+         *
+         * @returns 对应的 Vue 页面模块
+         */
         component: (): Promise<{default: RouteComponent}> => import('@/views/error/401.vue'),
         hidden: true
     },
@@ -72,6 +75,11 @@ export const constantRoutes: AppRoute[] = [
         children: [
             {
                 path: '/index',
+                /**
+                 * 按需加载首页页面。
+                 *
+                 * @returns 对应的 Vue 页面模块
+                 */
                 component: (): Promise<{default: RouteComponent}> => import('@/views/index.vue'),
                 name: 'Index',
                 meta: {title: '首页', icon: 'dashboard', affix: true}
@@ -80,6 +88,11 @@ export const constantRoutes: AppRoute[] = [
     },
     {
         path: '/lock',
+        /**
+         * 按需加载锁屏页面。
+         *
+         * @returns 对应的 Vue 页面模块
+         */
         component: (): Promise<{default: RouteComponent}> => import('@/views/lock.vue'),
         hidden: true,
         meta: {title: '锁定屏幕'}
@@ -92,6 +105,11 @@ export const constantRoutes: AppRoute[] = [
         children: [
             {
                 path: 'profile/:activeTab?',
+                /**
+                 * 按需加载个人中心页面。
+                 *
+                 * @returns 对应的 Vue 页面模块
+                 */
                 component: (): Promise<{default: RouteComponent}> => import('@/views/system/user/profile/index.vue'),
                 name: 'Profile',
                 meta: {title: '个人中心', icon: 'user'}
@@ -101,6 +119,7 @@ export const constantRoutes: AppRoute[] = [
 ]
 
 // 字典数据沿用字典管理的查询权限和菜单，保留独立的记录历史入口。
+/** 支持从管理页进入变更历史的业务模块。 */
 const changePages: { resource: string; key: string; title: string }[] = [
     {key: 'user', title: '用户变更日志'},
     {key: 'role', title: '角色变更日志'},
@@ -113,9 +132,10 @@ const changePages: { resource: string; key: string; title: string }[] = [
     {key: 'notice', title: '公告变更日志'}
 ].map((page: { key: string; title: string }): { resource: string; key: string; title: string } => ({...page, resource: page.key === 'data' ? 'dict' : page.key}))
 
+/** 可进入变更日志页面的业务查询权限集合。 */
 export const changePermissions: string[] = [...new Set<string>(changePages.map((page: { resource: string; key: string; title: string }): string => 'system:' + page.resource + ':query'))]
 
-// 动态路由，基于用户权限动态去加载
+/** 按用户权限追加的业务详情与授权路由。 */
 export const dynamicRoutes: AppRoute[] = [
     ...changePages.map(({key, title, resource}: { resource: string; key: string; title: string }): AppRoute => ({
         path: '/system/' + key + '-changes',
@@ -139,6 +159,11 @@ export const dynamicRoutes: AppRoute[] = [
         children: [
             {
                 path: 'role/:userId(\\d+)',
+                /**
+                 * 按需加载用户角色分配页面。
+                 *
+                 * @returns 对应的 Vue 页面模块
+                 */
                 component: (): Promise<{default: RouteComponent}> => import('@/views/system/user/authRole.vue'),
                 name: 'AuthRole',
                 meta: {title: '分配角色', activeMenu: '/system/user'}
@@ -153,6 +178,11 @@ export const dynamicRoutes: AppRoute[] = [
         children: [
             {
                 path: 'user/:roleId(\\d+)',
+                /**
+                 * 按需加载角色用户分配页面。
+                 *
+                 * @returns 对应的 Vue 页面模块
+                 */
                 component: (): Promise<{default: RouteComponent}> => import('@/views/system/role/authUser.vue'),
                 name: 'AuthUser',
                 meta: {title: '分配用户', activeMenu: '/system/role'}
@@ -167,6 +197,11 @@ export const dynamicRoutes: AppRoute[] = [
         children: [
             {
                 path: 'index/:dictId(\\d+)',
+                /**
+                 * 按需加载字典数据管理页面。
+                 *
+                 * @returns 对应的 Vue 页面模块
+                 */
                 component: (): Promise<{default: RouteComponent}> => import('@/views/system/dict/data.vue'),
                 name: 'Data',
                 meta: {title: '字典数据', activeMenu: '/system/dict'}
@@ -175,9 +210,18 @@ export const dynamicRoutes: AppRoute[] = [
     }
 ]
 
+/** PC 端路由实例，基础路由在初始化时注册。 */
 const router: Router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     routes: constantRoutes as RouteRecordRaw[],
+    /**
+     * 返回历史记录中的滚动位置，新页面默认从顶部显示。
+     *
+     * @param _to - 目标路由
+     * @param _from - 前一条路由
+     * @param savedPosition - 历史记录中保存的坐标，无记录时为 null
+     * @returns 本次导航使用的滚动坐标
+     */
     scrollBehavior(_to: RouteLocationNormalizedGeneric, _from: RouteLocationNormalizedLoadedGeneric, savedPosition: {left: number, top: number} | null): {left: number, top: number} | { top: number } {
         if (savedPosition) {
             return savedPosition

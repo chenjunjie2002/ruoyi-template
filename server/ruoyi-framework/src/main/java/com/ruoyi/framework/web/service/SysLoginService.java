@@ -50,38 +50,46 @@ import javax.imageio.ImageIO;
  */
 @Component
 public class SysLoginService {
+    /** 签发和管理登录会话令牌的服务。 */
     @Autowired
     private TokenService tokenService;
 
+    /** 校验账号及密码的认证管理器。 */
     @Resource
     private AuthenticationManager authenticationManager;
 
+    /** 存储及消费验证码答案的缓存服务。 */
     @Autowired
     private RedisCache redisCache;
 
+    /** 查询和维护系统用户信息的服务。 */
     @Autowired
     private ISysUserService userService;
 
+    /** 读取验证码等系统开关的参数服务。 */
     @Autowired
     private ISysConfigService configService;
 
+    /** 加载并刷新登录用户权限的服务。 */
     @Autowired
     private SysPermissionService permissionService;
 
+    /** 生成字符验证码的组件。 */
     @Resource(name = "captchaProducer")
     private Producer captchaProducer;
 
+    /** 生成算术验证码的组件。 */
     @Resource(name = "captchaProducerMath")
     private Producer captchaProducerMath;
 
     /**
-     * 登录验证
+     * 完成前置校验和身份认证，记录登录信息并签发访问令牌。
      *
-     * @param username 用户名
-     * @param password 密码
-     * @param code     验证码
-     * @param uuid     唯一标识
-     * @return 结果
+     * @param username 登录账号
+     * @param password 登录密码
+     * @param code 图形验证码
+     * @param uuid 验证码缓存标识
+     * @return 本次登录的访问令牌
      */
     public String login(String username, String password, String code, String uuid) {
         // 验证码校验
@@ -114,12 +122,11 @@ public class SysLoginService {
     }
 
     /**
-     * 校验验证码
+     * 启用验证码时读取并消费缓存答案，校验用户输入。
      *
-     * @param username 用户名
-     * @param code     验证码
-     * @param uuid     唯一标识
-     * @return 结果
+     * @param username 用于记录校验失败日志的账号
+     * @param code 用户输入的验证码
+     * @param uuid 本次验证码的缓存标识
      */
     public void validateCaptcha(String username, String code, String uuid) {
         boolean captchaEnabled = configService.selectCaptchaEnabled();
@@ -139,10 +146,10 @@ public class SysLoginService {
     }
 
     /**
-     * 登录前置校验
+     * 在身份认证前校验账号、密码和来源 IP。
      *
-     * @param username 用户名
-     * @param password 用户密码
+     * @param username 登录账号
+     * @param password 登录密码
      */
     public void loginPreCheck(String username, String password) {
         // 用户名或密码为空 错误
@@ -171,15 +178,19 @@ public class SysLoginService {
     }
 
     /**
-     * 记录登录信息
+     * 更新用户最近一次登录的时间和 IP 地址。
      *
-     * @param userId 用户ID
+     * @param userId 登录用户标识
      */
     public void recordLoginInfo(String userId) {
         userService.updateLoginInfo(userId, IpUtils.getIpAddr(), DateUtils.getNowDate());
     }
 
-    /** 撤销当前令牌并记录退出事件。 */
+    /**
+     * 移除当前会话并异步记录退出日志。
+     *
+     * @return 本地化的退出成功提示
+     */
     public String logout() {
         LoginUser user = SecurityUtils.getLoginUser();
         tokenService.delLoginUser(user.getToken());
@@ -188,7 +199,11 @@ public class SysLoginService {
         return message;
     }
 
-    /** 同步当前会话的授权，并计算密码提醒。 */
+    /**
+     * 获取当前登录用户的资料和授权信息。
+     *
+     * @return 当前账号的登录信息
+     */
     public SysLoginInfoVo currentInfo() {
         LoginUser loginUser = SecurityUtils.getLoginUser();
         Set<String> previous = loginUser.getPermissions();
@@ -216,6 +231,11 @@ public class SysLoginService {
                         || DateUtils.differentDaysByMillisecond(DateUtils.getNowDate(), updated) > validDays));
     }
 
+    /**
+     * 验证当前账号的密码以解除页面锁定。
+     *
+     * @param unlockScreenDto 包含解锁密码的请求
+     */
     public void unlock(UnlockScreenDto unlockScreenDto) {
         SysUser user = userService.selectUserByUserName(SecurityUtils.getUsername());
         if (user == null) {
@@ -226,6 +246,11 @@ public class SysLoginService {
         }
     }
 
+    /**
+     * 按系统配置生成登录验证码并缓存正确答案。
+     *
+     * @return 验证码开关、图片和校验标识
+     */
     public CaptchaVo captcha() {
         boolean enabled = configService.selectCaptchaEnabled();
         CaptchaVo result = new CaptchaVo().setCaptchaEnabled(enabled);

@@ -39,13 +39,22 @@ public class SysRoleDept extends BaseEntity {
     @NotBlank(message = "部门ID，关联 sys_dept.id不能为空")
     private String sysDeptId;
 
+    /** 角色编号对应的数据库列名 */
     public static final String COL_SYS_ROLE_ID = "sys_role_id";
+    /** 部门编号对应的数据库列名 */
     public static final String COL_SYS_DEPT_ID = "sys_dept_id";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
 }

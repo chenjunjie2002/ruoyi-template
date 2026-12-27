@@ -29,127 +29,132 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     private static final char ASTERISK = '*';
 
     /**
-     * 获取参数不为空值
+     * 当原值为 null 时选用默认值。
      *
-     * @param value defaultValue 要判断的value
-     * @return value 返回值
+     * @param <T> 原值及备用值的类型
+     * @param value 原值
+     * @param defaultValue 原值为 null 时使用的值
+     * @return 原值或默认值
      */
     public static <T> T nvl(T value, T defaultValue) {
         return value != null ? value : defaultValue;
     }
 
     /**
-     * * 判断一个Collection是否为空， 包含List，Set，Queue
+     * 判断集合是否为 null 或不含元素。
      *
-     * @param coll 要判断的Collection
-     * @return true：为空 false：非空
+     * @param coll 待检查的集合
+     * @return 为 null 或不含元素时为 true
      */
     public static boolean isEmpty(Collection<?> coll) {
         return isNull(coll) || coll.isEmpty();
     }
 
     /**
-     * * 判断一个Collection是否非空，包含List，Set，Queue
+     * 判断集合是否包含元素。
      *
-     * @param coll 要判断的Collection
-     * @return true：非空 false：空
+     * @param coll 待检查的集合
+     * @return 非 null 且至少含有一个元素时为 true
      */
     public static boolean isNotEmpty(Collection<?> coll) {
         return !isEmpty(coll);
     }
 
     /**
-     * * 判断一个对象数组是否为空
+     * 判断对象数组是否为 null 或不含元素。
      *
-     * @param objects 要判断的对象数组
-     *                * @return true：为空 false：非空
+     * @param objects 待检查的对象数组
+     * @return 为 null 或不含元素时为 true
      */
     public static boolean isEmpty(Object[] objects) {
         return isNull(objects) || (objects.length == 0);
     }
 
     /**
-     * * 判断一个对象数组是否非空
+     * 判断对象数组是否包含元素。
      *
-     * @param objects 要判断的对象数组
-     * @return true：非空 false：空
+     * @param objects 待检查的对象数组
+     * @return 非 null 且至少含有一个元素时为 true
      */
     public static boolean isNotEmpty(Object[] objects) {
         return !isEmpty(objects);
     }
 
     /**
-     * * 判断一个Map是否为空
+     * 判断映射表是否为 null 或不含元素。
      *
-     * @param map 要判断的Map
-     * @return true：为空 false：非空
+     * @param map 待检查的映射表
+     * @return 为 null 或不含元素时为 true
      */
     public static boolean isEmpty(Map<?, ?> map) {
         return isNull(map) || map.isEmpty();
     }
 
     /**
-     * * 判断一个Map是否为空
+     * 判断映射表是否包含元素。
      *
-     * @param map 要判断的Map
-     * @return true：非空 false：空
+     * @param map 待检查的映射表
+     * @return 非 null 且至少含有一个元素时为 true
      */
     public static boolean isNotEmpty(Map<?, ?> map) {
         return !isEmpty(map);
     }
 
     /**
-     * * 判断一个字符串是否为空串
+     * 判断字符串是否为 null 或去除两端空格后为空串。
      *
-     * @param str String
-     * @return true：为空 false：非空
+     * @param str 待检查的字符串
+     * @return 为 null 或去除两端空格后为空串时为 true
      */
     public static boolean isEmpty(String str) {
         return isNull(str) || NULLSTR.equals(str.trim());
     }
 
     /**
-     * * 判断一个字符串是否为非空串
+     * 判断字符串是否包含有效文本。
      *
-     * @param str String
-     * @return true：非空串 false：空串
+     * @param str 待检查的字符串
+     * @return 非 null 且去除两端空格后仍有内容时为 true
      */
     public static boolean isNotEmpty(String str) {
         return !isEmpty(str);
     }
 
     /**
-     * * 判断一个对象是否为空
+     * 检查对象引用是否为空。
      *
-     * @param object Object
-     * @return true：为空 false：非空
+     * @param object 待检查的对象
+     * @return 引用为 null 时为 true
      */
     public static boolean isNull(Object object) {
         return object == null;
     }
 
     /**
-     * * 判断一个对象是否非空
+     * 检查对象引用是否存在。
      *
-     * @param object Object
-     * @return true：非空 false：空
+     * @param object 待检查的对象
+     * @return 引用不为 null 时为 true
      */
     public static boolean isNotNull(Object object) {
         return !isNull(object);
     }
 
     /**
-     * * 判断一个对象是否是数组类型（Java基本型别的数组）
+     * 检查对象的实际类型是否为数组。
      *
-     * @param object 对象
-     * @return true：是数组 false：不是数组
+     * @param object 待检查的对象
+     * @return 基本类型数组和对象数组均返回 true
      */
     public static boolean isArray(Object object) {
         return isNotNull(object) && object.getClass().isArray();
     }
 
     /**
-     * 去空格
+     * 去掉字符串首尾的空白。
+     *
+     * @param str 原始字符串
+     * @return 清理后的文本，输入为 null 时返回空字符串
      */
     public static String trim(String str) {
         return (str == null ? "" : str.trim());
@@ -190,11 +195,11 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 截取字符串
+     * 从指定位置截取到末尾，负下标从末尾计算。
      *
-     * @param str   字符串
-     * @param start 开始
-     * @return 结果
+     * @param str 原始文本
+     * @param start 包含在结果中的起始下标
+     * @return 截取后的文本，输入为空或起点越过末尾时返回空字符串
      */
     public static String substring(final String str, int start) {
         if (str == null) {
@@ -216,12 +221,12 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 截取字符串
+     * 按起止下标截取文本，负下标从末尾计算。
      *
-     * @param str   字符串
-     * @param start 开始
-     * @param end   结束
-     * @return 结果
+     * @param str 原始文本
+     * @param start 起始下标，包含该位置
+     * @param end 结束下标，不含该位置
+     * @return 截取后的文本，起点晚于终点时返回空字符串
      */
     public static String substring(final String str, int start, int end) {
         if (str == null) {
@@ -276,15 +281,21 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 判断是否为空，并且不是空白字符
+     * 检查字符串是否包含非空白字符。
      *
-     * @param str 要判断的value
-     * @return 结果
+     * @param str 可能为 null 的字符串
+     * @return 至少含一个非空白字符时为 true
      */
     public static boolean hasText(String str) {
         return (str != null && !str.isEmpty() && containsText(str));
     }
 
+    /**
+     * 逐字符检查文本中是否存在非空白字符。
+     *
+     * @param str 非 null 字符串
+     * @return 至少含一个非空白字符时为 true
+     */
     private static boolean containsText(CharSequence str) {
         int strLen = str.length();
         for (int i = 0; i < strLen; i++) {
@@ -316,45 +327,45 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 是否为http(s)://开头
+     * 判断链接是否使用 HTTP 或 HTTPS 协议。
      *
-     * @param link 链接
-     * @return 结果
+     * @param link 待判断的链接
+     * @return 链接使用 HTTP 或 HTTPS 时为 true
      */
     public static boolean ishttp(String link) {
         return StringUtils.startsWithAny(link, Constants.HTTP, Constants.HTTPS);
     }
 
     /**
-     * 字符串转set
+     * 按分隔规则拆分文本、过滤空白片段并去重。
      *
-     * @param str 字符串
-     * @param sep 分隔符
-     * @return set集合
+     * @param str 待拆分文本
+     * @param sep 分隔符正则表达式
+     * @return 去重后的非空白片段
      */
     public static final Set<String> str2Set(String str, String sep) {
         return new HashSet<String>(str2List(str, sep, true, false));
     }
 
     /**
-     * 字符串转list
+     * 按分隔规则拆分文本并过滤空白片段。
      *
-     * @param str 字符串
-     * @param sep 分隔符
-     * @return list集合
+     * @param str 待拆分文本
+     * @param sep 分隔符正则表达式
+     * @return 按原顺序保留的非空白片段
      */
     public static final List<String> str2List(String str, String sep) {
         return str2List(str, sep, true, false);
     }
 
     /**
-     * 字符串转list
+     * 按指定规则拆分文本并处理各片段的空白字符。
      *
-     * @param str         字符串
-     * @param sep         分隔符
-     * @param filterBlank 过滤纯空白
-     * @param trim        去掉首尾空白
-     * @return list集合
+     * @param str 待拆分文本
+     * @param sep 分隔符正则表达式
+     * @param filterBlank 是否过滤纯空白片段
+     * @param trim 是否去掉各片段首尾空白
+     * @return 按原顺序处理后的文本列表
      */
     public static final List<String> str2List(String str, String sep, boolean filterBlank, boolean trim) {
         List<String> list = new ArrayList<String>();
@@ -381,11 +392,11 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 判断给定的collection列表中是否包含数组array 判断给定的数组array中是否包含给定的元素value
+     * 判断集合与候选数组是否有共同元素。
      *
-     * @param collection 给定的集合
-     * @param array      给定的数组
-     * @return boolean 结果
+     * @param collection 待匹配的字符串集合
+     * @param array 候选字符串
+     * @return 至少存在一个共同元素时为 true
      */
     public static boolean containsAny(Collection<String> collection, String... array) {
         if (isEmpty(collection) || isEmpty(array)) {
@@ -401,11 +412,11 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 查找指定字符串是否包含指定字符串列表中的任意一个字符串同时串忽略大小写
+     * 忽略大小写查找任意候选子串。
      *
-     * @param cs                  指定字符串
-     * @param searchCharSequences 需要检查的字符串数组
-     * @return 是否包含任意一个字符串
+     * @param cs 待搜索的字符串
+     * @param searchCharSequences 候选子串
+     * @return 至少包含一个候选子串时为 true
      */
     public static boolean containsAnyIgnoreCase(CharSequence cs, CharSequence... searchCharSequences) {
         if (isEmpty(cs) || isEmpty(searchCharSequences)) {
@@ -420,7 +431,10 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 驼峰转下划线命名
+     * 将驼峰形式的名称转换为小写下划线形式。
+     *
+     * @param str 待转换的名称
+     * @return 下划线分隔的名称，输入为 null 时返回 null
      */
     public static String toUnderScoreCase(String str) {
         if (str == null) {
@@ -507,8 +521,10 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 驼峰式命名法
-     * 例如：user_name->userName
+     * 将下划线分隔的名称转换为小驼峰形式。
+     *
+     * @param s 待转换的名称
+     * @return 转换后的名称，不含下划线时返回原文
      */
     public static String toCamelCase(String s) {
         if (s == null) {
@@ -555,20 +571,24 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
-     * 判断url是否与规则配置:
-     * ? 表示单个字符;
-     * * 表示一层路径内的任意字符串，不可跨层级;
-     * ** 表示任意层路径;
+     * 用 Ant 路径规则匹配 URL，支持单字符、单层和多层通配符。
      *
-     * @param pattern 匹配规则
-     * @param url     需要匹配的url
-     * @return
+     * @param pattern 路径匹配模式
+     * @param url 待校验的 URL
+     * @return 完整路径匹配时为 true
      */
     public static boolean isMatch(String pattern, String url) {
         AntPathMatcher matcher = new AntPathMatcher();
         return matcher.match(pattern, url);
     }
 
+    /**
+     * 将对象按调用方指定的类型返回。
+     *
+     * @param <T> 调用方期望的目标类型
+     * @param obj 待转换的对象
+     * @return 目标类型的引用
+     */
     @SuppressWarnings("unchecked")
     public static <T> T cast(Object obj) {
         return (T) obj;

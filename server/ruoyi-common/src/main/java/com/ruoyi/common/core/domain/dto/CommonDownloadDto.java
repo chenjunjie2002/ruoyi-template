@@ -14,7 +14,9 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class CommonDownloadDto {
+    /** 下载目录内的临时文件名 */
     @NotBlank
     private String fileName;
+    /** 下载后是否删除服务端临时文件，默认 false */
     private boolean delete;
 }

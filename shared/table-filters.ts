@@ -1,34 +1,117 @@
 import {rootId} from './ui-fields'
 
+/**
+ * 业务列表筛选和详情配置中可使用的资源标识。
+ *
+ * @see {@link schema}
+ */
 export type FilterResource =
   | 'region' | 'files' | 'uploads' | 'changes' | 'user' | 'role' | 'menu' | 'dept' | 'post'
   | 'dict' | 'data' | 'config' | 'notice' | 'read' | 'operlog' | 'logininfor' | 'online'
 
+/** 系统内置筛选选项，键为提交给接口的值，属性值为界面显示文本。 */
 interface FilterOptions {
+  /**
+   * 文件来源，resource 文件资源中心，attachment 通用附件，avatar 个人头像，notice 通知公告
+   *
+   * @see {@link uploadSources}
+   * @see [FileSource.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/FileSource.java)
+   */
   fileSource: Record<'resource' | 'attachment' | 'avatar' | 'notice', string>
+  /**
+   * 传输状态，waiting 等待，uploading 上传中，done 完成，failed 失败，cancelled 已取消，interrupted 已中断
+   *
+   * @see {@link uploadStatuses}
+   */
   transferState: Record<'waiting' | 'uploading' | 'done' | 'failed' | 'cancelled' | 'interrupted', string>
+  /**
+   * 用户类型，00 系统用户
+   *
+   * @see [UserType.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/UserType.java)
+   */
   userType: Record<'00', string>
+  /**
+   * 密码设置状态，0 未设置，1 已设置
+   *
+   * @see [BinaryFlag.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/BinaryFlag.java)
+   */
   passwordSet: Record<'0' | '1', string>
+  /**
+   * 数据范围，1 全部，2 自定义，3 本部门，4 本部门及下级，5 仅本人
+   *
+   * @see [DataScopeType.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DataScopeType.java)
+   */
   dataScope: Record<'1' | '2' | '3' | '4' | '5', string>
+  /**
+   * 勾选父子联动，0 否，1 是
+   *
+   * @see [BinaryFlag.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/BinaryFlag.java)
+   */
   strict: Record<'0' | '1', string>
+  /**
+   * 菜单节点类型，M 目录，C 菜单，F 按钮
+   *
+   * @see [MenuType.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/MenuType.java)
+   */
   menuType: Record<'M' | 'C' | 'F', string>
+  /**
+   * 是否外链，0 是，1 否
+   *
+   * @see [MenuFrame.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/MenuFrame.java)
+   */
   isFrame: Record<'0' | '1', string>
+  /**
+   * 是否缓存页面，0 是，1 否
+   *
+   * @see [MenuCache.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/MenuCache.java)
+   */
   isCache: Record<'0' | '1', string>
+  /**
+   * 字典标签样式，default 默认，primary 主要，success 成功，info 信息，warning 警告，danger 危险
+   *
+   * @see [DictListClass.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DictListClass.java)
+   */
   listClass: Record<'default' | 'primary' | 'success' | 'info' | 'warning' | 'danger', string>
+  /**
+   * 日志来源，CONTROLLER 接口，FEIGN 远程调用，XXL_JOB 定时任务
+   *
+   * @see [LogSource.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/LogSource.java)
+   */
   logSource: Record<'CONTROLLER' | 'FEIGN' | 'XXL_JOB', string>
+  /**
+   * 日志可清理状态，0 不可清理，1 可清理
+   *
+   * @see {@link operLogClearable}
+   */
   clearable: Record<'0' | '1', string>
+  /**
+   * 操作方，0 其他，1 后台用户，2 移动端用户，3 定时任务
+   *
+   * @see [OperatorType.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/OperatorType.java)
+   */
   operatorType: Record<'0' | '1' | '2' | '3', string>
+  /**
+   * 操作日志中的 HTTP 请求方法
+   *
+   * @see [LogRequestMethod.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/LogRequestMethod.java)
+   */
   requestMethod: Record<'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS', string>
 }
 
+/** 单个字段的原始配置，依次是记录字段名、显示名称及筛选类型。 */
 type FieldDefinition = [key: string, label: string, kind: string]
 
+/** 单个资源的快捷筛选顺序、直接入参和字段定义。 */
 interface TableDefinition {
+  /** 快捷筛选字段名，数组顺序决定显示顺序 */
   quick: string[]
+  /** 保留原名提交的字段，其余普通条件加 filter 前缀 */
   direct: string[]
+  /** 参与筛选或详情回显的字段 */
   fields: FieldDefinition[]
 }
 
+/** 共享列表筛选定义，按业务指定可查询字段、取值和默认顺序。 */
 const schema: {options: FilterOptions, tables: Record<FilterResource, TableDefinition>} = {
   "options": {
     "fileSource": {"resource":"文件资源中心","attachment":"通用附件","avatar":"个人头像","notice":"通知公告"},
@@ -358,37 +441,95 @@ const schema: {options: FilterOptions, tables: Record<FilterResource, TableDefin
 }
 
 // 筛选和上传任务的状态、来源名称使用同一份选项。
+/**
+ * 文件来源标识对应的中文名称。
+ *
+ * @see [FileSource.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/FileSource.java)
+ */
 export const uploadSources: FilterOptions['fileSource'] = schema.options.fileSource
+/** 上传任务各阶段对应的显示名称。 */
 export const uploadStatuses: FilterOptions['transferState'] = schema.options.transferState
+/**
+ * 接口、远程调用和定时任务对应的日志来源名称。
+ *
+ * @see [LogSource.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/LogSource.java)
+ */
 export const operLogSources: FilterOptions['logSource'] = schema.options.logSource
+/**
+ * 操作人类型编号与显示名称的映射。
+ *
+ * @see [OperatorType.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/OperatorType.java)
+ */
 export const operLogOperators: FilterOptions['operatorType'] = schema.options.operatorType
+/** 日志是否可清理的筛选选项。 */
 export const operLogClearable: FilterOptions['clearable'] = schema.options.clearable
 
-// 收起筛选面板后，长正文及可能含敏感信息的条件只展示字段名。
+/** 在筛选摘要中仅显示名称的长文本或敏感字段。 */
 export const filterLabelOnly: Set<string> = new Set<string>([
   'operParam', 'requestHeaders', 'requestBody', 'responseHeaders', 'jsonResult',
   'errorMsg', 'noticeContent', 'configValue', 'tokenId'
 ])
 
 // 三端使用相同的字段顺序和参数名。表名、列名和操作符只由服务端的固定查询决定。
-export type FilterOption = {value: string, text: string}
+/** 筛选条件的可选项。 */
+export type FilterOption = {
+  /** 表单提交的选项值 */
+  value: string,
+  /** 移动端和内置选项使用的显示名称 */
+  text: string
+}
+/** 按资源生成的筛选配置，包含展示信息与实际请求参数名。 */
 export type FilterField = {
+  /** 业务记录中的字段名 */
   key: string
+  /** 用户可读的字段名称 */
   label: string
+  /**
+   * 筛选控件或字典类型标识
+   *
+   * @see {@link FilterOptions}
+   */
   kind: string
+  /** 快捷筛选顺序，从 0 开始，负值表示仅在全部条件中显示 */
   quick: number
+  /** 单值条件或时间区间起点对应的请求参数名 */
   param: string
+  /** 时间区间终点对应的请求参数名，非时间字段为空 */
   end: string
+  /**
+   * 内置可选值，需动态加载时为空数组
+   *
+   * @see {@link FilterOptions}
+   */
   options: FilterOption[]
 }
-export type RecordField = {key: string, label: string, value: NonNullable<unknown>}
+/** 业务详情中的单项展示数据。 */
+export type RecordField = {
+  /** 业务记录中的字段名 */
+  key: string,
+  /** 用户可读的字段名称 */
+  label: string,
+  /** 已回显字典标签的字段值，空值以占位符展示 */
+  value: NonNullable<unknown>
+}
+/** 以请求参数名为键的筛选条件或按字段名索引的业务记录。 */
 type FilterModel = Record<string, unknown>
+/** 各端字典选项和内置筛选选项共用的值与标签。 */
 interface Choice {
+  /** 表单提交的选项值 */
   value: string | number
+  /** 移动端和内置选项使用的显示名称 */
   text?: string
+  /** PC 字典选项使用的显示名称 */
   label?: string
 }
 
+/**
+ * 从资源配置生成筛选条件，排除删除标记等系统维护字段。
+ *
+ * @param resource - 已配置的业务列表标识
+ * @returns 带请求参数名、选项及快捷顺序的字段列表
+ */
 export function filterFields(resource: FilterResource): FilterField[] {
   const {quick, direct, fields}: TableDefinition = schema.tables[resource]
   // 系统维护字段不向业务筛选开放。
@@ -407,6 +548,14 @@ export function filterFields(resource: FilterResource): FilterField[] {
 }
 
 // 详情仅展示已声明的业务字段。关联名称取详情数据，筛选用的数值和布尔选项还原为可读文本。
+/**
+ * 按配置提取详情字段，解析父级名称、字典值和内置选项。
+ *
+ * @param resource - 业务列表标识
+ * @param record - 接口返回的记录
+ * @param dictionaries - 以筛选类型为键的字典选项，优先于内置标签
+ * @returns 保留配置顺序的可见字段及当前展示值
+ */
 export function recordFields(resource: FilterResource, record: FilterModel, dictionaries: Record<string, Choice[]> = {}): RecordField[] {
   return filterFields(resource).filter(({key}: FilterField): boolean => key in record && !['ancestors', 'passwordSet'].includes(key))
       .map(({key, label, kind, options}: FilterField): RecordField => {
@@ -422,11 +571,27 @@ export function recordFields(resource: FilterResource, record: FilterModel, dict
       })
 }
 
+/**
+ * 从表单读取适合控件使用的文本，布尔值转为数字字符串。
+ *
+ * @param model - 当前筛选模型
+ * @param field - 字段配置
+ * @param end - 是否读取时间区间的结束参数
+ * @returns 当前筛选值，未设置时为空字符串
+ */
 export function filterValue(model: FilterModel, field: FilterField, end: boolean = false): string {
   const value: unknown = model[end ? field.end : field.param]
   return typeof value === 'boolean' ? String(Number(value)) : String(value ?? '')
 }
 
+/**
+ * 写入或移除查询参数，整型编号保留为十进制文本，可清理标志转为布尔值。
+ *
+ * @param model - 待更新的筛选模型
+ * @param field - 字段配置
+ * @param value - 控件提交的值，空值表示移除
+ * @param end - 是否更新结束参数
+ */
 export function updateFilter(model: FilterModel, field: FilterField, value: unknown, end: boolean = false): void {
   const param: string = end ? field.end : field.param
   // 编号可能超过 JS 的安全整数范围，始终以十进制字符串提交。
@@ -436,12 +601,25 @@ export function updateFilter(model: FilterModel, field: FilterField, value: unkn
   else model[param] = value
 }
 
+/**
+ * 校验非空的整数筛选条件是否符合可带负号的一至二十位十进制格式。
+ *
+ * @param model - 筛选模型
+ * @param field - 待检查的字段配置
+ * @returns 整数条件非空且格式错误时为 true
+ */
 export function invalidInteger(model: FilterModel, field: FilterField): boolean {
   if (field.kind !== 'integer') return false
   const value: string = filterValue(model, field)
   return value !== '' && !/^-?[0-9]{1,20}$/.test(value)
 }
 
+/**
+ * 清除可重置的筛选条件和时间范围，保留上下文及字典类型。
+ *
+ * @param model - 待修改的筛选模型
+ * @param fields - 需要清除的字段配置
+ */
 export function clearFilters(model: FilterModel, fields: FilterField[]): void {
   for (const field of fields) {
     if (field.kind === 'context' || field.kind === 'dictTypes') continue

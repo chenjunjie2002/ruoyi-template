@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+/** 下载用户导入模板的空请求体，提交 JSON 对象 {}。 */
 @Data
 @NoArgsConstructor
 @Accessors(chain = true)

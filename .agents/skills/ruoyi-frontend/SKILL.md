@@ -1,6 +1,6 @@
 ---
 name: ruoyi-frontend
-description: 开发、修复或审查若依基座 PC Web、H5、微信小程序和 shared 的源码与测试。用于 TypeScript 显式类型、公共 API、Hooks、Pinia、常量与工具函数、Vue 页面、表单与列表、鉴权、上传和三端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
+description: 开发、修复或审查若依基座 PC Web、H5、微信小程序和 shared 的源码与测试。用于 TSDoc、接口文档、TypeScript 显式类型、公共 API、Hooks、Pinia、常量与工具函数、Vue 页面、表单与列表、鉴权、上传和三端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
 ---
 
 # 若依前端开发
@@ -12,6 +12,25 @@ description: 开发、修复或审查若依基座 PC Web、H5、微信小程序�
 - 覆盖 `pc-web`、`mini`、`shared` 的自研源码、测试、构建脚本和手写声明。TypeScript 与 Vue 脚本中，`const`、`let`、解构、类字段、参数（含默认值）、函数和回调返回值均显式标注。模板内联回调也写参数和返回类型。无返回值用 `void`，异步用 `Promise<T>`。自研 JS、CJS 和 HTML 内联脚本用 JSDoc 标注。
 - 显式声明组件事件、响应式状态、Pinia 和请求泛型，如 `const loading: Ref<boolean> = ref<boolean>(false)`。类型可复用 `typeof`、`ReturnType` 和已有接口。禁止隐式或显式 `any`、关闭检查或用强制断言掩盖类型错误。外部未知值和异常用 `unknown`，先收窄再读取。
 - TypeScript 的 `for…of`、`for…in` 循环变量不能直接标注，给来源集合或对象明确类型，检查循环项和模板作用域的实际类型。不要手改第三方依赖、`mini/src/uni_modules` 或自动生成的声明来消除类型错误。
+
+## TSDoc 与接口文档（必遵）
+
+- 新增或修改 `shared`、`pc-web`、`mini` 的自研 TypeScript、Vue 脚本、手写声明和测试时，同步编写或更新中文 TSDoc。所有函数、方法、构造器和接口方法签名在声明前写 `/** ... */`，覆盖具名箭头函数、私有方法、API 工厂、Hooks、Pinia 动作、工具函数、页面和组件事件处理方法。方法体内的步骤、分支说明及局部函数注释只用 `//`。
+- 首行说明业务用途。按实际签名写 `@typeParam T - 说明`、`@param 参数名 - 说明` 和 `@returns`，异步方法说明 Promise 完成后的结果，构造器及同步 `void` 方法省略返回说明。调用方需要处理的异常或拒绝条件用 `@throws` 说明。
+- 请求方法标明 HTTP 方法、实际路径、参数约束和响应内容，按需说明权限、分页、二进制下载与副作用。对照后端 Javadoc 和真实 DTO、VO，区分 `R<T>`、`PageRes<T>` 和空响应。共用方法在[共享 API 签名](../../../shared/api/system/notice.ts)维护完整文档，工厂内同名实现和端内直接绑定复用该文档，端内新增行为单独说明。
+- 接口、类型别名、实体模型及其嵌套字段、组件属性和事件签名逐项写清含义，按需说明可选、可空、默认值、单位和格式。业务常量、枚举及各枚举项、固定选项表及其成员都要说明用途与取值含义。
+- 状态、类型、标记等固定选项必须用 `@see` 关联真实定义。同文件可写 `@see {@link 枚举名}`，跨文件用相对链接指向已有常量或枚举。只有后端定义时直接链接 Java 枚举，说明传输编码与含义。列表、筛选、详情和表单中同一语义保持一致，不为注释新增运行时依赖或重复定义。
+
+[公告状态示例](../../../shared/types/system/notice.ts)中的链接相对 `shared/types/system/notice.ts` 解析，其他目录按实际位置调整。
+
+```ts
+/**
+ * 公告状态，0 正常，1 关闭
+ *
+ * @see [NoticeStatus.value](../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/NoticeStatus.java)
+ */
+status?: '0' | '1'
+```
 
 ## 定位实现与复用
 
@@ -88,6 +107,7 @@ description: 开发、修复或审查若依基座 PC Web、H5、微信小程序�
 
 ## 交付自检
 
+- 检查本次新增和修改的声明是否有 TSDoc，核对参数名、返回值、请求路径、字段含义和编码类型，确认 `@see` 及相对链接可解析。批量调整注释时用 TypeScript 语法树和 Vue 单文件组件解析结果检查遗漏及意外的逻辑、模板或样式变化。
 - 按改动验证成功、空结果、无权限、失败重试、重复提交、竞态及长编号精度。变更共用字段时比对各端请求与回显，确认原有业务流程仍可完成。
 - 显式标注需单独检查，`strict` 仍允许推断。批量整改按语法树检查 TS、MTS、Vue 脚本及模板回调。两端应用的 `tsconfig.json` 未包含 `tests`，变更测试时单独做类型检查。
 - PC 在 `pc-web` 运行本地 `vue-tsc --noEmit` 和 `npm run build:prod`。移动端在 `mini` 运行 `npm run type-check`，按受影响平台运行 `npm run build:h5`、`npm run build:mp-weixin`。修改共享业务逻辑时完成两端类型检查和三端构建，并在 `pc-web` 用 Node 24 运行 `node --experimental-strip-types tests/shared.ts`，覆盖[写入字段、字典并发和会话切换](../../../pc-web/tests/shared.ts)。

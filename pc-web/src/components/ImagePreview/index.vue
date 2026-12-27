@@ -21,7 +21,18 @@
 <script setup lang="ts">
 import type {ComputedRef} from 'vue'
 
-const props: { readonly height: string | number; readonly width: string | number; readonly src: string; readonly initialIndex: number; readonly alt: string } = defineProps({
+const props: {
+  /** 缩略图高度。 */
+  readonly height: string | number;
+  /** 缩略图宽度。 */
+  readonly width: string | number;
+  /** 图片来源地址。 */
+  readonly src: string;
+  /** 打开预览时的起始索引。 */
+  readonly initialIndex: number;
+  /** 替代文字。 */
+  readonly alt: string
+} = defineProps({
   initialIndex: {type: Number, default: 0},
   alt: {type: String, default: ''},
   src: {

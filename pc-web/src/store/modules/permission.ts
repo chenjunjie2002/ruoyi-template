@@ -11,15 +11,29 @@ import ParentView from '@/components/ParentView/index.vue'
 import InnerLink from '@/layout/components/InnerLink/index.vue'
 
 // 将排除条件写在同一条 glob 内，避免 Vite 6 在新增、删除页面时漏掉路由更新。
+/** 可用于后台菜单映射的 PC 页面组件加载函数表。 */
 const modules: Record<string, () => Promise<{ default: RouteComponent }>> = import.meta.glob<{default: RouteComponent}>('/src/views/!(tool/build/**).vue')
 
+/** 当前账号获准访问的页面和各导航区域的路由列表。 */
 type PermissionState = Record<'routes' | 'addRoutes' | 'defaultRoutes' | 'topbarRouters' | 'sidebarRouters', AppRoute[]>
 
+/** PC 路由状态与菜单生成方法。 */
 type PermissionSetup = ToRefs<PermissionState> & {
+    /**
+     * 更新侧栏菜单使用的路由列表。
+     *
+     * @param routes - 允许在侧栏展示的路由
+     */
     setSidebarRouters(routes: AppRoute[]): void
+    /**
+     * 请求当前用户的菜单树，生成导航项并注册本地授权路由。
+     *
+     * @returns 可加入路由器的动态页面列表
+     */
     generateRoutes(): Promise<AppRoute[]>
 }
 
+/** 管理当前会话按权限动态生成的路由和菜单。 */
 const usePermissionStore: SetupStoreDefinition<'permission', PermissionSetup> = defineStore<'permission', PermissionSetup>('permission', (): PermissionSetup => {
     const state: PermissionState = reactive<PermissionState>({
         routes: [] as AppRoute[],
@@ -51,6 +65,13 @@ const usePermissionStore: SetupStoreDefinition<'permission', PermissionSetup> = 
 })
 
 // 遍历后台传来的路由字符串，转换为组件对象
+/**
+ * 将后台路由标识解析为本地布局和页面组件，过滤不可用节点。
+ *
+ * @param asyncRouterMap - 后端菜单接口返回的路由树
+ * @param type - 是否展开用于注册路由的中间层级
+ * @returns 可用于渲染或注册的页面路由
+ */
 function filterAsyncRouter(asyncRouterMap: RouterVo[], type: boolean = false): AppRoute[] {
     const routes: AppRoute[] = []
     for (const route of asyncRouterMap) {
@@ -79,6 +100,13 @@ function filterAsyncRouter(asyncRouterMap: RouterVo[], type: boolean = false): A
     return routes
 }
 
+/**
+ * 展开中间布局节点并补全下级路由路径。
+ *
+ * @param childrenMap - 当前层路由节点
+ * @param lastRouter - 需要拼接路径的上级节点
+ * @returns 合并中间层级后的路由列表
+ */
 function filterChildren(childrenMap: RouterVo[], lastRouter?: RouterVo): RouterVo[] {
     let children: RouterVo[] = []
     childrenMap.forEach((el: RouterVo): void => {
@@ -93,6 +121,12 @@ function filterChildren(childrenMap: RouterVo[], lastRouter?: RouterVo): RouterV
 }
 
 // 动态路由遍历，验证是否具备权限
+/**
+ * 按当前用户的权限或角色筛选本地动态页面。
+ *
+ * @param routes - 待筛选的本地路由
+ * @returns 当前账号可访问的动态页面
+ */
 export function filterDynamicRoutes(routes: AppRoute[]): AppRoute[] {
     const res: AppRoute[] = []
     routes.forEach((route: AppRoute): void => {
@@ -109,6 +143,12 @@ export function filterDynamicRoutes(routes: AppRoute[]): AppRoute[] {
     return res
 }
 
+/**
+ * 按菜单组件路径解析 PC 页面。
+ *
+ * @param view - 相对 views 目录的组件路径，不含扩展名
+ * @returns 目标页面的异步加载函数，未注册时使用 404 页面
+ */
 export const loadView: (view: string) => () => Promise<{ default: RouteComponent }> = (view: string): () => Promise<{ default: RouteComponent }> => {
     return modules[`/src/views/${view}.vue`] ?? modules['/src/views/error/404.vue']
 }

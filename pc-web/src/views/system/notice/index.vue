@@ -117,6 +117,12 @@ const router: Router = useRouter()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:notice:query']))
 const noticeChanges: import('@vueuse/core').UseEventBusReturn<void, void> = useEventBus<void, void>('notice-list-changed')
 
+/**
+ * 按当前权限和记录状态生成公告行操作。
+ *
+ * @param row - 当前公告记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysNotice): RowActions {
   return {
     detail: canQuery.value && ((): void => handleViewData(row)),
@@ -128,6 +134,7 @@ function rowActions(row: SysNotice): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 公告列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:notice:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'noticeId', title: '序号'},
@@ -156,7 +163,15 @@ const multiple: Ref<boolean> = ref<boolean>(true)
 const total: Ref<number> = ref<number>(0)
 const title: Ref<string> = ref<string>("")
 
-type FormState = {form: SysNotice, rules: FormRules, queryParams: NoticeQueryParams}
+/** 公告管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的公告资料 */
+  form: SysNotice,
+  /** 公告表单校验规则 */
+  rules: FormRules,
+  /** 公告列表筛选条件 */
+  queryParams: NoticeQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysNotice,
   queryParams: {
@@ -173,7 +188,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询公告列表 */
+/**
+ * 按当前筛选和分页条件查询公告，同步列表和总数。
+ *
+ * @returns 本次公告列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysNotice>>(queryParams.value, (): Promise<PageRes<SysNotice>> => listNotice(queryParams.value), (response: PageRes<SysNotice>): void => {
     noticeList.value = response.data
@@ -184,7 +203,7 @@ function getList(): Promise<void> {
   })
 }
 
-/** 取消按钮 */
+/** 关闭公告编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -193,7 +212,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复公告表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     noticeId: undefined,
@@ -205,32 +224,41 @@ function reset(): void {
   noticeRef.value?.resetFields()
 }
 
-/** 搜索按钮操作 */
+/** 将公告查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置公告筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的公告编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的公告记录
+ */
 function handleSelectionChange(selection: SysNotice[]): void {
   ids.value = selection.map((item: SysNotice): string => item.noticeId!)
   multiple.value = !selection.length
 }
 
-/** 新增按钮操作 */
+/** 恢复默认值并打开新增公告的表单。 */
 function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加公告"
 }
 
-/**修改按钮操作 */
+/**
+ * 读取公告详情，草稿仍有效时回填并打开编辑表单。
+ *
+ * @param row - 选中的公告记录
+ * @returns 公告详情加载和表单回填任务
+ */
 function handleUpdate(row: SysNotice): Promise<void> {
   reset()
   const noticeId: string = row.noticeId!
@@ -243,7 +271,11 @@ function handleUpdate(row: SysNotice): Promise<void> {
   })
 }
 
-/** 提交按钮 */
+/**
+ * 校验并保存公告，成功后通知其他视图更新公告数据。
+ *
+ * @returns 公告表单校验和保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(noticeRef.value)) return
   const editing: boolean = form.value.noticeId != null
@@ -254,19 +286,32 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 查看公告详情 */
+/**
+ * 按公告编号打开只读详情。
+ *
+ * @param row - 待查看的公告
+ */
 function handleViewData(row: SysNotice): void {
   reset()
   if (row.noticeId) void noticeViewRef.value?.open(row.noticeId)
 }
 
-/** 查看已读用户 */
+/**
+ * 打开当前公告的已读用户列表。
+ *
+ * @param row - 待查询阅读记录的公告
+ */
 function handleReadUsers(row: SysNotice): void {
   reset()
   readUsersRef.value?.open(row)
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定公告，成功后重新查询列表。
+ *
+ * @param noticeIds - 单个公告编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(noticeIds: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {

@@ -73,6 +73,7 @@ import type {FileResource, TableColumn, FilterControls, TableColumnMenu, UploadS
 
 const app: ReturnType<typeof useAppStore> = useAppStore()
 const router: ReturnType<typeof useRouter> = useRouter()
+/** 上传任务列表中的文件、进度、状态和操作列。 */
 const columns: TableColumn[] = [
   {key: 'selection', weight: .46},
   {key: 'name', title: '文件名称', align: 'left', weight: 2.45},
@@ -113,20 +114,33 @@ watch((): number => filtered.value.length, (count: number): void => {
   page.value = Math.min(page.value, Math.max(1, Math.ceil(count / limit.value)))
 })
 
+/**
+ * 取文件名最后一段并转换为小写扩展名。
+ *
+ * @param name - 原始文件名
+ * @returns 小写后缀，取不到时为 undefined
+ */
 function extension(name: string): string | undefined {
   return name.split('.').pop()?.toLowerCase()
 }
 
+/** 应用上传记录筛选条件，清空勾选并回到第一页。 */
 function search(): void {
   selected.value = []
   applied.value = {...query}
   page.value = 1
 }
+/** 清空上传记录筛选表单后重新筛选。 */
 function reset(): void {
   filters.value?.resetFields()
   search()
 }
 
+/**
+ * 确认后清空本地已完成的上传记录。
+ *
+ * @returns 记录清理确认任务
+ */
 async function clearCompleted(): Promise<void> {
   const confirmed: boolean | MessageBoxData = await confirmAction('清空已完成的上传记录？', '清空已完成', {
     confirmButtonText: '清空', cancelButtonText: '取消', type: 'warning'
@@ -139,6 +153,12 @@ async function clearCompleted(): Promise<void> {
 
 onDeactivated((): void | undefined => lookup?.abort())
 onBeforeUnmount((): void | undefined => lookup?.abort())
+/**
+ * 定位上传文件并跳转到对应分类，取消上次未完成的定位请求。
+ *
+ * @param task - 待定位的上传任务
+ * @returns 找不到文件或无权查看时返回警告提示句柄
+ */
 async function showFile(task: UploadTask): Promise<MessageHandler | undefined> {
   lookup?.abort()
   const controller: AbortController = lookup = new AbortController()
@@ -156,16 +176,28 @@ async function showFile(task: UploadTask): Promise<MessageHandler | undefined> {
   }
 }
 
+/** 逐个取消已选上传任务并清空勾选。 */
 function cancelSelected(): void {
   for (const item of selected.value) app.cancelUpload(item)
   selected.value = []
 }
 
+/**
+ * 打开个人中心并提示重新选择原图裁剪头像。
+ *
+ * @returns 个人中心跳转任务
+ */
 async function recropAvatar(): Promise<void> {
   await router.push({name: 'Profile', params: {activeTab: 'profile'}})
   ElMessage.info('请点击头像，重新选择原图并裁剪')
 }
 
+/**
+ * 确认后仅移除浏览器中的头像上传记录，保留文件和当前头像。
+ *
+ * @param task - 待移除的头像上传任务
+ * @returns 记录移除确认任务
+ */
 async function removeAvatarTask(task: UploadTask): Promise<void> {
   const confirmed: boolean | MessageBoxData = await confirmAction('仅移除此浏览器中的上传记录，已上传的文件和当前头像均会保留。', '移除记录', {
     confirmButtonText: '移除记录', cancelButtonText: '取消', type: 'warning'
@@ -173,10 +205,22 @@ async function removeAvatarTask(task: UploadTask): Promise<void> {
   if (confirmed) await app.removeAvatarTask(task)
 }
 
+/**
+ * 按重试时是否需要补选本地文件确定按钮文案。
+ *
+ * @param task - 待重试的任务
+ * @returns 重选文件或重试的提示文字
+ */
 function retryLabel(task: UploadTask): '重选文件' | '重试' {
   return app.needsUploadFile(task) ? '重选文件' : '重试'
 }
 
+/**
+ * 需要补充原文件时打开选择器，否则直接重试上传。
+ *
+ * @param task - 待重试的任务
+ * @param file - 重新选择的本地文件
+ */
 function retry(task: UploadTask, file?: File): void {
   if (!file && app.needsUploadFile(task)) {
     retryTask = task
@@ -188,6 +232,11 @@ function retry(task: UploadTask, file?: File): void {
   })
 }
 
+/**
+ * 取出重新选择的文件并继续待重试的上传任务。
+ *
+ * @param event - 文件输入框的变更事件
+ */
 function reselect(event: Event): void {
   const input: EventTarget | null = event.target
   if (!(input instanceof HTMLInputElement)) return

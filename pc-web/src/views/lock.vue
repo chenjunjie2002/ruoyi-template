@@ -60,13 +60,21 @@ const currentDate: Ref<string> = ref<string>('')
 const passwordInput: Ref<HTMLInputElement | null> = ref<HTMLInputElement | null>(null)
 let timer: ReturnType<typeof setInterval>
 
+/**
+ * 头像加载失败时替换为默认头像。
+ *
+ * @param e - 头像图片的加载错误事件
+ */
 const onAvatarError: (e: Event) => void = (e: Event): void => {
   (e.target as HTMLImageElement).src = defAva
 }
 
+/** 立即更新锁屏时间并启动定时刷新。 */
 const startClock: () => void = (): void => {
+  // 按本机日期和时间刷新锁屏时钟。
   const update: () => void = (): void => {
     const now: Date = new Date()
+    // 将时分秒补齐为两位数字。
     const pad: (n: number) => string = (n: number): string => String(n).padStart(2, '0')
     currentTime.value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
     const days: string[] = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
@@ -76,6 +84,11 @@ const startClock: () => void = (): void => {
   timer = setInterval(update, 1000)
 }
 
+/**
+ * 使用当前密码解锁并返回锁屏前的页面，失败时清空密码并重新聚焦。
+ *
+ * @returns 密码校验和页面跳转任务
+ */
 const handleUnlock: () => Promise<void> = async (): Promise<void> => {
   if (loading.value) return
   if (!password.value) {
@@ -99,6 +112,11 @@ const handleUnlock: () => Promise<void> = async (): Promise<void> => {
   }
 }
 
+/**
+ * 展示解锁失败原因并短暂触发抖动提示。
+ *
+ * @param msg - 失败提示文本
+ */
 const showError: (msg: string) => void = (msg: string): void => {
   errorMsg.value = msg
   isShaking.value = true
@@ -107,6 +125,11 @@ const showError: (msg: string) => void = (msg: string): void => {
   }, 600)
 }
 
+/**
+ * 退出当前账号并跳转到登录页。
+ *
+ * @returns 退出登录和页面跳转任务
+ */
 const goLogin: () => Promise<void> = async (): Promise<void> => {
   if (loading.value) return
   loading.value = true

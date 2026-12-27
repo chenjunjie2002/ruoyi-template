@@ -4,6 +4,7 @@ import com.ruoyi.common.interf.IEnums;
 import com.ruoyi.common.utils.DesensitizedUtil;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.experimental.Accessors;
 
 import java.util.function.Function;
 
@@ -49,14 +50,19 @@ public enum DesensitizedType implements IEnums<String, String> {
      */
     CAR_LICENSE("车牌号码", DesensitizedUtil::carLicense);
 
+    /** 枚举项的中文显示名称 */
     @Getter
     private final String label;
+    /** 按当前类型隐藏敏感内容的转换函数 */
+    @Getter
+    @Accessors(fluent = true)
     private final Function<String, String> desensitizer;
 
-    public Function<String, String> desensitizer() {
-        return desensitizer;
-    }
-
+    /**
+     * 读取脱敏规则的标识。
+     *
+     * @return 当前脱敏类型的枚举名称
+     */
     @Override
     public String getValue() {
         return name();

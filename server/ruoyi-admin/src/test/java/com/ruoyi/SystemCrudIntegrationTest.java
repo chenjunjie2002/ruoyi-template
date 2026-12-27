@@ -52,16 +52,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 @Transactional
 class SystemCrudIntegrationTest {
+    /** 标识非内置参数的配置类型值。 */
     private static final String CUSTOM_CONFIG = "N";
+    /** 公告对应的通知类型值。 */
     private static final String ANNOUNCEMENT = "2";
+    /** 获取模拟登录用户的服务。 */
     @Autowired private ISysUserService users;
+    /** 系统参数维护服务。 */
     @Autowired private ISysConfigService configs;
+    /** 岗位维护服务。 */
     @Autowired private ISysPostService posts;
+    /** 通知公告维护服务。 */
     @Autowired private ISysNoticeService notices;
+    /** 公告阅读记录服务。 */
     @Autowired private ISysNoticeReadService reads;
+    /** 登录日志查询与清理服务。 */
     @Autowired private ISysLogininforService logins;
+    /** 操作日志查询与清理服务。 */
     @Autowired private ISysOperLogService operations;
 
+    /** 为系统管理测试建立登录上下文。 */
     @BeforeEach
     void login() {
         SysUser admin = users.selectUserById(UserConstants.ADMIN_USER_ID);
@@ -70,11 +80,13 @@ class SystemCrudIntegrationTest {
                 new UsernamePasswordAuthenticationToken(viewer, null, List.of()));
     }
 
+    /** 清理当前测试线程绑定的用户。 */
     @AfterEach
     void clearUser() {
         SecurityContextHolder.clearContext();
     }
 
+    /** 验证已删除的配置键与岗位编码可重新使用。 */
     @Test
     void deletedConfigKeysAndPostCodesCanBeReused() {
         for (int i = 0; i < 2; i++) {
@@ -96,6 +108,7 @@ class SystemCrudIntegrationTest {
         }
     }
 
+    /** 验证重复阅读不会产生多条记录，删除通知时同步处理阅读状态。 */
     @Test
     void repeatedReadsAreIdempotentAndFollowNoticeDeletion() {
         String userId = UserConstants.ADMIN_USER_ID;
@@ -119,6 +132,11 @@ class SystemCrudIntegrationTest {
         assertThat(reads.getById(readId)).isNull();
     }
 
+    /**
+     * 验证日志导出顺序与查询一致，并限制只能移除可清理的日志。
+     *
+     * @throws IOException 读取导出的日志工作簿失败时
+     */
     @Test
     void logExportsRespectSortOrderAndOnlyClearableRowsCanBeRemoved() throws IOException {
         SysLogininfor login = new SysLogininfor().setUserName("log_it").setStatus(Constants.SUCCESS);

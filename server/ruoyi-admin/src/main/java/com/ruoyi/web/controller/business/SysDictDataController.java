@@ -34,7 +34,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 数据字典信息
+ * 字典数据
+ * 维护各字典类型下的标签、键值、样式和排序。
  *
  * @author ruoyi
  */
@@ -47,6 +48,13 @@ public class SysDictDataController {
     @Autowired
     private ISysDictTypeService dictTypeService;
 
+    /**
+     * 分页查询字典数据
+     * 按所属类型、标签、状态等筛选字典项。需要 system:dict:list 权限。
+     *
+     * @param sysDictDataListDto 字典数据筛选条件和分页参数
+     * @return 字典数据列表及分页信息
+     */
     @PreAuthorize("@ss.hasPermi('system:dict:list')")
     @PostMapping("/list")
     public PageRes<SysDictDataListVo> list(@Valid @RequestBody SysDictDataListDto sysDictDataListDto) {
@@ -54,6 +62,14 @@ public class SysDictDataController {
         return PageRes.from(dictDataService.selectDictDataList(dictData, sysDictDataListDto.toPage()), SysDictDataConverter::sysDictDataToSysDictDataListVo);
     }
 
+    /**
+     * 导出字典数据
+     * 沿用字典数据列表的筛选条件，导出全部匹配记录。需要 system:dict:export 权限。
+     *
+     * @param response 输出字典数据 Excel 文件
+     * @param sysDictDataExportDto 字典数据筛选条件，无需分页
+     * @throws IOException 生成或输出 Excel 文件失败
+     */
     @Log(title = "字典数据", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:dict:export')")
     @PostMapping("/export")
@@ -65,7 +81,11 @@ public class SysDictDataController {
     }
 
     /**
-     * 查询字典数据详细
+     * 获取字典数据详情
+     * 使用字典项编号查询单条记录。需要 system:dict:query 权限。
+     *
+     * @param request 字典项编号
+     * @return 字典项配置及版本号
      */
     @PreAuthorize("@ss.hasPermi('system:dict:query')")
     @PostMapping("/detail")
@@ -74,7 +94,11 @@ public class SysDictDataController {
     }
 
     /**
-     * 根据字典类型查询字典数据信息
+     * 按类型获取字典选项
+     * 按类型标识读取正常状态的字典项，供表单选择和列表显示。需要登录。
+     *
+     * @param request 字典类型标识
+     * @return 字典选项列表，无可用项时为空列表
      */
     @PostMapping("/type")
     public R<List<SysDictDataOptionVo>> dictType(@Valid @RequestBody SysDictDataOptionsDto request) {
@@ -83,7 +107,11 @@ public class SysDictDataController {
     }
 
     /**
-     * 新增字典类型
+     * 新增字典数据
+     * 在指定类型下添加字典项并更新相应缓存。需要 system:dict:add 权限。
+     *
+     * @param sysDictDataCreateDto 所属类型、标签、键值、排序和样式配置
+     * @return 字典项创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:add')")
     @Log(title = "字典数据", businessType = BusinessType.INSERT)
@@ -93,7 +121,11 @@ public class SysDictDataController {
     }
 
     /**
-     * 修改保存字典类型
+     * 修改字典数据
+     * 按版本更新字典项，变更所属类型时同步更新相关缓存。需要 system:dict:edit 权限。
+     *
+     * @param sysDictDataEditDto 字典项编号、版本号及字典项配置
+     * @return 字典项修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:edit')")
     @Log(title = "字典数据", businessType = BusinessType.UPDATE)
@@ -103,7 +135,11 @@ public class SysDictDataController {
     }
 
     /**
-     * 删除字典类型
+     * 删除字典数据
+     * 按编号移除选中的字典项并刷新相关缓存。需要 system:dict:remove 权限。
+     *
+     * @param request 待删除的字典项编号列表
+     * @return 字典项删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:remove')")
     @Log(title = "字典类型", businessType = BusinessType.DELETE)

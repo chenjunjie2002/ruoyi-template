@@ -38,34 +38,34 @@ public class CharsetKit {
     public static final Charset CHARSET_GBK = Charset.forName(GBK);
 
     /**
-     * 转换为Charset对象
+     * 按名称加载字符集，名称为空时使用系统默认字符集。
      *
-     * @param charset 字符集，为空则返回默认字符集
-     * @return Charset
+     * @param charset 字符集名称
+     * @return 对应的字符集
      */
     public static Charset charset(String charset) {
         return StringUtils.isEmpty(charset) ? Charset.defaultCharset() : Charset.forName(charset);
     }
 
     /**
-     * 转换字符串的字符集编码
+     * 将文本按源字符集编码，再以目标字符集解码。
      *
-     * @param source      字符串
-     * @param srcCharset  源字符集，默认ISO-8859-1
-     * @param destCharset 目标字符集，默认UTF-8
-     * @return 转换后的字符集
+     * @param source 待转码的文本
+     * @param srcCharset 编码时使用的字符集
+     * @param destCharset 解码时使用的字符集
+     * @return 重新解码的文本
      */
     public static String convert(String source, String srcCharset, String destCharset) {
         return convert(source, Charset.forName(srcCharset), Charset.forName(destCharset));
     }
 
     /**
-     * 转换字符串的字符集编码
+     * 将文本按源字符集编码，再以目标字符集解码。
      *
-     * @param source      字符串
-     * @param srcCharset  源字符集，默认ISO-8859-1
-     * @param destCharset 目标字符集，默认UTF-8
-     * @return 转换后的字符集
+     * @param source 待转码的文本
+     * @param srcCharset 编码时使用的字符集
+     * @param destCharset 解码时使用的字符集
+     * @return 重新解码的文本
      */
     public static String convert(String source, Charset srcCharset, Charset destCharset) {
         if (null == srcCharset) {
@@ -83,7 +83,9 @@ public class CharsetKit {
     }
 
     /**
-     * @return 系统字符集编码
+     * 读取当前系统的默认字符集。
+     *
+     * @return 默认字符集名称
      */
     public static String systemCharset() {
         return Charset.defaultCharset().name();

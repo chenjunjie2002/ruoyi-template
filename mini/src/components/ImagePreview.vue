@@ -10,19 +10,32 @@
 import {ref, watch, type Ref} from 'vue'
 import modal from '@/plugins/modal'
 
-const props: { readonly mode: string; readonly src: string; readonly alt: string; readonly preview: boolean; readonly allowSave: boolean } = defineProps({
+const props: {
+  /** 图片缩放和裁切模式。 */
+  readonly mode: string;
+  /** 图片地址。 */
+  readonly src: string;
+  /** 替代文字。 */
+  readonly alt: string;
+  /** 是否允许点击预览。 */
+  readonly preview: boolean;
+  /** 是否允许长按保存。 */
+  readonly allowSave: boolean
+} = defineProps({
   src: {type: String, default: ''},
   alt: {type: String, default: ''},
   mode: {type: String, default: 'aspectFill'},
   preview: {type: Boolean, default: true},
   allowSave: Boolean
 })
+/** 通知父组件已点击有效图片。 */
 const emit: (event: 'activate') => void = defineEmits(['activate'])
 const failed: Ref<boolean> = ref<boolean>(false)
 let saving: boolean = false
 let longPress: boolean = false
 watch((): string => props.src, (): void => { failed.value = false })
 
+/** 忽略长按后的点击，在允许预览时通知父组件并打开有效图片。 */
 function open(): void {
   if (longPress || saving) {
     longPress = false
@@ -34,6 +47,11 @@ function open(): void {
   }
 }
 
+/**
+ * 长按时将可用图片保存到本地并防止重复提交。
+ *
+ * @returns 保存操作和结果提示完成的任务
+ */
 async function save(): Promise<void> {
   if (saving || !props.allowSave || !props.src || failed.value) return
   longPress = true

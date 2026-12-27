@@ -33,7 +33,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 公告 信息操作处理
+ * 通知公告
+ * 发布通知或公告，维护当前用户已读状态并查询阅读记录。
  *
  * @author ruoyi
  */
@@ -47,7 +48,11 @@ public class SysNoticeController {
     private ISysNoticeReadService noticeReadService;
 
     /**
-     * 获取通知公告列表
+     * 分页查询通知公告
+     * 按标题、类型、创建者及发布时间等条件筛选。需要 system:notice:list 权限。
+     *
+     * @param sysNoticeListDto 公告筛选条件和分页参数
+     * @return 通知公告列表及分页信息
      */
     @PreAuthorize("@ss.hasPermi('system:notice:list')")
     @PostMapping("/list")
@@ -57,7 +62,11 @@ public class SysNoticeController {
     }
 
     /**
-     * 根据通知公告编号获取详细信息
+     * 获取通知公告详情
+     * 读取正文，记录已读状态需另行调用 markRead。需要登录。
+     *
+     * @param request 公告编号
+     * @return 公告详情及版本号
      */
     @PostMapping("/detail")
     public R<SysNoticeDetailVo> getInfo(@Valid @RequestBody SysNoticeDetailDto request) {
@@ -66,6 +75,10 @@ public class SysNoticeController {
 
     /**
      * 新增通知公告
+     * 保存标题和正文，并登记正文中的文件引用。需要 system:notice:add 权限。
+     *
+     * @param sysNoticeCreateDto 公告标题、类型、正文和状态
+     * @return 公告创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:notice:add')")
     @Log(title = "通知公告", businessType = BusinessType.INSERT)
@@ -76,6 +89,10 @@ public class SysNoticeController {
 
     /**
      * 修改通知公告
+     * 按版本更新公告，提交正文时同步更新文件引用。需要 system:notice:edit 权限。
+     *
+     * @param sysNoticeEditDto 公告编号、版本号及编辑内容
+     * @return 公告修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:notice:edit')")
     @Log(title = "通知公告", businessType = BusinessType.UPDATE)
@@ -85,7 +102,11 @@ public class SysNoticeController {
     }
 
     /**
-     * 首页顶部公告列表（返回全部正常公告，带当前用户已读标记，最多5条）
+     * 获取首页最新公告
+     * 按创建时间倒序返回最多 5 条正常公告，未读数只统计本次返回的公告。需要登录。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 公告摘要、当前用户的已读标记及未读数
      */
     @PostMapping("/listTop")
     public R<SysNoticeTopVo> listTop(@RequestBody SysNoticeListTopDto request) {
@@ -94,6 +115,10 @@ public class SysNoticeController {
 
     /**
      * 标记公告已读
+     * 为当前用户记录阅读状态。重复标记不会新增重复的已读记录。需要登录。
+     *
+     * @param sysNoticeMarkReadDto 已阅读的公告编号
+     * @return 已读标记结果
      */
     @PostMapping("/markRead")
     public R<Void> markRead(@Valid @RequestBody SysNoticeMarkReadDto sysNoticeMarkReadDto) {
@@ -102,7 +127,11 @@ public class SysNoticeController {
     }
 
     /**
-     * 批量标记已读
+     * 批量标记公告已读
+     * 只处理 ids 中的公告。包含已删除或已关闭的公告时整批失败。需要登录。
+     *
+     * @param sysNoticeMarkAllDto 已阅读的公告编号列表
+     * @return 批量标记结果
      */
     @PostMapping("/markReadAll")
     public R<Void> markReadAll(@Valid @RequestBody SysNoticeMarkAllDto sysNoticeMarkAllDto) {
@@ -111,7 +140,11 @@ public class SysNoticeController {
     }
 
     /**
-     * 已读用户列表数据
+     * 分页查询公告已读用户
+     * 按公告编号查找阅读记录，关键字可匹配用户账号或昵称。需要 system:notice:list 权限。
+     *
+     * @param sysNoticeReadListDto 公告编号、用户筛选条件和分页参数
+     * @return 已读用户、阅读时间及分页信息
      */
     @PreAuthorize("@ss.hasPermi('system:notice:list')")
     @PostMapping("/readUsers/list")
@@ -122,6 +155,10 @@ public class SysNoticeController {
 
     /**
      * 删除通知公告
+     * 同时移除对应的阅读记录并释放正文的文件引用。需要 system:notice:remove 权限。
+     *
+     * @param request 待删除的公告编号列表
+     * @return 公告删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:notice:remove')")
     @Log(title = "通知公告", businessType = BusinessType.DELETE)

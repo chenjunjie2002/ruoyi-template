@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 首页
+ * 系统信息与解锁
+ * 提供服务入口提示、后端版本探测和当前会话解锁。
  *
  * @author ruoyi
  */
@@ -39,7 +40,11 @@ public class SysIndexController {
     private ObjectProvider<BuildProperties> builds;
 
     /**
-     * 访问首页，提示语
+     * 获取服务欢迎信息
+     * 返回系统名称、版本和前端访问提示。允许匿名访问。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 欢迎文本
      */
     @Anonymous
     @PostMapping("/")
@@ -47,6 +52,14 @@ public class SysIndexController {
         return R.ok(StringUtils.format("欢迎使用{}后台管理框架，当前版本：v{}，请通过前端地址访问。", ruoyiConfig.getName(), ruoyiConfig.getVersion()));
     }
 
+    /**
+     * 查询后端版本
+     * 供客户端检测服务更新，响应禁止缓存。允许匿名访问。
+     *
+     * @param request 空 JSON 对象 {}
+     * @param response 设置禁止缓存的响应头
+     * @return 当前服务的版本标识
+     */
     @Anonymous
     @PostMapping("/system/version")
     public R<SystemVersionVo> version(@RequestBody SystemVersionDto request, HttpServletResponse response) {
@@ -55,7 +68,11 @@ public class SysIndexController {
     }
 
     /**
-     * 解锁屏幕
+     * 解锁当前会话
+     * 校验已登录用户的密码，登录失效时需要重新登录。需要登录。
+     *
+     * @param unlockScreenDto 当前账号的登录密码
+     * @return 解锁结果
      */
     @PostMapping("/unlockscreen")
     public R<Void> unlockScreen(@Valid @RequestBody UnlockScreenDto unlockScreenDto) {

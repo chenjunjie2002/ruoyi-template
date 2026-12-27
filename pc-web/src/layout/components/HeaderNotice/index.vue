@@ -59,13 +59,24 @@ import type {SysNotice} from '@/types/api/system/notice'
 const panel: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 const noticeButton: Ref<HTMLButtonElement | undefined> = ref<HTMLButtonElement>()
 const expanded: Ref<boolean> = ref<boolean>(false)
-const noticePopover: TemplateRef<{hide(): void}> = useTemplateRef<{hide(): void}>('noticePopover')
+const noticePopover: TemplateRef<{
+  /** 关闭顶部通知弹层。 */
+  hide(): void
+}> = useTemplateRef<{
+  /** 关闭顶部通知弹层。 */
+  hide(): void
+}>('noticePopover')
 const noticeList: Ref<SysNotice[]> = ref<SysNotice[]>([])
 const unreadCount: Ref<number> = ref<number>(0)
 const noticeLoading: Ref<boolean> = ref<boolean>(false)
 const noticeViewRef: TemplateRef<InstanceType<typeof NoticeDetailView>> = useTemplateRef<InstanceType<typeof NoticeDetailView>>('noticeViewRef')
 
 let latest: number = 0
+/**
+ * 加载最新通知摘要与未读数，只接收最近一次请求结果。
+ *
+ * @returns 通知列表刷新任务
+ */
 async function loadNoticeTop(): Promise<void> {
   const current: number = ++latest
   noticeLoading.value = true
@@ -83,27 +94,42 @@ async function loadNoticeTop(): Promise<void> {
 
 onMounted(loadNoticeTop)
 useEventBus('notice-list-changed').on(loadNoticeTop)
+/** 记录面板展开状态，空闲时刷新通知。 */
 function onOpen(): void {
   expanded.value = true
   if (!noticeLoading.value) void loadNoticeTop()
 }
 
 // 继承 Popover 的回车和空格触发。鼠标悬停时保留页面原有焦点。
+/** 由键盘打开时将焦点移到通知面板。 */
 function focusNotice(): void {
   if (noticeButton.value?.matches(':focus-visible')) panel.value?.focus({preventScroll: true})
 }
 
+/** 关闭通知弹层并将焦点还给通知按钮。 */
 function dismissNotice(): void {
   noticePopover.value?.hide()
   noticeButton.value?.focus({preventScroll: true})
 }
 
+/**
+ * 当焦点移出通知面板时关闭弹层。
+ *
+ * @param event - 面板失焦事件
+ */
 function onFocusOut(event: FocusEvent): void {
   if (event.relatedTarget instanceof Node && !panel.value?.contains(event.relatedTarget)) noticePopover.value?.hide()
 }
 
 // 写入确认后从服务端读取未读计数，失败时保持原状态。
 const marking: Ref<boolean> = ref<boolean>(false)
+/**
+ * 提交阅读记录并更新未读状态，避免并发重复提交。
+ *
+ * @param ids - 待标记的公告编号列表
+ * @param all - 是否使用批量标记接口
+ * @returns 已读标记和状态更新任务
+ */
 async function markRead(ids: string[], all: boolean): Promise<void> {
   if (marking.value || !ids.length) return
   marking.value = true
@@ -118,6 +144,12 @@ async function markRead(ids: string[], all: boolean): Promise<void> {
   }
 }
 
+/**
+ * 关闭摘要面板，成功打开详情后标记为已读。
+ *
+ * @param item - 被点击的公告
+ * @returns 公告查看和阅读记录更新任务
+ */
 async function previewNotice(item: SysNotice): Promise<void> {
   if (!item.noticeId) return
   noticePopover.value?.hide()
@@ -125,6 +157,7 @@ async function previewNotice(item: SysNotice): Promise<void> {
   if (opened && !item.isRead) void markRead([item.noticeId], false)
 }
 
+/** 把当前摘要中未读的公告批量标记为已读。 */
 function markAllRead(): void {
   const ids: string[] = noticeList.value.filter((item: SysNotice): boolean => !item.isRead).map((item: SysNotice): string => item.noticeId!)
   void markRead(ids, true)

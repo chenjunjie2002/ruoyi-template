@@ -7,13 +7,27 @@ import axios from 'axios'
 import useAppStore from '@/store/modules/app'
 import type {R, UploadFileResult, UploadSource, UploadTask} from '@/types/api/common'
 
-// 存储服务仅接收签名凭据，不携带应用的登录令牌。
+/** 独立的存储请求客户端，只发送存储凭据，不附带应用令牌。 */
 const storage: AxiosInstance = axios.create({timeout: UPLOAD_TIMEOUT, withCredentials: false, withXSRFToken: false})
 
+/**
+ * 将单个文件加入浏览器上传队列。
+ *
+ * @param options - 包含待上传 File 的对象
+ * @param source - 上传来源，默认为通用附件
+ * @returns 上传完成后的对象键和公开地址，私有资源的地址为空字符串
+ */
 export function uploadFile({file}: {file: File}, source: UploadSource = 'attachment'): Promise<UploadFileResult> {
     return useAppStore().enqueueUpload(file, source)
 }
 
+/**
+ * 读取供 JSON 上传使用的 Base64 内容。
+ *
+ * @param file - 待编码文件
+ * @param signal - 取消时终止文件读取的信号
+ * @returns 移除 Data URL 前缀的文件内容
+ */
 function fileContent(file: File, signal?: AbortSignal): Promise<string> {
     return new Promise<string>((resolve: (value: string | PromiseLike<string>) => void, reject: (reason?: unknown) => void): void => {
         const reader: FileReader = new FileReader()
@@ -31,10 +45,29 @@ function fileContent(file: File, signal?: AbortSignal): Promise<string> {
     })
 }
 
+/**
+ * 以 JSON 提交 Base64 编码的 Excel 文件，用户导入使用 `POST /system/user/importData`。
+ *
+ * @param url - 业务导入接口路径
+ * @param file - 按模板填写的工作簿
+ * @param updateSupport - 是否允许更新已存在的账号
+ * @param onBusinessError - 接收行级错误等业务提示的回调
+ * @returns 导入回执，用户导入逐行保存，部分失败时已成功的行仍会保留
+ */
 export async function importExcel(url: string, file: File, updateSupport: boolean, onBusinessError: (msg: string) => void): Promise<R<void>> {
     return post<R<void>>(url, {file: await fileContent(file), updateSupport}, {timeout: UPLOAD_TIMEOUT, repeatable: true, onBusinessError})
 }
 
+/**
+ * 为任务申请签名并上传文件。重试或遇到冲突时按原任务探测已上传字节数。
+ *
+ * @param task - 含任务编号、来源及文件大小的记录
+ * @param file - 与原任务一致的文件
+ * @param retry - 重试时先探测远端文件
+ * @param signal - 签名、探测、读取和上传共用的取消信号
+ * @param progress - 接收已上传的原始文件字节数
+ * @returns 传输完成后可用于业务关联的对象键和地址
+ */
 export async function transferFile(task: UploadTask, file: File, retry: boolean, signal: AbortSignal,
                                    progress: (loaded: number) => void): Promise<UploadFileResult> {
     const options: {signal: AbortSignal, repeatable: boolean} = {signal, repeatable: true}

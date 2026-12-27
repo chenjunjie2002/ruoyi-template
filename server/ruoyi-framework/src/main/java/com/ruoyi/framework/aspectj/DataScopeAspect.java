@@ -26,6 +26,12 @@ import java.util.ArrayList;
 @Aspect
 @Component
 public class DataScopeAspect {
+    /**
+     * 从登录身份和当前权限生成数据范围，写入查询的首个参数。
+     *
+     * @param point 待执行的查询调用
+     * @param annotation 声明权限标识的数据范围规则
+     */
     @Before("@annotation(annotation)")
     public void applyScope(JoinPoint point, DataScope annotation) {
         String permission = StringUtils.defaultIfEmpty(annotation.permission(), PermissionContextHolder.getContext());
@@ -39,6 +45,13 @@ public class DataScopeAspect {
         }
     }
 
+    /**
+     * 为变更日志中的对象查询计算可见范围。
+     *
+     * @param viewer 查看变更的登录主体
+     * @param permission 目标对象所需的查询权限
+     * @return 可见数据范围，缺少权限时返回空范围
+     */
     public static DataScopePojo changeScope(LoginUser viewer, String permission) {
         if (!viewer.getUser().isAdmin() && !viewer.getPermissions().contains(permission)) {
             return new DataScopePojo();
@@ -46,6 +59,13 @@ public class DataScopeAspect {
         return visibility(viewer.getUser(), permission);
     }
 
+    /**
+     * 合并正常且符合权限要求的角色所允许的数据范围。
+     *
+     * @param user 含角色及部门的用户
+     * @param permission 用于筛选角色的权限标识
+     * @return 全部、自定义部门、部门树或本人等可见范围
+     */
     static DataScopePojo visibility(SysUser user, String permission) {
         DataScopePojo scope = new DataScopePojo().setRoleIds(new ArrayList<String>());
         if (user.isAdmin()) {

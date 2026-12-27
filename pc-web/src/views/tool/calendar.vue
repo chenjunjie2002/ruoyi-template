@@ -93,16 +93,32 @@ import {ArrowLeft, ArrowRight} from '@element-plus/icons-vue'
 import {festivalNames, firstHolidayYear, holidayPeriods, lastHolidayYear, shortDate} from '@shared/holiday'
 import {calendarDay, calendarErrors, calendarLoading, calendars, loadHolidays, loadPanelDates, syncHolidays} from '@/utils/holiday'
 
-type Festival = {day: string, name: string}
-type DayCounts = {weekend: number, rest: number, work: number}
+/** 日历中的节日记录。 */
+type Festival = {
+  /** 节日对应的公历日期 */
+  day: string,
+  /** 节日名称 */
+  name: string
+}
+/** 所选月份的工作和休息天数统计。 */
+type DayCounts = {
+  /** 周末天数 */
+  weekend: number,
+  /** 休息天数，含放假安排 */
+  rest: number,
+  /** 工作天数，含调休上班 */
+  work: number
+}
 
 const monthCard: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 const yearCard: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 const date: Ref<Date> = ref<Date>(new Date())
 const agenda: Ref<string> = ref<string>('schedule')
+/** 按本地日期生成中文星期名称的格式化器。 */
 const weekdayName: Intl.DateTimeFormat = new Intl.DateTimeFormat('zh-CN', {weekday: 'long'})
 const year: ComputedRef<number> = computed<number>((): number => date.value.getFullYear())
 const month: ComputedRef<number> = computed<number>((): number => date.value.getMonth())
+/** 从最新到最早排列的可选公历年份。 */
 const years: number[] = Array.from({length: lastHolidayYear - firstHolidayYear + 1}, (_: unknown, i: number): number => lastHolidayYear - i)
 const firstMonth: ComputedRef<boolean> = computed<boolean>((): boolean => year.value === firstHolidayYear && month.value === 0)
 const lastMonth: ComputedRef<boolean> = computed<boolean>((): boolean => year.value === lastHolidayYear && month.value === 11)
@@ -110,12 +126,28 @@ const calendar: ComputedRef<HolidayCalendar | undefined> = computed<HolidayCalen
 const error: ComputedRef<string | undefined> = computed<string | undefined>((): string | undefined => calendarErrors.get(year.value))
 const loading: ComputedRef<boolean> = computed<boolean>((): boolean => calendarLoading(year.value))
 const selected: WritableComputedRef<Date> = computed<Date>({
+  /**
+   * 读取日历当前选中的日期。
+   *
+   * @returns 当前选中日期
+   */
   get: (): Date => date.value,
+  /**
+   * 仅在目标年份受支持时切换日历选中日期。
+   *
+   * @param value - 新的选中日期
+   */
   set(value: Date): void {
     if (!outside(value)) date.value = value
   }
 })
 
+/**
+ * 将月份或日期补齐为两位。
+ *
+ * @param value - 月份或日期数值
+ * @returns 补零后的两位文本
+ */
 const pad: (value: number) => string = (value: number): string => String(value).padStart(2, '0')
 const currentMonth: ComputedRef<string> = computed<string>((): string => year.value + '-' + pad(month.value + 1))
 const currentDay: ComputedRef<string> = computed<string>((): string => currentMonth.value + '-' + pad(date.value.getDate()))
@@ -140,20 +172,47 @@ watch(year, (value: number): void => {
 }, {immediate: true})
 watch(date, (value: Date): Promise<void> => loadPanelDates(value), {immediate: true})
 
+/**
+ * 检查目标日期是否超出可查询的节假日年份。
+ *
+ * @param value - 目标日期
+ * @returns 年份超出范围时为 true
+ */
 function outside(value: Date): boolean {
   return value.getFullYear() < firstHolidayYear || value.getFullYear() > lastHolidayYear
 }
 
+/**
+ * 组合日期、星期和节假日状态，供日期单元格朗读。
+ *
+ * @param day - 日期文本
+ * @param value - 用于计算星期的日期
+ * @param status - 工作或休息状态
+ * @returns 日期单元格的完整说明
+ */
 function description(day: string, value: Date, status: string): string {
   return [day, weekdayName.format(value), status].filter(Boolean).join('  ')
 }
 
+/**
+ * 切换到指定年月，原日期超过该月天数时改选月末。
+ *
+ * @param targetYear - 公历年份
+ * @param targetMonth - 从 0 开始的月份，可跨年
+ */
 function go(targetYear: number, targetMonth: number): void {
   const last: number = new Date(targetYear, targetMonth + 1, 0).getDate()
   selected.value = new Date(targetYear, targetMonth, Math.min(date.value.getDate(), last))
 }
 
 // 一个 Tab 停靠点进入月历。移动焦点时只让日期进入视区，保留顶部工具与右侧列表的位置。
+/**
+ * 响应日期网格的方向键、首尾键和翻页键并移动焦点。
+ *
+ * @param event - 日期单元格键盘事件
+ * @param from - 按键时的焦点日期
+ * @returns 日期切换与焦点同步任务
+ */
 async function moveDay(event: KeyboardEvent, from: Date): Promise<void> {
   if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const offsets: Record<string, number> = {
@@ -172,6 +231,7 @@ async function moveDay(event: KeyboardEvent, from: Date): Promise<void> {
 }
 
 // 日历切月、切换年度安排分类时定位对应日期，滚动仅限年表内部，避免窄屏跳页。
+/** 滚动年度安排列表使选中时段或当前月首个时段可见。 */
 function revealPeriod(): void {
   const list: HTMLElement | null | undefined = yearCard.value?.querySelector<HTMLElement>('.agenda .el-scrollbar__wrap')
   if (!list) return
@@ -187,15 +247,30 @@ function revealPeriod(): void {
 onMounted(revealPeriod)
 watch([currentDay, agenda, calendar], revealPeriod, {flush: 'post'})
 
+/**
+ * 按月向前或向后切换日历。
+ *
+ * @param offset - 相对当前月份的有符号偏移量
+ */
 function move(offset: number): void {
   go(year.value, month.value + offset)
 }
 
+/**
+ * 将年度安排中的日期设为当前选中日期。
+ *
+ * @param day - 格式为 YYYY-MM-DD 的日期
+ */
 function choose(day: string): void {
   const [y, m, d]: number[] = day.split('-').map(Number)
   selected.value = new Date(y, m - 1, d)
 }
 
+/**
+ * 同步当前年份的放假调休安排，提示是否需要重新读取日历。
+ *
+ * @returns 年度节假日同步任务
+ */
 async function synchronize(): Promise<void> {
   const target: number = year.value
   await syncHolidays(target)

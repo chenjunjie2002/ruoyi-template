@@ -37,6 +37,7 @@ const appStore: ReturnType<typeof useAppStore> = useAppStore()
 const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()
 const permissionStore: ReturnType<typeof usePermissionStore> = usePermissionStore()
 
+/** 通知布局组件已经选择菜单项。 */
 const emit: (event: 'select') => void = defineEmits(['select'])
 const mobile: ComputedRef<boolean> = computed<boolean>((): boolean => appStore.device === 'mobile')
 const sidebarRouters: ComputedRef<AppRoute[]> = computed<AppRoute[]>((): AppRoute[] => mobile.value ? permissionStore.defaultRoutes : permissionStore.sidebarRouters)

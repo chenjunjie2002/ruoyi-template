@@ -11,7 +11,14 @@
 import {computed, type ComputedRef} from 'vue'
 import {fieldIcon} from '@shared/field-icons'
 
-const props: Readonly<{form: boolean; required: boolean; label?: string}> = defineProps({label: String, required: Boolean, form: Boolean})
+const props: Readonly<{
+  /** 是否用于表单标签。 */
+  form: boolean;
+  /** 是否标记为必填项。 */
+  required: boolean;
+  /** 字段显示名称。 */
+  label?: string
+}> = defineProps({label: String, required: Boolean, form: Boolean})
 const icon: ComputedRef<ReturnType<typeof fieldIcon>> = computed<ReturnType<typeof fieldIcon>>((): ReturnType<typeof fieldIcon> => fieldIcon(props.label))
 </script>
 

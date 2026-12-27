@@ -37,22 +37,33 @@ import type {SysUser} from '@/types/api/system/user'
 
 const confirm: Ref<{run: () => Promise<void>} | undefined> = ref<{run: () => Promise<void>}>()
 const saving: Ref<boolean> = ref<boolean>(false)
+/**
+ * 在回车可提交表单时触发确认操作。
+ *
+ * @param event - 基本资料表单键盘事件
+ */
 function enter(event: KeyboardEvent): void {
   if (submitOnEnter(event)) confirm.value?.run()
 }
 
+/** 个人资料编辑表单接收的参数。 */
 interface Props {
+  /** 当前登录账号的资料和版本号 */
   user?: SysUser
 }
 
 const props: Readonly<Props> = defineProps<Props>()
-const emit: (evt: 'reload') => void = defineEmits<{reload: []}>()
+const emit: (evt: 'reload') => void = defineEmits<{
+  /** 通知个人中心重新加载资料 */
+  reload: []
+}>()
 const conflict: Ref<boolean> = ref<boolean>(false)
 const user: ReturnType<typeof useUserStore> = useUserStore()
 
 const userRef: TemplateRef<FormInstance> = useTemplateRef<FormInstance>('userRef')
 
 const form: Ref<SysUser> = ref<SysUser>({})
+/** 昵称、联系方式等资料的校验规则。 */
 const rules: FormRules = {
   nickName: [{required: true, whitespace: true, message: "用户昵称不能为空", trigger: 'blur'}],
   email: [{required: true, message: "邮箱地址不能为空", trigger: 'blur'}, {
@@ -68,9 +79,15 @@ const rules: FormRules = {
 }
 
 let original: string = ''
+/**
+ * 将当前编辑值与初始快照比较。
+ *
+ * @returns 基本资料有未保存的变更时为 true
+ */
 function changed(): boolean {
   return JSON.stringify(form.value) !== original
 }
+/** 按最新用户资料重建表单快照并清除版本冲突标记。 */
 function reset(): void {
   const user: SysUser | undefined = props.user
   if (!user) return
@@ -79,9 +96,19 @@ function reset(): void {
   original = JSON.stringify(form.value)
   userRef.value?.clearValidate()
 }
+/**
+ * 存在未保存的变更时先询问是否放弃，再请求刷新资料。
+ *
+ * @returns 重新加载前的确认任务
+ */
 async function reload(): Promise<void> {
   if (!changed() || await allowDiscard()) emit('reload')
 }
+/**
+ * 校验基本资料并携带版本号提交，检测到冲突时阻止重复保存。
+ *
+ * @returns 校验和资料保存任务
+ */
 async function submit(): Promise<void> {
   if (conflict.value || !await validForm(userRef.value)) return
   const version: number | undefined = props.user?.version
@@ -102,6 +129,7 @@ async function submit(): Promise<void> {
   original = JSON.stringify(form.value)
   modal.msgSuccess("修改成功")
 }
+/** 关闭个人中心页签。 */
 function close(): void {
   tab.closePage()
 }

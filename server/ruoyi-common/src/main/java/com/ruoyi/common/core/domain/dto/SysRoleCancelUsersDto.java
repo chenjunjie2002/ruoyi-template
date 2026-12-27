@@ -8,15 +8,17 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 批量取消授权。 */
+/** 取消指定用户的同一个角色授权。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleCancelUsersDto {
+    /** 角色编号 */
     @NotBlank
     private String roleId;
+    /** 用户编号列表 */
     @NotEmpty
     private String[] userIds;
 }

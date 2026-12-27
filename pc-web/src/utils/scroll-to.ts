@@ -1,13 +1,27 @@
 declare global {
+    /** 平滑滚动读取的浏览器帧调度接口。 */
     interface Window {
+        /** WebKit 的动画帧调度方法 */
         webkitRequestAnimationFrame?: typeof requestAnimationFrame
+        /** Mozilla 的动画帧调度方法 */
         mozRequestAnimationFrame?: typeof requestAnimationFrame
     }
+    /** 滚动位置计算所用的缓动函数。 */
     interface Math {
+        /**
+         * 先加速再减速，计算滚动动画在当前时刻的位置。
+         *
+         * @param t - 已播放时长
+         * @param b - 起始滚动位置
+         * @param c - 总滚动距离，可为负数
+         * @param d - 动画总时长
+         * @returns 当前的垂直滚动位置
+         */
         easeInOutQuad(t: number, b: number, c: number, d: number): number
     }
 }
 
+/** {@inheritDoc Math.easeInOutQuad} */
 Math.easeInOutQuad = function (t: number, b: number, c: number, d: number): number {
     t /= d / 2
     if (t < 1) {
@@ -18,6 +32,7 @@ Math.easeInOutQuad = function (t: number, b: number, c: number, d: number): numb
 }
 
 // requestAnimationFrame for Smart Animating http://goo.gl/sx5sts
+/** 供平滑滚动使用的帧调度函数，浏览器缺少动画帧接口时使用定时器。 */
 const requestAnimFrame: (callback: FrameRequestCallback) => void = (function (): (callback: FrameRequestCallback) => void {
     return window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame || function (callback: FrameRequestCallback): void {
         window.setTimeout(callback, 1000 / 60)
@@ -25,9 +40,11 @@ const requestAnimFrame: (callback: FrameRequestCallback) => void = (function ():
 })()
 
 /**
- * @param to
- * @param duration
- * @param callback
+ * 将工作区域滚动至指定位置，用户偏好减少动效时立即定位。
+ *
+ * @param to - 目标垂直位置，单位为像素
+ * @param duration - 动画时长，单位为毫秒，默认 500
+ * @param callback - 滚动结束后执行的回调
  */
 export function scrollTo(to: number, duration?: number, callback?: () => void): void {
     const container: HTMLElement = document.querySelector<HTMLElement>('.workspace-viewport') || document.documentElement

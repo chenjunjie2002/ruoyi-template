@@ -18,7 +18,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** 验证在线会话分页不受 Redis 返回顺序变化的影响。 */
 class SysUserOnlineServiceTest {
+    /** 验证 Redis 返回顺序变化时跨页查询不会重复或漏掉会话。 */
     @Test
     void changingRedisOrderDoesNotRepeatOrSkipSessionsAcrossPages() {
         RedisCache cache = mock(RedisCache.class);
@@ -45,6 +47,13 @@ class SysUserOnlineServiceTest {
                 .containsExactly("c", "d");
     }
 
+    /**
+     * 按指定令牌和登录时间构造在线会话。
+     *
+     * @param token 会话标识
+     * @param time 登录时间戳
+     * @return 用于排序和分页测试的登录信息
+     */
     private LoginUser session(String token, Long time) {
         LoginUser login = new LoginUser(new SysUser().setUserName("tester"), Set.of());
         login.setToken(token);

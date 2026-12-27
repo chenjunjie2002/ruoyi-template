@@ -22,6 +22,12 @@ public class XssFilter implements Filter {
      */
     public List<String> excludes = new ArrayList<String>();
 
+    /**
+     * 从过滤器初始化参数中读取免过滤路径。
+     *
+     * @param filterConfig 包含 excludes 的过滤器配置
+     * @throws ServletException 过滤器初始化失败时
+     */
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
         String tempExcludes = filterConfig.getInitParameter("excludes");
@@ -31,6 +37,15 @@ public class XssFilter implements Filter {
         }
     }
 
+    /**
+     * 跳过排除路径和指定请求方法，对其他请求包装参数及 JSON 内容。
+     *
+     * @param request 原始请求
+     * @param response 当前响应
+     * @param chain 后续过滤器链
+     * @throws IOException 读写请求、响应或执行下游过滤器时发生 I/O 错误
+     * @throws ServletException 下游过滤器或 Servlet 处理请求失败时
+     */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -44,6 +59,13 @@ public class XssFilter implements Filter {
         chain.doFilter(xssRequest, response);
     }
 
+    /**
+     * 判断是否按请求方法或路径跳过内容清理。
+     *
+     * @param request 提供请求方法和路径的请求
+     * @param response 当前 HTTP 响应
+     * @return 无请求方法、GET、DELETE 或路径命中排除规则时为 true
+     */
     private boolean handleExcludeURL(HttpServletRequest request, HttpServletResponse response) {
         String url = request.getServletPath();
         String method = request.getMethod();
@@ -54,6 +76,7 @@ public class XssFilter implements Filter {
         return StringUtils.matches(url, excludes);
     }
 
+    /** 结束内容过滤器的生命周期，无需释放额外资源。 */
     @Override
     public void destroy() {
 

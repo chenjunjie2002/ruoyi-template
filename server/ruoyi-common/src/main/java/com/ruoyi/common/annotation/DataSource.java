@@ -17,7 +17,10 @@ import java.lang.annotation.*;
 @Inherited
 public @interface DataSource {
     /**
-     * 切换数据源名称
+     * 指定切换数据源时的目标，默认使用主库。
+     *
+     * @return 目标数据源类型
+     * @see com.ruoyi.common.enums.DataSourceType
      */
     public DataSourceType value() default DataSourceType.MASTER;
 }

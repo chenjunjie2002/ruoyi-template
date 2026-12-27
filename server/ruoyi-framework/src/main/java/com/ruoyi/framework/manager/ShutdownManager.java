@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Log4j2(topic = "sys-user")
 public class ShutdownManager {
+    /** 在应用销毁阶段关闭异步任务管理器。 */
     @PreDestroy
     public void destroy() {
         shutdownAsyncManager();

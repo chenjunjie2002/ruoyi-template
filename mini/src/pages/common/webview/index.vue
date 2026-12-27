@@ -21,9 +21,16 @@ import {onLoad} from '@dcloudio/uni-app'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 // #endif
 
-type WebViewParams = {title?: string; url?: string}
+/** 内嵌网页打开时接收的页面参数。 */
+type WebViewParams = {
+  /** 网页导航标题。 */
+  title?: string;
+  /** 需要加载的网页地址。 */
+  url?: string
+}
 const params: Ref<WebViewParams> = ref<WebViewParams>({})
 // #ifdef MP-WEIXIN
+/** 内嵌网页加载进度条样式。 */
 const webviewStyles: { progress: { color: string } } = {progress: {color: '#747476'}}
 // #endif
 onLoad((options: WebViewParams = {}): void => {

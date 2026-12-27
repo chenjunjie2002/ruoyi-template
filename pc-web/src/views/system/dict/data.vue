@@ -118,14 +118,27 @@ import useDictStore from '@/store/modules/dict'
 import {addData, delData, getData, listData, updateData} from "@/api/system/dict/data"
 import type {DictDataQueryParams, SysDictData, SysDictType} from '@/types/api/system/dict'
 
+/** 字典项的回显样式选项。 */
 interface ListClassOption {
+  /**
+   * 标签样式标识。
+   *
+   * @see {@link listClassOptions}
+   */
   value: string
+  /** 样式的中文名称 */
   label: string
 }
 
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:dict:query']))
+/**
+ * 按当前权限和记录状态生成字典数据行操作。
+ *
+ * @param row - 当前字典数据记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysDictData): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -139,6 +152,7 @@ function rowActions(row: SysDictData): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 字典数据列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:dict:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'dictCode', title: '字典编码'},
@@ -167,12 +181,25 @@ const defaultDictType: Ref<string> = ref<string>("")
 const dictStore: ReturnType<typeof useDictStore> = useDictStore()
 const loading: ComputedRef<boolean> = computed<boolean>((): boolean => listLoading.value || dictStore.typesLoading)
 const typeOptions: ComputedRef<SysDictType[]> = computed<SysDictType[]>((): SysDictType[] => dictStore.typeOptions ?? [])
-type DictChoice = {value?: string, label?: string}
+/** 字典类型选择器使用的选项。 */
+type DictChoice = {
+  /** 字典类型标识 */
+  value?: string,
+  /** 字典类型名称 */
+  label?: string
+}
 const dictNames: ComputedRef<DictChoice[]> = computed<DictChoice[]>((): DictChoice[] => typeOptions.value.map((item: SysDictType): DictChoice => ({value: item.dictType, label: item.dictName})))
 const route: RouteLocationNormalizedLoaded = useRoute()
+/** 由路由传入的字典类型主键。 */
 const dictId: string = String(route.params.dictId)
+/** 进入字典数据页时保留的路由信息，供后续维护页签。 */
 const dataPage: { path: string; name: RouteRecordNameGeneric; meta: RouteMeta } = {path: route.path, name: route.name, meta: route.meta}
 // 数据标签回显样式
+/**
+ * 字典项可用的标签回显样式和显示名称。
+ *
+ * @see [DictListClass.value](../../../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DictListClass.java)
+ */
 const listClassOptions: Ref<ListClassOption[]> = ref<ListClassOption[]>([
   {value: 'default', label: "默认"},
   {value: 'primary', label: "主要"},
@@ -182,7 +209,15 @@ const listClassOptions: Ref<ListClassOption[]> = ref<ListClassOption[]>([
   {value: 'danger', label: "危险"}
 ])
 
-type FormState = {form: SysDictData, rules: FormRules, queryParams: DictDataQueryParams}
+/** 字典数据管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的字典数据资料 */
+  form: SysDictData,
+  /** 字典数据表单校验规则 */
+  rules: FormRules,
+  /** 字典数据列表筛选条件 */
+  queryParams: DictDataQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysDictData,
   queryParams: {
@@ -221,7 +256,11 @@ watch((): SysDictType[] | undefined => dictStore.typeOptions, (options: SysDictT
   handleQuery()
 }, {immediate: true})
 
-/** 查询字典数据列表 */
+/**
+ * 优先加载缺失的字典类型选项，选项就绪后按条件分页查询字典项。
+ *
+ * @returns 字典类型或数据列表加载任务
+ */
 function getList(): Promise<void> {
   if (!dictStore.typeOptions) return dictStore.loadTypes()
   return loadTable<PageRes<SysDictData>>(queryParams.value, (): Promise<PageRes<SysDictData>> => listData(queryParams.value), (response: PageRes<SysDictData>): void => {
@@ -233,7 +272,7 @@ function getList(): Promise<void> {
   })
 }
 
-/** 取消按钮 */
+/** 关闭字典数据编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -242,7 +281,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复字典数据表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     dictCode: undefined,
@@ -257,26 +296,26 @@ function reset(): void {
   dataRef.value?.resetFields()
 }
 
-/** 搜索按钮操作 */
+/** 将字典数据查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 返回按钮操作 */
+/** 关闭字典数据页签并返回字典类型列表。 */
 function handleClose(): void {
   const obj: { path: string } = {path: "/system/dict"}
   tab.closeOpenPage(obj)
 }
 
-/** 重置按钮操作 */
+/** 重置筛选并恢复进入页面时的字典类型，从第一页查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   queryParams.value.dictType = defaultDictType.value
   handleQuery()
 }
 
-/** 新增按钮操作 */
+/** 打开新增字典项表单并沿用当前筛选的字典类型。 */
 function handleAdd(): void {
   reset()
   open.value = true
@@ -284,13 +323,22 @@ function handleAdd(): void {
   form.value.dictType = queryParams.value.dictType
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的字典数据编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的字典数据记录
+ */
 function handleSelectionChange(selection: SysDictData[]): void {
   ids.value = selection.map((item: SysDictData): string => item.dictCode!)
   multiple.value = !selection.length
 }
 
-/** 修改按钮操作 */
+/**
+ * 读取字典数据详情，草稿仍有效时回填并打开编辑表单。
+ *
+ * @param row - 选中的字典数据记录
+ * @returns 字典数据详情加载和表单回填任务
+ */
 function handleUpdate(row: SysDictData): Promise<void> {
   reset()
   const dictCode: string = row.dictCode!
@@ -303,7 +351,11 @@ function handleUpdate(row: SysDictData): Promise<void> {
   })
 }
 
-/** 提交按钮 */
+/**
+ * 校验并保存字典项，刷新字典选项缓存和列表。
+ *
+ * @returns 字典项校验和保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(dataRef.value)) return
   const editing: boolean = form.value.dictCode != null
@@ -314,7 +366,12 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定字典数据，成功后重新查询列表。
+ *
+ * @param dictCodes - 单个字典数据编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(dictCodes: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除字典编码为"' + dictCodes + '"的数据项？', '删除').then(function (): Promise<R<void>> {
@@ -327,7 +384,11 @@ function handleDelete(dictCodes: string[]): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出字典数据并下载 Excel 文件。
+ *
+ * @returns 字典数据文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("system/dict/data/export", {
     ...queryParams.value

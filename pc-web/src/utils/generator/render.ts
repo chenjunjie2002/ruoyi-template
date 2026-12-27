@@ -2,9 +2,16 @@ import {defineComponent, h, resolveComponent, type PropType, type Slots, type VN
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import type {FormField, FieldOption} from './config'
 
+/** 设计器内部使用的字段名，渲染控件时从属性中排除。 */
 const internal: Set<string> = new Set<string>(['layout', 'prepend', 'append', 'regList', 'tag', 'document', 'changeTag',
     'defaultValue', 'default', 'tagIcon', 'vModel', 'formId', 'renderKey', 'labelWidth', 'span'])
 
+/**
+ * 为设计器预览创建选项、前后缀和上传提示等插槽。
+ *
+ * @param field - 画布字段配置
+ * @returns 当前控件可用的插槽函数，未配置时为空对象
+ */
 function fieldSlots(field: FormField): Slots {
     const {tag, options = []}: FormField = field
     if (tag === 'el-button') return {default: (): VNode[] => [h('span', String(field.default ?? ''))]}
@@ -41,6 +48,13 @@ function fieldSlots(field: FormField): Slots {
 export default defineComponent({
     props: {conf: {type: Object as PropType<FormField>, required: true}},
     inheritAttrs: false,
+    /**
+     * 将字段配置和外部属性组合为设计器预览，上传控件禁用自动上传。
+     *
+     * @param props - 含表单字段配置的组件属性
+     * @param attrs - 透传到预览控件的属性
+     * @returns 生成预览节点的渲染函数
+     */
     setup(props: Readonly<{conf: FormField}>, {attrs}: SetupContext): () => VNode {
         return (): VNode => {
             const field: FormField = props.conf

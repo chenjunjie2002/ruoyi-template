@@ -18,7 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 在线用户监控
+ * 在线会话
+ * 查看在线用户并撤销指定会话。
  *
  * @author ruoyi
  */
@@ -28,6 +29,13 @@ public class SysUserOnlineController {
     @Autowired
     private ISysUserOnlineService userOnlineService;
 
+    /**
+     * 分页查询在线会话
+     * 按账号、部门、IP 和时间等筛选，按登录时间倒序返回。需要 monitor:online:list 权限。
+     *
+     * @param sysUserOnlineListDto 会话筛选条件和分页参数
+     * @return 在线会话及分页信息
+     */
     @PreAuthorize("@ss.hasPermi('monitor:online:list')")
     @PostMapping("/list")
     public PageRes<SysUserOnlineListVo> list(@Valid @RequestBody SysUserOnlineListDto sysUserOnlineListDto) {
@@ -35,6 +43,13 @@ public class SysUserOnlineController {
                 SysUserOnlineConverter::sysUserOnlineToSysUserOnlineListVo);
     }
 
+    /**
+     * 强制退出指定会话
+     * 删除指定会话的登录缓存，同一账号的其他会话不受影响。需要 monitor:online:forceLogout 权限。
+     *
+     * @param request 在线列表返回的会话编号
+     * @return 会话撤销结果
+     */
     @PreAuthorize("@ss.hasPermi('monitor:online:forceLogout')")
     @Log(title = "在线用户", businessType = BusinessType.FORCE)
     @PostMapping("/remove")

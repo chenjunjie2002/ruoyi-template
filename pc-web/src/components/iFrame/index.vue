@@ -10,7 +10,10 @@
 
 <script setup lang="ts">
 import type {Ref, ComputedRef} from 'vue'
-const props: { readonly src: string } = defineProps({
+const props: {
+  /** 内嵌页面地址。 */
+  readonly src: string
+} = defineProps({
   src: {
     type: String,
     required: true

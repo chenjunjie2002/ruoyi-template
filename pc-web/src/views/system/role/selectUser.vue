@@ -37,6 +37,7 @@ const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> 
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
 import type {SysUser, AuthUserQueryParams} from '@/types/api/system/user'
 
+/** 待授权用户列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   {key: 'selection', weight: 0.46},
   {key: 'userName', icon: 'user', title: '用户名称', align: 'left'},
@@ -70,6 +71,7 @@ const queryParams: AuthUserQueryParams = reactive<AuthUserQueryParams>({
 })
 
 // 显示弹框
+/** 清除上次选择并按目标角色加载尚未授权的用户。 */
 function show(): void {
   selected.value = []
   queryParams.roleId = props.roleId
@@ -78,6 +80,11 @@ function show(): void {
 }
 
 // 查询表数据
+/**
+ * 按当前筛选和分页条件查询待授权用户，同步列表和总数。
+ *
+ * @returns 本次待授权用户列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysUser>>(queryParams, (): Promise<PageRes<SysUser>> => unallocatedUserList(queryParams), (res: PageRes<SysUser>): void => {
     userList.value = res.data
@@ -88,13 +95,13 @@ function getList(): Promise<void> {
   })
 }
 
-/** 搜索按钮操作 */
+/** 将待授权用户查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置待授权用户筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
@@ -102,7 +109,11 @@ function resetQuery(): void {
 
 const emit: (event: 'ok') => void = defineEmits(["ok"])
 
-/** 选择授权用户操作 */
+/**
+ * 将选中的用户分配给当前角色，成功后通知父页面刷新。
+ *
+ * @returns 授权请求任务，未选择用户时提示并返回 undefined
+ */
 function handleSelectUser(): Promise<void> | undefined {
   const roleId: string | undefined = queryParams.roleId
   const uIds: string[] = userIds.value

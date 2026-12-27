@@ -24,7 +24,9 @@ import java.util.TimeZone;
 @MapperScan("com.ruoyi.**.mapper")
 public class ApplicationConfig {
     /**
-     * 整数字段（包括排序和版本号）不允许把小数截断后写入。
+     * 配置 JSON 日期时区，并拒绝把小数截断为排序值或版本号等整数。
+     *
+     * @return 应用级 Jackson 映射定制器
      */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer jacksonObjectMapperCustomization() {

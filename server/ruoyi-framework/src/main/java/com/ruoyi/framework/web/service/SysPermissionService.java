@@ -30,19 +30,28 @@ import java.util.Set;
  */
 @Component
 public class SysPermissionService {
+    /** 查询账号所属角色的服务。 */
     @Autowired
     private ISysRoleService roleService;
 
+    /** 查询角色和账号菜单权限的服务。 */
     @Autowired
     private ISysMenuService menuService;
 
+    /** 按可见范围查询变更记录的服务。 */
     @Autowired
     private ISysChangeLogService changeLogService;
 
+    /** 重新加载最新用户状态及角色的服务。 */
     @Autowired
     private ISysUserService userService;
 
-    /** 会话刷新必须从账号和角色关系开始，不能沿用登录时的角色列表。 */
+    /**
+     * 重新加载有效账号的角色及菜单权限，更新会话授权信息。
+     *
+     * @param loginUser 待刷新的登录会话
+     * @return 账号仍然有效且权限已刷新时为 true
+     */
     public boolean refreshPermissions(LoginUser loginUser) {
         SysUser current = userService.selectUserById(loginUser.getUserId());
         if (current == null || !UserConstants.NORMAL.equals(current.getStatus())) {
@@ -55,10 +64,10 @@ public class SysPermissionService {
     }
 
     /**
-     * 获取角色数据权限
+     * 查询用户持有的角色标识，管理员使用专属角色标识。
      *
-     * @param user 用户信息
-     * @return 角色权限信息
+     * @param user 待授权的用户
+     * @return 去重后的角色标识集合
      */
     public Set<String> getRolePermission(SysUser user) {
         Set<String> roles = new HashSet<String>();
@@ -72,10 +81,10 @@ public class SysPermissionService {
     }
 
     /**
-     * 获取菜单数据权限
+     * 汇总用户的菜单权限，管理员使用全局权限标识。
      *
-     * @param user 用户信息
-     * @return 菜单权限信息
+     * @param user 待授权的用户
+     * @return 去重后的菜单权限标识集合
      */
     public Set<String> getMenuPermission(SysUser user) {
         if (user.isAdmin()) {
@@ -88,6 +97,12 @@ public class SysPermissionService {
         return menuService.selectRolePermissions(roles);
     }
 
+    /**
+     * 按当前用户可查看的用户、角色和部门范围分页查询变更记录。
+     *
+     * @param changeLogQueryDto 变更筛选及分页条件
+     * @return 权限范围内的变更记录分页
+     */
     public PageRes<SysChangeLogVo> accessibleChanges(SysChangeLogQueryDto changeLogQueryDto) {
         // 实时核验账号和权限后再启动分页，避免分页的是权限查询。
         LoginUser viewer = changeLogService.currentViewer();

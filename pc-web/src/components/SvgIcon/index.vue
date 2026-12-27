@@ -9,9 +9,13 @@
 import type {ComputedRef} from 'vue'
 import {colorIcon} from '@shared/color-icons'
 
+/** SVG 符号名称、样式和颜色配置。 */
 interface IconProps {
+  /** 图标符号标识。 */
   iconClass: string
+  /** 附加样式类名。 */
   className?: string
+  /** 图标颜色。 */
   color?: string
 }
 const {iconClass, className = '', color = ''}: Readonly<IconProps> = defineProps<IconProps>()

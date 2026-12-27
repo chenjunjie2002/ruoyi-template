@@ -9,19 +9,69 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ChangeAudit {
+    /**
+     * 指定触发本次变更的业务入口。
+     *
+     * @return 变更来源标识
+     * @see com.ruoyi.common.enums.ChangeSource
+     */
     String source();
+
+    /**
+     * 指定本次操作的审计动作。
+     *
+     * @return 新增、修改或授权等动作标识
+     * @see com.ruoyi.common.enums.ChangeAction
+     */
     String action();
+
+    /**
+     * 声明需随主记录一同比较的关联字段。
+     *
+     * @return 需要采集前后快照的字段名数组
+     */
     String[] relations() default {};
-    /** 对象与入口不同时指定，例如角色管理中的用户授权。 */
+
+    /**
+     * 变更对象与入口不同时，单独指定被操作的对象类型。
+     *
+     * @return 对象标识，留空时沿用来源
+     * @see com.ruoyi.common.enums.ChangeObjectType
+     */
     String objectType() default "";
-    /** 主键参数下标。默认直接取首个参数，支持主键和主键数组。 */
+
+    /**
+     * 定位包含主键、主键数组或业务对象的实参。
+     *
+     * @return 从零开始的参数下标
+     */
     int idArgument() default 0;
-    /** 入参为实体时用 Lombok Fields 常量指定主键。 */
+
+    /**
+     * 入参为实体时，用 Lombok 生成的字段常量指定主键。
+     *
+     * @return 主键字段名，留空时直接使用参数值
+     */
     String idField() default "";
-    /** 按行提交时共用同一个操作编号，未指定时自动生成。 */
+
+    /**
+     * 指定逐行处理时传递共享操作编号的参数。
+     *
+     * @return 参数下标，负值表示自动生成编号
+     */
     int batchArgument() default -1;
-    /** 同一个导入方法既可新增也可修改时，标识新增的布尔参数下标。 */
+
+    /**
+     * 在同一导入方法中按布尔参数区分新增和修改。
+     *
+     * @return 新增标志的参数下标，负值表示不区分
+     */
     int insertArgument() default -1;
-    /** 仅普通资料字段变化时，是否允许提交后独立保存并在失败时告警。 */
+
+    /**
+     * 指定普通资料变更是否允许在事务提交后独立写入审计。
+     *
+     * @return 允许提交后保存并对失败告警时为 true
+     */
     boolean profile() default false;
 }

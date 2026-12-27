@@ -1,5 +1,7 @@
 package com.ruoyi.common.utils.html;
 
+import lombok.Getter;
+
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -12,89 +14,89 @@ import java.util.regex.Pattern;
  * @author ruoyi
  */
 public final class HTMLFilter {
-    /**
-     * regex flag union representing /si modifiers in php
-     **/
+    /** 忽略大小写并允许点号匹配换行符的正则选项。 */
     private static final int REGEX_FLAGS_SI = Pattern.CASE_INSENSITIVE | Pattern.DOTALL;
+    /** 识别完整 HTML 注释并提取正文。 */
     private static final Pattern P_COMMENTS = Pattern.compile("<!--(.*?)-->", Pattern.DOTALL);
+    /** 识别已去掉外层尖括号的注释。 */
     private static final Pattern P_COMMENT = Pattern.compile("^!--(.*)--$", REGEX_FLAGS_SI);
+    /** 提取尖括号包围的标签文本。 */
     private static final Pattern P_TAGS = Pattern.compile("<(.*?)>", Pattern.DOTALL);
+    /** 提取结束标签名。 */
     private static final Pattern P_END_TAG = Pattern.compile("^/([a-z0-9]+)", REGEX_FLAGS_SI);
+    /** 解析开始标签名、属性串和自闭合标记。 */
     private static final Pattern P_START_TAG = Pattern.compile("^([a-z0-9]+)(.*?)(/?)$", REGEX_FLAGS_SI);
+    /** 提取单引号或双引号包围的属性值。 */
     private static final Pattern P_QUOTED_ATTRIBUTES = Pattern.compile("([a-z0-9]+)=([\"'])(.*?)\\2", REGEX_FLAGS_SI);
+    /** 提取无引号的属性值。 */
     private static final Pattern P_UNQUOTED_ATTRIBUTES = Pattern.compile("([a-z0-9]+)(=)([^\"\\s']+)", REGEX_FLAGS_SI);
+    /** 提取链接中首个冒号前的协议名。 */
     private static final Pattern P_PROTOCOL = Pattern.compile("^([^:]+):", REGEX_FLAGS_SI);
+    /** 匹配十进制字符实体。 */
     private static final Pattern P_ENTITY = Pattern.compile("&#(\\d+);?");
+    /** 匹配十六进制字符实体。 */
     private static final Pattern P_ENTITY_UNICODE = Pattern.compile("&#x([0-9a-f]+);?");
+    /** 匹配百分号编码的单个字节。 */
     private static final Pattern P_ENCODE = Pattern.compile("%([0-9a-f]{2});?");
+    /** 提取待检查的实体名称。 */
     private static final Pattern P_VALID_ENTITIES = Pattern.compile("&([^&;]*)(?=(;|&|$))");
+    /** 匹配标签外需要检查引号的文本。 */
     private static final Pattern P_VALID_QUOTES = Pattern.compile("(>|^)([^<]+?)(<|$)", Pattern.DOTALL);
+    /** 匹配文本开头多余的右尖括号。 */
     private static final Pattern P_END_ARROW = Pattern.compile("^>");
+    /** 匹配缺少右尖括号的标签片段。 */
     private static final Pattern P_BODY_TO_END = Pattern.compile("<([^>]*?)(?=<|$)");
+    /** 匹配右尖括号前缺失左尖括号的内容。 */
     private static final Pattern P_XML_CONTENT = Pattern.compile("(^|>)([^<]*?)(?=>)");
+    /** 识别孤立的左尖括号及后续文本。 */
     private static final Pattern P_STRAY_LEFT_ARROW = Pattern.compile("<([^>]*?)(?=<|$)");
+    /** 识别孤立的右尖括号及前置文本。 */
     private static final Pattern P_STRAY_RIGHT_ARROW = Pattern.compile("(^|>)([^<]*?)(?=>)");
+    /** 匹配需要编码的与号。 */
     private static final Pattern P_AMP = Pattern.compile("&");
+    /** 匹配双引号。 */
     private static final Pattern P_QUOTE = Pattern.compile("\"");
+    /** 匹配左尖括号。 */
     private static final Pattern P_LEFT_ARROW = Pattern.compile("<");
+    /** 匹配右尖括号。 */
     private static final Pattern P_RIGHT_ARROW = Pattern.compile(">");
+    /** 匹配没有内容的一对尖括号。 */
     private static final Pattern P_BOTH_ARROWS = Pattern.compile("<>");
 
     // @xxx could grow large... maybe use sesat's ReferenceMap
+    /** 按标签名缓存清理空成对标签的正则表达式。 */
     private static final ConcurrentMap<String, Pattern> P_REMOVE_PAIR_BLANKS = new ConcurrentHashMap<String, Pattern>();
+    /** 按标签名缓存清理空自闭合标签的正则表达式。 */
     private static final ConcurrentMap<String, Pattern> P_REMOVE_SELF_BLANKS = new ConcurrentHashMap<String, Pattern>();
 
-    /**
-     * set of allowed html elements, along with allowed attributes for each element
-     **/
+    /** 允许保留的标签及其可用属性。 */
     private final Map<String, List<String>> vAllowed;
-    /**
-     * counts of open tags for each (allowable) html element
-     **/
+    /** 各允许标签尚未闭合的数量。 */
     private final Map<String, Integer> vTagCounts = new HashMap<String, Integer>();
 
-    /**
-     * html elements which must always be self-closing (e.g. "<img />")
-     **/
+    /** 必须使用自闭合形式的标签。 */
     private final String[] vSelfClosingTags;
-    /**
-     * html elements which must always have separate opening and closing tags (e.g. "<b></b>")
-     **/
+    /** 必须具有独立结束标记的标签。 */
     private final String[] vNeedClosingTags;
-    /**
-     * set of disallowed html elements
-     **/
+    /** 明确禁止的标签。 */
     private final String[] vDisallowed;
-    /**
-     * attributes which should be checked for valid protocols
-     **/
+    /** 需要检查链接协议的属性。 */
     private final String[] vProtocolAtts;
-    /**
-     * allowed protocols
-     **/
+    /** 允许使用的链接协议。 */
     private final String[] vAllowedProtocols;
-    /**
-     * tags which should be removed if they contain no content (e.g. "<b></b>" or "<b />")
-     **/
+    /** 内容为空时需要移除的标签。 */
     private final String[] vRemoveBlanks;
-    /**
-     * entities allowed within html markup
-     **/
+    /** 标签内容中允许保留的字符实体。 */
     private final String[] vAllowedEntities;
-    /**
-     * flag determining whether comments are allowed in input String.
-     */
+    /** 是否删除 HTML 注释。 */
     private final boolean stripComment;
+    /** 是否对文本中的双引号进行编码。 */
     private final boolean encodeQuotes;
-    /**
-     * flag determining whether to try to make tags when presented with "unbalanced" angle brackets (e.g. "<b text </b>"
-     * becomes "<b> text </b>"). If set to false, unbalanced angle brackets will be html escaped.
-     */
+    /** 是否尝试补齐不成对的尖括号。 */
+    @Getter
     private final boolean alwaysMakeTags;
 
-    /**
-     * Default constructor.
-     */
+    /** 使用内置标签、属性、协议和实体规则初始化过滤器。 */
     public HTMLFilter() {
         vAllowed = new HashMap<String, List<String>>();
 
@@ -129,9 +131,9 @@ public final class HTMLFilter {
     }
 
     /**
-     * Map-parameter configurable constructor.
+     * 按指定的标签白名单和处理开关初始化过滤器。
      *
-     * @param conf map containing configuration. keys match field names.
+     * @param conf 以过滤器字段名为键的规则配置
      */
     @SuppressWarnings("unchecked")
     public HTMLFilter(final Map<String, Object> conf) {
@@ -158,16 +160,29 @@ public final class HTMLFilter {
         alwaysMakeTags = conf.containsKey("alwaysMakeTags") ? (Boolean) conf.get("alwaysMakeTags") : true;
     }
 
+    /** 清除上一次过滤时记录的未闭合标签计数。 */
     private void reset() {
         vTagCounts.clear();
     }
 
     // ---------------------------------------------------------------
     // my versions of some PHP library functions
+    /**
+     * 按 UTF-16 码元值生成单个字符的字符串。
+     *
+     * @param decimal 字符数值
+     * @return 转换后的单字符文本
+     */
     public static String chr(final int decimal) {
         return String.valueOf((char) decimal);
     }
 
+    /**
+     * 转义与号、双引号和尖括号。
+     *
+     * @param s 原始文本
+     * @return 替换特殊字符后的 HTML 文本
+     */
     public static String htmlSpecialChars(final String s) {
         String result = s;
         result = regexReplace(P_AMP, "&amp;", result);
@@ -180,10 +195,10 @@ public final class HTMLFilter {
     // ---------------------------------------------------------------
 
     /**
-     * given a user submitted input String, filter out any invalid or restricted html.
+     * 按配置清理输入中的标签、属性、协议和字符实体。
      *
-     * @param input text (i.e. submitted by a user) than may contain html
-     * @return "clean" version of input, with only valid, whitelisted html elements allowed
+     * @param input 可能含 HTML 标记的输入
+     * @return 应用当前过滤规则后的文本
      */
     public String filter(final String input) {
         reset();
@@ -202,14 +217,21 @@ public final class HTMLFilter {
         return s;
     }
 
-    public boolean isAlwaysMakeTags() {
-        return alwaysMakeTags;
-    }
-
+    /**
+     * 检查当前规则是否要求移除 HTML 注释。
+     *
+     * @return 需要移除时为 true
+     */
     public boolean isStripComments() {
         return stripComment;
     }
 
+    /**
+     * 对首个匹配到的 HTML 注释内容进行特殊字符转义。
+     *
+     * @param s 待检查的 HTML 文本
+     * @return 处理注释后的文本
+     */
     private String escapeComments(final String s) {
         final Matcher m = P_COMMENTS.matcher(s);
         final StringBuffer buf = new StringBuffer();
@@ -222,6 +244,12 @@ public final class HTMLFilter {
         return buf.toString();
     }
 
+    /**
+     * 按配置修补或转义不配对的尖括号。
+     *
+     * @param s 待整理的 HTML 文本
+     * @return 处理过尖括号的文本
+     */
     private String balanceHTML(String s) {
         if (alwaysMakeTags) {
             //
@@ -250,6 +278,12 @@ public final class HTMLFilter {
         return s;
     }
 
+    /**
+     * 逐个过滤标签并为未闭合标签追加结束标记。
+     *
+     * @param s 已处理尖括号的文本
+     * @return 过滤并补齐闭合标签后的文本
+     */
     private String checkTags(String s) {
         Matcher m = P_TAGS.matcher(s);
 
@@ -274,6 +308,12 @@ public final class HTMLFilter {
         return s;
     }
 
+    /**
+     * 移除规则指定的空标签对和空自闭合标签。
+     *
+     * @param s 已清理的 HTML 文本
+     * @return 去掉指定空标签后的文本
+     */
     private String processRemoveBlanks(final String s) {
         String result = s;
         for (String tag : vRemoveBlanks) {
@@ -290,11 +330,25 @@ public final class HTMLFilter {
         return result;
     }
 
+    /**
+     * 替换文本中所有符合模式的片段。
+     *
+     * @param regex_pattern 已编译的正则表达式
+     * @param replacement 替换表达式
+     * @param s 原始文本
+     * @return 完成全部替换后的文本
+     */
     private static String regexReplace(final Pattern regex_pattern, final String replacement, final String s) {
         Matcher m = regex_pattern.matcher(s);
         return m.replaceAll(replacement);
     }
 
+    /**
+     * 检查单个 HTML 标记的名称和属性，并维护标签计数。
+     *
+     * @param s 尖括号之间的标记内容
+     * @return 重建后的标记，不允许的标签返回空字符串
+     */
     private String processTag(final String s) {
         // ending tags
         Matcher m = P_END_TAG.matcher(s);
@@ -383,6 +437,12 @@ public final class HTMLFilter {
         return "";
     }
 
+    /**
+     * 先解码属性值，再按协议白名单处理地址。
+     *
+     * @param s 待检查的链接属性值
+     * @return 按协议规则修正后的地址
+     */
     private String processParamProtocol(String s) {
         s = decodeEntities(s);
         final Matcher m = P_PROTOCOL.matcher(s);
@@ -400,6 +460,12 @@ public final class HTMLFilter {
         return s;
     }
 
+    /**
+     * 还原数字字符实体和百分号编码，供协议检查使用。
+     *
+     * @param s 属性原文
+     * @return 解码并校验实体后的文本
+     */
     private String decodeEntities(String s) {
         StringBuffer buf = new StringBuffer();
 
@@ -436,6 +502,12 @@ public final class HTMLFilter {
         return s;
     }
 
+    /**
+     * 校验字符实体并转义不被允许的与号。
+     *
+     * @param s 可能含字符实体的文本
+     * @return 经实体检查和引号处理的文本
+     */
     private String validateEntities(final String s) {
         StringBuffer buf = new StringBuffer();
 
@@ -451,6 +523,12 @@ public final class HTMLFilter {
         return encodeQuotes(buf.toString());
     }
 
+    /**
+     * 按引号处理开关匹配并重组引号片段。
+     *
+     * @param s 原始文本
+     * @return 重组后的文本，关闭时返回原文
+     */
     private String encodeQuotes(final String s) {
         if (encodeQuotes) {
             StringBuffer buf = new StringBuffer();
@@ -469,15 +547,35 @@ public final class HTMLFilter {
         }
     }
 
+    /**
+     * 按实体名称和终止符决定是否转义起始与号。
+     *
+     * @param preamble 实体名称
+     * @param term 跟在名称后的终止字符
+     * @return 与号或其转义形式加实体名称
+     */
     private String checkEntity(final String preamble, final String term) {
 
         return ";".equals(term) && isValidEntity(preamble) ? '&' + preamble : "&amp;" + preamble;
     }
 
+    /**
+     * 检查实体名称是否在白名单中。
+     *
+     * @param entity 实体名称
+     * @return 允许保留该实体时为 true
+     */
     private boolean isValidEntity(final String entity) {
         return inArray(entity, vAllowedEntities);
     }
 
+    /**
+     * 检查字符串是否存在于指定规则数组中。
+     *
+     * @param s 待匹配的字符串
+     * @param array 候选规则数组
+     * @return 命中规则时为 true
+     */
     private static boolean inArray(final String s, final String[] array) {
         for (String item : array) {
             if (item != null && item.equals(s)) {
@@ -487,10 +585,23 @@ public final class HTMLFilter {
         return false;
     }
 
+    /**
+     * 按标签白名单和禁用列表判断标签是否可保留。
+     *
+     * @param name 标签名
+     * @return 允许该标签时为 true
+     */
     private boolean allowed(final String name) {
         return (vAllowed.isEmpty() || vAllowed.containsKey(name)) && !inArray(name, vDisallowed);
     }
 
+    /**
+     * 先校验标签，再判断其属性是否允许。
+     *
+     * @param name 标签名
+     * @param paramName 属性名
+     * @return 允许保留该属性时为 true
+     */
     private boolean allowedAttribute(final String name, final String paramName) {
         return allowed(name) && (vAllowed.isEmpty() || vAllowed.get(name).contains(paramName));
     }

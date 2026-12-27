@@ -13,6 +13,11 @@ import java.util.TimeZone;
  */
 @SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})
 public class RuoYiApplication {
+    /**
+     * 将默认时区设为上海时区并启动若依服务。
+     *
+     * @param args Spring Boot 启动参数
+     */
     public static void main(String[] args) {
         // 设置 JVM 全局默认时区
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));

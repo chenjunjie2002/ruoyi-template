@@ -9,24 +9,32 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.List;
 
+/** 角色数据权限可选部门树与已选节点。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleDeptTreeVo {
+    /** 角色已选的部门编号列表 */
     private List<String> checkedKeys;
+    /** 可选部门树 */
     private List<DeptVo> depts;
 
+    /** 角色数据权限树中的部门节点。 */
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
     @Accessors(chain = true)
     @FieldNameConstants
     public static class DeptVo {
+        /** 树节点编号 */
         private String id;
+        /** 节点显示名称 */
         private String label;
+        /** 是否禁止选择此节点 */
         private boolean disabled;
+        /** 子节点列表，叶节点省略此字段 */
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
         private List<DeptVo> children;
     }

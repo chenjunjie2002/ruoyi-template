@@ -45,11 +45,17 @@ import tab from '@/plugins/tab'
 
 const loggingOut: Ref<boolean> = ref<boolean>(false)
 
+/** 清空当前字典缓存并显示成功提示。 */
 function cleanCache(): void {
   useDictStore().cleanDict()
   modal.msgSuccess('清理成功')
 }
 
+/**
+ * 确认后注销当前会话并阻止重复注销。
+ *
+ * @returns 注销和登录页跳转任务
+ */
 async function handleLogout(): Promise<void> {
   if (loggingOut.value || !(await showConfirm('确定注销并退出系统吗？')).confirm) return
   loggingOut.value = true

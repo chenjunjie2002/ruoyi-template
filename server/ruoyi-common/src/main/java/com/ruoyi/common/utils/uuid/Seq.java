@@ -6,22 +6,24 @@ import com.ruoyi.common.utils.StringUtils;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * @author ruoyi 序列生成类
+ * 按时间、机器标识和独立计数器生成通用或上传序列号。
+ *
+ * @author ruoyi
  */
 public class Seq {
-    // 通用序列类型
+    /** 通用序列类型。 */
     public static final String commSeqType = "COMMON";
 
-    // 上传序列类型
+    /** 上传序列类型。 */
     public static final String uploadSeqType = "UPLOAD";
 
-    // 通用接口序列数
+    /** 通用序列独立使用的循环计数器。 */
     private static AtomicInteger commSeq = new AtomicInteger(1);
 
-    // 上传接口序列数
+    /** 上传序列独立使用的循环计数器。 */
     private static AtomicInteger uploadSeq = new AtomicInteger(1);
 
-    // 机器标识
+    /** 追加到时间部分之后的机器标识。 */
     private static final String machineCode = "A";
 
     /**
@@ -34,9 +36,10 @@ public class Seq {
     }
 
     /**
-     * 默认16位序列号 yyMMddHHmmss + 一位机器标识 + 3长度循环递增字符串
+     * 按类型选择上传或通用计数器，生成带时间和机器标识的序列号。
      *
-     * @return 序列值
+     * @param type 序列类型
+     * @return 含三位循环计数值的序列号
      */
     public static String getId(String type) {
         AtomicInteger atomicInt = commSeq;
@@ -47,11 +50,11 @@ public class Seq {
     }
 
     /**
-     * 通用接口序列号 yyMMddHHmmss + 一位机器标识 + length长度循环递增字符串
+     * 拼接当前时间、机器标识及指定宽度的计数值。
      *
-     * @param atomicInt 序列数
-     * @param length    数值长度
-     * @return 序列值
+     * @param atomicInt 独立递增的计数器
+     * @param length 计数部分的位数
+     * @return 由时间、机器标识和计数值组成的序列号
      */
     public static String getId(AtomicInteger atomicInt, int length) {
         String result = DateUtils.dateTimeNow();
@@ -61,9 +64,11 @@ public class Seq {
     }
 
     /**
-     * 序列循环递增字符串[1, 10 的 (length)幂次方), 用0左补齐length位数
+     * 取出计数值并递增，到达指定位数的上限后复位。
      *
-     * @return 序列值
+     * @param atomicInt 循环计数器
+     * @param length 输出位数
+     * @return 左侧补零的计数值
      */
     private synchronized static String getSeq(AtomicInteger atomicInt, int length) {
         // 先取值再+1

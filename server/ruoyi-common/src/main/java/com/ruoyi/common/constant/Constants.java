@@ -10,15 +10,24 @@ import java.util.Locale;
  * @author ruoyi
  */
 public class Constants {
+    /** 逻辑删除字段的有效记录标记 */
     public static final String NOT_DELETED = "0";
+    /** 逻辑删除字段的已删除标记 */
     public static final String DELETED = "1";
 
+    /** 个人头像在存储空间中的对象键前缀 */
     public static final String FILE_AVATAR_PREFIX = "avatar/";
+    /** 公告图片和通用附件的对象键前缀 */
     public static final String FILE_UPLOAD_PREFIX = "upload/";
+    /** 头像对象键校验规则，限定用户目录和 PNG 文件名 */
     public static final String FILE_AVATAR_KEY_PATTERN = FILE_AVATAR_PREFIX + "[0-9]+/[a-f0-9]{32}[.]png";
+    /** 上传文件名允许的最大字符数 */
     public static final int FILE_NAME_MAX_LENGTH = 255;
+    /** 头像对象键允许的最大字符数 */
     public static final int FILE_AVATAR_KEY_MAX_LENGTH = 128;
+    /** 上传签名策略有效期（秒） */
     public static final int FILE_POLICY_SECONDS = 300;
+    /** 允许上传的原始文件大小上限（字节） */
     public static final int FILE_MAX_BYTES = 10 * 1024 * 1024;
 
     /**
@@ -111,14 +120,10 @@ public class Constants {
      */
     public static final String TOKEN = "token";
 
-    /**
-     * 令牌前缀
-     */
+    /** Authorization 请求头中令牌前的 Bearer 标识及空格 */
     public static final String TOKEN_PREFIX = "Bearer ";
 
-    /**
-     * 令牌前缀
-     */
+    /** JWT 中存放登录会话标识的声明名称 */
     public static final String LOGIN_USER_KEY = "login_user_key";
 
     /**
@@ -146,9 +151,7 @@ public class Constants {
      */
     public static final String JWT_AUTHORITIES = "authorities";
 
-    /**
-     * 资源映射路径 前缀
-     */
+    /** 对外访问本地公开资源的路径前缀 */
     public static final String RESOURCE_PREFIX = "/profile";
 
     /**

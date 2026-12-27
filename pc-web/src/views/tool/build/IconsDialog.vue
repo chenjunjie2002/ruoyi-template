@@ -27,22 +27,33 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import type {Ref} from 'vue'
 
 const iconList: Ref<string[]> = ref<string[]>([])
+/** 筛选前的完整图标列表。 */
 const originList: string[] = []
 const key: Ref<string> = ref<string>('')
 const active: Ref<string> = ref<string>('')
-const emit: (event: 'select', icon: string) => void = defineEmits<{select: [icon: string]}>()
+const emit: (event: 'select', icon: string) => void = defineEmits<{
+  /** 返回用户选择的图标名称 */
+  select: [icon: string]
+}>()
 const value: Ref<boolean> = defineModel<boolean>({required: true})
 for (const [key] of Object.entries(ElementPlusIconsVue)) {
   iconList.value.push(key)
   originList.push(key)
 }
 
+/** 图标选择弹窗的打开回调，当前无需额外初始化。 */
 function onOpen(): void {
 }
 
+/** 图标选择弹窗的关闭回调，保留现有选择。 */
 function onClose(): void {
 }
 
+/**
+ * 标记当前图标，通知父组件后关闭弹窗。
+ *
+ * @param icon - 用户选中的图标名称
+ */
 function onSelect(icon: string): void {
   active.value = icon
   emit('select', icon)

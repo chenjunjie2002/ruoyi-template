@@ -24,9 +24,19 @@ import java.io.IOException;
  */
 @Component
 public class JwtAuthenticationTokenFilter extends OncePerRequestFilter {
+    /** 解析访问令牌并按需续期的服务。 */
     @Autowired
     private TokenService tokenService;
 
+    /**
+     * 从请求令牌恢复会话，按需续期并将登录主体绑定到安全上下文。
+     *
+     * @param request 携带访问令牌的请求
+     * @param response 当前 HTTP 响应
+     * @param chain 认证处理后的过滤器链
+     * @throws ServletException 下游过滤器或 Servlet 处理请求失败时
+     * @throws IOException 读写请求、响应或执行下游过滤器时发生 I/O 错误
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {

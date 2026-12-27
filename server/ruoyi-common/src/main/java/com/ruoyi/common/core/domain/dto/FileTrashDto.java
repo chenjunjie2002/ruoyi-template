@@ -11,12 +11,14 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+/** 将文件移入回收站的请求参数。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class FileTrashDto {
+    /** 文件资源编号列表，一次提交 1 至 100 项 */
     @NotEmpty
     @Size(max = FileConstants.MAX_SELECTION)
     private List<@NotBlank @Size(max = 32) String> fileIds;

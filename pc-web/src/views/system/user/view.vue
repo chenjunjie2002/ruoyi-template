@@ -51,7 +51,20 @@ const roleNames: ComputedRef<string> = computed<string>((): string => {
   return roleOptions.value.filter((r: SysRole): boolean | undefined => info.value.roleIds?.includes(r.roleId!)).map((r: SysRole): string | undefined => r.roleName).join('、') || ''
 })
 
-type UserSection = {title: string, fields: {label: string, value?: string, status?: boolean}[]}
+/** 用户只读详情中的资料分组。 */
+type UserSection = {
+  /** 分组标题 */
+  title: string,
+  /** 当前分组的展示字段 */
+  fields: {
+    /** 字段名称 */
+    label: string,
+    /** 字段文本 */
+    value?: string,
+    /** 是否使用状态标签展示 */
+    status?: boolean
+  }[]
+}
 const sections: ComputedRef<UserSection[]> = computed<UserSection[]>((): UserSection[] => [
   {
     title: '基本信息',
@@ -82,6 +95,12 @@ const sections: ComputedRef<UserSection[]> = computed<UserSection[]>((): UserSec
 ])
 
 let requestId: number = 0
+/**
+ * 按用户编号打开详情并加载角色和岗位选项，忽略过期响应。
+ *
+ * @param userId - 待查看的用户编号
+ * @returns 用户详情加载任务
+ */
 const open: (userId: string) => Promise<void> = async (userId: string): Promise<void> => {
   const current: number = ++requestId
   info.value = {}
@@ -100,6 +119,7 @@ const open: (userId: string) => Promise<void> = async (userId: string): Promise<
   }
 }
 
+/** 关闭用户详情，使尚未返回的请求失效并结束加载状态。 */
 const handleClose: () => void = (): void => {
   ++requestId
   visible.value = false

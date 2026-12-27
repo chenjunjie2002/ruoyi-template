@@ -39,6 +39,13 @@ const selected: Ref<string> = ref<string>('')
 const selection: Ref<string> = ref<string>('')
 const guard: ReturnType<typeof protectEditor> = protectEditor((): string => selected.value + '|' + selection.value, (): boolean => busy.value)
 
+/**
+ * 将初始头像或新选图片加载到裁剪器并更新就绪状态。
+ *
+ * @param src - 头像图片路径
+ * @param initial - 是否为首次回显原头像
+ * @returns 头像加载和裁剪器初始化任务
+ */
 async function load(src: string, initial: boolean = false): Promise<void> {
   if (!src || busy.value) return
   busy.value = true
@@ -62,14 +69,21 @@ onReady((): void => {
 })
 onResize(({size}: Page.ResizeOption): void => { if (size) cropper.value?.resize(size) })
 
+/** 从相册或相机选取一张原图作为待裁剪头像。 */
 function choose(): void {
   if (busy.value) return
   uni.chooseImage({
     count: 1, sizeType: ['original'],
+    // 将选择结果中的第一张图片载入裁剪器。
     success: (res: UniApp.ChooseImageSuccessCallbackResult): Promise<void> => load(res.tempFilePaths[0])
   })
 }
 
+/**
+ * 裁剪并上传头像，保存后同步账号头像。
+ *
+ * @returns 裁剪、上传及用户状态更新任务
+ */
 async function submit(): Promise<void> {
   if (busy.value || !ready.value) return
   busy.value = true

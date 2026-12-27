@@ -218,12 +218,43 @@ import type {TableColumn, FilterControls, RowActions, FileLink, PageRes, R, File
 import UserDetail from '@/views/system/user/view.vue'
 import NoticeDetail from '@/layout/components/HeaderNotice/DetailView.vue'
 
+/** 浏览器支持的预览类型，空字符串表示仅能查看详情。 */
 type PreviewKind = '' | 'pdf' | 'image' | 'video' | 'excel'
-type SheetColumn = {key: string, title: string}
+/** 工作表预览的显示列。 */
+type SheetColumn = {
+  /** 行对象中的字段名 */
+  key: string,
+  /** 预览表头文本 */
+  title: string
+}
+/** 工作表的一行数据，以预览列键关联单元格值。 */
 type SheetRow = Record<string, string | number>
-type MenuTarget = {file: FileResource, anchor: {getBoundingClientRect: () => DOMRect}}
-type MenuInstance = {handleClose: () => void, handleOpen: () => void}
-type DetailInstance = {open: (id: string) => void}
+/** 文件右键菜单所指向的文件与定位信息。 */
+type MenuTarget = {
+  /** 当前操作的文件 */
+  file: FileResource,
+  /** 菜单的虚拟定位元素 */
+  anchor: {
+    /** 获取鼠标位置对应的矩形 */
+    getBoundingClientRect: () => DOMRect
+  }
+}
+/** 文件菜单对页面开放的操作。 */
+type MenuInstance = {
+  /** 关闭当前菜单 */
+  handleClose: () => void,
+  /** 在锚点打开菜单 */
+  handleOpen: () => void
+}
+/** 文件引用关联的业务详情弹窗。 */
+type DetailInstance = {
+  /**
+   * 按业务记录编号打开详情。
+   *
+   * @param id - 用户或公告的业务编号
+   */
+  open: (id: string) => void
+}
 
 const app: ReturnType<typeof useAppStore> = useAppStore()
 const navigation: Ref<HTMLElement | undefined> = ref<HTMLElement>()
@@ -231,6 +262,11 @@ const {width: libraryWidth}: ReturnType<typeof useElementSize> = useElementSize(
 const compact: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 768px)')
 const route: ReturnType<typeof useRoute> = useRoute()
 const router: ReturnType<typeof useRouter> = useRouter()
+/**
+ * 文件列表可切换的查看范围。
+ *
+ * @see [FileScope.value](../../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/FileScope.java)
+ */
 const categories: { id: string; title: string; icon: string }[] = [
   {id: 'all', title: '全部文件', icon: 'Folder'},
   {id: 'mine', title: '我的文件', icon: 'User'},
@@ -238,12 +274,19 @@ const categories: { id: string; title: string; icon: string }[] = [
   {id: 'unused', title: '未引用', icon: 'Document'},
   {id: 'trash', title: '回收站', icon: 'Delete'}
 ]
+/**
+ * 文件上传来源对应的图标名称。
+ *
+ * @see [FileSource.value](../../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/FileSource.java)
+ */
 const sources: Record<UploadSource, string> = {resource: 'FolderOpened', attachment: 'Paperclip', notice: 'Bell', avatar: 'User'}
+/** 按允许的扩展名生成的文件选择器过滤条件。 */
 const accept: string = allowedExtensions.map((extension: string): string => '.' + extension).join(',')
 const gallery: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 const galleryHeight: Ref<number> = ref<number>(0)
 const {height: windowHeight}: ReturnType<typeof useWindowSize> = useWindowSize()
 
+/** 按画廊到工作区底部的可用空间重算滚动区域高度。 */
 function measureGallery(): void {
   const el: HTMLElement | undefined = gallery.value
   const viewport: Element | null | undefined = el?.closest('.workspace-viewport')
@@ -258,7 +301,14 @@ watch(windowHeight, measureGallery, {flush: 'post'})
 const scope: Ref<string> = ref<string>(route.query.scope === 'trash' ? 'trash' : 'all')
 const view: Ref<string> = ref<string>('list')
 const trash: ComputedRef<boolean> = computed<boolean>((): boolean => scope.value === 'trash')
+/**
+ * 检查当前账号是否拥有指定的文件操作权限。
+ *
+ * @param action - 文件权限标识的操作部分
+ * @returns 允许操作时为 true
+ */
 const can: (action: string) => boolean = (action: string): boolean => checkPermi(['system:file:' + action])
+/** 文件表格的列定义，随当前分类调整展示内容。 */
 const columns: ComputedRef<TableColumn[]> = computed<TableColumn[]>((): TableColumn[] => [
   {key: 'selection', weight: .45},
   {key: 'fileName', title: '文件名称', align: 'left', sortable: true, weight: 2.72},
@@ -310,11 +360,22 @@ let syncAgain: boolean = false
 let active: boolean = false
 let refreshTimer: number | undefined
 
+/**
+ * 按文件编号切换画廊选中状态。
+ *
+ * @param file - 点击的文件
+ */
 function toggle(file: FileResource): void {
   selection.value = checked.value.has(file.fileId)
       ? selection.value.filter((f: FileResource): boolean => f.fileId !== file.fileId) : [...selection.value, file]
 }
 
+/**
+ * 加载指定范围和页码的文件，忽略过时响应并在末页消失时回退页码。
+ *
+ * @param keepSelection - 是否保留本页仍可见的勾选文件
+ * @returns 当前页文件与总数加载任务
+ */
 async function getFiles(keepSelection: boolean = false): Promise<void> {
   const requestId: number = ++revision
   if (!keepSelection) selection.value = []
@@ -344,6 +405,11 @@ async function getFiles(keepSelection: boolean = false): Promise<void> {
   }
 }
 
+/**
+ * 同步存储目录并刷新已登记的文件，合并同步期间收到的刷新请求。
+ *
+ * @returns 目录同步和列表刷新任务
+ */
 async function refresh(): Promise<void> {
   if (syncing.value) {
     syncAgain = true
@@ -370,18 +436,25 @@ async function refresh(): Promise<void> {
   }
 }
 
+/** 将筛选草稿设为已应用条件，从第一页重新查询。 */
 function search(): void {
   page.value = 1
   applied.value = {...query}
   void getFiles()
 }
 
+/** 清空条件并按当前分类恢复默认排序，回收站优先按移入时间排序。 */
 function reset(): void {
   filters.value?.resetFields()
   sortBy.value = {key: trash.value ? 'trashTime' : 'uploadTime', order: 'desc'}
   search()
 }
 
+/**
+ * 切换文件分类并清除上一分类的记录和筛选条件。
+ *
+ * @param next - 目标文件范围
+ */
 function openCategory(next: string): void {
   if (scope.value === next) return
   filters.value?.resetFields()
@@ -390,17 +463,32 @@ function openCategory(next: string): void {
   reset()
 }
 
+/**
+ * 将表格排序事件转换为文件接口使用的字段名和方向，从第一页查询。
+ *
+ * @param event - 包含排序字段和表格排序方向的事件参数
+ */
 function sort({prop, order}: {prop: string, order: string}): void {
   sortBy.value = {key: prop, order: order === 'ascending' ? 'asc' : 'desc'}
   page.value = 1
   void getFiles()
 }
+/**
+ * 切换画廊排序字段，再次选择同一字段时反转排序方向。
+ *
+ * @param prop - 用于排序的文件属性
+ */
 function gallerySort(prop: string): void {
   sort({prop, order: sortBy.value.key === prop && sortBy.value.order === 'desc' ? 'ascending' : 'descending'})
 }
 
 const picker: Ref<HTMLInputElement | undefined> = ref<HTMLInputElement>()
 const dropping: Ref<boolean> = ref<boolean>(false)
+/**
+ * 检查分类、存储状态和上传权限后将所选文件加入上传队列。
+ *
+ * @param files - 准备上传的本地文件
+ */
 function enqueue(files: File[]): void {
   dropping.value = false
   if (!files.length || trash.value || !configured.value || !can('upload')) return
@@ -410,24 +498,49 @@ function enqueue(files: File[]): void {
     })
   }
 }
+/**
+ * 从文件选择器读取文件并清空输入，以便再次选择同名文件。
+ *
+ * @param event - 文件输入框的变更事件
+ */
 function choose(event: Event): void {
   const input: EventTarget | null = event.target
   if (!(input instanceof HTMLInputElement)) return
   enqueue(Array.from(input.files || []))
   input.value = ''
 }
+/**
+ * 可上传文件拖入区域时显示放置提示。
+ *
+ * @param event - 拖动经过上传区域的事件
+ */
 function dragOver(event: DragEvent): void {
   if (event.dataTransfer?.types.includes('Files') && !trash.value && configured.value && can('upload')) {
     dropping.value = true
     event.dataTransfer.dropEffect = 'copy'
   }
 }
+/**
+ * 仅在指针真正离开接收区域时隐藏放置提示。
+ *
+ * @param event - 拖动离开上传区域的事件
+ */
 function dragLeave(event: DragEvent): void {
   if (!(event.currentTarget instanceof HTMLElement && event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) dropping.value = false
 }
+/**
+ * 将拖放事件携带的文件加入上传队列。
+ *
+ * @param event - 文件放置事件
+ */
 function drop(event: DragEvent): void {
   enqueue(Array.from(event.dataTransfer?.files || []))
 }
+/**
+ * 在资源页可用且没有输入冲突时接收剪贴板文件。
+ *
+ * @param event - 窗口粘贴事件
+ */
 function paste(event: ClipboardEvent): void {
   if (!active || trash.value || document.querySelector('.el-overlay:not([style*="display: none"])')
       || event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]')) return
@@ -442,6 +555,7 @@ watch((): number => app.uploadVersion, (): void => {
   window.clearTimeout(refreshTimer)
   refreshTimer = window.setTimeout(refresh, 450)
 })
+/** 激活资源页，绑定粘贴事件、测量画廊并加载文件列表。 */
 function enter(): void {
   if (active) return
   active = true
@@ -450,6 +564,7 @@ function enter(): void {
   void getFiles()
   void refresh()
 }
+/** 离开资源页时取消同步和预览，使未完成的列表请求失效并清理监听。 */
 function leave(): void {
   active = false
   ++revision
@@ -469,14 +584,31 @@ onBeforeUnmount(leave)
 
 const context: Ref<MenuTarget | undefined> = ref<MenuTarget>()
 const menu: Ref<MenuInstance | undefined> = ref<MenuInstance>()
+/** 关闭文件右键菜单并清空本次操作的目标。 */
 function closeMenu(): void {
   menu.value?.handleClose()
   context.value = undefined
 }
 watch([view, rows, libraryWidth], closeMenu)
+/**
+ * 为文件表格行绑定右键菜单捕获事件。
+ *
+ * @param props - 包含当前文件行数据的行参数
+ * @returns 传给表格行的右键菜单处理函数
+ */
 function fileProps({rowData}: {rowData: FileResource}): { onContextmenuCapture: (event: MouseEvent) => Promise<void> } {
-  return {onContextmenuCapture: (event: MouseEvent): Promise<void> => showMenu(event, rowData)}
+  return {
+    // 在当前文件行捕获右键菜单事件并打开菜单。
+    onContextmenuCapture: (event: MouseEvent): Promise<void> => showMenu(event, rowData)
+  }
 }
+/**
+ * 按指针位置打开当前文件的操作菜单，按住 Shift 时保留原生菜单。
+ *
+ * @param event - 鼠标右键事件
+ * @param file - 右键选中的文件
+ * @returns 菜单定位和显示任务
+ */
 async function showMenu(event: MouseEvent, file: FileResource): Promise<void> {
   if (event.shiftKey) return
   event.preventDefault()
@@ -486,7 +618,10 @@ async function showMenu(event: MouseEvent, file: FileResource): Promise<void> {
   const point: DOMRect = new DOMRect(event.clientX || bounds.left, event.clientY || bounds.bottom, 0, 0)
   menu.value?.handleClose()
   await nextTick()
-  context.value = {file, anchor: {getBoundingClientRect: (): DOMRect => point}}
+  context.value = {file, anchor: {
+    // 返回右键点击位置作为浮层的锚点。
+    getBoundingClientRect: (): DOMRect => point
+  }}
   await nextTick()
   menu.value?.handleOpen()
 }
@@ -494,10 +629,17 @@ async function showMenu(event: MouseEvent, file: FileResource): Promise<void> {
 const selectedFile: Ref<FileResource | undefined> = ref<FileResource>()
 const renameOpen: Ref<boolean> = ref<boolean>(false)
 const newName: Ref<string> = ref<string>('')
+/**
+ * 根据文件分类和权限生成当前文件可用的行操作。
+ *
+ * @param file - 当前行的文件
+ * @returns 操作入口与执行函数
+ */
 function rowActions(file: FileResource): RowActions {
   const active: boolean = !trash.value
   const downloadable: boolean = active && can('download')
   return {
+    // 查看当前行文件的基本信息与引用。
     detail: (): Promise<void> => details(file),
     rename: active && file.manageable && can('rename') && ((): void => startRename(file)),
     preview: downloadable && !!previewKind(file) && ((): Promise<void> => openFile(file)),
@@ -507,11 +649,21 @@ function rowActions(file: FileResource): RowActions {
     purge: !active && file.manageable && can('purge') && (!file.uploadTime || file.referenceCount ? null : (): Promise<void> => purge(file))
   }
 }
+/**
+ * 以原文件名填充重命名弹窗。
+ *
+ * @param file - 准备重命名的文件
+ */
 function startRename(file: FileResource): void {
   selectedFile.value = file
   newName.value = file.fileName
   renameOpen.value = true
 }
+/**
+ * 将右键菜单命令应用于本次选中的文件。
+ *
+ * @param action - 待执行的菜单命令
+ */
 function command(action: string): void {
   const file: FileResource | undefined = context.value?.file
   if (!file) return
@@ -522,6 +674,11 @@ function command(action: string): void {
   if (action === 'purge') void purge(file)
   if (action === 'download') void download([file])
 }
+/**
+ * 校验名称及原扩展名，重命名成功后刷新文件列表。
+ *
+ * @returns 名称不合法时返回警告提示句柄，其他情况无返回值
+ */
 async function rename(): Promise<MessageHandler | undefined> {
   const file: FileResource | undefined = selectedFile.value
   if (!file) return
@@ -533,12 +690,25 @@ async function rename(): Promise<MessageHandler | undefined> {
   renameOpen.value = false
   await getFiles()
 }
+/**
+ * 批量移入回收站或恢复文件，移入前提示确认。
+ *
+ * @param files - 待操作文件列表
+ * @param restore - 为 true 时执行恢复
+ * @returns 文件状态更新与列表刷新任务
+ */
 async function move(files: FileResource[], restore: boolean = false): Promise<void> {
   if (!restore && !await confirmAction('将选中的 ' + files.length + ' 个文件移入回收站？', '移入回收站', {
     confirmButtonText: '移入回收站', cancelButtonText: '取消', type: 'warning'
   }).catch((): boolean => false)) return
   await changeFileTrash(files.map((file: FileResource): string => file.fileId), restore).finally(getFiles).catch((): undefined => undefined)
 }
+/**
+ * 确认不可恢复的删除操作后彻底删除回收站文件。
+ *
+ * @param file - 待永久删除的文件
+ * @returns 删除确认与列表刷新任务
+ */
 async function purge(file: FileResource): Promise<void> {
   if (!await confirmAction('彻底删除“' + file.fileName + '”？删除后无法恢复。', '彻底删除', {
     confirmButtonText: '彻底删除', cancelButtonText: '取消', type: 'warning', confirmButtonClass: 'el-button--danger'
@@ -554,12 +724,24 @@ let referenceRequest: number = 0
 const links: Ref<FileReference[]> = ref<FileReference[]>([])
 const userDetail: Ref<DetailInstance | undefined> = ref<DetailInstance>()
 const noticeDetail: Ref<DetailInstance | undefined> = ref<DetailInstance>()
+/**
+ * 打开文件详情并加载业务引用。
+ *
+ * @param file - 待查看的文件
+ * @param showReferences - 是否直接显示引用页签
+ * @returns 文件引用加载任务
+ */
 function details(file: FileResource, showReferences: boolean = false): Promise<void> {
   selectedFile.value = file
   detailTab.value = showReferences ? 'references' : 'info'
   detailsOpen.value = true
   return readReferences()
 }
+/**
+ * 加载所选文件的业务引用，忽略已切换文件的旧响应。
+ *
+ * @returns 业务引用加载任务
+ */
 async function readReferences(): Promise<void> {
   const file: FileResource | undefined = selectedFile.value
   if (!file) return
@@ -577,6 +759,11 @@ async function readReferences(): Promise<void> {
     if (request === referenceRequest) loadingReferences.value = false
   }
 }
+/**
+ * 按文件引用类型打开关联的用户或公告详情。
+ *
+ * @param link - 包含业务类型和记录编号的文件引用
+ */
 function openBusiness(link: FileReference): void {
   if (link.businessType === 'avatar') userDetail.value?.open(link.businessId)
   else noticeDetail.value?.open(link.businessId)
@@ -593,8 +780,16 @@ const sheetColumns: Ref<SheetColumn[]> = ref<SheetColumn[]>([])
 let previewRequest: AbortController | undefined
 let worker: Worker | undefined
 let previewTimer: number | undefined
+/** 允许在浏览器中预览的工作簿大小上限，单位为字节。 */
 const excelLimit: number = 5 * 1024 * 1024
+/** 工作表预览线程的超时时间，单位为毫秒。 */
 const excelTimeout: number = 12_000
+/**
+ * 按扩展名选择浏览器预览方式。
+ *
+ * @param file - 待预览的文件
+ * @returns 支持的预览类型，不支持时为空字符串
+ */
 function previewKind(file: FileResource): PreviewKind {
   if (['png', 'jpg', 'jpeg', 'gif', 'bmp'].includes(file.extension)) return 'image'
   if (['mp4', 'avi', 'rmvb'].includes(file.extension)) return 'video'
@@ -603,6 +798,7 @@ function previewKind(file: FileResource): PreviewKind {
 }
 
 let thumbnailRequest: AbortController | undefined
+/** 取消未完成的缩略图请求并释放生成的对象地址。 */
 function clearThumbs(): void {
   thumbnailRequest?.abort()
   thumbnailRequest = undefined
@@ -632,6 +828,7 @@ watch([view, rows], async (_values: unknown, _previous: unknown, cleanup: (fn: (
   }
 })
 
+/** 中止预览请求，终止工作表解析线程并清理定时器和临时资源。 */
 function closePreview(): void {
   previewRequest?.abort()
   previewRequest = undefined
@@ -643,11 +840,18 @@ function closePreview(): void {
   sheetRows.value = []
   previewLoading.value = false
 }
+/** 停止当前预览并提示用户下载后查看。 */
 function previewFailed(): void {
   closePreview()
   previewError.value = '无法预览，请下载后查看'
 }
 
+/**
+ * 按文件类型加载预览，没有预览权限或无法预览时打开文件详情。
+ *
+ * @param file - 待打开的文件
+ * @returns 预览或文件详情加载任务
+ */
 async function openFile(file: FileResource): Promise<void> {
   if (file.trashTime || !can('download') || !previewKind(file)) return details(file)
   closePreview()
@@ -702,9 +906,18 @@ async function openFile(file: FileResource): Promise<void> {
 
 const downloading: Ref<boolean> = ref<boolean>(false)
 const downloadProgress: Ref<string> = ref<string>('')
+/** 单次打包下载允许选择的最大文件数。 */
 const maxFiles: number = 100
+/** 单次打包下载允许的文件总字节数。 */
 const packLimit: number = 200 * 1024 * 1024
 
+/**
+ * 逐个获取下载地址并读取文件，打包时检查数量、总大小和重名文件。
+ *
+ * @param files - 待下载的文件
+ * @param archive - 是否合并生成 ZIP 压缩包
+ * @returns 超过打包限制时返回警告提示句柄，正常完成时无返回值
+ */
 async function download(files: FileResource[], archive: boolean = false): Promise<MessageHandler | undefined> {
   if (!files.length || downloading.value) return
   const size: number = files.reduce((sum: number, f: FileResource): number => sum + (f.fileSize || 0), 0)

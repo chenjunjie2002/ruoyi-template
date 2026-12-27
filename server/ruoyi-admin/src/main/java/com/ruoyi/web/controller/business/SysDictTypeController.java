@@ -33,7 +33,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 数据字典信息
+ * 字典类型
+ * 维护字典分类、类型标识和字典缓存。
  *
  * @author ruoyi
  */
@@ -43,6 +44,13 @@ public class SysDictTypeController {
     @Autowired
     private ISysDictTypeService dictTypeService;
 
+    /**
+     * 分页查询字典类型
+     * 按字典名称、类型标识、状态和创建时间等条件筛选。需要 system:dict:list 权限。
+     *
+     * @param sysDictTypeListDto 字典类型筛选条件和分页参数
+     * @return 字典类型列表及分页信息
+     */
     @PreAuthorize("@ss.hasPermi('system:dict:list')")
     @PostMapping("/list")
     public PageRes<SysDictTypeListVo> list(@Valid @RequestBody SysDictTypeListDto sysDictTypeListDto) {
@@ -50,6 +58,14 @@ public class SysDictTypeController {
         return PageRes.from(dictTypeService.selectDictTypeList(dictType, sysDictTypeListDto.toPage()), SysDictTypeConverter::sysDictTypeToSysDictTypeListVo);
     }
 
+    /**
+     * 导出字典类型
+     * 沿用类型列表的筛选条件，导出全部匹配记录。需要 system:dict:export 权限。
+     *
+     * @param response 输出字典类型 Excel 文件
+     * @param sysDictTypeExportDto 字典类型筛选条件，无需分页
+     * @throws IOException 生成或输出 Excel 文件失败
+     */
     @Log(title = "字典类型", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:dict:export')")
     @PostMapping("/export")
@@ -61,7 +77,11 @@ public class SysDictTypeController {
     }
 
     /**
-     * 查询字典类型详细
+     * 获取字典类型详情
+     * 使用类型编号读取字典的名称、标识和状态。需要 system:dict:query 权限。
+     *
+     * @param request 字典类型编号
+     * @return 字典类型配置及版本号
      */
     @PreAuthorize("@ss.hasPermi('system:dict:query')")
     @PostMapping("/detail")
@@ -71,6 +91,10 @@ public class SysDictTypeController {
 
     /**
      * 新增字典类型
+     * 类型标识必须唯一，供字典数据和下拉选项查询使用。需要 system:dict:add 权限。
+     *
+     * @param sysDictTypeCreateDto 字典名称、类型标识和状态
+     * @return 字典类型创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:add')")
     @Log(title = "字典类型", businessType = BusinessType.INSERT)
@@ -81,6 +105,10 @@ public class SysDictTypeController {
 
     /**
      * 修改字典类型
+     * 按版本更新类型配置，更换类型标识后保留原有字典数据关联。需要 system:dict:edit 权限。
+     *
+     * @param sysDictTypeEditDto 字典类型编号、版本号及类型配置
+     * @return 字典类型修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:edit')")
     @Log(title = "字典类型", businessType = BusinessType.UPDATE)
@@ -91,6 +119,10 @@ public class SysDictTypeController {
 
     /**
      * 删除字典类型
+     * 如类型下仍有字典数据，须先移除或迁移这些数据。需要 system:dict:remove 权限。
+     *
+     * @param request 待删除的字典类型编号列表
+     * @return 字典类型删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:remove')")
     @Log(title = "字典类型", businessType = BusinessType.DELETE)
@@ -102,6 +134,10 @@ public class SysDictTypeController {
 
     /**
      * 刷新字典缓存
+     * 清除原有字典缓存，按类型重新加载正常状态的字典数据。需要 system:dict:remove 权限。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 字典缓存刷新结果
      */
     @PreAuthorize("@ss.hasPermi('system:dict:remove')")
     @Log(title = "字典类型", businessType = BusinessType.CLEAN)
@@ -112,7 +148,11 @@ public class SysDictTypeController {
     }
 
     /**
-     * 获取字典选择框列表
+     * 获取字典类型选项
+     * 按编号顺序返回全部类型，选项中包含状态。需要登录。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 未分页的字典类型选项列表
      */
     @PostMapping("/optionselect")
     public R<List<SysDictTypeOptionVo>> optionselect(@RequestBody SysDictTypeOptionsDto request) {

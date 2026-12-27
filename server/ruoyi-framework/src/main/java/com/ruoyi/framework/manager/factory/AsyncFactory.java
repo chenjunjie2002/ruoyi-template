@@ -42,19 +42,20 @@ import java.util.concurrent.ExecutorService;
 @Log4j2
 public class AsyncFactory {
     /**
-     * 记录登录信息
+     * 在请求线程采集登录来源，再创建异步记录任务。
      *
-     * @param username 用户名
-     * @param status   状态
-     * @param message  消息
-     * @param args     列表
-     * @return 任务task
+     * @param username 登录账号
+     * @param status 登录状态
+     * @param message 日志消息
+     * @param args 日志格式化参数
+     * @return 负责补充属地并写入登录日志的任务
      */
     public static TimerTask recordLogininfor(final String username, final String status, final String message,
                                              final Object... args) {
         final String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
         final String ip = IpUtils.getIpAddr();
         return new TimerTask() {
+            /** 解析客户端属地、系统和浏览器，记录本次登录事件。 */
             @Override
             public void run() {
                 String address = AddressUtils.getRealAddressByIP(ip);
@@ -90,13 +91,27 @@ public class AsyncFactory {
         };
     }
 
+    /** 执行本地异步日志写入的线程池。 */
     private final ExecutorService executor;
+    /** 保存操作日志的业务服务。 */
     private final ISysOperLogService logs;
+    /** 日志投递模式及消息队列配置。 */
     private final OperLogProperties properties;
+    /** 用于转换日志消息正文的 JSON 映射器。 */
     private final ObjectMapper json;
+    /** 发送操作日志消息的 RocketMQ 生产者。 */
     private DefaultMQProducer producer;
+    /** 订阅操作日志消息的 RocketMQ 消费者。 */
     private DefaultMQPushConsumer consumer;
 
+    /**
+     * 初始化异步操作日志的执行、序列化和投递依赖。
+     *
+     * @param executor 用于投递的虚拟线程池
+     * @param logs 操作日志持久化服务
+     * @param properties 投递模式和消息队列配置
+     * @param json 消息序列化器
+     */
     public AsyncFactory(@Qualifier("virtualThreadPool") ExecutorService executor, ISysOperLogService logs,
                         OperLogProperties properties, ObjectMapper json) {
         this.executor = executor;
@@ -105,6 +120,11 @@ public class AsyncFactory {
         this.json = json;
     }
 
+    /**
+     * 按投递配置启动 RocketMQ 生产者和消费者，本地模式跳过启动。
+     *
+     * @throws Exception 配置的消息生产者或消费者启动失败时
+     */
     @PostConstruct
     void startMessaging() throws Exception {
         if (OperLogConstants.ASYNC.equals(properties.getMode())) {
@@ -145,6 +165,7 @@ public class AsyncFactory {
         }
     }
 
+    /** 关闭已启动的操作日志生产者和消费者。 */
     @PreDestroy
     void stopMessaging() {
         if (producer != null) {
@@ -155,7 +176,11 @@ public class AsyncFactory {
         }
     }
 
-    /** 调用线程已完成快照，后续不再读取 Servlet、登录状态和业务数据源。 */
+    /**
+     * 异步补充属地并投递日志，超过消息大小限制时改为本地写入。
+     *
+     * @param entry 调用线程已采集完毕的日志快照
+     */
     public void recordOper(SysOperLog entry) {
         try {
             executor.execute(() -> {

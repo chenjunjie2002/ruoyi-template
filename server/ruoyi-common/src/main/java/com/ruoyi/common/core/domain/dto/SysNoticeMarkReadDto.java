@@ -14,6 +14,7 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysNoticeMarkReadDto {
+    /** 通知公告编号 */
     @NotBlank
     private String noticeId;
 }

@@ -19,7 +19,9 @@ import static com.ruoyi.system.service.impl.facility.SysHolidayEventServiceImplF
 import static com.ruoyi.system.service.impl.facility.SysHolidayServiceImplFacility.*;
 import static org.assertj.core.api.Assertions.*;
 
+/** 验证节假日排班解析和公历、农历及节气事件的合并规则。 */
 class HolidayServiceTest {
+    /** 验证调休状态与周末属性相互独立，同一天可重复声明相同状态。 */
     @Test
     void statusAndWeekendAreIndependentAndEqualStatusesCanRepeat() {
         HolidaySchedulePojo.Day off = new HolidaySchedulePojo.Day("2023-12-31", "元旦", true);
@@ -36,6 +38,7 @@ class HolidayServiceTest {
         assertThat(rows.get(62).getDayType()).isEqualTo(WEEKEND.getValue());
     }
 
+    /** 验证农历节日、浮动节日和节气可以同日出现。 */
     @Test
     void lunarDatesMovableFeastsAndTermsCanCoincide() {
         assertThat(names("2020-10-01")).containsExactlyInAnyOrder("国庆节", "中秋节");
@@ -48,6 +51,7 @@ class HolidayServiceTest {
         assertThat(names("2024-04-04")).contains("清明");
     }
 
+    /** 核对支持年份的节气完整性并验证闰月不会重复生成节日。 */
     @Test
     void everySupportedCalendarHasAllTermsAndDoesNotRepeatLeapMonthFestivals() {
         for (int year = FIRST_YEAR; year <= 2027; year++) {
@@ -60,11 +64,18 @@ class HolidayServiceTest {
         }
     }
 
+    /**
+     * 计算指定公历日期包含的节日和节气名称。
+     *
+     * @param date 可按 ISO 本地日期解析的字符串
+     * @return 当天的日历事件名称
+     */
     private List<String> names(String date) {
         return calendarEvents(new SysHoliday().setHolidayDate(LocalDate.parse(date))).stream()
                 .map(SysHolidayEvent::getEventName).toList();
     }
 
+    /** 验证排班数据格式错误或状态冲突时拒绝导入。 */
     @Test
     void rejectsMalformedSchedulesAndConflictingStatuses() {
         HolidaySchedulePojo.Day off = new HolidaySchedulePojo.Day("2022-12-31", "元旦", true);

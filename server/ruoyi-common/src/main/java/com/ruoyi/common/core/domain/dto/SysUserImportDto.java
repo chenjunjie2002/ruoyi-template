@@ -16,8 +16,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserImportDto {
+    /** Excel 文件的 Base64 文本，不带数据 URL 前缀，解码后最多 10 MiB */
     @NotEmpty
     @Size(max = Constants.FILE_MAX_BYTES)
     private byte[] file;
+    /** 是否更新已存在的同名账号，默认 false */
     private boolean updateSupport;
 }

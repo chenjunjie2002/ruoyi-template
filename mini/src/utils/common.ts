@@ -5,14 +5,30 @@ import {computed, ref, watch, nextTick, type Ref, type ComputedRef} from 'vue'
 import {onResize, onUnload} from '@dcloudio/uni-app'
 import modal, {ask, prompt, decide} from '@/plugins/modal'
 
+/** 移动端的错误提示入口，返回用于关闭单条提示的函数。 */
 export const toast: (content: string) => (() => void) | undefined = modal.msgError
+/** 移动端构建环境的显示名称。 */
 export const environments: Record<string, string> = {development: '开发环境', test: '测试环境'}
+/** 当前构建环境的显示名称，生产环境不额外标记。 */
 export const environment: string = environments[import.meta.env.VITE_APP_ENV]
 
+/**
+ * 以统一标题询问用户是否继续。
+ *
+ * @param content - 确认说明
+ * @param confirmText - 确认按钮文案
+ * @returns 带 confirm 布尔值的确认结果
+ */
 export async function showConfirm(content: string, confirmText: string = '确定'): Promise<{ confirm: boolean }> {
     return {confirm: await ask(content, '提示', true, confirmText)}
 }
 
+/**
+ * 等待表单渲染后滚动到指定字段。
+ *
+ * @param key - 目标字段标识，不含 field- 前缀
+ * @returns 定位请求处理完毕后的任务
+ */
 export async function locateField(key: string): Promise<void> {
     if (!key) return
     await nextTick()
@@ -28,11 +44,23 @@ export async function locateField(key: string): Promise<void> {
     // #endif
 }
 
+/** 回到顶部入口的可见性和滚动处理方法。 */
 interface PageTop {
+    /** 是否显示回到顶部入口 */
     visible: Ref<boolean>
+    /**
+     * 按页面滚动距离更新回到顶部入口的可见性。
+     *
+     * @param event - 带 scrollTop 的页面滚动事件
+     */
     scroll(event: {scrollTop: number}): void
 }
 
+/**
+ * 创建回到顶部入口所需的滚动状态，窗口变化后更新阈值。
+ *
+ * @returns 当前可见状态和滚动事件处理方法
+ */
 export function pageTop(): PageTop {
     const visible: Ref<boolean> = ref<boolean>(false)
     let height: number = uni.getSystemInfoSync().windowHeight
@@ -44,6 +72,11 @@ export function pageTop(): PageTop {
 // #ifdef H5
 import type {Router} from 'vue-router'
 
+/**
+ * 获取 H5 端当前应用绑定的路由器。
+ *
+ * @returns 移动端 H5 路由实例
+ */
 const appRouter: () => Router = (): Router => (getApp() as {$router: Router}).$router
 // 在 uni-app 安装路由监听之前注册，避免 onUnload 先于表单放弃确认执行。
 let beforeHistory: ((event: PopStateEvent) => void) | undefined
@@ -74,16 +107,37 @@ window.addEventListener('popstate', async (event: PopStateEvent): Promise<void> 
 }, true)
 // #endif
 
+/** 存在未保存修改时的离开确认文案。 */
 const discardMessage: string = '当前修改尚未保存，是否放弃修改？'
 
+/** 移动端编辑页追踪未保存变更与离开确认的方法。 */
 interface EditorGuard {
+    /**
+     * 保存编辑起点的表单快照。
+     */
     begin(): void
+    /**
+     * 停止本轮未保存变更检查。
+     */
     finish(): void
+    /**
+     * 提交期间阻止离开，有未保存变更时请求用户确认。
+     *
+     * @returns 允许离开编辑页时为 true
+     */
     leave(): Promise<boolean>
+    /** 当前表单与初始快照是否存在差异 */
     dirty: ComputedRef<boolean>
 }
 
 // 只在数据和关联项回显完成后记录初值。保存成功后先解除提醒，再返回原页面。
+/**
+ * 为移动端表单绑定未保存变更检查和离开保护。
+ *
+ * @param snapshot - 读取可比较表单快照的函数
+ * @param busy - 判断保存等操作是否尚未结束
+ * @returns 编辑开始、完成、离开检查及变更状态
+ */
 export function protectEditor(snapshot: () => string, busy: () => boolean): EditorGuard {
     const original: Ref<string | undefined> = ref<string>()
     const dirty: ComputedRef<boolean> = computed<boolean>((): boolean => original.value !== undefined && snapshot() !== original.value)

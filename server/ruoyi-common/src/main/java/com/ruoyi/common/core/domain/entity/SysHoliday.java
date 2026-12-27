@@ -52,7 +52,9 @@ public class SysHoliday extends BaseEntity {
     private LocalDate holidayDate;
 
     /**
-     * 日期类型（0工作日 1周末休息 2放假 3调休上班）
+     * 当日的工作或休息安排
+     *
+     * @see com.ruoyi.common.enums.HolidayDayType
      */
     @TableField(value = "`day_type`")
     @NotNull(message = "日期类型（0工作日 1周末休息 2放假 3调休上班）不能为null")
@@ -72,17 +74,30 @@ public class SysHoliday extends BaseEntity {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime syncedAt;
 
+    /** 主键对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 公告年度对应的数据库列名 */
     public static final String COL_SCHEDULE_YEAR = "schedule_year";
+    /** 公历日期对应的数据库列名 */
     public static final String COL_HOLIDAY_DATE = "holiday_date";
+    /** 日期类型对应的数据库列名 */
     public static final String COL_DAY_TYPE = "day_type";
+    /** 公历是否周六或周日对应的数据库列名 */
     public static final String COL_IS_WEEKEND = "is_weekend";
+    /** 公告同步时间对应的数据库列名 */
     public static final String COL_SYNCED_AT = "synced_at";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
 }

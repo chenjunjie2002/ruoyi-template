@@ -33,37 +33,75 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 
+/** 阿里云 OSS 存储实现，支持表单直传、签名读取和对象管理。 */
 @Component
 @ConditionalOnProperty(name = "storage.type", havingValue = "oss", matchIfMissing = true)
 public class OssFileStorage implements IFileStorage {
+    /** OSS 存储桶、地域和访问域名配置。 */
     private final OssProperties config;
+    /** 延迟初始化的 OSS 客户端。 */
     private final OSS client;
 
+    /**
+     * 绑定阿里云存储配置及延迟加载的 OSS 客户端。
+     *
+     * @param config OSS 存储配置
+     * @param client 操作存储对象的客户端
+     */
     public OssFileStorage(OssProperties config, @Lazy OSS client) {
         this.config = config;
         this.client = client;
     }
 
+    /**
+     * 检查当前存储后端是否具备服务所需的配置。
+     *
+     * @return 可以使用该存储时为 true
+     */
     @Override
     public boolean isConfigured() {
         return config.isConfigured();
     }
 
+    /**
+     * 获取文件登记使用的存储空间标识，避免跨存储空间误操作同名对象。
+     *
+     * @return 与文件元数据对应的存储空间名
+     */
     @Override
     public String getBucket() {
         return config.getBucket();
     }
 
+    /**
+     * 取得客户端访问公开资源时使用的地址前缀。
+     *
+     * @return 公开资源根地址
+     */
     @Override
     public String getResourceHost() {
         return config.getResourceHost();
     }
 
+    /**
+     * 取得客户端提交上传请求的地址前缀。
+     *
+     * @return 上传根地址
+     */
     @Override
     public String getUploadHost() {
         return config.getUploadHost();
     }
 
+    /**
+     * 为单个对象签发上传凭据，可同时签发重试前的探测凭据。
+     *
+     * @param key 服务端分配的对象键
+     * @param contentType 允许上传的媒体类型
+     * @param size 指定的文件字节数，未指定时使用全局大小限制
+     * @param probe 是否需要探测已上传对象
+     * @return 上传地址、签名或本地票据及成功状态码
+     */
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
         FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS);
@@ -102,6 +140,14 @@ public class OssFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 按对象键前缀分批列出文件。
+     *
+     * @param prefix 限定扫描范围的键前缀
+     * @param continuation 上一次返回的游标，首批传 null
+     * @param limit 本批最多读取的对象数
+     * @return 对象元数据及下一批游标
+     */
     @Override
     public FilePagePojo list(String prefix, String continuation, int limit) {
         ListObjectsV2Request request = new ListObjectsV2Request(getBucket(), prefix);
@@ -117,6 +163,12 @@ public class OssFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 读取单个文件的存储信息。
+     *
+     * @param key 待读取的对象键
+     * @return 文件大小、修改时间等元数据
+     */
     @Override
     public FilePagePojo.Entry metadata(String key) {
         try {
@@ -127,6 +179,15 @@ public class OssFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 为预览或下载签发临时访问凭据。
+     *
+     * @param key 可访问的对象键
+     * @param disposition 响应的 Content-Disposition 值
+     * @param contentType 读取时使用的媒体类型
+     * @param expires 凭据过期时间
+     * @return 临时地址及本地模式所需的读取票据
+     */
     @Override
     public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(getBucket(), key);
@@ -143,6 +204,11 @@ public class OssFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 从当前存储空间移除指定文件。
+     *
+     * @param key 待删除的对象键
+     */
     @Override
     public void delete(String key) {
         try {

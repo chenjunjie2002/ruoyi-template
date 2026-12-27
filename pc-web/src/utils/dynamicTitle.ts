@@ -2,7 +2,7 @@ import defaultSettings from '@/settings'
 import useSettingsStore from '@/store/modules/settings'
 
 /**
- * 动态修改标题
+ * 根据动态标题开关更新浏览器标题，关闭时仅显示系统名称。
  */
 export function useDynamicTitle(): void {
     const settingsStore: ReturnType<typeof useSettingsStore> = useSettingsStore()

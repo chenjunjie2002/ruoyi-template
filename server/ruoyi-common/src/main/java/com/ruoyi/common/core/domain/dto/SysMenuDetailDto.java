@@ -7,12 +7,14 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+/** 获取菜单详情的请求参数。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysMenuDetailDto {
+    /** 菜单编号 */
     @NotBlank
     private String menuId;
 }

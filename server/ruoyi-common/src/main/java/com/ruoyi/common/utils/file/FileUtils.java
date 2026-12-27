@@ -20,9 +20,19 @@ import java.util.List;
  * @author ruoyi
  */
 public class FileUtils {
+    /** 检查文件名允许字符的正则表达式。 */
     public static String FILENAME_PATTERN = "[a-zA-Z0-9_\\-\\|\\.\\u4e00-\\u9fa5]+";
 
-    /** 由专用表格行定义导出列，空列表用于写入导入模板。 */
+    /**
+     * 按行类型声明的列将 Excel 写入下载响应，空列表可生成导入模板。
+     *
+     * @param <T> Excel 数据行的模型类型
+     * @param response 接收 XLSX 内容的响应
+     * @param title 工作表名称和下载文件名主体
+     * @param rowType 声明导出列的类型
+     * @param rows 待写入的数据行
+     * @throws IOException 写入导出文件或响应输出流失败时
+     */
     public static <T> void writeExcel(HttpServletResponse response, String title, Class<T> rowType, List<T> rows)
             throws IOException {
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -32,11 +42,11 @@ public class FileUtils {
     }
 
     /**
-     * 输出指定文件的byte数组
+     * 将本地文件写入输出流，结束时关闭输入和输出流。
      *
-     * @param filePath 文件路径
-     * @param os       输出流
-     * @return
+     * @param filePath 本地文件路径
+     * @param os 接收文件字节的输出流
+     * @throws IOException 读取本地文件或写入输出流失败时
      */
     public static void writeBytes(String filePath, OutputStream os) throws IOException {
         FileInputStream fis = null;
@@ -70,10 +80,10 @@ public class FileUtils {
     }
 
     /**
-     * 删除文件
+     * 删除指定路径上的普通文件。
      *
-     * @param filePath 文件
-     * @return
+     * @param filePath 待删除的本地文件路径
+     * @return 文件存在且删除成功时为 true
      */
     public static boolean deleteFile(String filePath) {
         boolean flag = false;
@@ -86,20 +96,20 @@ public class FileUtils {
     }
 
     /**
-     * 文件名称验证
+     * 按文件名字符规则检查输入。
      *
-     * @param filename 文件名称
-     * @return true 正常 false 非法
+     * @param filename 待检查的文件名
+     * @return 全部字符符合规则时为 true
      */
     public static boolean isValidFilename(String filename) {
         return filename.matches(FILENAME_PATTERN);
     }
 
     /**
-     * 检查文件是否可下载
+     * 检查下载路径是否包含连续两点，并验证扩展名。
      *
-     * @param resource 需要下载的文件
-     * @return true 正常 false 非法
+     * @param resource 待下载的文件名或路径
+     * @return 路径通过检查且扩展名受支持时为 true
      */
     public static boolean checkAllowDownload(String resource) {
         // 禁止目录上跳级别
@@ -112,11 +122,12 @@ public class FileUtils {
     }
 
     /**
-     * 下载文件名重新编码
+     * 根据浏览器类型编码下载文件名。
      *
-     * @param request  请求对象
-     * @param fileName 文件名
-     * @return 编码后的文件名
+     * @param request 提供 User-Agent 的请求
+     * @param fileName 原始文件名
+     * @return 适用于响应头的文件名
+     * @throws UnsupportedEncodingException 当前环境不支持文件名编码所需的字符集时
      */
     public static String setFileDownloadHeader(HttpServletRequest request, String fileName) throws UnsupportedEncodingException {
         final String agent = request.getHeader("USER-AGENT");
@@ -139,10 +150,11 @@ public class FileUtils {
     }
 
     /**
-     * 下载文件名重新编码
+     * 设置附件下载响应头，并允许跨域客户端读取文件名。
      *
-     * @param response     响应对象
-     * @param realFileName 真实文件名
+     * @param response 文件下载响应
+     * @param realFileName 包含扩展名的原始文件名
+     * @throws UnsupportedEncodingException 当前环境不支持文件名编码所需的字符集时
      */
     public static void setAttachmentResponseHeader(HttpServletResponse response, String realFileName) throws UnsupportedEncodingException {
         String percentEncodedFileName = percentEncode(realFileName);
@@ -161,10 +173,11 @@ public class FileUtils {
     }
 
     /**
-     * 百分号编码工具方法
+     * 使用 UTF-8 做百分号编码，将空格表示为 %20。
      *
-     * @param s 需要百分号编码的字符串
-     * @return 百分号编码后的字符串
+     * @param s 待编码的文本
+     * @return 编码后的文本
+     * @throws UnsupportedEncodingException 当前环境不支持文件名编码所需的字符集时
      */
     public static String percentEncode(String s) throws UnsupportedEncodingException {
         String encode = URLEncoder.encode(s, StandardCharsets.UTF_8.toString());
@@ -172,10 +185,10 @@ public class FileUtils {
     }
 
     /**
-     * 获取文件名称 /profile/upload/2022/04/16/ruoyi.png -- ruoyi.png
+     * 移除 Unix 或 Windows 路径中的目录部分。
      *
-     * @param fileName 路径名称
-     * @return 没有文件路径的名称
+     * @param fileName 文件路径
+     * @return 含扩展名的文件名，输入为 null 时返回 null
      */
     public static String getName(String fileName) {
         if (fileName == null) {
@@ -188,10 +201,10 @@ public class FileUtils {
     }
 
     /**
-     * 获取不带后缀文件名称 /profile/upload/2022/04/16/ruoyi.png -- ruoyi
+     * 移除路径中的目录及最后一个文件扩展名。
      *
-     * @param fileName 路径名称
-     * @return 没有文件路径和后缀的名称
+     * @param fileName 文件路径
+     * @return 不含扩展名的文件名，输入为 null 时返回 null
      */
     public static String getNameNotSuffix(String fileName) {
         if (fileName == null) {

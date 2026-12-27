@@ -45,11 +45,22 @@ import static jakarta.servlet.http.HttpServletResponse.*;
 @Component
 @ConditionalOnProperty(name = "storage.type", havingValue = "local")
 public class LocalFileStorage implements IFileStorage {
+    /** 保存短期上传、探测和读取票据的 Redis 模板。 */
     private final StringRedisTemplate redis;
+    /** 生成本地存储接口地址的基础 URL。 */
     private final String baseUrl;
+    /** 本地公开文件的根目录。 */
     private final Path profile;
+    /** 与公开文件隔离的私有文件根目录。 */
     private final Path privateRoot;
 
+    /**
+     * 初始化本地私有文件目录和临时票据服务。
+     *
+     * @param properties 本地访问地址配置
+     * @param redis 缓存访问票据的 Redis 服务
+     * @param directory 本地文件根目录
+     */
     public LocalFileStorage(StorageProperties properties, StringRedisTemplate redis,
                             @Value("${ruoyi.profile}") String directory) {
         this.redis = redis;
@@ -61,16 +72,35 @@ public class LocalFileStorage implements IFileStorage {
         this.privateRoot = profile.resolveSibling(profile.getFileName() + "-private");
     }
 
+    /**
+     * 获取文件登记使用的存储空间标识，避免跨存储空间误操作同名对象。
+     *
+     * @return 与文件元数据对应的存储空间名
+     */
     @Override
     public String getBucket() {
         return "local:profile";
     }
 
+    /**
+     * 取得客户端访问公开资源时使用的地址前缀。
+     *
+     * @return 公开资源根地址
+     */
     @Override
     public String getResourceHost() {
         return baseUrl + Constants.RESOURCE_PREFIX;
     }
 
+    /**
+     * 为单个对象签发上传凭据，可同时签发重试前的探测凭据。
+     *
+     * @param key 服务端分配的对象键
+     * @param contentType 允许上传的媒体类型
+     * @param size 指定的文件字节数，未指定时使用全局大小限制
+     * @param probe 是否需要探测已上传对象
+     * @return 上传地址、签名或本地票据及成功状态码
+     */
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
         LocalFileTicketPojo payload = new LocalFileTicketPojo(key, size, contentType, null);
@@ -83,6 +113,15 @@ public class LocalFileStorage implements IFileStorage {
         return form;
     }
 
+    /**
+     * 为预览或下载签发临时访问凭据。
+     *
+     * @param key 可访问的对象键
+     * @param disposition 响应的 Content-Disposition 值
+     * @param contentType 读取时使用的媒体类型
+     * @param expires 凭据过期时间
+     * @return 临时地址及本地模式所需的读取票据
+     */
     @Override
     public FileLinkVo signRead(String key, String disposition, String contentType, Date expires) {
         LocalFileTicketPojo payload = new LocalFileTicketPojo(key, null, contentType, disposition);
@@ -90,18 +129,39 @@ public class LocalFileStorage implements IFileStorage {
                 .setTicket(issue(LOCAL_READ, payload, Duration.between(Instant.now(), expires.toInstant())));
     }
 
+    /**
+     * 生成随机票据并按操作类型缓存授权内容。
+     *
+     * @param prefix 区分操作类型的缓存键前缀
+     * @param payload 票据绑定的授权信息
+     * @param ttl 票据有效期
+     * @return 提供给客户端的票据
+     */
     private String issue(String prefix, LocalFileTicketPojo payload, Duration ttl) {
         String ticket = UUID.randomUUID().toString();
         redis.opsForValue().set(prefix + ticket, JSONUtil.toJsonStr(payload), ttl);
         return ticket;
     }
 
+    /**
+     * 核验票据并在领取上传授权时一次性消费凭据。
+     *
+     * @param prefix 操作类型对应的缓存键前缀
+     * @param ticket 客户端提交的访问票据
+     * @return 票据对应的授权内容，校验失败时为 null
+     */
     private LocalFileTicketPojo claim(String prefix, String ticket) {
         String data = LOCAL_UPLOAD.equals(prefix) ? redis.opsForValue().getAndDelete(prefix + ticket)
                 : redis.opsForValue().get(prefix + ticket);
         return data == null ? null : JSONUtil.toBean(data, LocalFileTicketPojo.class);
     }
 
+    /**
+     * 校验对象键及符号链接，限制文件访问范围。
+     *
+     * @param key 存储对象键
+     * @return 私有目录内的规范化路径
+     */
     private Path resolve(String key) {
         boolean resource = key.startsWith(RESOURCE_PREFIX);
         if (!(resource ? RESOURCE_OBJECT : BUSINESS_OBJECT).matcher(key).matches()) {
@@ -116,6 +176,14 @@ public class LocalFileStorage implements IFileStorage {
         return file;
     }
 
+    /**
+     * 消费上传票据并校验文件内容，禁止覆盖已有对象。
+     *
+     * @param ticket 一次性上传票据
+     * @param file 客户端提交的文件
+     * @param response 写入上传结果状态码的响应
+     * @throws IOException 写入上传文件或发送响应失败时
+     */
     public void upload(String ticket, byte[] file, HttpServletResponse response) throws IOException {
         LocalFileTicketPojo grant = claim(LOCAL_UPLOAD, ticket);
         if (grant == null) {
@@ -150,6 +218,14 @@ public class LocalFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 核验探测票据并查询本地文件是否已上传。
+     *
+     * @param ticket 探测票据
+     * @param response 写入授权失败或文件缺失状态的响应
+     * @return 已上传文件的字节数及处理结果
+     * @throws IOException 读取文件大小或发送探测响应失败时
+     */
     public R<Long> probe(String ticket, HttpServletResponse response) throws IOException {
         LocalFileTicketPojo grant = claim(LOCAL_PROBE, ticket);
         if (grant == null) {
@@ -164,6 +240,14 @@ public class LocalFileStorage implements IFileStorage {
         return R.ok(Files.size(path));
     }
 
+    /**
+     * 核验读取票据并返回完整文件或指定字节区间。
+     *
+     * @param ticket 文件读取票据
+     * @param range 客户端的 Range 请求头
+     * @param response 写入文件内容和范围信息的响应
+     * @throws IOException 读取文件内容或写入客户端响应失败时
+     */
     public void read(String ticket, String range, HttpServletResponse response) throws IOException {
         LocalFileTicketPojo grant = claim(LOCAL_READ, ticket);
         if (grant == null) {
@@ -194,6 +278,14 @@ public class LocalFileStorage implements IFileStorage {
         Files.copy(file, response.getOutputStream());
     }
 
+    /**
+     * 按对象键前缀分批列出文件。
+     *
+     * @param prefix 限定扫描范围的键前缀
+     * @param continuation 上一次返回的游标，首批传 null
+     * @param limit 本批最多读取的对象数
+     * @return 对象元数据及下一批游标
+     */
     @Override
     public FilePagePojo list(String prefix, String continuation, int limit) {
         if (!prefix.startsWith(RESOURCE_PREFIX)) throw new ServiceException("文件目录无效");
@@ -215,6 +307,12 @@ public class LocalFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 读取单个文件的存储信息。
+     *
+     * @param key 待读取的对象键
+     * @return 文件大小、修改时间等元数据
+     */
     @Override
     public FilePagePojo.Entry metadata(String key) {
         try {
@@ -226,6 +324,11 @@ public class LocalFileStorage implements IFileStorage {
         }
     }
 
+    /**
+     * 从当前存储空间移除指定文件。
+     *
+     * @param key 待删除的对象键
+     */
     @Override
     public void delete(String key) {
         try {

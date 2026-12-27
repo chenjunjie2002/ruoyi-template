@@ -29,7 +29,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 系统访问记录
+ * 登录日志
+ * 查询和清理登录记录，解除登录失败次数限制。
  *
  * @author ruoyi
  */
@@ -42,6 +43,13 @@ public class SysLogininforController {
     @Autowired
     private SysPasswordService passwordService;
 
+    /**
+     * 分页查询登录日志
+     * 按账号、登录地址、状态和时间等条件筛选，可按账号或登录时间排序。需要 monitor:logininfor:list 权限。
+     *
+     * @param sysLogininforListDto 登录记录筛选条件、排序方式和分页参数
+     * @return 登录记录及分页信息
+     */
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:list')")
     @PostMapping("/list")
     public PageRes<SysLogininforListVo> list(@Valid @RequestBody SysLogininforListDto sysLogininforListDto) {
@@ -49,6 +57,14 @@ public class SysLogininforController {
         return PageRes.from(logininforService.selectLogininforList(logininfor, sysLogininforListDto.toPage()), SysLogininforConverter::sysLogininforToSysLogininforListVo);
     }
 
+    /**
+     * 导出登录日志
+     * 沿用登录日志列表的筛选和排序条件，导出全部匹配记录。需要 monitor:logininfor:export 权限。
+     *
+     * @param response 输出登录日志 Excel 文件
+     * @param sysLogininforExportDto 登录记录筛选及排序条件，无需分页
+     * @throws IOException 生成或输出 Excel 文件失败
+     */
     @Log(title = "登录日志", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:export')")
     @PostMapping("/export")
@@ -59,6 +75,13 @@ public class SysLogininforController {
         FileUtils.writeExcel(response, "登录日志", SysLogininforExportPojo.class, rows);
     }
 
+    /**
+     * 删除指定登录日志
+     * 只删除所选编号对应的登录记录。需要 monitor:logininfor:remove 权限。
+     *
+     * @param request 登录日志编号列表
+     * @return 登录日志删除结果
+     */
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:remove')")
     @Log(title = "登录日志", businessType = BusinessType.DELETE)
     @PostMapping("/remove")
@@ -66,6 +89,13 @@ public class SysLogininforController {
         return R.changed(logininforService.deleteLogininforByIds(request.getInfoIds()));
     }
 
+    /**
+     * 清空登录日志
+     * 清除全部登录记录，不受当前列表筛选条件限制。需要 monitor:logininfor:remove 权限。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 登录日志清空结果
+     */
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:remove')")
     @Log(title = "登录日志", businessType = BusinessType.CLEAN)
     @PostMapping("/clean")
@@ -74,6 +104,13 @@ public class SysLogininforController {
         return R.ok();
     }
 
+    /**
+     * 解除账号登录锁定
+     * 清除该账号的密码错误计数，允许重新尝试登录。需要 monitor:logininfor:unlock 权限。
+     *
+     * @param request 需要解锁的用户账号
+     * @return 登录锁定解除结果
+     */
     @PreAuthorize("@ss.hasPermi('monitor:logininfor:unlock')")
     @Log(title = "账户解锁", businessType = BusinessType.OTHER)
     @PostMapping("/unlock")

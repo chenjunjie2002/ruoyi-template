@@ -28,6 +28,7 @@ import java.util.Properties;
  * @author ruoyi
  */
 public class Server {
+    /** 两次 CPU 时钟采样之间的等待时间，单位为毫秒。 */
     private static final int OSHI_WAIT_SECOND = 1000;
 
     /**
@@ -55,6 +56,11 @@ public class Server {
      */
     private final List<SysFile> sysFiles = new LinkedList<SysFile>();
 
+    /**
+     * 采集当前处理器、内存、操作系统、虚拟机和磁盘使用情况。
+     *
+     * @return 本次服务器监控快照
+     */
     public ServerInfoVo snapshot() {
         SystemInfo si = new SystemInfo();
         HardwareAbstractionLayer hal = si.getHardware();
@@ -72,7 +78,9 @@ public class Server {
     }
 
     /**
-     * 设置CPU信息
+     * 对比两次采样的时钟计数，计算 CPU 各状态的占比。
+     *
+     * @param processor 提供逻辑核心数和时钟计数的处理器
      */
     private void setCpuInfo(CentralProcessor processor) {
         // CPU信息
@@ -97,7 +105,9 @@ public class Server {
     }
 
     /**
-     * 设置内存信息
+     * 读取物理内存总量和可用量并计算已用内存。
+     *
+     * @param memory 主机物理内存信息
      */
     private void setMemInfo(GlobalMemory memory) {
         mem.setTotal(memory.getTotal());
@@ -105,9 +115,7 @@ public class Server {
         mem.setFree(memory.getAvailable());
     }
 
-    /**
-     * 设置服务器信息
-     */
+    /** 采集主机名、IP 地址、操作系统和工作目录。 */
     private void setSysInfo() {
         Properties props = System.getProperties();
         sys.setComputerName(IpUtils.getHostName());
@@ -117,9 +125,7 @@ public class Server {
         sys.setUserDir(props.getProperty("user.dir"));
     }
 
-    /**
-     * 设置Java虚拟机
-     */
+    /** 读取 Java 版本、安装目录和虚拟机内存信息。 */
     private void setJvmInfo() {
         Properties props = System.getProperties();
         jvm.setTotal(Runtime.getRuntime().totalMemory());
@@ -130,7 +136,9 @@ public class Server {
     }
 
     /**
-     * 设置磁盘信息
+     * 枚举本机文件系统并计算各挂载点的容量和使用率。
+     *
+     * @param os 提供文件系统信息的操作系统
      */
     private void setSysFiles(OperatingSystem os) {
         FileSystem fileSystem = os.getFileSystem();
@@ -152,10 +160,10 @@ public class Server {
     }
 
     /**
-     * 字节转换
+     * 按容量选择合适的单位显示文件大小。
      *
-     * @param size 字节大小
-     * @return 转换后值
+     * @param size 字节数
+     * @return 包含容量单位的字符串
      */
     public String convertFileSize(long size) {
         long kb = 1024;

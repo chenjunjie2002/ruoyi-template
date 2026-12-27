@@ -54,9 +54,43 @@ import {nextTick, ref, type Ref} from "vue"
 
 import tab from '@/plugins/tab'
 import modal, {ask} from '@/plugins/modal'
-const form: Ref<{validate(): Promise<unknown>; setRules(rules: object): void} | undefined> = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
+const form: Ref<{
+  /**
+   * 执行已注册的表单校验规则。
+   *
+   * @returns 校验通过后的表单结果
+   */
+  validate(): Promise<unknown>;
+  /**
+   * 为当前表单配置字段校验规则。
+   *
+   * @param rules - 按字段组织的校验规则
+   */
+  setRules(rules: object): void
+} | undefined> = ref<{
+  /**
+   * 执行已注册的表单校验规则。
+   *
+   * @returns 校验通过后的表单结果
+   */
+  validate(): Promise<unknown>;
+  /**
+   * 为当前表单配置字段校验规则。
+   *
+   * @param rules - 按字段组织的校验规则
+   */
+  setRules(rules: object): void
+}>()
 let version: number | undefined
-type ProfileForm = Pick<ProfileUser, 'nickName' | 'phonenumber' | 'email'> & {sex: ProfileUser['sex'] | ''}
+/** 个人资料可编辑字段，性别允许暂时留空。 */
+type ProfileForm = Pick<ProfileUser, 'nickName' | 'phonenumber' | 'email'> & {
+  /**
+   * 选中的性别代码，空字符串表示未选择。
+   *
+   * @see [用户性别代码](../../../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/UserSex.java)
+   */
+  sex: ProfileUser['sex'] | ''
+}
 const user: Ref<ProfileForm> = ref<ProfileForm>({
   nickName: "",
   phonenumber: "",
@@ -68,7 +102,15 @@ const submitting: Ref<boolean> = ref<boolean>(false)
 const loading: Ref<boolean> = ref<boolean>(false)
 const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
 const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON.stringify(user.value), (): boolean => submitting.value)
-type ProfileRule = {required?: boolean; pattern?: RegExp; errorMessage: string}
+/** 个人资料单个字段的校验规则。 */
+type ProfileRule = {
+  /** 是否要求填写。 */
+  required?: boolean;
+  /** 输入内容需满足的正则表达式。 */
+  pattern?: RegExp;
+  /** 校验不通过时的提示。 */
+  errorMessage: string
+}
 const rules: Ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRule[]}>> = ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRule[]}>>({
   nickName: {
     rules: [{
@@ -96,6 +138,11 @@ const rules: Ref<Record<'nickName' | 'phonenumber' | 'email', {rules: ProfileRul
   }
 })
 
+/**
+ * 并行读取个人资料和性别字典，保留编辑所需版本。
+ *
+ * @returns 个人资料及选项回显任务
+ */
 async function getUser(): Promise<void> {
   loading.value = true
   failed.value = false
@@ -116,6 +163,11 @@ async function getUser(): Promise<void> {
   }
 }
 
+/**
+ * 校验个人资料并携带读取版本保存更新。
+ *
+ * @returns 资料提交及用户信息刷新任务
+ */
 async function submit(): Promise<void> {
   if (loading.value || submitting.value || version === undefined) return
   submitting.value = true

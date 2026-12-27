@@ -16,16 +16,22 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class BasePageDto {
-    /** 当前页码 */
+    /** 请求页码，从 1 开始，默认 1 */
     @Positive
     @Max(Integer.MAX_VALUE)
     private long pageNum = 1;
 
-    /** 每页条数 */
+    /** 每页条数，默认 10，范围 1 至 1000，部分接口另有限制 */
     @Positive
     @Max(1000)
     private long pageSize = 10;
 
+    /**
+     * 按请求页码和每页条数创建数据库分页对象。
+     *
+     * @param <T> 查询记录类型
+     * @return 等待查询填充的分页对象
+     */
     public <T> Page<T> toPage() {
         return new Page<T>(pageNum, pageSize);
     }

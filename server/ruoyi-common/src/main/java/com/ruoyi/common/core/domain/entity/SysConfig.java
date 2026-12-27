@@ -53,22 +53,36 @@ public class SysConfig extends BaseEntity {
     private String configValue;
 
     /**
-     * 系统内置（Y是 N否）
+     * 是否为系统内置参数
+     *
+     * @see com.ruoyi.common.enums.YesNo
      */
     @TableField(value = "`config_type`")
     @Size(max = 1, message = "系统内置（Y是 N否）最大长度要小于 1")
     private String configType;
 
+    /** 参数主键对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 参数名称对应的数据库列名 */
     public static final String COL_CONFIG_NAME = "config_name";
+    /** 参数键名对应的数据库列名 */
     public static final String COL_CONFIG_KEY = "config_key";
+    /** 参数键值对应的数据库列名 */
     public static final String COL_CONFIG_VALUE = "config_value";
+    /** 系统内置对应的数据库列名 */
     public static final String COL_CONFIG_TYPE = "config_type";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
 }

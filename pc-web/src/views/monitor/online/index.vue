@@ -32,6 +32,12 @@ import {forceLogout, list as initData} from "@/api/monitor/online"
 import type {OnlineQueryParams, SysUserOnline} from '@/types/api/monitor/online'
 
 const inspection: Ref<SysUserOnline | undefined> = ref<SysUserOnline>()
+/**
+ * 按当前权限和记录状态生成在线用户行操作。
+ *
+ * @param row - 当前在线用户记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysUserOnline): RowActions {
   return {
     detail: checkPermi(['monitor:online:query']) && ((): void => { inspection.value = row }),
@@ -39,6 +45,7 @@ function rowActions(row: SysUserOnline): RowActions {
   }
 }
 
+/** 在线用户列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'tokenId', title: '会话编号', weight: 1.35},
@@ -64,7 +71,11 @@ const queryParams: Ref<OnlineQueryParams> = ref<OnlineQueryParams>({
   userName: undefined
 })
 
-/** 查询在线用户列表 */
+/**
+ * 按当前筛选和分页条件查询在线用户，同步列表和总数。
+ *
+ * @returns 本次在线用户列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysUserOnline>>(queryParams.value, (): Promise<PageRes<SysUserOnline>> => initData(queryParams.value), (response: PageRes<SysUserOnline>): void => {
     onlineList.value = response.data
@@ -75,19 +86,24 @@ function getList(): Promise<void> {
   })
 }
 
-/** 搜索按钮操作 */
+/** 将在线用户查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置在线用户筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 强退按钮操作 */
+/**
+ * 确认后按会话编号强制退出选中会话并刷新在线列表。
+ *
+ * @param row - 待强制退出的在线会话
+ * @returns 强制退出确认及请求任务
+ */
 function handleForceLogout(row: SysUserOnline): Promise<void> {
   return modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?', '强退').then(function (): Promise<R<void>> {
     return forceLogout(row.tokenId!)

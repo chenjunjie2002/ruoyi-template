@@ -29,12 +29,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 class RegionMapperIntegrationTest {
+    /** 地区记录映射器。 */
     @Autowired
     private SysRegionMapper regions;
 
+    /** 地区层级与状态维护服务。 */
     @Autowired
     private ISysRegionService service;
 
+    /** 验证停用的地区分支可以纠错但不可用于新增分配。 */
     @Test
     @Transactional
     void inactiveRegionBranchesAllowCorrectionsButNotNewAssignments() {
@@ -60,6 +63,7 @@ class RegionMapperIntegrationTest {
         assertThat(regions.selectById(county.getRegionCode())).isNull();
     }
 
+    /** 验证按请求编码定位加锁记录并拒绝过期版本的更改。 */
     @Test
     @Transactional
     void dtoCodeIdentifiesTheLockedRowAndStaleChangesAreRejected() {
@@ -103,6 +107,7 @@ class RegionMapperIntegrationTest {
                 .singleElement().satisfies((SysRegion row) -> assertThat(row.getId()).isEqualTo(province));
     }
 
+    /** 验证地区写入保留邮编前导零和经纬度精度。 */
     @Test
     @Transactional
     void upsertKeepsPostalZerosAndCoordinatePrecision() {

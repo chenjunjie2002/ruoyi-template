@@ -14,8 +14,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserResetPwdDto {
+    /** 用户编号 */
     @NotBlank
     private String userId;
+    /** 管理员为目标用户设置的新密码 */
     @NotBlank
     private String password;
 }

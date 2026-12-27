@@ -33,14 +33,23 @@ import {colorIcon} from '@shared/color-icons'
 import {onBeforeUnmount, ref, type PropType, type Ref} from 'vue'
 import tab from '@/plugins/tab'
 
+/** 移动端导航栏和底部页签的配置。 */
 interface NavigationProps {
+  /** 当前页面标题。 */
   title: string
+  /** 当前底部页签路径。 */
   activeTab?: string
+  /** 导航栏标志图片。 */
   logo?: string
+  /** 是否显示返回入口。 */
   back: boolean
+  /** 返回前执行的离开检查。 */
   beforeBack?: () => boolean | Promise<boolean>
+  /** 编辑内容是否有未保存的变更。 */
   modified: boolean
+  /** 无历史记录时返回的页签。 */
   fallbackTab?: string
+  /** 无返回历史时是否重新进入登录页。 */
   auth: boolean
 }
 
@@ -54,6 +63,7 @@ const props: Readonly<NavigationProps> = defineProps({
   fallbackTab: String,
   auth: Boolean
 })
+/** 移动端底部导航的页面、标题和图标。 */
 const tabs: { path: string; label: string; icon: string }[] = [
   {path: '/pages/index', label: '首页', icon: colorIcon('home')},
   {path: '/pages/work/index', label: '工作台', icon: colorIcon('work')},
@@ -62,6 +72,7 @@ const tabs: { path: string; label: string; icon: string }[] = [
 const barStyle: Ref<Record<string, string>> = ref<Record<string, string>>({})
 
 // #ifdef MP-WEIXIN
+/** 根据状态栏和微信胶囊位置计算导航栏安全间距。 */
 function measureBar(): void {
   const {statusBarHeight = 0, windowWidth}: UniApp.GetWindowInfoResult = uni.getWindowInfo()
   const rect: UniApp.GetMenuButtonBoundingClientRectRes = uni.getMenuButtonBoundingClientRect()
@@ -79,6 +90,11 @@ onBeforeUnmount((): void => uni.offWindowResize(measureBar))
 
 // 跳转或等待放弃修改确认时忽略重复点击，避免连退两页。
 let navigating: boolean = false
+/**
+ * 执行页面离开检查，历史栈为空时回到备用页签。
+ *
+ * @returns 离开检查和返回导航任务
+ */
 async function goBack(): Promise<void> {
   if (navigating) return
   navigating = true
@@ -92,6 +108,12 @@ async function goBack(): Promise<void> {
   }
 }
 
+/**
+ * 切换到底部页签并阻止重复导航。
+ *
+ * @param path - 目标页签路径
+ * @returns 页签切换任务
+ */
 async function switchPage(path: string): Promise<void> {
   if (navigating || path === props.activeTab) return
   navigating = true

@@ -17,6 +17,7 @@ import useAppStore from '@/store/modules/app'
 import usePermissionStore from '@/store/modules/permission'
 
 // 隐藏侧边栏路由
+/** 不在顶栏子导航中显示的路由路径。 */
 const hideList: string[] = ['/index', '/user/profile']
 
 const appStore: ReturnType<typeof useAppStore> = useAppStore()
@@ -82,6 +83,11 @@ const activeMenu: ComputedRef<string> = computed<string>((): string => {
   return activePath
 })
 
+/**
+ * 按所选顶层菜单更新导航或打开链接。
+ *
+ * @param key - 顶层菜单的路径标识
+ */
 function handleSelect(key: string): void {
   const route: AppRoute | undefined = routers.value.find((item: AppRoute): boolean => item.path === key)
   if (isHttp(key)) {
@@ -104,6 +110,12 @@ function handleSelect(key: string): void {
   }
 }
 
+/**
+ * 查找归属于指定顶层菜单的路由。
+ *
+ * @param key - 顶层菜单的路径标识
+ * @returns 与该菜单关联的子路由
+ */
 function activeRoutes(key: string): AppRoute[] {
   const routes: AppRoute[] = []
   if (childrenMenus.value && childrenMenus.value.length > 0) {

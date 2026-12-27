@@ -49,10 +49,21 @@ import static com.ruoyi.common.constant.ChangeLogConstants.*;
 @RequiredArgsConstructor
 @Log4j2
 public class ChangeAuditAspect {
+    /** 查询变更前后业务记录的映射器。 */
     private final SysChangeLogMapper mapper;
+    /** 写入业务变更明细的服务。 */
     private final ISysChangeLogService service;
+    /** 控制审计与业务写入事务范围的事务管理器。 */
     private final PlatformTransactionManager transactionManager;
 
+    /**
+     * 在业务事务内比对变更前后的实际数据，按字段和关联差异生成审计记录。
+     *
+     * @param point 被审计的业务调用
+     * @param audit 声明来源、动作、对象和关联的审计规则
+     * @return 业务方法的原始返回值
+     * @throws Throwable 执行业务方法或保存审计记录失败时
+     */
     @Around("@annotation(audit)")
     public Object record(ProceedingJoinPoint point, ChangeAudit audit) throws Throwable {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
@@ -164,11 +175,24 @@ public class ChangeAuditAspect {
         return result;
     }
 
+    /**
+     * 检查参数名称或键名是否命中密码规则。
+     *
+     * @param snapshot 系统参数快照
+     * @return 参数值需要保护时为 true
+     */
     private boolean protectedConfig(Map<String, Object> snapshot) {
         return ReUtil.contains(PASSWORD_KEY_PATTERN, MapUtil.getStr(snapshot, SysConfig.Fields.configKey))
                 || ReUtil.contains(PASSWORD_KEY_PATTERN, MapUtil.getStr(snapshot, SysConfig.Fields.configName));
     }
 
+    /**
+     * 按审计注解定位参数中的单个主键或主键数组。
+     *
+     * @param args 业务方法的实际参数
+     * @param audit 主键位置及字段规则
+     * @return 去重后的对象编号集合
+     */
     private Set<String> objectIds(Object[] args, ChangeAudit audit) {
         Object value = args[audit.idArgument()];
         if (StrUtil.isNotBlank(audit.idField())) {
@@ -183,6 +207,14 @@ public class ChangeAuditAspect {
         throw new ServiceException("缺少变更记录编号");
     }
 
+    /**
+     * 按编号批量读取主记录，并补齐指定关联的编号和名称。
+     *
+     * @param type 变更对象类型
+     * @param ids 待采集的对象编号
+     * @param relations 需要采集的关联字段
+     * @return 按对象编号索引的字段快照
+     */
     private Map<String, Map<String, Object>> snapshot(String type, Set<String> ids, String[] relations) {
         Map<String, Map<String, Object>> rows = new LinkedHashMap<String, Map<String, Object>>();
         if (ids.isEmpty()) {
@@ -207,6 +239,14 @@ public class ChangeAuditAspect {
         return rows;
     }
 
+    /**
+     * 找出只在左侧快照里存在的关联。
+     *
+     * @param left 基准快照
+     * @param right 待排除的关联快照
+     * @param relation 关联字段名
+     * @return 差异项的编号和显示名称
+     */
     @SuppressWarnings("unchecked")
     private Map<String, String> difference(Map<String, Object> left, Map<String, Object> right, String relation) {
         Map<String, String> delta = new LinkedHashMap<String, String>((Map<String, String>) left.getOrDefault(relation, Map.of()));
@@ -214,14 +254,35 @@ public class ChangeAuditAspect {
         return delta;
     }
 
+    /**
+     * 按采集顺序拼接关联项显示名称。
+     *
+     * @param links 关联编号和显示名称
+     * @return 用顿号连接的名称，无关联时为 null
+     */
     private String names(Map<String, String> links) {
         return links.isEmpty() ? null : String.join("、", links.values());
     }
 
+    /**
+     * 保留业务原值并附加当时的显示名称。
+     *
+     * @param id 编号或原始值
+     * @param name 业务名称或字典标签
+     * @return 编号与名称的组合，缺少名称时仅返回原值
+     */
     private String display(Object id, String name) {
         return StrUtil.isBlank(name) ? Convert.toStr(id) : id + " · " + name;
     }
 
+    /**
+     * 把快照字段转换成审计展示文本，保留部门编号及字典原值。
+     *
+     * @param type 变更对象类型
+     * @param row 记录的字段快照
+     * @param key 目标字段名
+     * @return 变更时的字段值和可用的中文说明
+     */
     private String value(String type, Map<String, Object> row, String key) {
         if (SysUser.Fields.sysDeptId.equals(key) && row.get(key) != null) {
             return display(row.get(key), MapUtil.getStr(row, SysDept.Fields.deptName));
@@ -236,6 +297,16 @@ public class ChangeAuditAspect {
         return display(value, VALUE_LABELS.get(key).get(value));
     }
 
+    /**
+     * 将操作人、变更来源、对象和字段差异组装为一条审计记录。
+     *
+     * @param audit 审计注解
+     * @param eventId 同一批次共享的操作编号
+     * @param type 变更对象类型
+     * @param record 对象快照
+     * @param changes 各字段的原值和新值
+     * @return 待保存的变更日志
+     */
     private SysChangeLog entry(ChangeAudit audit, String eventId, String type, Map<String, Object> record,
                                Map<String, String[]> changes) {
         return new SysChangeLog().setEventId(eventId)
@@ -248,6 +319,11 @@ public class ChangeAuditAspect {
                 .setChanges(JSON.toJSONString(changes));
     }
 
+    /**
+     * 批量保存审计记录，写入失败时抛出业务异常。
+     *
+     * @param rows 本次非空变更记录列表
+     */
     private void write(List<SysChangeLog> rows) {
         try {
             if (service.saveBatch(rows)) {
@@ -261,8 +337,15 @@ public class ChangeAuditAspect {
         throw new ServiceException("变更日志保存失败");
     }
 
+    /**
+     * 注册提交回调，处理普通资料的独立审计，并将操作编号关联到请求。
+     *
+     * @param rows 本次变更记录
+     * @param profile 是否在业务提交后另开事务保存审计
+     */
     private void afterCommit(List<SysChangeLog> rows, boolean profile) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            /** 业务提交后按需独立保存审计，成功后向当前请求写入操作编号。 */
             @Override
             public void afterCommit() {
                 SysChangeLog first = rows.get(0);

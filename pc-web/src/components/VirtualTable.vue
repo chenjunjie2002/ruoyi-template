@@ -181,41 +181,94 @@ import useUserStore from '@/store/modules/user'
 import type {TableColumnMenu, RowActions, TableColumn} from '@/types/api/common'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
+/** 稳定标识表格行的键类型。 */
 type Key = string | number
-type Row = Record<string, unknown> & {children?: Row[]}
+/** 可含子行的业务记录。 */
+type Row = Record<string, unknown> & {
+  /** 树表中当前记录的下级行。 */
+  children?: Row[]
+}
+/** 共享按钮动作键。 */
 type ActionKey = keyof typeof buttonActions
+/** 当前行可用、禁用或隐藏的命令。 */
 type Commands = RowActions
+/** 表格列的业务定义。 */
 type Field = TableColumn
 
+/** 虚拟表格的记录、布局和交互配置。 */
 interface Props {
+  /** 当前需要展示的业务行。 */
   data: Row[]
+  /** 区分表格配置与列偏好的标识。 */
   tableId: string
+  /** 是否在表格外部提供工具条。 */
   externalTools?: boolean
+  /** 唯一行键的字段名。 */
   rowKey: string
-  rowActions?: {run(row: Row): Commands}['run']
+  /** 按行返回操作命令及其可用状态。 */
+  rowActions?: {
+    /**
+     * 为指定行解析可用操作。
+     *
+     * @param row - 当前业务行
+     * @returns 按动作名称组织的命令
+     */
+    run(row: Row): Commands
+  }['run']
+  /** 业务列定义。 */
   columns: Field[]
+  /** 承载树层级与展开图标的列键。 */
   treeColumn?: string
+  /** 是否展开所有分支。 */
   expandAll?: boolean
+  /** 请求无权访问或加载失败时的展示状态。 */
   failure?: 'forbidden' | 'failed'
+  /** 需高亮的字段关键字。 */
   keywords?: Record<string, unknown>
+  /** 空结果页使用的筛选重置操作。 */
   resetFilters?: () => void
+  /** 是否限制为单选。 */
   single?: boolean
+  /** 是否保留其他页面的已选项。 */
   reserveSelection?: boolean
+  /** 判断当前行是否可选。 */
   selectable?: (row: Row) => boolean
+  /** 点击行时是否切换选中。 */
   selectOnClick?: boolean
+  /** 是否高亮当前行。 */
   highlight?: boolean
+  /** 受控的排序字段及方向。 */
   sortBy?: SortBy
+  /** 为每行提供附加属性的函数。 */
   rowProps?: (params: { rowData: Row, rowIndex: number }) => Record<string, unknown>
+  /** 是否启用宽表布局。 */
   wide?: boolean
 }
 const props: Readonly<Props> = defineProps<Props>()
+/** 查询重试、行点击和排序通知。 */
 interface TableEvents {
+  /** 请求重新加载表格数据。 */
   (event: 'retry'): void
+  /** 通知父组件被点击的业务行。 */
   (event: 'row-click', row: Row): void
+  /** 报告新的排序列及方向。 */
   (event: 'sort-change', sort: {prop: string, order: string}): void
 }
 const emit: TableEvents = defineEmits<TableEvents>()
-const selection: ModelRef<Row[]> = defineModel<Row[]>('selection', {default: (): Row[] => []})
+const selection: ModelRef<Row[]> = defineModel<Row[]>('selection', {
+  /**
+   * 为表格实例创建初始行数据。
+   *
+   * @returns 空行列表
+   */
+  default: (): Row[] => []
+})
+/**
+ * 读取字段对应的有效高亮关键字。
+ *
+ * @param key - 列字段键
+ * @returns 可用于高亮的文本，无有效输入时为空字符串
+ */
 function keyword(key: string): string {
   const term: unknown = props.keywords?.[key]
   return typeof term === 'string' && term.length > 0 ? term : ''
@@ -229,6 +282,12 @@ const {width: hostWidth}: ReturnType<typeof useElementSize> = useElementSize(hos
 const {height: screenHeight, width: screenWidth}: ReturnType<typeof useWindowSize> = useWindowSize()
 const width: ComputedRef<number> = computed<number>((): number => Math.floor(hostWidth.value))
 
+/**
+ * 按操作顺序区分直接展示和收进菜单的行命令。
+ *
+ * @param row - 当前业务行
+ * @returns 命令映射、展示项和更多菜单项
+ */
 function actionsFor(row: Row): { commands: Partial<Record<ButtonAction, false | (() => unknown) | null>>; visible: ButtonAction[]; menu: ButtonAction[] } {
   const commands: Partial<Record<ButtonAction, false | (() => unknown) | null>> = props.rowActions!(row)
   const available: ButtonAction[] = (Object.keys(commands) as ActionKey[]).filter((key: ButtonAction): boolean => commands[key] === null || !!commands[key])
@@ -239,6 +298,14 @@ function actionsFor(row: Row): { commands: Partial<Record<ButtonAction, false | 
 const actionMenu: Ref<{handleOpen: () => void, handleClose: () => void} | undefined> = ref<{handleOpen: () => void, handleClose: () => void}>()
 const menuTarget: ShallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement} | undefined> = shallowRef<{row: Row, keys: ActionKey[], anchor: HTMLElement}>()
 const menuOpen: Ref<boolean> = ref<boolean>(false)
+/**
+ * 按触发按钮的位置打开当前行的更多操作菜单。
+ *
+ * @param event - 点击事件
+ * @param row - 触发操作的数据行
+ * @param keys - 菜单中应显示的操作键
+ * @returns 菜单定位和打开任务
+ */
 async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]): Promise<void> {
   const anchor: HTMLElement = event.currentTarget as HTMLElement
   const toggling: boolean = menuOpen.value && menuTarget.value?.row === row
@@ -249,12 +316,19 @@ async function openActions(event: MouseEvent, row: Row, keys: ActionKey[]): Prom
   if (menuTarget.value?.anchor === anchor && anchor.isConnected) actionMenu.value?.handleOpen()
 }
 
+/** 关闭更多操作并尽可能将焦点还给原按钮。 */
 function dismissActions(): void {
   const anchor: HTMLElement | undefined = menuTarget.value?.anchor
   closeContext()
   if (anchor?.isConnected) anchor.focus({preventScroll: true})
 }
 
+/**
+ * 关闭操作菜单并等待可执行的行命令完成。
+ *
+ * @param key - 选中的操作键
+ * @returns 命令执行任务
+ */
 async function runCommand(key: ActionKey): Promise<void> {
   const target: { row: Row; keys: ActionKey[]; anchor: HTMLElement } | undefined = menuTarget.value
   if (!target || !target.keys.includes(key)) return
@@ -278,6 +352,12 @@ const hiddenKeys: ComputedRef<Set<string>> = computed<Set<string>>((): Set<strin
   if (data.length && data.every((field: Field): boolean => keys.has(field.key))) keys.delete(data[0].key)
   return keys
 })
+/**
+ * 检查当前行是否有可展示的操作项。
+ *
+ * @param row - 当前业务行
+ * @returns 至少存在一个可见命令时为 true
+ */
 function hasRowCommands(row: Row): boolean {
   return Object.values(props.rowActions!(row)).some((command: false | (() => unknown) | null): command is (() => unknown) | null => command !== false && command !== undefined)
       || !!(props.treeColumn && row.children?.some(hasRowCommands))
@@ -292,12 +372,16 @@ const columnMenu: ComputedRef<TableColumnMenu> = computed<TableColumnMenu>((): T
   const visibleData: TableColumn[] = choices.value.filter((field: Field): boolean => field.key !== 'index' && !hiddenKeys.value.has(field.key))
   return {
     selection: !props.single && fields.value.some((field: Field): boolean => field.key === 'selection')
-      ? {total: checked.value.size, clearable: pageChecked.value, clearPage: (): void => selectPage('clear')}
+      ? {total: checked.value.size, clearable: pageChecked.value,
+        // 清空当前页的选择。
+        clearPage: (): void => selectPage('clear')
+      }
       : undefined,
     items: choices.value.map((field: Field): TableColumnMenu['items'][number] => ({
       key: field.key, label: field.title!, visible: !hiddenKeys.value.has(field.key),
       locked: field.key === props.treeColumn || (visibleData.length === 1 && visibleData[0].key === field.key)
     })),
+    // 切换指定列的显示状态。
     toggle(key: string): void {
       const item: TableColumnMenu['items'][number] | undefined = this.items.find((field: TableColumnMenu['items'][number]): boolean => field.key === key)
       if (!item || item.locked) return
@@ -306,6 +390,7 @@ const columnMenu: ComputedRef<TableColumnMenu> = computed<TableColumnMenu>((): T
       else next.delete(key)
       hidden.value = [...next]
     },
+    // 清除自定义隐藏列，恢复默认列布局。
     reset(): void { hidden.value = [] }
   }
 })
@@ -323,17 +408,30 @@ const headerHeight: ComputedRef<0 | 38 | 44> = computed<0 | 38 | 44>((): 0 | 38 
 })
 
 // V2 需要数值列宽。按可用空间和各列权重分配，累计取整让最后一列正好贴边。
+/**
+ * 按列用途调整表格宽度分配权重。
+ *
+ * @param field - 当前列定义
+ * @returns 布局时使用的权重
+ */
 function columnWeight(field: Field): number {
   if (field.key === 'selection') return Math.max(.78, field.weight ?? 1)
   if (field.key === 'actions' && props.rowActions) return Math.max(2.6, field.weight ?? 1)
   return field.weight ?? 1
 }
+/** 合并宽度和展示属性后的渲染列。 */
 interface LayoutColumn extends Field {
+  /** 读取单元格数据的字段键。 */
   dataKey: string
+  /** 分配给此列的实际宽度。 */
   width: number
+  /** 表头图标资源。 */
   artwork: string
+  /** 单元格水平对齐方式。 */
   align: 'left' | 'center' | 'right'
+  /** 表头样式类。 */
   headerClass: string
+  /** 单元格样式类。 */
   class: string
 }
 const layout: ComputedRef<LayoutColumn[]> = computed<LayoutColumn[]>((): LayoutColumn[] => {
@@ -372,16 +470,33 @@ const rowHeight: ComputedRef<number> = computed<number>((): number => {
 
 const expanded: Ref<Key[]> = ref<Key[]>([])
 const current: Ref<Key | undefined> = ref<Key>()
+/**
+ * 按配置的行键字段取出稳定标识。
+ *
+ * @param row - 业务数据行
+ * @returns 行键
+ */
 function keyOf(row: Row): Key {
   return row[props.rowKey] as Key
 }
 const checked: ComputedRef<Set<Key>> = computed<Set<Key>>((): Set<Key> => new Set<Key>(selection.value.map(keyOf)))
+/**
+ * 执行外部选择条件，未设置条件时允许选择。
+ *
+ * @param row - 要检查的数据行
+ * @returns 允许选择时为 true
+ */
 const canSelect: (row: Row) => boolean = (row: Row): boolean => !props.selectable || props.selectable(row)
 const selectableRows: ComputedRef<Row[]> = computed<Row[]>((): Row[] => props.data.filter(canSelect))
 const pageChecked: ComputedRef<number> = computed<number>((): number => selectableRows.value.reduce((count: number, row: Row): number =>
     count + Number(checked.value.has(keyOf(row))), 0))
 const allChecked: ComputedRef<boolean> = computed<boolean>((): boolean => !!pageChecked.value && pageChecked.value === selectableRows.value.length)
 
+/**
+ * 根据单选或多选规则更新当前行的选中状态。
+ *
+ * @param row - 被点击的行
+ */
 function toggleRow(row: Row): void {
   if (!canSelect(row)) return
   if (props.single) {
@@ -394,6 +509,11 @@ function toggleRow(row: Row): void {
       : [...selection.value, row]
 }
 
+/**
+ * 对当前页可选行执行全选、反选或清空。
+ *
+ * @param action - 本页选择动作
+ */
 function selectPage(action: 'all' | 'invert' | 'clear'): void {
   const rows: Map<Key, Row> = new Map<Key, Row>()
   for (const row of [...selection.value, ...selectableRows.value]) rows.set(keyOf(row), row)
@@ -401,12 +521,26 @@ function selectPage(action: 'all' | 'invert' | 'clear'): void {
   selection.value = keys.map((key: Key): Row => rows.get(key)!)
 }
 
+/**
+ * 响应表头复选框切换本页选择。
+ *
+ * @param checked - 是否选择当前页
+ */
 function togglePage(checked: boolean): void {
   selectPage(checked ? 'all' : 'clear')
 }
 
-type RowEvents = {onClick?: (event: {rowData: Row}) => void}
+/** 虚拟行与点击行为的绑定。 */
+type RowEvents = {
+  /** 点击业务行时的监听函数。 */
+  onClick?: (event: {rowData: Row}) => void
+}
 const rowEvents: ComputedRef<RowEvents> = computed<RowEvents>((): RowEvents => props.selectOnClick || props.highlight ? {
+  /**
+   * 更新点击行的选择与高亮状态。
+   *
+   * @param event - 包含 rowData 的行事件
+   */
   onClick({rowData}: { rowData: Row }): void {
     if (props.selectOnClick) toggleRow(rowData)
     if (props.highlight) current.value = keyOf(rowData)
@@ -414,24 +548,47 @@ const rowEvents: ComputedRef<RowEvents> = computed<RowEvents>((): RowEvents => p
   }
 } : {})
 
+/**
+ * 按选中状态及行号确定行样式。
+ *
+ * @param event - 当前行数据和行号
+ * @returns 选中、隔行或默认样式类
+ */
 function rowClass({rowData, rowIndex}: { rowData: Row, rowIndex: number }): "" | "is-selected" | "even" {
   const key: Key = keyOf(rowData)
   if (checked.value.has(key) || (props.highlight && key != null && current.value === key)) return 'is-selected'
   return rowIndex % 2 ? 'even' : ''
 }
 
+/**
+ * 为单元格提供窄屏标签及树层级。
+ *
+ * @param event - 当前列及行号
+ * @returns 单元格的标签和布局属性
+ */
 function cellAttributes({column, rowIndex}: { column: Field, rowIndex: number }): {'data-label'?: string, style?: {'--tree-depth': number}} {
   const label: {'data-label'?: string} = cards.value ? {'data-label': column.title || labels.selectRowLabel} : {}
   if (!props.treeColumn || (column.key !== props.treeColumn && !cards.value)) return label
   return {...label, style: {'--tree-depth': branches.value[rowIndex]?.lines.length ?? 0}}
 }
 
+/**
+ * 按当前排序状态切换列排序并通知父组件。
+ *
+ * @param event - 带列键的排序事件
+ */
 function changeSort({key}: { key: PropertyKey }): void {
   if (typeof key !== 'string') return
   const ascending: boolean = props.sortBy?.key === key && props.sortBy.order === 'desc'
   emit('sort-change', {prop: key, order: ascending ? 'ascending' : 'descending'})
 }
 
+/**
+ * 按实际排序方向设置可访问的表头状态。
+ *
+ * @param event - 表头对应的列定义
+ * @returns 表头的排序属性
+ */
 function headerAttributes({column}: { column: Field }): { ariaSort?: undefined; 'aria-sort'?: undefined } | { ariaSort: undefined; 'aria-sort': string } {
   if (!column.sortable) return {}
   // V2 将未排序列的 ariaSort 也写成 ascending。预留该属性，让真实的 aria-sort 最后生效。
@@ -441,6 +598,12 @@ function headerAttributes({column}: { column: Field }): { ariaSort?: undefined; 
   }
 }
 
+/**
+ * 递归收集有子节点的行键。
+ *
+ * @param rows - 当前层的行数据
+ * @returns 可展开行的键列表
+ */
 function branchKeys(rows: Row[]): Key[] {
   return rows.flatMap((row: Row): Key[] => row.children?.length ? [keyOf(row), ...branchKeys(row.children)] : [])
 }
@@ -467,8 +630,14 @@ const height: ComputedRef<number> = computed<number>((): number => {
   const minimum: number = Math.min(preferredHeight.value, 140)
   return Math.floor(Math.min(contentHeight.value, Math.max(minimum, available.value - toolbarHeight.value)))
 })
+/**
+ * 查找同一列表的筛选表单。
+ *
+ * @returns 对应的表单元素，未挂载或未找到时为空
+ */
 const filterForm: () => HTMLElement | null | undefined = (): HTMLElement | null | undefined => host.value?.parentElement?.querySelector<HTMLElement>(':scope > .table-filters')
 
+/** 按容器可用空间更新表格尺寸和滚动范围。 */
 function measure(): void {
   const el: HTMLElement | undefined = host.value
   if (!el?.clientWidth) return
@@ -516,6 +685,11 @@ onActivated(measure)
 
 // 同一张表共用一个提示层，滚动回收行时同步关闭，避免提示与数据错位。
 const preview: ShallowRef<{target: HTMLElement, text: string} | undefined> = shallowRef<{target: HTMLElement, text: string}>()
+/**
+ * 在需要时预览被截断的单元格文本。
+ *
+ * @param event - 单元格交互事件
+ */
 function showFullText(event: Event): void {
   const target: HTMLElement = event.currentTarget as HTMLElement
   if (target.classList.contains('table-actions') || target.querySelector('input, textarea, .el-select')) return
@@ -525,6 +699,7 @@ function showFullText(event: Event): void {
   if (text) preview.value = {target, text}
 }
 
+/** 清除文本预览及其定位目标。 */
 function hideFullText(): void {
   preview.value = undefined
 }
@@ -538,6 +713,13 @@ const contextMenu: Ref<{handleOpen: () => void, handleClose: () => void} | undef
 const {copy, isSupported}: import('@vueuse/core').UseClipboardReturn<false> = useClipboard({legacy: true})
 const canHide: ComputedRef<boolean> = computed<boolean>((): boolean => columnMenu.value.items.some((item: TableColumnMenu['items'][number]): boolean => item.key === context.value?.key && !item.locked))
 
+/**
+ * 按右键触发点定位单元格操作菜单。
+ *
+ * @param event - 鼠标右键事件
+ * @param column - 目标列信息
+ * @returns 右键菜单打开任务
+ */
 async function openContext(event: MouseEvent, column: {key?: PropertyKey}): Promise<void> {
   if (typeof column.key !== 'string') return
   const cell: HTMLElement = event.currentTarget as HTMLElement
@@ -550,11 +732,20 @@ async function openContext(event: MouseEvent, column: {key?: PropertyKey}): Prom
   closeContext()
   await nextTick()
   const point: DOMRect = new DOMRect(event.clientX, event.clientY, 0, 0)
-  context.value = {key: column.key, text, anchor: {getBoundingClientRect: (): DOMRect => point}}
+  context.value = {key: column.key, text, anchor: {
+    // 提供鼠标触发位置作为菜单锚点。
+    getBoundingClientRect: (): DOMRect => point
+  }}
   await nextTick()
   contextMenu.value?.handleOpen()
 }
 
+/**
+ * 执行单元格菜单中选中的操作。
+ *
+ * @param command - 菜单命令标识
+ * @returns 本次菜单操作任务
+ */
 async function onCommand(command: string): Promise<void> {
   const cell: { key: string; text: string; anchor: { getBoundingClientRect: () => DOMRect } } | undefined = context.value
   if (!cell) return
@@ -567,6 +758,12 @@ async function onCommand(command: string): Promise<void> {
   if (command === 'copy') await copyText(cell.text)
 }
 
+/**
+ * 复制单元格文本并提示处理结果。
+ *
+ * @param text - 要复制的内容
+ * @returns 写入剪贴板的任务
+ */
 async function copyText(text: string): Promise<void> {
   try {
     await copy(text)
@@ -576,6 +773,7 @@ async function copyText(text: string): Promise<void> {
   }
 }
 
+/** 关闭行操作和单元格菜单并释放当前目标。 */
 function closeContext(): void {
   contextMenu.value?.handleClose()
   actionMenu.value?.handleClose()
@@ -587,6 +785,11 @@ onDeactivated(closeContext)
 
 const maxScroll: ComputedRef<number> = computed<number>((): number => Math.max(0, visibleCount.value * rowHeight.value + headerHeight.value - height.value))
 let scrollTop: number = 0
+/**
+ * 记录垂直偏移，滚动时关闭预览和菜单。
+ *
+ * @param position - 表格当前滚动位置
+ */
 function trackScroll(position: {scrollTop: number}): void {
   hideFullText()
   closeContext()
@@ -594,6 +797,11 @@ function trackScroll(position: {scrollTop: number}): void {
 }
 
 // 只处理表格自身的键盘滚动，保留单元格中输入框、单选框等控件的默认按键。
+/**
+ * 响应键盘操作调整表格滚动位置。
+ *
+ * @param event - 表格区域收到的键盘事件
+ */
 function scrollByKey(event: KeyboardEvent): void {
   if (event.ctrlKey || event.altKey || event.metaKey || maxScroll.value === 0) return
   const page: number = Math.max(rowHeight.value, height.value - headerHeight.value - rowHeight.value)

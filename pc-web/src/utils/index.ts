@@ -1,7 +1,10 @@
 import {parseTime} from './ruoyi'
 
 /**
- * 表格时间格式化
+ * 将表格中的日期值按本地时间格式化到秒。
+ *
+ * @param cellValue - 日期对象、日期文本或毫秒时间戳
+ * @returns 年、月、日和时分秒组成的文本，空值返回空字符串
  */
 export function formatDate(cellValue: string | number | Date | null | undefined): string {
     if (cellValue == null || cellValue == "") return ""
@@ -16,9 +19,11 @@ export function formatDate(cellValue: string | number | Date | null | undefined)
 }
 
 /**
- * @param time
- * @param option
- * @returns {string}
+ * 将时间戳显示为相对时间，两天及更早的时间改用日期文本。
+ *
+ * @param time - 十位秒时间戳或毫秒时间戳
+ * @param option - 较早日期使用的可选格式
+ * @returns 相对时间或格式化日期
  */
 export function formatTime(time: number | string, option?: string): string {
     if (('' + time).length === 10) {
@@ -59,8 +64,10 @@ export function formatTime(time: number | string, option?: string): string {
 }
 
 /**
- * @param url
- * @returns {Object}
+ * 解析地址中最后一个问号后的查询参数。
+ *
+ * @param url - 待解析地址，省略时取当前浏览器地址
+ * @returns 解码后的参数对象，同名参数保留后出现的值
  */
 export function getQueryObject(url?: string | null): Record<string, string> {
     url = url == null ? window.location.href : url
@@ -78,8 +85,10 @@ export function getQueryObject(url?: string | null): Record<string, string> {
 }
 
 /**
- * @param input value
- * @returns {number} output value
+ * 估算文本按 UTF-8 编码后的字节数。
+ *
+ * @param str - 原始文本
+ * @returns 编码所占字节数
  */
 export function byteLength(str: string): number {
     // returns the byte length of an utf8 string
@@ -94,8 +103,10 @@ export function byteLength(str: string): number {
 }
 
 /**
- * @param actual
- * @returns {Array}
+ * 从数组中移除空值及其他布尔判断为假的项。
+ *
+ * @param actual - 原始数组
+ * @returns 保留真值项及原有顺序的新数组
  */
 export function cleanArray<T>(actual: T[]): T[] {
     const newArray: T[] = []
@@ -108,8 +119,10 @@ export function cleanArray<T>(actual: T[]): T[] {
 }
 
 /**
- * @param json
- * @returns {Array}
+ * 编码对象中的查询参数，忽略值为 undefined 的项。
+ *
+ * @param json - 键和值均需参与 URL 编码的参数对象
+ * @returns 不含问号的查询字符串
  */
 export function param(json: Record<string, string | number | boolean | undefined>): string {
     if (!json) return ''
@@ -122,8 +135,10 @@ export function param(json: Record<string, string | number | boolean | undefined
 }
 
 /**
- * @param url
- * @returns {Object}
+ * 从带查询字符串的地址中还原参数。
+ *
+ * @param url - 需要解析的地址
+ * @returns 解码后的键值映射，没有查询段时为空对象
  */
 export function param2Obj(url: string): Record<string, string> {
     const search: string = decodeURIComponent(url.split('?')[1]).replace(/\+/g, ' ')
@@ -144,8 +159,10 @@ export function param2Obj(url: string): Record<string, string> {
 }
 
 /**
- * @param val
- * @returns {string}
+ * 使用临时 DOM 节点提取 HTML 中的文本。
+ *
+ * @param val - HTML 片段
+ * @returns 去除标签后的可读文本
  */
 export function html2Text(val: string): string {
     const div: HTMLDivElement = document.createElement('div')
@@ -154,10 +171,11 @@ export function html2Text(val: string): string {
 }
 
 /**
- * Merges two objects, giving the last one precedence
- * @param target
- * @param source
- * @returns {Object}
+ * 递归合并对象属性，遇到来源数组时复制该数组。
+ *
+ * @param target - 接收合并数据的对象
+ * @param source - 优先采用的来源数据
+ * @returns 写入后的对象或数组副本
  */
 export function objectMerge(target: unknown, source: object | null): Record<string, unknown> | unknown[] {
     if (typeof target !== 'object') {
@@ -180,8 +198,10 @@ export function objectMerge(target: unknown, source: object | null): Record<stri
 }
 
 /**
- * @param element
- * @param className
+ * 切换指定元素的样式类。
+ *
+ * @param element - 目标元素
+ * @param className - 需要切换的类名
  */
 export function toggleClass(element: HTMLElement, className: string): void {
     if (!element || !className) {
@@ -200,8 +220,10 @@ export function toggleClass(element: HTMLElement, className: string): void {
 }
 
 /**
- * @param type
- * @returns {Date}
+ * 计算默认日期筛选区间使用的时间戳。
+ *
+ * @param type - 传 start 取起始时间，省略时取当天零点
+ * @returns 起始值为当前时刻前九十天，其他值为当天本地零点，单位为毫秒
  */
 export function getTime(type?: string): number {
     if (type === 'start') {
@@ -212,11 +234,10 @@ export function getTime(type?: string): number {
 }
 
 /**
- * This is just a simple version of deep copy
- * Has a lot of edge cases bug
- * If you want to use a perfect deep copy, use lodash's _.cloneDeep
- * @param source
- * @returns {Object}
+ * 递归复制简单对象和数组，适用于不含循环引用的普通数据。
+ *
+ * @param source - 需要复制的普通对象或数组
+ * @returns 按可枚举键复制的数据，不保留特殊类型原型
  */
 export function deepClone<T>(source: T): T {
     if (!source && typeof source !== 'object') {
@@ -235,15 +256,19 @@ export function deepClone<T>(source: T): T {
 }
 
 /**
- * @param arr
- * @returns {Array}
+ * 去除重复数组元素，保留首次出现顺序。
+ *
+ * @param arr - 待去重的数据
+ * @returns 去重后的新数组
  */
 export function uniqueArr<T>(arr: T[]): T[] {
     return Array.from(new Set<T>(arr))
 }
 
 /**
- * @returns {string}
+ * 将随机数和时间戳组合为临时标识。
+ *
+ * @returns 用于界面元素的三十二进制标识文本
  */
 export function createUniqueString(): string {
     const timestamp: string = +new Date() + ''
@@ -252,28 +277,31 @@ export function createUniqueString(): string {
 }
 
 /**
- * Check if an element has a class
- * @param elm
- * @param cls
- * @returns {boolean}
+ * 检查元素是否拥有指定样式类。
+ *
+ * @param ele - 目标元素
+ * @param cls - 需要查找的类名
+ * @returns 类名完整匹配时为 true
  */
 export function hasClass(ele: HTMLElement, cls: string): boolean {
     return !!ele.className.match(new RegExp('(\\s|^)' + cls + '(\\s|$)'))
 }
 
 /**
- * Add class to element
- * @param ele
- * @param cls
+ * 给元素追加尚未包含的样式类。
+ *
+ * @param ele - 目标元素
+ * @param cls - 待添加的类名
  */
 export function addClass(ele: HTMLElement, cls: string): void {
     if (!hasClass(ele, cls)) ele.className += ' ' + cls
 }
 
 /**
- * Remove class from element
- * @param ele
- * @param cls
+ * 从元素上移除指定样式类。
+ *
+ * @param ele - 目标元素
+ * @param cls - 待移除的类名
  */
 export function removeClass(ele: HTMLElement, cls: string): void {
     if (hasClass(ele, cls)) {
@@ -282,6 +310,13 @@ export function removeClass(ele: HTMLElement, cls: string): void {
     }
 }
 
+/**
+ * 为逗号分隔的名称列表生成快速匹配函数。
+ *
+ * @param str - 由逗号分隔的名称
+ * @param expectsLowerCase - 匹配前是否把输入转换为小写
+ * @returns 按给定名称检查是否命中的函数
+ */
 export function makeMap(str: string, expectsLowerCase?: boolean): (val: string) => boolean {
     const map: Record<string, boolean> = Object.create(null)
     const list: string[] = str.split(',')
@@ -293,8 +328,10 @@ export function makeMap(str: string, expectsLowerCase?: boolean): (val: string) 
         : (val: string): boolean => map[val]
 }
 
+/** 生成 Vue 组件脚本时的默认导出前缀。 */
 export const exportDefault: string = 'export default '
 
+/** 格式化生成代码时使用的缩进与换行配置。 */
 export const beautifierConf: Record<string, Record<string, string | number | boolean | string[]>> = {
     html: {
         indent_size: '2',
@@ -337,15 +374,33 @@ export const beautifierConf: Record<string, Record<string, string | number | boo
 }
 
 // 首字母大小
+/**
+ * 将开头和空格后的首个小写英文字母改为大写。
+ *
+ * @param str - 原始文本
+ * @returns 转换后的文本
+ */
 export function titleCase(str: string): string {
     return str.replace(/( |^)[a-z]/g, (L: string): string => L.toUpperCase())
 }
 
 // 下划转驼峰
+/**
+ * 将下划线后的英文小写字母转换为大写并移除对应下划线。
+ *
+ * @param str - 以下划线分隔的名称
+ * @returns 驼峰形式的名称
+ */
 export function camelCase(str: string): string {
     return str.replace(/_[a-z]/g, (str1: string): string => str1.substr(-1).toUpperCase())
 }
 
+/**
+ * 校验十进制整数或小数文本，可带正负号且不接受多余前导零。
+ *
+ * @param str - 需要检查的字符串
+ * @returns 文本符合数值格式时为 true
+ */
 export function isNumberStr(str: string): boolean {
     return /^[+-]?(0|([1-9]\d*))(\.\d+)?$/g.test(str)
 }

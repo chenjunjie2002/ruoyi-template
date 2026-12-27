@@ -12,7 +12,7 @@ import lombok.experimental.FieldNameConstants;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** 受限删除事件仅返回操作人、时间和动作。 */
+/** 变更摘要或展开后的记录明细。受限删除事件仅返回操作人、时间和动作。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -20,36 +20,68 @@ import java.util.List;
 @FieldNameConstants
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SysChangeLogVo {
+    /** 变更事件编号，用于展开明细，受限删除记录不返回此字段 */
     private String eventId;
+    /** 操作人用户编号 */
     private String actorId;
+    /** 操作人账号 */
     private String actorName;
+    /** 变更发生时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
+    /** 发起功能名称 */
     private String sourceName;
+    /** 变更动作名称 */
     private String actionName;
+    /**
+     * 发生变更的业务对象类型，取自变更选项 objects
+     *
+     * @see com.ruoyi.common.enums.ChangeObjectType
+     */
     private String objectType;
+    /** 发生变更的业务记录编号 */
     private String objectId;
+    /** 变更发生时的业务记录名称 */
     private String objectName;
+    /** 事件中可见的去重业务记录数 */
     private Long recordCount;
+    /** 字段变更明细，按事件编号展开时返回 */
     private List<FieldChange> fields;
 
+    /**
+     * 内部用于解析发起功能名称的标识，不对外返回
+     *
+     * @see com.ruoyi.common.enums.ChangeSource
+     */
     @JsonIgnore
     private String sourceKey;
+    /**
+     * 内部用于解析变更动作名称的标识，不对外返回
+     *
+     * @see com.ruoyi.common.enums.ChangeAction
+     */
     @JsonIgnore
     private String actionKey;
+    /** 服务端解析字段差异使用的原始内容，不对外返回 */
     @JsonIgnore
     private String payload;
 
+    /** 单个业务字段的变更前后值及脱敏标记。 */
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
     @Accessors(chain = true)
     @FieldNameConstants
     public static class FieldChange {
+        /** 业务字段标识 */
         private String key;
+        /** 变更字段的显示名称 */
         private String label;
+        /** 变更前的显示值，可为空 */
         private String beforeValue;
+        /** 变更后的显示值，可为空 */
         private String afterValue;
+        /** 前后值是否经过脱敏 */
         private boolean masked;
     }
 }

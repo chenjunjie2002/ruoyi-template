@@ -11,5 +11,10 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{label: string, hint?: string}>()
+defineProps<{
+  /** 表单字段名称。 */
+  label: string,
+  /** 输入项的补充说明。 */
+  hint?: string
+}>()
 </script>

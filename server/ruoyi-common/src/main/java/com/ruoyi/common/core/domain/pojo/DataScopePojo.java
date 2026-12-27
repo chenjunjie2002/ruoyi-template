@@ -15,9 +15,14 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldNameConstants
 public class DataScopePojo {
+    /** 是否有权访问全部数据 */
     private boolean unrestricted;
+    /** 授予自定义部门范围的角色编号列表 */
     private List<String> roleIds;
+    /** 仅允许查看的部门编号 */
     private String deptId;
+    /** 允许查看该部门和下级部门的根编号 */
     private String subtreeId;
+    /** 仅允许查看本人数据时的用户编号 */
     private String userId;
 }

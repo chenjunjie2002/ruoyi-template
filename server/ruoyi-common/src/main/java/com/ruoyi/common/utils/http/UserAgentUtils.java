@@ -13,29 +13,46 @@ import java.util.regex.Pattern;
  * @author ruoyi
  */
 public class UserAgentUtils {
+    /** 无法识别浏览器或操作系统时返回的空字符串。 */
     public static final String UNKNOWN = "";
 
-    // 浏览器正则表达式模式
+    /** 提取 Chrome 主版本号。 */
     private static final Pattern CHROME_PATTERN = Pattern.compile("Chrome/(\\d+)(?:\\.\\d+)*");
+    /** 提取 Firefox 主版本号。 */
     private static final Pattern FIREFOX_PATTERN = Pattern.compile("Firefox/(\\d+)(?:\\.\\d+)*");
+    /** 提取 Edge 主版本号。 */
     private static final Pattern EDGE_PATTERN = Pattern.compile("Edg(?:e)?/(\\d+)(?:\\.\\d+)*");
+    /** 提取 Safari 主版本号。 */
     private static final Pattern SAFARI_PATTERN = Pattern.compile("Version/(\\d+)(?:\\.\\d+)*");
+    /** 提取 Opera 主版本号。 */
     private static final Pattern OPERA_PATTERN = Pattern.compile("Opera/(\\d+)(?:\\.\\d+)*");
+    /** 提取 Internet Explorer 主版本号。 */
     private static final Pattern IE_PATTERN = Pattern.compile("(?:MSIE |Trident/.*rv:)(\\d+)(?:\\.\\d+)*");
+    /** 提取三星浏览器主版本号。 */
     private static final Pattern SAMSUNG_PATTERN = Pattern.compile("SamsungBrowser/(\\d+)(?:\\.\\d+)*");
+    /** 提取 UC 浏览器主版本号。 */
     private static final Pattern UC_PATTERN = Pattern.compile("UCBrowser/(\\d+)(?:\\.\\d+)*");
+    /** 提取 QQ 浏览器主版本号。 */
     private static final Pattern QQ_PATTERN = Pattern.compile("QQBrowser/(\\d+)(?:\\.\\d+)*");
+    /** 提取微信内置浏览器的客户端主版本号。 */
     private static final Pattern WECHAT_PATTERN = Pattern.compile("MicroMessenger/(\\d+)(?:\\.\\d+)*");
+    /** 提取百度浏览器主版本号。 */
     private static final Pattern BAIDU_PATTERN = Pattern.compile("baidubrowser/(\\d+)(?:\\.\\d+)*");
 
-    // 操作系统正则表达式模式
+    /** 提取 Windows NT 版本号。 */
     private static final Pattern WINDOWS_PATTERN = Pattern.compile("Windows NT (\\d+\\.\\d+)");
+    /** 提取 macOS 版本号。 */
     private static final Pattern MACOS_PATTERN = Pattern.compile("Mac OS X (\\d+[_\\d]*)");
+    /** 提取 Android 主版本号。 */
     private static final Pattern ANDROID_PATTERN = Pattern.compile("Android (\\d+)(?:\\.\\d+)*");
+    /** 提取 iOS 主版本号。 */
     private static final Pattern IOS_PATTERN = Pattern.compile("OS[\\s_](\\d+)(?:_\\d+)*");
+    /** 识别 Linux 系统标记。 */
     private static final Pattern LINUX_PATTERN = Pattern.compile("Linux");
+    /** 识别 ChromeOS 系统标记。 */
     private static final Pattern CHROMEOS_PATTERN = Pattern.compile("CrOS");
 
+    /** 复用的客户端标识解析器。 */
     private static final UserAgentAnalyzer userAgentAnalyzer = UserAgentAnalyzer
             .newBuilder().hideMatcherLoadStats()
             .withCache(5000)
@@ -45,7 +62,10 @@ public class UserAgentUtils {
             .build();
 
     /**
-     * 获取客户端浏览器
+     * 从 User-Agent 解析浏览器，解析器未识别时按特征匹配。
+     *
+     * @param userAgent 请求中的 User-Agent
+     * @return 浏览器名称及可用的版本信息
      */
     public static String getBrowser(String userAgent) {
         UserAgent.ImmutableUserAgent iua = userAgentAnalyzer.parse(userAgent);
@@ -57,7 +77,10 @@ public class UserAgentUtils {
     }
 
     /**
-     * 获取客户端操作系统
+     * 从 User-Agent 解析操作系统，解析器未识别时按特征匹配。
+     *
+     * @param userAgent 请求中的 User-Agent
+     * @return 系统名称及可用的版本信息
      */
     public static String getOperatingSystem(String userAgent) {
         UserAgent.ImmutableUserAgent iua = userAgentAnalyzer.parse(userAgent);
@@ -69,7 +92,10 @@ public class UserAgentUtils {
     }
 
     /**
-     * 全面浏览器检测
+     * 按浏览器标识依次匹配并提取版本。
+     *
+     * @param browser 待识别的客户端标识
+     * @return 浏览器显示名称或未知标识
      */
     private static String formatBrowser(String browser) {
         // Chrome系列浏览器
@@ -131,7 +157,10 @@ public class UserAgentUtils {
     }
 
     /**
-     * 检测操作系统
+     * 按操作系统标识匹配名称并格式化版本号。
+     *
+     * @param operatingSystem 待识别的客户端标识
+     * @return 系统显示名称或未知标识
      */
     private static String formatOperatingSystem(String operatingSystem) {
         // Windows系统
@@ -167,7 +196,10 @@ public class UserAgentUtils {
     }
 
     /**
-     * 提取优化的主版本号
+     * 提取主版本数字并简化三位及以上的主版本号。
+     *
+     * @param fullVersion 原始版本字符串
+     * @return 简化后的版本，解析失败时沿用输入
      */
     private static String extractMajorVersion(String fullVersion) {
         if (StringUtils.isEmpty(fullVersion)) {
@@ -196,7 +228,10 @@ public class UserAgentUtils {
     }
 
     /**
-     * Windows版本号显示优化
+     * 将 Windows 内部版本号映射为展示版本。
+     *
+     * @param version User-Agent 中的 Windows NT 版本
+     * @return 供日志显示的系统版本
      */
     private static String getWindowsVersionDisplay(String version) {
         switch (version) {

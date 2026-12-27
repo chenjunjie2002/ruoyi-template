@@ -55,7 +55,19 @@ import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
-type Entry = {type: WorkPage; artwork: string; icon?: string; title: string; group?: string}
+/** 工作台中用户有权访问的功能入口。 */
+type Entry = {
+  /** 入口对应的工作台页面。 */
+  type: WorkPage;
+  /** 彩色入口图标资源。 */
+  artwork: string;
+  /** 备用图标名称。 */
+  icon?: string;
+  /** 入口标题。 */
+  title: string;
+  /** 页面所属功能分组。 */
+  group?: string
+}
 const entries: Ref<Entry[]> = ref<Entry[]>([])
 const keyword: Ref<string> = ref<string>('')
 const opening: Ref<WorkPage | undefined> = ref<WorkPage>()
@@ -76,6 +88,11 @@ const matches: ComputedRef<Entry[]> = computed<Entry[]>((): Entry[] => {
   return result
 })
 
+/**
+ * 读取当前用户可见菜单及权限并更新工作台入口。
+ *
+ * @returns 工作台菜单刷新任务
+ */
 async function loadMenus(): Promise<void> {
   if (loading.value || !getToken()) return
   loading.value = true
@@ -84,6 +101,7 @@ async function loadMenus(): Promise<void> {
     const [{data}]: [R<MenuRoute[]>, LoginInfo] = await Promise.all([getRouters(), useUserStore().getInfo()])
     const result: Entry[] = []
 
+    // 递归收集可见的叶子菜单并记录所属分组。
     function visit(routes: MenuRoute[], parentTitle?: string): void {
       for (const route of routes) {
         if (route.hidden) continue
@@ -117,10 +135,17 @@ async function loadMenus(): Promise<void> {
   }
 }
 
+/** 搜索词仅匹配一个工作台入口时直接进入。 */
 function openMatch(): void {
   if (keyword.value.trim() && matches.value.length === 1) openPage(matches.value[0].type)
 }
 
+/**
+ * 打开对应业务列表并阻止重复跳转。
+ *
+ * @param type - 工作台页面类型
+ * @returns 业务列表导航任务
+ */
 async function openPage(type: WorkPage): Promise<void> {
   if (loading.value || opening.value) return
   opening.value = type

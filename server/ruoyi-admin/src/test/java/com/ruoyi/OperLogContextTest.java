@@ -55,7 +55,9 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** 验证操作日志在请求、调度及异步任务中的上下文隔离与传递。 */
 class OperLogContextTest {
+    /** 清理测试线程中的认证和调用链上下文。 */
     @AfterEach
     void clear() {
         XxlJobContext.setXxlJobContext(null);
@@ -67,17 +69,33 @@ class OperLogContextTest {
         MDC.clear();
     }
 
+    /** 用于验证调度任务日志关联的测试入口。 */
     static class ScheduledProbe {
+        /**
+         * 在模拟的调度任务中触发被测调用。
+         *
+         * @param action 待执行的测试逻辑
+         */
         @XxlJob("testJob")
         public void execute(Runnable action) {
             action.run();
         }
     }
 
+    /**
+     * 验证调度任务发起的 Feign 调用可关联日志，执行完毕后恢复线程上下文。
+     *
+     * @throws Exception 调用调度测试入口或等待任务完成失败时
+     */
     @Test
     void linksScheduledFeignCallsAndRestoresTheExecutorThread() throws Exception {
         ArrayList<SysOperLog> records = new ArrayList<SysOperLog>();
         AsyncFactory delivery = new AsyncFactory(null, null, null, null) {
+            /**
+             * 收集操作日志供测试核对。
+             *
+             * @param entry 已生成的操作日志
+             */
             @Override
             public void recordOper(SysOperLog entry) {
                 records.add(entry);
@@ -152,6 +170,11 @@ class OperLogContextTest {
         assertThat(records.getLast().getOperatorType()).isEqualTo(OperatorType.MANAGE.getValue());
     }
 
+    /**
+     * 验证不同异步任务独立捕获登录信息和调用链快照。
+     *
+     * @throws Exception 提交或等待异步任务失败时
+     */
     @Test
     void capturesASeparateLoginAndTraceSnapshotForEachTask() throws Exception {
         ThreadPoolConfig config = new ThreadPoolConfig();
@@ -201,10 +224,21 @@ class OperLogContextTest {
         }
     }
 
+    /**
+     * 验证控制器之前读取表单参数仍能保留原始请求正文。
+     *
+     * @throws Exception 模拟过滤器链或读取原始表单失败时
+     */
     @Test
     void keepsRawFormWhenParametersAreReadBeforeTheController() throws Exception {
         SysOperLog log = new SysOperLog();
         LogAspect capture = new LogAspect(null, new ObjectMapper(), null) {
+            /**
+             * 断言日志采集使用原记录且未捕获异常。
+             *
+             * @param entry 完成采集的操作日志
+             * @param error 请求处理期间的异常
+             */
             @Override
             public void finish(SysOperLog entry, Throwable error) {
                 assertThat(entry).isSameAs(log);
@@ -228,6 +262,11 @@ class OperLogContextTest {
         assertThat(log.getRequestBody()).isEqualTo(body);
     }
 
+    /**
+     * 验证 Servlet 二次派发时沿用原有调用链。
+     *
+     * @throws Exception 执行模拟 Servlet 派发失败时
+     */
     @Test
     void doesNotStartAnotherTraceOnServletRedispatch() throws Exception {
         LogAspect aspect = new LogAspect(null, new ObjectMapper(), null);
@@ -243,9 +282,12 @@ class OperLogContextTest {
         }
     }
 
+    /** 验证启动时拒绝在代理服务的方法上声明操作日志注解。 */
     @Test
     void rejectsLogOnProxiedServiceMethodsAtStartup() {
+        /** 用于验证启动检查的错误注解示例任务。 */
         class InvalidTask implements Runnable {
+            /** 模拟错误标注操作日志的任务入口。 */
             @Log
             @Override
             public void run() {
@@ -258,9 +300,12 @@ class OperLogContextTest {
                 .hasMessageContaining("InvalidTask.run");
     }
 
+    /** 验证启动时拒绝在普通服务方法上声明操作日志注解。 */
     @Test
     void rejectsLogOnServiceMethodsAtStartup() {
+        /** 模拟错误使用控制器日志注解的普通业务服务。 */
         class NotAController {
+            /** 模拟在非控制器服务方法上声明操作日志。 */
             @Log
             public void save() {
             }

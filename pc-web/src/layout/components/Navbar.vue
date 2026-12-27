@@ -123,7 +123,10 @@ import useLockStore from '@/store/modules/lock'
 import useSettingsStore from '@/store/modules/settings'
 import HeaderNotice from './HeaderNotice/index.vue'
 
-defineProps<{mobileMenuOpen: boolean}>()
+defineProps<{
+  /** 移动端菜单当前是否展开。 */
+  mobileMenuOpen: boolean
+}>()
 
 const route: RouteLocationNormalizedLoaded = useRoute()
 const router: Router = useRouter()
@@ -139,16 +142,23 @@ const recentUploads: ComputedRef<UploadTask[]> = computed<UploadTask[]>((): Uplo
   ...appStore.activeUploads, ...appStore.uploadTasks.filter((item: UploadTask): boolean => !isUploading(item))
 ].slice(0, 5))
 
+/** 关闭传输面板并进入上传任务页面。 */
 function goTransfers(): void {
   showTransfers.value = false
   router.push('/tool/uploads')
 }
 
+/** 窄屏时切换移动菜单，桌面端切换侧栏。 */
 function toggleSideBar(): void {
   if (mobile.value) emits('toggleMobileMenu')
   else appStore.toggleSideBar()
 }
 
+/**
+ * 按用户菜单命令执行对应操作。
+ *
+ * @param command - 用户选择的命令
+ */
 function handleCommand(command: string): void {
   switch (command) {
     case "profile":
@@ -168,6 +178,7 @@ function handleCommand(command: string): void {
   }
 }
 
+/** 确认后清除当前登录状态并退出系统。 */
 function logout(): void {
   ElMessageBox.confirm('确定注销并退出系统吗？', '提示', {
     confirmButtonText: '确定',
@@ -179,18 +190,27 @@ function logout(): void {
   })
 }
 
+/** 请求打开布局设置或切换窄屏菜单。 */
 const emits: (event: 'setLayout' | 'toggleMobileMenu') => void = defineEmits(['setLayout', 'toggleMobileMenu'])
 
+/** 通知布局组件打开界面设置。 */
 function setLayout(): void {
   emits('setLayout')
 }
 
+/** 记录当前地址并进入锁屏界面。 */
 function lockScreen(): void {
   const currentPath: string = route.fullPath
   lockStore.lockScreen(currentPath)
   router.push('/lock')
 }
 
+/**
+ * 以点击位置或窗口中心为起点切换明暗外观。
+ *
+ * @param event - 用于定位的鼠标事件
+ * @returns 主题切换任务
+ */
 async function toggleTheme(event?: MouseEvent): Promise<void> {
   const x: number = event?.clientX || window.innerWidth / 2
   const y: number = event?.clientY || window.innerHeight / 2

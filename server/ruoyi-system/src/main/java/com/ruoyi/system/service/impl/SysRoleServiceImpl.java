@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
- * 角色 业务层处理
+ * 管理角色、菜单授权、数据权限及用户分配。
  *
  * @author ruoyi
  */
@@ -72,10 +72,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     private SysMenuMapper menuMapper;
 
     /**
-     * 根据条件分页查询角色数据
+     * 按条件查询当前数据范围内的全部角色，用于导出等不分页的场景。
      *
-     * @param role 角色信息
-     * @return 角色数据集合信息
+     * @param role 角色筛选条件
+     * @return 匹配的角色列表
      */
     @Override
     @DataScope
@@ -83,6 +83,13 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         return roleMapper.selectRoleList(role, null);
     }
 
+    /**
+     * 分页查询当前数据范围内的角色。
+     *
+     * @param role 角色筛选条件
+     * @param page 请求页码和每页条数
+     * @return 填入角色列表和总数的分页对象
+     */
     @Override
     @DataScope
     public IPage<SysRole> selectRoleList(SysRoleQueryPojo role, IPage<SysRole> page) {
@@ -90,10 +97,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 根据用户ID查询角色
+     * 读取当前数据范围内的角色，并标记用户已获得的角色。
      *
-     * @param userId 用户ID
-     * @return 角色列表
+     * @param userId 待查询授权的用户编号
+     * @return 带选中标记的角色列表
      */
     @Override
     public List<SysRole> selectRolesByUserId(String userId) {
@@ -105,10 +112,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 根据用户ID查询权限
+     * 提取用户已启用的非管理员角色权限字符并拆分逗号分隔的值。
      *
-     * @param userId 用户ID
-     * @return 权限列表
+     * @param userId 用户编号
+     * @return 去重后的角色权限字符集合
      */
     @Override
     public Set<String> selectRolePermissionByUserId(String userId) {
@@ -123,9 +130,9 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 查询所有角色
+     * 查询当前数据范围内的所有角色。
      *
-     * @return 角色列表
+     * @return 当前操作人可见的角色列表
      */
     @Override
     public List<SysRole> selectRoleAll() {
@@ -133,10 +140,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 根据用户ID获取角色选择框列表
+     * 读取用户已分配的角色编号。
      *
-     * @param userId 用户ID
-     * @return 选中角色ID列表
+     * @param userId 用户编号
+     * @return 用于角色选择器回显的角色编号列表
      */
     @Override
     public List<String> selectRoleListByUserId(String userId) {
@@ -144,10 +151,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 通过角色ID查询角色
+     * 按编号读取角色资料。
      *
-     * @param roleId 角色ID
-     * @return 角色对象信息
+     * @param roleId 角色编号
+     * @return 角色信息，不存在时返回 null
      */
     @Override
     public SysRole selectRoleById(String roleId) {
@@ -155,9 +162,9 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 校验角色是否有数据权限
+     * 校验所选角色是否全部处于当前用户的数据范围内，管理员免检。
      *
-     * @param roleIds 角色id
+     * @param roleIds 待校验的角色编号
      */
     @Override
     public void checkRoleDataScope(String... roleIds) {
@@ -173,6 +180,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         SysRoleServiceImplFacility.checkDataScope(ids, visible);
     }
 
+    /**
+     * 校验角色数据权限并锁定全部角色，避免授权时引用已删除的角色。
+     *
+     * @param roleIds 待分配的角色编号
+     */
     @Override
     public void checkRoleAssignment(String... roleIds) {
         if (ArrayUtil.isEmpty(roleIds)) {
@@ -185,10 +197,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 通过角色ID查询角色使用数量
+     * 统计指定角色仍然有效的用户授权。
      *
-     * @param roleId 角色ID
-     * @return 结果
+     * @param roleId 角色编号
+     * @return 已获该角色的用户数
      */
     @Override
     public int countUserRoleByRoleId(String roleId) {
@@ -196,10 +208,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 新增保存角色信息
+     * 校验角色名称和权限字符后新增角色并写入菜单授权。
      *
-     * @param role 角色信息
-     * @return 结果
+     * @param role 角色配置及所选菜单编号
+     * @return 写入菜单关联的受影响行数，未选择菜单时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -214,10 +226,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 修改保存角色信息
+     * 校验角色权限和版本，更新角色并整体替换菜单授权，提交后使权限缓存失效。
      *
-     * @param role 角色信息
-     * @return 结果
+     * @param role 包含原版本号及完整菜单编号集合的角色
+     * @return 写入菜单关联的受影响行数，未选择菜单时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -236,10 +248,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 修改角色状态
+     * 校验权限后按版本调整角色启停状态，提交后使权限缓存失效。
      *
-     * @param role 角色信息
-     * @return 结果
+     * @param role 角色编号、原版本号和目标状态
+     * @return 更新成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -258,10 +270,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 修改数据权限信息
+     * 更新角色的数据范围和部门勾选策略，整体替换授权部门。
      *
-     * @param role 角色信息
-     * @return 结果
+     * @param role 角色编号、原版本号、范围配置和完整部门编号集合
+     * @return 写入部门关联的受影响行数，未选择部门时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -282,9 +294,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 新增角色菜单信息
+     * 锁定所选菜单并批量建立角色与菜单的关联。
      *
-     * @param role 角色对象
+     * @param role 包含角色编号和菜单编号数组的角色
+     * @return 写入关联的受影响行数，未选择菜单时返回 1
      */
     public int insertRoleMenu(SysRole role) {
         if (role.getMenuIds().length > 0
@@ -307,9 +320,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 新增角色部门信息(数据权限)
+     * 锁定所选部门并批量建立角色与部门的关联。
      *
-     * @param role 角色对象
+     * @param role 包含角色编号和部门编号数组的角色
+     * @return 写入关联的受影响行数，未选择部门时返回 1
      */
     public int insertRoleDept(SysRole role) {
         if (role.getDeptIds().length > 0
@@ -332,10 +346,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 通过角色ID删除角色
+     * 校验数据权限和分配情况后删除角色及其菜单、部门授权。
      *
-     * @param roleId 角色ID
-     * @return 结果
+     * @param roleId 角色编号
+     * @return 删除成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -353,10 +367,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 批量删除角色信息
+     * 批量删除允许操作且未分配给用户的角色，同步移除菜单和部门授权。
      *
-     * @param roleIds 需要删除的角色ID
-     * @return 结果
+     * @param roleIds 角色编号数组
+     * @return 实际删除的角色数
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -374,10 +388,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 取消授权用户角色
+     * 取消一个用户的指定角色并递增用户版本，保留其他授权。
      *
-     * @param userRole 用户和角色关联信息
-     * @return 结果
+     * @param userRole 待移除的用户与角色关联
+     * @return 取消成功时返回 1
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -392,11 +406,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 批量取消授权用户角色
+     * 批量取消指定角色并递增用户版本，任一授权未移除时回滚。
      *
-     * @param roleId  角色ID
-     * @param userIds 需要取消授权的用户数据ID
-     * @return 结果
+     * @param roleId 待取消的角色编号
+     * @param userIds 用户编号数组
+     * @return 实际移除的用户与角色关联数
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -411,11 +425,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     /**
-     * 批量选择授权用户角色
+     * 校验并锁定角色后批量授权，保留用户的其他角色并递增用户版本。
      *
-     * @param roleId  角色ID
-     * @param userIds 需要授权的用户数据ID
-     * @return 结果
+     * @param roleId 待授予的角色编号
+     * @param userIds 用户编号数组
+     * @return 写入用户与角色关联的受影响行数
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -434,7 +448,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         return userRoleMapper.batchUserRole(list);
     }
 
-    // 角色页只增减单个角色。同步递增用户版本，阻止旧表单覆盖完整的授权集合。
+    /**
+     * 角色页增减单个角色时同步递增用户版本，阻止旧表单覆盖完整的授权集合，提交后使权限缓存失效。
+     *
+     * @param userIds 本次授权发生变化的用户编号
+     */
     private void updateUserVersions(String... userIds) {
         if (ArrayUtil.isEmpty(userIds) || userMapper.update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
                 .in(SysUser::getId, Arrays.asList(userIds))
@@ -444,6 +462,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         onlineService.invalidatePermissionsAfterCommit();
     }
 
+    /**
+     * 校验角色允许删除、在当前数据范围内且未分配给用户。
+     *
+     * @param roleIds 待删除的角色编号
+     */
     private void checkRemovableRoles(String... roleIds) {
         SysRoleServiceImplFacility.checkAllowed(roleIds);
         checkRoleDataScope(roleIds);
@@ -457,36 +480,78 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }
     }
 
+    /**
+     * 批量插入角色，遇到重复键时更新已存在的记录。
+     *
+     * @param list 非空的角色列表
+     * @return 数据库返回的受影响行数，可能与输入条数不同
+     */
     @Override
     public int batchInsertOrUpdate(List<SysRole> list) {
         return baseMapper.batchInsertOrUpdate(list);
     }
 
+    /**
+     * 按主键批量物理删除角色，调用前须确认允许移除原始记录。
+     *
+     * @param list 待删除的角色主键列表，不能为空
+     * @return 实际删除的记录数
+     */
     @Override
     public int deleteByPrimaryKeyIn(List<String> list) {
         return baseMapper.deleteByPrimaryKeyIn(list);
     }
 
+    /**
+     * 按主键批量更新角色，映射列的空值也会参与写入。
+     *
+     * @param list 包含主键和目标字段值的非空列表
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int updateBatch(List<SysRole> list) {
         return baseMapper.updateBatch(list);
     }
 
+    /**
+     * 批量新增角色，空值字段使用数据库列的默认值。
+     *
+     * @param list 非空的角色列表
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int batchInsertSelectiveUseDefaultForNull(List<SysRole> list) {
         return baseMapper.batchInsertSelectiveUseDefaultForNull(list);
     }
 
+    /**
+     * 插入角色，遇到重复键时更新已存在的记录。
+     *
+     * @param record 待写入的角色
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int insertOnDuplicateUpdate(SysRole record) {
         return baseMapper.insertOnDuplicateUpdate(record);
     }
 
+    /**
+     * 仅使用有值的字段插入角色，遇到重复键时更新相应字段。
+     *
+     * @param record 待写入的角色，省略空字段可保留已有值
+     * @return 数据库返回的受影响行数
+     */
     @Override
     public int insertOnDuplicateUpdateSelective(SysRole record) {
         return baseMapper.insertOnDuplicateUpdateSelective(record);
     }
 
+    /**
+     * 校验角色数据权限并组装编辑详情。
+     *
+     * @param roleId 角色编号
+     * @return 角色编辑资料
+     */
     @Override
     public SysRoleDetailVo detail(String roleId) {
         checkRoleDataScope(roleId);

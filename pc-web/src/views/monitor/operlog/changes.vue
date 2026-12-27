@@ -97,10 +97,14 @@ import {changeOptions, listChanges} from '@/api/monitor/operlog'
 
 const route: RouteLocationNormalizedLoaded = useRoute()
 const router: Router = useRouter()
+/** 路由指定的变更来源或对象类型。 */
 const source: string | undefined = route.meta.changeSource as string | undefined
+/** 由业务详情页传入的对象编号。 */
 const objectId: string | undefined = route.params.objectId as string | undefined
+/** 退出变更记录时返回的业务页面路径。 */
 const backPath: string = source === 'data' && typeof route.query.dictId === 'string' && /^\d+$/.test(route.query.dictId)
     ? '/system/dict-data/index/' + route.query.dictId : String(route.meta.activeMenu || '/system/dict')
+/** 由入口路由固定的来源或业务对象筛选条件。 */
 const context: Partial<ChangeLogQuery> = objectId ? {objectType: source, objectId}
     : source === 'data' ? {sourceKey: 'dict', objectType: 'data'} : source ? {sourceKey: source} : {}
 const query: ChangeLogQuery = reactive<ChangeLogQuery>({...DEFAULT_PAGINATION})
@@ -115,6 +119,7 @@ const loading: Ref<boolean> = ref<boolean>(false)
 const failure: Ref<QueryFailure | undefined> = ref<QueryFailure>()
 const rows: Ref<(ChangeLog & {rowKey: string})[]> = ref<(ChangeLog & {rowKey: string})[]>([])
 const total: Ref<number> = ref<number>(0)
+/** 变更事件列表中操作人、动作和业务对象等列配置。 */
 const columns: ({ key: string; title: string; weight: number } | { key: string; title: string; weight?: undefined })[] = [
   {key: 'actorName', title: '操作人员', weight: 1.08},
   {key: 'actionName', title: '变更动作', weight: 1.05},
@@ -144,10 +149,23 @@ let selectedId: string | undefined
 let listRequest: number = 0
 const detailQuery: TableQuery = useTableQuery({loading: detailLoading, failure: detailFailure})
 
+/**
+ * 在指定分组中查找变更筛选项的显示名称。
+ *
+ * @param kind - 筛选选项分组
+ * @param key - 选项编码
+ * @returns 对应的显示名称，未匹配时返回 undefined
+ */
 function optionLabel(kind: 'objects' | 'sources', key?: string): string | undefined {
   return options.value?.[kind].find((item: ChangeOption): boolean => item.value === key)?.label
 }
 
+/**
+ * 根据动作显示名称反查编码并确定标签色调。
+ *
+ * @param label - 变更动作的中文名称
+ * @returns 用于区分动作类别的标签类型
+ */
 function actionTone(label: string): 'warning' | 'primary' | 'success' | 'danger' {
   const key: string | undefined = options.value?.actions.find((item: ChangeOption): boolean => item.label === label)?.value
   if (key === 'delete' || key === 'revoke') return 'danger'
@@ -156,11 +174,22 @@ function actionTone(label: string): 'warning' | 'primary' | 'success' | 'danger'
   return 'primary'
 }
 
+/**
+ * 区分展示未设置的字段值和空字符串。
+ *
+ * @param value - 变更前或变更后的字段值
+ * @returns 字段显示文本
+ */
 function display(value: string | null): string {
   if (value === null) return '—'
   return value === '' ? '""' : value
 }
 
+/**
+ * 按当前行的操作人编号筛选并清除姓名条件。
+ *
+ * @param row - 选中的变更事件
+ */
 function byActor(row: ChangeLog): void {
   query.actorName = undefined
   query.actorId = row.actorId
@@ -168,12 +197,18 @@ function byActor(row: ChangeLog): void {
   search()
 }
 
+/** 将当前筛选草稿与固定业务条件合并，从第一页查询。 */
 function search(): void {
   query.pageNum = FIRST_PAGE
   applied.value = {...query, ...context}
   getList()
 }
 
+/**
+ * 仅移除指定的已应用条件并保留其他未提交的筛选输入。
+ *
+ * @param key - 需要移除的筛选字段名
+ */
 function removeFilter(key: 'actorId' | 'operationId'): void {
   delete query[key]
   delete applied.value[key]
@@ -181,11 +216,17 @@ function removeFilter(key: 'actorId' | 'operationId'): void {
   getList()
 }
 
+/** 恢复变更日志筛选表单默认值并重新查询。 */
 function reset(): void {
   filters.value?.resetFields()
   search()
 }
 
+/**
+ * 按需加载筛选选项并读取变更事件列表，忽略过期请求的响应。
+ *
+ * @returns 筛选选项及事件列表加载任务
+ */
 async function getList(): Promise<void> {
   const request: number = ++listRequest
   failure.value = undefined
@@ -210,6 +251,11 @@ async function getList(): Promise<void> {
   }
 }
 
+/**
+ * 打开选中变更事件的详情并加载第一条记录。
+ *
+ * @param row - 带事件编号的变更记录
+ */
 function openEvent(row: ChangeLog): void {
   if (!row.eventId) return
   selectedId = row.eventId
@@ -217,12 +263,19 @@ function openEvent(row: ChangeLog): void {
   loadDetail(FIRST_PAGE)
 }
 
+/** 取消变更明细的回写并清除已选事件。 */
 function clearDetail(): void {
   detailQuery.cancel()
   selectedId = undefined
   detail.value = undefined
 }
 
+/**
+ * 按事件编号和已应用的条件逐条读取变更明细。
+ *
+ * @param page - 明细页码，每页一条记录
+ * @returns 指定页的变更明细加载任务
+ */
 async function loadDetail(page: number): Promise<void> {
   if (!selectedId) return
   const params: ChangeLogQuery = {...applied.value, eventId: selectedId, pageNum: page, pageSize: 1}

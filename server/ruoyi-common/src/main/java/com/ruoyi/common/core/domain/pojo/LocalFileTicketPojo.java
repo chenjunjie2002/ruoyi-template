@@ -13,8 +13,12 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class LocalFileTicketPojo {
+    /** 票据授权访问的本地对象键 */
     private String key;
+    /** 签发时约定的文件字节数，未指定时为空 */
     private Long size;
+    /** 文件的 MIME 类型 */
     private String contentType;
+    /** 读取文件时使用的 Content-Disposition 响应头 */
     private String disposition;
 }

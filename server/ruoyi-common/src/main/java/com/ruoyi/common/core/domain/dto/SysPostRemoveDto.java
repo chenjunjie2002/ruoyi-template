@@ -7,12 +7,14 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+/** 删除岗位的请求参数。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysPostRemoveDto {
+    /** 岗位编号列表 */
     @NotEmpty
     private String[] postIds;
 }

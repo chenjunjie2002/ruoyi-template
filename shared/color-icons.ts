@@ -64,6 +64,7 @@ import board from '@fluentui/svg-icons/icons/board_24_color.svg?inline'
 import checkmarkCircle from '@fluentui/svg-icons/icons/checkmark_circle_24_color.svg?inline'
 
 // 菜单图标名、移动端页面键和字段图标名复用同一份资源。
+/** 彩色图标标识与资源地址的映射。 */
 const icons: Record<string, string> = {
   home, dashboard: home,
   user: person, person, people: person, mine: person,
@@ -128,6 +129,12 @@ const icons: Record<string, string> = {
   radio: checkmarkCircle
 }
 
+/**
+ * 按不区分大小写的资源标识查找彩色图标。
+ *
+ * @param name - 图标标识
+ * @returns 匹配的图标地址，未注册时为空字符串
+ */
 export function colorIcon(name?: string): string {
   const key: string = name?.toLowerCase() ?? ''
   return Object.prototype.hasOwnProperty.call(icons, key) ? icons[key] : ''

@@ -10,12 +10,22 @@
 import {computed, ref, nextTick, type Ref, type ComputedRef} from 'vue'
 import {amountInput, amountPrecision, formatAmount} from '@shared/ui-fields'
 
-const props: { readonly modelValue: string; readonly precision: number; readonly disabled: boolean; readonly placeholder: string } = defineProps({
+const props: {
+  /** 绑定的金额文本。 */
+  readonly modelValue: string;
+  /** 允许的小数位数。 */
+  readonly precision: number;
+  /** 是否禁止编辑。 */
+  readonly disabled: boolean;
+  /** 空值时的输入提示。 */
+  readonly placeholder: string
+} = defineProps({
   modelValue: {type: String, default: ''},
   precision: {type: Number, default: amountPrecision},
   disabled: Boolean,
   placeholder: {type: String, default: '请输入金额'}
 })
+/** 将最新金额文本同步给父组件。 */
 const emit: (event: 'update:modelValue', value: string) => void = defineEmits(['update:modelValue'])
 const focused: Ref<boolean> = ref<boolean>(false)
 const draft: Ref<string> = ref<string>('')
@@ -27,10 +37,17 @@ const inputType: ComputedRef<'digit' | 'text'> = computed<'digit' | 'text'>((): 
   return 'text'
 })
 
+/** 进入金额编辑状态并复制外部值作为输入草稿。 */
 function focus(): void {
   focused.value = true
   draft.value = props.modelValue
 }
+/**
+ * 按金额精度清理输入并同步绑定值。
+ *
+ * @param event - 携带最新金额文本的输入事件
+ * @returns 输入值和显示草稿更新完成的任务
+ */
 async function input(event: Event): Promise<void> {
   const value: string = (event as CustomEvent<{value: string}>).detail.value
   const next: string = amountInput(value, props.precision, draft.value)

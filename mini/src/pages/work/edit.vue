@@ -135,31 +135,58 @@ import modal from '@/plugins/modal'
 import tab from '@/plugins/tab'
 import {forbiddenMessage} from '@shared/error-code'
 
+/** 工作台表单单个字段的编辑配置。 */
 interface FormField {
+  /** 表单数据字段名。 */
   key: string
+  /** 表单显示名称。 */
   label: string
+  /** 用于加载候选项的字典标识。 */
   dict?: string
+  /** 新建时的默认值。 */
   initial?: string | number
+  /** 输入控件类型。 */
   input?: string
+  /** 允许的最大输入长度。 */
   max?: number
+  /** 是否必填。 */
   required?: boolean
+  /** 是否允许多选。 */
   multiple?: boolean
+  /** 是否使用选择控件。 */
   select?: boolean
+  /** 是否平铺为单选项。 */
   radio?: boolean
+  /** 是否仅允许查看。 */
   readonly?: boolean
 }
+/** 工作台下拉、单选或权限树中的候选项。 */
 interface Choice {
+  /** 提交的选项值。 */
   value: string
+  /** 候选项的显示名称。 */
   text: string
+  /** 是否禁用此项。 */
   disabled?: boolean
+  /**
+   * 菜单节点类别。
+   *
+   * @see [menuType](../../../../shared/ui-fields.ts)
+   */
   menuType?: string
+  /** 树形展示所需的分支信息。 */
   branch?: WorkRow['branch']
 }
+/** 携带父节点路径的菜单授权项。 */
 interface MenuNode extends Choice {
+  /** 是否禁止勾选。 */
   disabled: boolean
+  /** 勾选联动时使用的祖先节点编号。 */
   parentIds: string[]
+  /** 菜单层级与连接线信息。 */
   branch: NonNullable<Choice['branch']>
 }
+/** 权限列表批量选择动作。 */
 type Selection = 'all' | 'invert' | 'clear'
 
 const navigationTitle: Ref<string> = ref<string>('系统管理')
@@ -204,11 +231,21 @@ const editorGuard: ReturnType<typeof protectEditor> = protectEditor((): string =
 ]), (): boolean => saving.value || uploading.value)
 const page: ComputedRef<WorkPageConfig> = computed<WorkPageConfig>((): WorkPageConfig => workPages[type.value])
 
+/** 按是否选项生成的状态标签和提交值。 */
 const assignmentChoices: (Choice & {tagClass: string})[] = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}].map(withTone)
+/**
+ * 使用启停字典的通用状态字段。
+ *
+ * @see [normalStatus](../../../../shared/ui-fields.ts)
+ */
 const status: FormField = {key: 'status', label: '状态', dict: 'sys_normal_disable', initial: normalStatus}
+/** 限制在五百个字符内的备注输入项。 */
 const remark: FormField = {key: 'remark', label: '备注', input: 'textarea', max: 500}
+/** 以零为默认值的必填排序字段。 */
 const order: FormField = {key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true}
+/** 电子邮箱输入字段和最大长度。 */
 const email: FormField = {key: 'email', label: '邮箱', max: 50}
+/** 各类工作台编辑页面的字段顺序和输入限制。 */
 const fields: Record<EditablePage, FormField[]> = {
   user: [
     {key: 'userName', label: '用户名称', required: true, max: 20},
@@ -300,10 +337,22 @@ const visibleFields: ComputedRef<FormField[]> = computed<FormField[]>((): FormFi
   return true
 }))
 
+/**
+ * 根据树形分支连线判断选项是否位于根节点以下。
+ *
+ * @param option - 待检查的选项
+ * @returns 存在上级节点时为 true
+ */
 function hasParent(option: Choice): boolean {
   return !!option.branch?.lines.length
 }
 
+/**
+ * 按树的显示顺序展开菜单，附加祖先标识和分支连线。
+ *
+ * @param nodes - 原始菜单树
+ * @returns 供权限勾选使用的菜单节点列表
+ */
 function flattenTree(nodes: TreeOption[]): MenuNode[] {
   return treeRows<TreeOption>(nodes, (node: TreeOption): string => node.id,
       (node: TreeOption): TreeOption[] | undefined => node.children)
@@ -316,6 +365,7 @@ const visibleMenus: ComputedRef<MenuNode[]> = computed<MenuNode[]>((): MenuNode[
   const query: string = menuSearch.value.trim().toLowerCase()
   if (!query) return menuNodes.value
   // 命中父级时展开完整子树。其余祖先只标明路径，禁止由它勾选未展示的分支。
+  // 递归筛选匹配搜索词的菜单，并保留通往命中项的祖先路径。
   function matches(nodes: TreeOption[]): TreeOption[] {
     return nodes.flatMap((node: TreeOption): TreeOption[] => {
       if (node.label.toLowerCase().includes(query)) return [node]
@@ -326,10 +376,22 @@ const visibleMenus: ComputedRef<MenuNode[]> = computed<MenuNode[]>((): MenuNode[
   return flattenTree(matches(menuTree.value))
 })
 
+/**
+ * 按选项文案补充对应的状态色。
+ *
+ * @param choice - 原始选择项
+ * @returns 带有状态色类名的选项
+ */
 function withTone(choice: Choice): Choice & {tagClass: string} {
   return {...choice, tagClass: statusTone(choice.text)}
 }
 
+/**
+ * 按编辑页面准备字典、部门、岗位、角色及授权选项。
+ *
+ * @param data - 编辑用户时返回的详情和候选数据
+ * @returns 表单选项加载任务
+ */
 async function loadOptions(data?: UserDetail): Promise<void> {
   const choices: Record<string, Choice[]> = {}
   const dictFields: (FormField & { dict: string })[] = fields[type.value].filter((item: FormField): item is FormField & {dict: string} => !!item.dict)
@@ -402,22 +464,40 @@ async function loadOptions(data?: UserDetail): Promise<void> {
   loadedOptions.value = choices
 }
 
+/** 权限选择的全选、反选和清空操作。 */
 const selectionButtons: readonly (typeof buttonActions.all & {key: Selection})[] = [
   {key: 'all', ...buttonActions.all},
   {key: 'invert', ...buttonActions.invert},
   {key: 'clear', ...buttonActions.deselect}
 ] as const
 
+/**
+ * 读取表单中的多选标识数组。
+ *
+ * @param key - 多选字段名
+ * @returns 已选择的标识，值不是数组时返回空数组
+ */
 function assigned(key: string): string[] {
   const selected: string | number | boolean | string[] | undefined = form.value[key]
   return Array.isArray(selected) ? selected : []
 }
 
+/**
+ * 只对当前字段允许操作的候选项执行批量选择。
+ *
+ * @param key - 目标多选字段
+ * @param action - 全选、反选或清空操作
+ */
 function selectOptions(key: string, action: Selection): void {
   const enabled: string[] = options.value[key].filter((choice: Choice): boolean => !choice.disabled).map((choice: Choice): string => choice.value)
   form.value[key] = pageSelection(assigned(key), enabled, action)
 }
 
+/**
+ * 在未搜索时批量选择可用菜单，并按联动规则补齐父级。
+ *
+ * @param action - 批量选择操作
+ */
 function selectMenus(action: Selection): void {
   if (menuSearch.value.trim()) return
   const nodes: MenuNode[] = menuNodes.value.filter((node: MenuNode): boolean => !node.disabled)
@@ -432,6 +512,13 @@ function selectMenus(action: Selection): void {
   selectedMenus.value = selected
 }
 
+/**
+ * 根据是或否更新指定关联标识的选中状态。
+ *
+ * @param key - 关联字段名
+ * @param id - 待分配的标识
+ * @param flag - 是否分配的选项值
+ */
 function setAssignment(key: string, id: string, flag: string): void {
   const selected: Set<string> = new Set<string>(assigned(key))
   if (flag === yesNo.yes) selected.add(id)
@@ -439,6 +526,11 @@ function setAssignment(key: string, id: string, flag: string): void {
   form.value[key] = [...selected]
 }
 
+/**
+ * 切换单个菜单的勾选状态并按设置处理父子联动。
+ *
+ * @param node - 待切换的菜单节点
+ */
 function toggleMenu(node: MenuNode): void {
   if (node.disabled) return
   const selected: Set<string> = selectedMenus.value
@@ -461,6 +553,11 @@ function toggleMenu(node: MenuNode): void {
   }
 }
 
+/**
+ * 按新增或编辑模式准备初值、详情和选择项，并建立离开检查基线。
+ *
+ * @returns 表单初始化任务
+ */
 async function loadForm(): Promise<void> {
   loading.value = true
   failed.value = false
@@ -528,16 +625,25 @@ async function loadForm(): Promise<void> {
 // #ifdef H5
 let editor: Quill
 
+/** 记录富文本选区后打开系统图片选择器。 */
 function chooseImage(): void {
   if (!editor || uploading.value) return
   const range: Range = editor.getSelection() || {index: editor.getLength() - 1, length: 0}
   uni.chooseImage({
     count: 1,
+    // 将所选图片提交到先前记录的富文本选区。
     success: (result: UniApp.ChooseImageSuccessCallbackResult): Promise<void> => insertImages(range, result.tempFiles as File[])
   })
 }
 
 // 选择、粘贴和拖放图片都复用直传，避免把图片二进制写入公告正文。
+/**
+ * 按选择顺序上传图片并插入富文本编辑器。
+ *
+ * @param range - 选择图片前的编辑器选区
+ * @param files - 待上传的本地图片
+ * @returns 所有图片处理完毕的任务
+ */
 async function insertImages(range: {index: number}, files: File[]): Promise<void> {
   if (saving.value || uploading.value) return
   uploading.value = true
@@ -566,6 +672,11 @@ async function insertImages(range: {index: number}, files: File[]): Promise<void
 }
 
 // 图文混合粘贴不会经过 Quill 的文件上传回调，保存前处理内嵌图片。
+/**
+ * 检查公告中的内嵌图片并将有效数据替换为上传后的地址。
+ *
+ * @returns 所有图片均可用或上传成功时为 true
+ */
 async function uploadInlineImages(): Promise<boolean> {
   const images: NodeListOf<HTMLImageElement> = editor.root.querySelectorAll('img')
   for (const image of images) {
@@ -591,6 +702,7 @@ async function uploadInlineImages(): Promise<boolean> {
 // #endif
 
 // #ifndef H5
+/** 将已有的公告内容回填到移动端富文本编辑器。 */
 function initEditor(): void {
   if (!form.value.noticeContent) return
   uni.createSelectorQuery().select('#noticeEditor').context((node: UniApp.NodeInfo | UniApp.NodeInfo[]): void => {
@@ -602,6 +714,12 @@ function initEditor(): void {
 
 // #endif
 
+/**
+ * 回写输入框最终值，标记字段已编辑并清除焦点。
+ *
+ * @param key - 表单字段名
+ * @param value - 输入结束时的文本
+ */
 function finishInput(key: string, value: string): void {
   if (String(form.value[key] ?? '') !== value) form.value[key] = value
   touched.value.add(key)
@@ -631,6 +749,11 @@ const fieldErrors: ComputedRef<Record<string, string>> = computed<Record<string,
   return errors
 })
 
+/**
+ * 校验字段并处理内嵌图片，按业务类型新增或更新记录。
+ *
+ * @returns 表单保存及返回任务
+ */
 async function submit(): Promise<void> {
   if (saving.value || uploading.value) return
   submitted.value = true
@@ -672,17 +795,31 @@ async function submit(): Promise<void> {
   }
 }
 
+/**
+ * 检查是否可以放弃未保存的变更，通过后返回。
+ *
+ * @returns 放弃修改确认及返回任务
+ */
 async function cancel(): Promise<void> {
   if (await editorGuard.leave()) back()
 }
 
+/**
+ * 返回上一页，无可用历史时回到工作台。
+ *
+ * @returns 平台导航结果
+ */
 function back(): Promise<unknown> {
   return tab.navigateBack('/pages/work/index')
 }
 
+/** 工作台编辑页面的路由参数。 */
 interface EditParams {
+  /** 待编辑的业务类型。 */
   type?: EditablePage
+  /** 记录编号，新建时可省略。 */
   id?: string
+  /** 字典数据编辑所属的字典标识。 */
   dictType?: string
 }
 

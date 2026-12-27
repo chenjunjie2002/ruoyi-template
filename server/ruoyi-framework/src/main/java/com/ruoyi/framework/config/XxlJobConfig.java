@@ -19,13 +19,21 @@ import java.time.Year;
 import static com.ruoyi.common.constant.HolidayConstants.SYNC_JOB;
 import static com.ruoyi.common.constant.HolidayConstants.TIME_ZONE;
 
+/** 初始化 XXL-JOB 执行器并提供节假日同步任务入口。 */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "xxl.job", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(XxlJobProperties.class)
 @RequiredArgsConstructor
 public class XxlJobConfig {
+    /** 定时同步节假日排班的日历服务。 */
     private final ISysHolidayService holidayService;
 
+    /**
+     * 将调度中心、执行器标识和通信参数应用到 XXL-JOB 执行器。
+     *
+     * @param properties 调度中心及执行器配置
+     * @return 由 Spring 管理的任务执行器
+     */
     @Bean
     public XxlJobSpringExecutor xxlJobExecutor(XxlJobProperties properties) {
         XxlJobSpringExecutor executor = new XxlJobSpringExecutor();

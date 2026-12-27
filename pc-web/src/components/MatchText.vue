@@ -10,7 +10,13 @@
 <script setup lang="ts">
 import type {ComputedRef} from 'vue'
 import {textParts} from '@shared/ui-fields'
-interface Props {text?: unknown, keyword?: unknown}
+/** 待展示内容和需要高亮的查询文本。 */
+interface Props {
+  /** 原始展示文本。 */
+  text?: unknown,
+  /** 需要高亮的搜索词。 */
+  keyword?: unknown
+}
 const props: Readonly<Props> = defineProps<Props>()
 const word: ComputedRef<string> = computed<string>((): string => typeof props.keyword === 'string' ? props.keyword : '')
 </script>

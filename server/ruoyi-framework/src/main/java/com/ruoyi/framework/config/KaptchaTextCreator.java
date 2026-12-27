@@ -10,8 +10,14 @@ import java.util.Random;
  * @author ruoyi
  */
 public class KaptchaTextCreator extends DefaultTextCreator {
+    /** 算术验证码可用的数字文本。 */
     private static final String[] CNUMBERS = "0,1,2,3,4,5,6,7,8,9,10".split(",");
 
+    /**
+     * 随机生成一位数运算题，并将答案附在题目后。
+     *
+     * @return 以 @ 分隔的题面和校验答案
+     */
     @Override
     public String getText() {
         Integer result = 0;

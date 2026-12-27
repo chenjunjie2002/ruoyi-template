@@ -64,6 +64,11 @@ const loading: Ref<boolean> = ref<boolean>(false)
 const reading: Ref<boolean> = ref<boolean>(false)
 const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
 
+/**
+ * 登录后刷新首页公告和未读数，并收起先前的公告。
+ *
+ * @returns 读取公告和更新未读数的任务
+ */
 async function loadNotices(): Promise<void> {
   if (!getToken() || loading.value) return
   loading.value = true
@@ -82,6 +87,12 @@ async function loadNotices(): Promise<void> {
   }
 }
 
+/**
+ * 切换公告正文的展开状态并处理未读标记。
+ *
+ * @param item - 点击的公告摘要
+ * @returns 公告展示和已读状态更新任务
+ */
 async function openNotice(item: NoticeItem): Promise<void> {
   if (reading.value) return
   if (selectedId.value === item.noticeId) {

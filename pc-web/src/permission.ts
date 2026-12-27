@@ -14,8 +14,15 @@ import usePermissionStore from '@/store/modules/permission'
 
 NProgress.configure({showSpinner: false})
 
+/** PC 路由守卫允许匿名访问的地址。 */
 const whiteList: string[] = ['/login', '/register']
 
+/**
+ * 按公开路由规则匹配访问路径。
+ *
+ * @param path - 当前路由路径
+ * @returns 无需登录即可访问时为 true
+ */
 const isWhiteList: (path: string) => boolean = (path: string): boolean => {
     return whiteList.some((pattern: string): boolean => isPathMatch(pattern, path))
 }

@@ -17,13 +17,11 @@ import java.util.Set;
  */
 public class Convert {
     /**
-     * 转换为字符串<br>
-     * 如果给定的值为null，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 获取非空对象的字符串表示。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为 null时使用的默认值
+     * @return 转换后的字符串，输入为 null时返回默认值
      */
     public static String toStr(Object value, String defaultValue) {
         if (null == value) {
@@ -36,25 +34,21 @@ public class Convert {
     }
 
     /**
-     * 转换为字符串<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 调用非空对象的字符串表示。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的字符串，输入为 null时返回 null
      */
     public static String toStr(Object value) {
         return toStr(value, null);
     }
 
     /**
-     * 转换为字符<br>
-     * 如果给定的值为null，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 保留字符值或取非空白文本的首个字符。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的字符，输入为空或无法解析时返回默认值
      */
     public static Character toChar(Object value, Character defaultValue) {
         if (null == value) {
@@ -69,25 +63,21 @@ public class Convert {
     }
 
     /**
-     * 转换为字符<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 保留字符值或取非空白文本的首个字符。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的字符，输入为空或无法解析时返回 null
      */
     public static Character toChar(Object value) {
         return toChar(value, null);
     }
 
     /**
-     * 转换为byte<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为字节。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的字节，输入为空或无法解析时返回默认值
      */
     public static Byte toByte(Object value, Byte defaultValue) {
         if (value == null) {
@@ -111,25 +101,21 @@ public class Convert {
     }
 
     /**
-     * 转换为byte<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为字节。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的字节，输入为空或无法解析时返回 null
      */
     public static Byte toByte(Object value) {
         return toByte(value, null);
     }
 
     /**
-     * 转换为Short<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为短整数。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的短整数，输入为空或无法解析时返回默认值
      */
     public static Short toShort(Object value, Short defaultValue) {
         if (value == null) {
@@ -153,25 +139,21 @@ public class Convert {
     }
 
     /**
-     * 转换为Short<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为短整数。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的短整数，输入为空或无法解析时返回 null
      */
     public static Short toShort(Object value) {
         return toShort(value, null);
     }
 
     /**
-     * 转换为Number<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 保留数值对象或使用当前区域格式解析文本。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的数值，输入为空或无法解析时返回默认值
      */
     public static Number toNumber(Object value, Number defaultValue) {
         if (value == null) {
@@ -192,25 +174,21 @@ public class Convert {
     }
 
     /**
-     * 转换为Number<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 保留数值对象或使用当前区域格式解析文本。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的数值，输入为空或无法解析时返回 null
      */
     public static Number toNumber(Object value) {
         return toNumber(value, null);
     }
 
     /**
-     * 转换为int<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为整数。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的整数，输入为空或无法解析时返回默认值
      */
     public static Integer toInt(Object value, Integer defaultValue) {
         if (value == null) {
@@ -234,43 +212,41 @@ public class Convert {
     }
 
     /**
-     * 转换为int<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为整数。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的整数，输入为空或无法解析时返回 null
      */
     public static Integer toInt(Object value) {
         return toInt(value, null);
     }
 
     /**
-     * 转换为Integer数组<br>
+     * 按逗号拆分文本并逐项转成整数。
      *
-     * @param str 被转换的值
-     * @return 结果
+     * @param str 逗号分隔的文本
+     * @return 转换后的数组，无法解析的项填 0
      */
     public static Integer[] toIntArray(String str) {
         return toIntArray(",", str);
     }
 
     /**
-     * 转换为Long数组<br>
+     * 按逗号拆分文本并逐项转成长整数。
      *
-     * @param str 被转换的值
-     * @return 结果
+     * @param str 逗号分隔的文本
+     * @return 转换后的数组，无法解析的项填 null
      */
     public static Long[] toLongArray(String str) {
         return toLongArray(",", str);
     }
 
     /**
-     * 转换为Integer数组<br>
+     * 按给定模式拆分文本并逐项转成整数。
      *
-     * @param split 分隔符
-     * @param split 被转换的值
-     * @return 结果
+     * @param split 分隔符正则表达式
+     * @param str 待拆分的文本
+     * @return 转换后的数组，无法解析的项填 0
      */
     public static Integer[] toIntArray(String split, String str) {
         if (StringUtils.isEmpty(str)) {
@@ -286,11 +262,11 @@ public class Convert {
     }
 
     /**
-     * 转换为Long数组<br>
+     * 按给定模式拆分文本并逐项转成长整数。
      *
-     * @param split 分隔符
-     * @param str   被转换的值
-     * @return 结果
+     * @param split 分隔符正则表达式
+     * @param str 待拆分的文本
+     * @return 转换后的数组，无法解析的项填 null
      */
     public static Long[] toLongArray(String split, String str) {
         if (StringUtils.isEmpty(str)) {
@@ -306,10 +282,10 @@ public class Convert {
     }
 
     /**
-     * 转换为String数组<br>
+     * 按逗号拆分文本。
      *
-     * @param str 被转换的值
-     * @return 结果
+     * @param str 逗号分隔的文本
+     * @return 拆分结果，空输入返回空数组
      */
     public static String[] toStrArray(String str) {
         if (StringUtils.isEmpty(str)) {
@@ -319,24 +295,22 @@ public class Convert {
     }
 
     /**
-     * 转换为String数组<br>
+     * 按正则表达式将字符串拆分为多段。
      *
-     * @param split 分隔符
-     * @param split 被转换的值
-     * @return 结果
+     * @param split 分隔符正则表达式
+     * @param str 待拆分的文本
+     * @return 拆分后的各段文本
      */
     public static String[] toStrArray(String split, String str) {
         return str.split(split);
     }
 
     /**
-     * 转换为long<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为长整数，支持科学计数法。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的长整数，输入为空或无法解析时返回默认值
      */
     public static Long toLong(Object value, Long defaultValue) {
         if (value == null) {
@@ -361,25 +335,21 @@ public class Convert {
     }
 
     /**
-     * 转换为long<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为长整数，支持科学计数法。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的长整数，输入为空或无法解析时返回 null
      */
     public static Long toLong(Object value) {
         return toLong(value, null);
     }
 
     /**
-     * 转换为double<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为双精度浮点数，支持科学计数法。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的双精度浮点数，输入为空或无法解析时返回默认值
      */
     public static Double toDouble(Object value, Double defaultValue) {
         if (value == null) {
@@ -404,25 +374,21 @@ public class Convert {
     }
 
     /**
-     * 转换为double<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为双精度浮点数，支持科学计数法。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的双精度浮点数，输入为空或无法解析时返回 null
      */
     public static Double toDouble(Object value) {
         return toDouble(value, null);
     }
 
     /**
-     * 转换为Float<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为单精度浮点数。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的单精度浮点数，输入为空或无法解析时返回默认值
      */
     public static Float toFloat(Object value, Float defaultValue) {
         if (value == null) {
@@ -446,25 +412,21 @@ public class Convert {
     }
 
     /**
-     * 转换为Float<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为单精度浮点数。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的单精度浮点数，输入为空或无法解析时返回 null
      */
     public static Float toFloat(Object value) {
         return toFloat(value, null);
     }
 
     /**
-     * 转换为boolean<br>
-     * String支持的值为：true、false、yes、ok、no、1、0、是、否, 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为布尔值，支持 true、yes、ok、1、是和 false、no、0、否。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的布尔值，输入为空或无法解析时返回默认值
      */
     public static Boolean toBool(Object value, Boolean defaultValue) {
         if (value == null) {
@@ -496,25 +458,23 @@ public class Convert {
     }
 
     /**
-     * 转换为boolean<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为布尔值，支持 true、yes、ok、1、是和 false、no、0、否。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的布尔值，输入为空或无法解析时返回 null
      */
     public static Boolean toBool(Object value) {
         return toBool(value, null);
     }
 
     /**
-     * 转换为Enum对象<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 按枚举常量名称解析输入，也接受目标枚举的实例。
      *
-     * @param clazz        Enum的Class
-     * @param value        值
-     * @param defaultValue 默认值
-     * @return Enum
+     * @param <E> 要解析的枚举类型
+     * @param clazz 目标枚举类
+     * @param value 枚举实例或常量名
+     * @param defaultValue 输入为空或解析失败时的替代值
+     * @return 匹配的枚举常量或默认值
      */
     public static <E extends Enum<E>> E toEnum(Class<E> clazz, Object value, E defaultValue) {
         if (value == null) {
@@ -537,25 +497,23 @@ public class Convert {
     }
 
     /**
-     * 转换为Enum对象<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 按枚举常量名称解析输入，也接受目标枚举的实例。
      *
-     * @param clazz Enum的Class
-     * @param value 值
-     * @return Enum
+     * @param <E> 要解析的枚举类型
+     * @param clazz 目标枚举类
+     * @param value 枚举实例或常量名
+     * @return 匹配的枚举常量，解析失败时为 null
      */
     public static <E extends Enum<E>> E toEnum(Class<E> clazz, Object value) {
         return toEnum(clazz, value, null);
     }
 
     /**
-     * 转换为BigInteger<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为任意精度整数。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的任意精度整数，输入为空或无法解析时返回默认值
      */
     public static BigInteger toBigInteger(Object value, BigInteger defaultValue) {
         if (value == null) {
@@ -579,25 +537,21 @@ public class Convert {
     }
 
     /**
-     * 转换为BigInteger<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
-     * 转换失败不会报错
+     * 将输入转换为任意精度整数。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的任意精度整数，输入为空或无法解析时返回 null
      */
     public static BigInteger toBigInteger(Object value) {
         return toBigInteger(value, null);
     }
 
     /**
-     * 转换为BigDecimal<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为高精度十进制数。
      *
-     * @param value        被转换的值
-     * @param defaultValue 转换错误时的默认值
-     * @return 结果
+     * @param value 待转换的对象
+     * @param defaultValue 输入为空或无法解析时使用的默认值
+     * @return 转换后的高精度十进制数，输入为空或无法解析时返回默认值
      */
     public static BigDecimal toBigDecimal(Object value, BigDecimal defaultValue) {
         if (value == null) {
@@ -627,47 +581,42 @@ public class Convert {
     }
 
     /**
-     * 转换为BigDecimal<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
-     * 转换失败不会报错
+     * 将输入转换为高精度十进制数。
      *
-     * @param value 被转换的值
-     * @return 结果
+     * @param value 待转换的对象
+     * @return 转换后的高精度十进制数，输入为空或无法解析时返回 null
      */
     public static BigDecimal toBigDecimal(Object value) {
         return toBigDecimal(value, null);
     }
 
     /**
-     * 将对象转为字符串<br>
-     * 1、Byte数组和ByteBuffer会被转换为对应字符串的数组 2、对象数组会调用Arrays.toString方法
+     * 将对象转为文本，字节数组和字节缓冲区按 UTF-8 解码。
      *
-     * @param obj 对象
-     * @return 字符串
+     * @param obj 待转换的对象
+     * @return 对象的文本表示，输入为 null 时返回 null
      */
     public static String utf8Str(Object obj) {
         return str(obj, CharsetKit.CHARSET_UTF_8);
     }
 
     /**
-     * 将对象转为字符串<br>
-     * 1、Byte数组和ByteBuffer会被转换为对应字符串的数组 2、对象数组会调用Arrays.toString方法
+     * 将对象转为文本，字节数据使用指定名称的字符集解码。
      *
-     * @param obj         对象
-     * @param charsetName 字符集
-     * @return 字符串
+     * @param obj 待转换的对象
+     * @param charsetName 字节解码使用的字符集名称
+     * @return 对象的文本表示，输入为 null 时返回 null
      */
     public static String str(Object obj, String charsetName) {
         return str(obj, Charset.forName(charsetName));
     }
 
     /**
-     * 将对象转为字符串<br>
-     * 1、Byte数组和ByteBuffer会被转换为对应字符串的数组 2、对象数组会调用Arrays.toString方法
+     * 将对象转为文本，字节数组和字节缓冲区按指定字符集解码。
      *
-     * @param obj     对象
-     * @param charset 字符集
-     * @return 字符串
+     * @param obj 待转换的对象
+     * @param charset 字节解码使用的字符集
+     * @return 对象的文本表示，输入为 null 时返回 null
      */
     public static String str(Object obj, Charset charset) {
         if (null == obj) {
@@ -695,22 +644,22 @@ public class Convert {
     }
 
     /**
-     * 将byte数组转为字符串
+     * 按指定编码名称解码字节数组。
      *
-     * @param bytes   byte数组
-     * @param charset 字符集
-     * @return 字符串
+     * @param bytes 待解码的字节数组
+     * @param charset 字符集名称，空值使用系统默认字符集
+     * @return 解码文本，输入为 null 时返回 null
      */
     public static String str(byte[] bytes, String charset) {
         return str(bytes, StringUtils.isEmpty(charset) ? Charset.defaultCharset() : Charset.forName(charset));
     }
 
     /**
-     * 解码字节码
+     * 使用指定字符集将字节数组解码为文本。
      *
-     * @param data    字符串
-     * @param charset 字符集，如果此字段为空，则解码的结果取决于平台
-     * @return 解码后的字符串
+     * @param data 待解码的字节数组
+     * @param charset 字符集，为 null 时使用系统默认字符集
+     * @return 解码文本，输入为 null 时返回 null
      */
     public static String str(byte[] data, Charset charset) {
         if (data == null) {
@@ -724,11 +673,11 @@ public class Convert {
     }
 
     /**
-     * 将编码的byteBuffer数据转换为字符串
+     * 从缓冲区当前位置开始解码剩余字节。
      *
-     * @param data    数据
-     * @param charset 字符集，如果为空使用当前系统字符集
-     * @return 字符串
+     * @param data 待解码的字节缓冲区
+     * @param charset 解码使用的字符集
+     * @return 缓冲区剩余内容对应的文本
      */
     public static String str(ByteBuffer data, String charset) {
         if (data == null) {
@@ -739,11 +688,11 @@ public class Convert {
     }
 
     /**
-     * 将编码的byteBuffer数据转换为字符串
+     * 从缓冲区当前位置开始解码剩余字节。
      *
-     * @param data    数据
-     * @param charset 字符集，如果为空使用当前系统字符集
-     * @return 字符串
+     * @param data 待解码的字节缓冲区
+     * @param charset 解码使用的字符集
+     * @return 缓冲区剩余内容对应的文本
      */
     public static String str(ByteBuffer data, Charset charset) {
         if (null == charset) {
@@ -755,21 +704,21 @@ public class Convert {
     // ----------------------------------------------------------------------- 全角半角转换
 
     /**
-     * 半角转全角
+     * 将文本中的半角字符转换为全角字符。
      *
-     * @param input String.
-     * @return 全角字符串.
+     * @param input 待转换文本
+     * @return 转换后的全角文本
      */
     public static String toSBC(String input) {
         return toSBC(input, null);
     }
 
     /**
-     * 半角转全角
+     * 将半角字符转换为全角字符，保留指定的例外字符。
      *
-     * @param input         String
-     * @param notConvertSet 不替换的字符集合
-     * @return 全角字符串.
+     * @param input 待转换文本
+     * @param notConvertSet 无需转换的字符集合
+     * @return 应用例外规则后的全角文本
      */
     public static String toSBC(String input, Set<Character> notConvertSet) {
         char[] c = input.toCharArray();
@@ -790,21 +739,21 @@ public class Convert {
     }
 
     /**
-     * 全角转半角
+     * 将文本中的全角字符转换为半角字符。
      *
-     * @param input String.
-     * @return 半角字符串
+     * @param input 待转换文本
+     * @return 转换后的半角文本
      */
     public static String toDBC(String input) {
         return toDBC(input, null);
     }
 
     /**
-     * 替换全角为半角
+     * 将全角字符转换为半角字符，保留指定的例外字符。
      *
-     * @param text          文本
-     * @param notConvertSet 不替换的字符集合
-     * @return 替换后的字符
+     * @param text 待转换文本
+     * @param notConvertSet 无需转换的字符集合
+     * @return 应用例外规则后的半角文本
      */
     public static String toDBC(String text, Set<Character> notConvertSet) {
         char[] c = text.toCharArray();
@@ -824,10 +773,10 @@ public class Convert {
     }
 
     /**
-     * 数字金额大写转换 先写个完整的然后将如零拾替换成零
+     * 将数值金额转换为中文大写金额并合并多余的零。
      *
-     * @param n 数字
-     * @return 中文大写数字
+     * @param n 待转换的金额
+     * @return 以中文大写表示的金额
      */
     public static String digitUppercase(double n) {
         String[] fraction = {"角", "分"};

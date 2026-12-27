@@ -10,7 +10,10 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "ruoyi.oper-log")
 public class OperLogProperties {
+    /** 操作日志投递模式，默认在本地异步处理。 */
     private String mode = OperLogConstants.ASYNC;
+    /** 使用消息队列投递时的 RocketMQ 名称服务地址。 */
     private String nameServer;
+    /** 操作日志消息的生产和消费主题。 */
     private String topic = "ruoyi-oper-log";
 }

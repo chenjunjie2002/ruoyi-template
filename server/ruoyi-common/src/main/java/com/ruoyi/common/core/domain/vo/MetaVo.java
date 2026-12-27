@@ -17,37 +17,49 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class MetaVo {
-    /**
-     * 设置该路由在侧边栏和面包屑中展示的名字
-     */
+    /** 侧边栏和面包屑中的标题 */
     private String title;
 
-    /**
-     * 设置该路由的图标，对应路径src/assets/icons/svg
-     */
+    /** 菜单图标标识 */
     private String icon;
 
-    /**
-     * 设置为true，则不会被 <keep-alive>缓存
-     */
+    /** 为 true 时禁用页面缓存 */
     private boolean noCache;
 
-    /**
-     * 内链地址（http(s)://开头）
-     */
+    /** 内链访问地址，以 http:// 或 https:// 开头 */
     private String link;
 
+    /**
+     * 创建指定标题和图标的路由显示信息。
+     *
+     * @param title 侧边栏和面包屑中的标题
+     * @param icon 菜单图标标识
+     */
     public MetaVo(String title, String icon) {
         this.title = title;
         this.icon = icon;
     }
 
+    /**
+     * 创建指定缓存策略的路由显示信息。
+     *
+     * @param title 侧边栏和面包屑中的标题
+     * @param icon 菜单图标标识
+     * @param noCache 是否禁用页面缓存
+     */
     public MetaVo(String title, String icon, boolean noCache) {
         this.title = title;
         this.icon = icon;
         this.noCache = noCache;
     }
 
+    /**
+     * 创建指定内链地址的路由显示信息。
+     *
+     * @param title 侧边栏和面包屑中的标题
+     * @param icon 菜单图标标识
+     * @param link 内链访问地址
+     */
     public MetaVo(String title, String icon, String link) {
         this.title = title;
         this.icon = icon;

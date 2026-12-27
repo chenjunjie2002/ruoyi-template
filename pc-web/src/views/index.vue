@@ -1143,22 +1143,51 @@ import {isExternal} from '@/utils/validate'
 const version: Ref<string> = ref<string>('3.9.2')
 const permissions: ReturnType<typeof usePermissionStore> = usePermissionStore()
 
+/** 首页提取快捷入口所需的路由信息。 */
 interface MenuRoute {
+  /** 当前节点路径或外链地址 */
   path: string
+  /** 是否跳过该节点及其下级 */
   hidden?: boolean
+  /** 不可跳转的目录使用 noRedirect */
   redirect?: string
-  meta?: { title: string, icon?: string }
+  /** 入口展示信息 */
+  meta?: {
+    /** 菜单标题 */
+    title: string,
+    /** 菜单图标名 */
+    icon?: string
+  }
+  /** 内部链接预设的 JSON 查询参数 */
   query?: string
+  /** 下级路由 */
   children?: MenuRoute[]
 }
 
+/** 首页可直接访问的菜单入口。 */
 interface MenuEntry {
+  /** 规范化后的路径或外链 */
   path: string
+  /** 入口显示标题 */
   title: string
+  /** 入口图标名 */
   icon: string
-  to: string | { path: string, query: Record<string, string> }
+  /** 跳转地址，内部链接可携带查询参数 */
+  to: string | {
+    /** 内部路由路径 */
+    path: string,
+    /** 已解析的查询参数 */
+    query: Record<string, string>
+  }
 }
 
+/**
+ * 递归提取可访问的叶子菜单，跳过隐藏节点和无法解析的路由参数。
+ *
+ * @param route - 当前菜单路由
+ * @param base - 用于拼接内部链接的上级路径
+ * @returns 可供首页展示的入口列表
+ */
 function menuEntries(route: MenuRoute, base: string = ''): MenuEntry[] {
   if (route.hidden) return []
   const path: string = isExternal(route.path) ? route.path : getNormalPath(base + '/' + route.path)
@@ -1177,7 +1206,17 @@ function menuEntries(route: MenuRoute, base: string = ''): MenuEntry[] {
   return [{path, to, title: route.meta.title, icon: route.meta.icon && route.meta.icon !== '#' ? route.meta.icon : 'dashboard'}]
 }
 
-type MenuGroup = {path: string, title: string, icon?: string, items: MenuEntry[]}
+/** 按顶层菜单整理的快捷入口分组。 */
+type MenuGroup = {
+  /** 分组路径 */
+  path: string,
+  /** 分组标题 */
+  title: string,
+  /** 分组图标名 */
+  icon?: string,
+  /** 可点击的下级入口 */
+  items: MenuEntry[]
+}
 const menuGroups: ComputedRef<MenuGroup[]> = computed<MenuGroup[]>((): MenuGroup[] => (permissions.defaultRoutes as MenuRoute[])
     .filter((route: MenuRoute): boolean | "" => route.path && !route.hidden)
     .map((route: MenuRoute): MenuGroup => {
@@ -1186,6 +1225,11 @@ const menuGroups: ComputedRef<MenuGroup[]> = computed<MenuGroup[]>((): MenuGroup
     })
     .filter((group: MenuGroup): number => group.items.length))
 
+/**
+ * 在新标签页中打开外部地址并隔离来源窗口。
+ *
+ * @param url - 目标网址
+ */
 function goTarget(url: string): void {
   window.open(url, '_blank', 'noopener')
 }

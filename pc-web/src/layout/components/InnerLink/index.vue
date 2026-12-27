@@ -12,7 +12,12 @@
 
 <script setup lang="ts">
 import type {Ref} from 'vue'
-const props: { readonly src: string; readonly iframeId?: string | undefined } = defineProps({
+const props: {
+  /** 内嵌页面地址。 */
+  readonly src: string;
+  /** 当前内嵌页面实例标识。 */
+  readonly iframeId?: string | undefined
+} = defineProps({
   src: {
     type: String,
     default: "/"

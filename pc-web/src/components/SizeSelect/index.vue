@@ -21,8 +21,11 @@ import type {Ref, ComputedRef} from 'vue'
 import modal from '@/plugins/modal'
 import useAppStore, {type LayoutSize} from "@/store/modules/app"
 
+/** 布局尺寸选择项。 */
 interface SizeOption {
+  /** 布局尺寸名称。 */
   label: string
+  /** 对应的尺寸标识。 */
   value: LayoutSize
 }
 
@@ -34,6 +37,11 @@ const sizeOptions: Ref<SizeOption[]> = ref<SizeOption[]>([
   {label: "稍小", value: 'small'},
 ])
 
+/**
+ * 保存布局尺寸偏好并刷新页面以应用设置。
+ *
+ * @param size - 目标布局尺寸
+ */
 function handleSetSize(size: LayoutSize): void {
   modal.loading("正在设置布局大小，请稍候...")
   appStore.setSize(size)

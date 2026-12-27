@@ -15,11 +15,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 
-/** 地址接口的 GBK 解码仅注册在该 Feign 客户端的子上下文。 */
+/** 查询 IP 所属省市，仅为属地查询客户端注册 GBK 响应解码器。 */
 @Log4j2
 public class AddressUtils implements Decoder {
+    /** 关闭属地查询或上游查询失败时的占位地址。 */
     private static final String UNKNOWN = "XX XX";
 
+    /**
+     * 解析 IP 所属省市。内网地址直接标记，关闭查询或上游异常时使用占位值。
+     *
+     * @param ip 待解析的 IP 地址
+     * @return 省市文本、内网标记或未知地址占位值
+     */
     public static String getRealAddressByIP(String ip) {
         if (IpUtils.internalIp(ip)) {
             return "内网IP";
@@ -39,6 +46,14 @@ public class AddressUtils implements Decoder {
         return UNKNOWN;
     }
 
+    /**
+     * 按 GBK 解码上游属地接口的 JSON 响应。
+     *
+     * @param response 上游 HTTP 响应
+     * @param type Feign 声明的返回类型，当前客户端固定解析为属地信息
+     * @return 省市信息，缺少响应体时返回 null
+     * @throws IOException 读取或关闭响应流失败
+     */
     @Override
     public IpLocationVo decode(Response response, Type type) throws IOException {
         if (response.body() == null) {

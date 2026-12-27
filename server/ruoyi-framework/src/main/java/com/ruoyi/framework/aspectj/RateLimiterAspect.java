@@ -28,20 +28,39 @@ import java.util.List;
 @Component
 @Log4j2
 public class RateLimiterAspect {
+    /** 执行限流脚本的 Redis 模板。 */
     private RedisTemplate<Object, Object> redisTemplate;
 
+    /** 统计时间窗口内请求次数的 Lua 脚本。 */
     private RedisScript<Long> limitScript;
 
+    /**
+     * 注入执行限流脚本的 Redis 模板。
+     *
+     * @param redisTemplate 限流计数用的 Redis 模板
+     */
     @Autowired
     public void setRedisTemplate1(RedisTemplate<Object, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
 
+    /**
+     * 注入用于原子计数的限流脚本。
+     *
+     * @param limitScript 返回窗口内请求次数的脚本
+     */
     @Autowired
     public void setLimitScript(RedisScript<Long> limitScript) {
         this.limitScript = limitScript;
     }
 
+    /**
+     * 在目标方法执行前增加窗口计数，超过限额或计数失败时拒绝调用。
+     *
+     * @param point 当前受限方法的连接点
+     * @param rateLimiter 窗口长度、计数上限和限流维度
+     * @throws Throwable 请求超过限额或限流脚本执行失败时
+     */
     @Before("@annotation(rateLimiter)")
     public void doBefore(JoinPoint point, RateLimiter rateLimiter) throws Throwable {
         int time = rateLimiter.time();
@@ -64,6 +83,13 @@ public class RateLimiterAspect {
         }
     }
 
+    /**
+     * 按规则组合键前缀、可选的来源 IP 和方法标识。
+     *
+     * @param rateLimiter 限流规则
+     * @param point 提供类名和方法名的连接点
+     * @return 本次计数使用的 Redis 键
+     */
     public String getCombineKey(RateLimiter rateLimiter, JoinPoint point) {
         StringBuffer stringBuffer = new StringBuffer(rateLimiter.key());
         if (rateLimiter.limitType() == LimitType.IP) {

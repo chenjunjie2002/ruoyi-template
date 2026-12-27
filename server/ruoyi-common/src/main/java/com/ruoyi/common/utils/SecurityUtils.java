@@ -23,8 +23,10 @@ import java.util.stream.Collectors;
 public class SecurityUtils {
 
     /**
-     * 用户ID
-     **/
+     * 从当前登录主体读取用户编号，无法读取时报告认证失败。
+     *
+     * @return 当前用户编号
+     */
     public static String getUserId() {
         try {
             return getLoginUser().getUserId();
@@ -34,8 +36,10 @@ public class SecurityUtils {
     }
 
     /**
-     * 获取部门ID
-     **/
+     * 从当前登录主体读取所属部门。
+     *
+     * @return 当前用户的部门编号
+     */
     public static String getDeptId() {
         try {
             return getLoginUser().getDeptId();
@@ -45,8 +49,10 @@ public class SecurityUtils {
     }
 
     /**
-     * 获取用户账户
-     **/
+     * 读取当前会话使用的登录账号。
+     *
+     * @return 登录账号名称
+     */
     public static String getUsername() {
         try {
             return getLoginUser().getUsername();
@@ -56,8 +62,10 @@ public class SecurityUtils {
     }
 
     /**
-     * 获取用户
-     **/
+     * 从 Spring Security 认证上下文中读取登录主体。
+     *
+     * @return 当前会话中的用户及权限信息
+     */
     public static LoginUser getLoginUser() {
         try {
             return (LoginUser) getAuthentication().getPrincipal();
@@ -67,17 +75,19 @@ public class SecurityUtils {
     }
 
     /**
-     * 获取Authentication
+     * 获取当前线程的身份认证信息。
+     *
+     * @return 认证对象，未建立认证时可为空
      */
     public static Authentication getAuthentication() {
         return SecurityContextHolder.getContext().getAuthentication();
     }
 
     /**
-     * 生成BCryptPasswordEncoder密码
+     * 使用 BCrypt 对用户密码进行散列。
      *
-     * @param password 密码
-     * @return 加密字符串
+     * @param password 待保存的原始密码
+     * @return 包含盐值的 BCrypt 密码摘要
      */
     public static String encryptPassword(String password) {
         BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -85,11 +95,11 @@ public class SecurityUtils {
     }
 
     /**
-     * 判断密码是否相同
+     * 用原始密码校验已保存的 BCrypt 摘要。
      *
-     * @param rawPassword     真实密码
-     * @param encodedPassword 加密后字符
-     * @return 结果
+     * @param rawPassword 待校验的原始密码
+     * @param encodedPassword 已保存的密码摘要
+     * @return 校验通过时为 true
      */
     public static boolean matchesPassword(String rawPassword, String encodedPassword) {
         BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -97,19 +107,19 @@ public class SecurityUtils {
     }
 
     /**
-     * 是否为管理员
+     * 判断当前用户是否为系统内置管理员。
      *
-     * @return 结果
+     * @return 当前账号为内置管理员时为 true
      */
     public static boolean isAdmin() {
         return isAdmin(getUserId());
     }
 
     /**
-     * 是否为管理员
+     * 判断指定用户是否为系统内置管理员。
      *
-     * @param userId 用户ID
-     * @return 结果
+     * @param userId 用户编号
+     * @return 编号与内置管理员一致时为 true
      */
     public static boolean isAdmin(String userId) {
         return UserConstants.ADMIN_USER_ID.equals(userId);

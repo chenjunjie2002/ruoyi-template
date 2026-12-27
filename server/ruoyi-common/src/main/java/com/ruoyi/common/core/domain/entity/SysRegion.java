@@ -54,7 +54,9 @@ public class SysRegion extends BaseEntity {
     private String regionName;
 
     /**
-     * 行政级别（1省 2市 3区县）
+     * 行政区划层级
+     *
+     * @see com.ruoyi.common.enums.RegionLevel
      */
     @TableField(value = "`region_level`")
     @NotNull(message = "行政级别（1省 2市 3区县）不能为null")
@@ -68,7 +70,9 @@ public class SysRegion extends BaseEntity {
     private Integer orderNum;
 
     /**
-     * 状态（0正常 1停用）
+     * 地区状态
+     *
+     * @see com.ruoyi.common.enums.EnableStatus
      */
     @TableField(value = "`status`")
     @Size(max = 1, message = "状态（0正常 1停用）最大长度要小于 1")
@@ -103,21 +107,38 @@ public class SysRegion extends BaseEntity {
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal centerLatitude;
 
+    /** 行政区划代码对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 上级代码对应的数据库列名 */
     public static final String COL_SYS_REGION_ID = "sys_region_id";
+    /** 地区名称对应的数据库列名 */
     public static final String COL_REGION_NAME = "region_name";
+    /** 行政级别对应的数据库列名 */
     public static final String COL_REGION_LEVEL = "region_level";
+    /** 显示顺序对应的数据库列名 */
     public static final String COL_ORDER_NUM = "order_num";
+    /** 状态对应的数据库列名 */
     public static final String COL_STATUS = "status";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 地区简称对应的数据库列名 */
     public static final String COL_REGION_ABBR = "region_abbr";
+    /** 默认邮编对应的数据库列名 */
     public static final String COL_POSTAL_CODE = "postal_code";
+    /** 中心经度对应的数据库列名 */
     public static final String COL_CENTER_LONGITUDE = "center_longitude";
+    /** 中心纬度对应的数据库列名 */
     public static final String COL_CENTER_LATITUDE = "center_latitude";
 }

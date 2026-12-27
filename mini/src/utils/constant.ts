@@ -1,11 +1,18 @@
+/** 移动端按用户缓存个人资料和权限的存储键。 */
 type SessionKeys = {
+    /** 头像地址存储键 */
     readonly avatar: 'user_avatar'
+    /** 用户编号存储键 */
     readonly id: 'user_id'
+    /** 登录账号存储键 */
     readonly name: 'user_name'
+    /** 角色列表存储键 */
     readonly roles: 'user_roles'
+    /** 权限列表存储键 */
     readonly permissions: 'user_permissions'
 }
 
+/** 移动端会话资料的持久化键名映射。 */
 const constant: SessionKeys = {
     avatar: 'user_avatar',
     id: 'user_id',
@@ -16,17 +23,34 @@ const constant: SessionKeys = {
 
 export default constant
 
+/**
+ * 支持新增与编辑的工作台模块标识。
+ *
+ * @see {@link workPages}
+ */
 export type EditablePage = 'user' | 'role' | 'menu' | 'dept' | 'post' | 'dict' | 'data' | 'config' | 'notice'
+/**
+ * 工作台可访问的业务和日志模块标识。
+ *
+ * @see {@link workPages}
+ */
 export type WorkPage = EditablePage | 'operlog' | 'logininfor' | 'changes'
 
+/** 匹配后台菜单、校验权限及读取记录编号所需的页面配置。 */
 export interface WorkPageConfig {
+    /** 模块标题 */
     name: string
+    /** 用于拼接查询和写入权限的前缀 */
     permission: string
+    /** 列表记录的标识字段名 */
     id: string
+    /** 移动端入口图标 */
     icon?: string
+    /** 匹配后端菜单的组件路径 */
     component?: string
 }
 
+/** 工作台页面标识与后端组件、权限前缀及记录编号字段的映射。 */
 export const workPages: Record<WorkPage, WorkPageConfig> = {
     user: {name: '用户管理', icon: 'person', component: 'system/user/index', permission: 'system:user', id: 'userId'},
     role: {name: '角色管理', icon: 'auth', component: 'system/role/index', permission: 'system:role', id: 'roleId'},
@@ -72,8 +96,12 @@ export const workPages: Record<WorkPage, WorkPageConfig> = {
     }
 }
 
+/** 工作台只提供查询或清理操作的日志模块。 */
 export const logPages: WorkPage[] = ['operlog', 'logininfor', 'changes']
+/** 支持查询变更历史的工作台业务模块。 */
 export const changePages: EditablePage[] = ['user', 'role', 'menu', 'dept', 'post', 'dict', 'data', 'config', 'notice']
+/** 用于判断变更日志入口可见性的业务查询权限。 */
 export const changePermissions: string[] = [...new Set<string>(changePages.map((key: EditablePage): string => workPages[key].permission + ':query'))]
 export {menuSwitch, menuType, normalStatus, passwordLength, rootId, yesNo} from '@shared/ui-fields'
+/** 移动端可选图片的 MIME 类型。 */
 export const imageMimeTypes: string[] = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']

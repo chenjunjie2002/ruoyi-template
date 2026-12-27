@@ -113,6 +113,7 @@ const workspaceTab: Ref<'canvas' | 'properties'> = ref<'canvas' | 'properties'>(
 const drawingList: Ref<FormField[]> = ref<FormField[]>(drawingDefaultValue)
 const dialogVisible: Ref<boolean> = ref<boolean>(false)
 const showFileName: Ref<boolean> = ref<boolean>(false)
+/** 待执行的代码输出操作，空值表示尚未选择。 */
 type Operation = '' | 'copy' | 'download'
 const operationType: Ref<Operation> = ref<Operation>('')
 const idGlobal: Ref<number> = ref<number>(100)
@@ -123,23 +124,35 @@ const formConf: Ref<FormSettings> = ref<FormSettings>(formConfData)
 let oldActiveId: number
 let tempActiveData: FormField
 
+/**
+ * 设为当前选中项并记录对应的表单项编号。
+ *
+ * @param element - 画布上的表单项
+ */
 function activeFormItem(element: FormField): void {
   activeData.value = element
   activeId.value = element.formId
 }
 
+/** 以复制模式打开生成选项，隐藏文件名输入框。 */
 function copy(): void {
   dialogVisible.value = true
   showFileName.value = false
   operationType.value = 'copy'
 }
 
+/** 以下载模式打开生成选项，允许编辑文件名。 */
 function download(): void {
   dialogVisible.value = true
   showFileName.value = true
   operationType.value = 'download'
 }
 
+/**
+ * 确认后清空画布并重置组件编号及初始默认值。
+ *
+ * @returns 清空确认和状态重置任务
+ */
 async function empty(): Promise<void> {
   await modal.confirm('确定要清空所有组件吗？', '清空')
   idGlobal.value = 100
@@ -147,6 +160,11 @@ async function empty(): Promise<void> {
   cleanDrawingDefaultValue()
 }
 
+/**
+ * 跨列表拖入组件后将新建项设为选中状态。
+ *
+ * @param obj - 拖动结束事件，包含来源与目标容器
+ */
 function onEnd(obj: {from: HTMLElement, to: HTMLElement}): void {
   if (obj.from !== obj.to) {
     activeData.value = tempActiveData
@@ -154,12 +172,23 @@ function onEnd(obj: {from: HTMLElement, to: HTMLElement}): void {
   }
 }
 
+/**
+ * 复制模板，将新表单项追加到画布并选中。
+ *
+ * @param item - 组件面板中的模板
+ */
 function addComponent(item: FieldTemplate): void {
   const clone: FormField = cloneComponent(item)
   drawingList.value.push(clone)
   activeFormItem(clone)
 }
 
+/**
+ * 复制组件模板并分配编号、渲染标识和初始属性。
+ *
+ * @param origin - 原始组件模板
+ * @returns 可直接放入画布的新表单项
+ */
 function cloneComponent(origin: FieldTemplate): FormField {
   const template: FieldTemplate = JSON.parse(JSON.stringify(origin))
   const clone: FormField = {
@@ -183,6 +212,12 @@ function cloneComponent(origin: FieldTemplate): FormField {
   return clone
 }
 
+/**
+ * 深拷贝当前组件，重新编号后追加到同层列表。
+ *
+ * @param item - 待复制的表单项
+ * @param parent - 当前层级的组件列表
+ */
 function drawingItemCopy(item: FormField, parent: FormField[]): void {
   let clone: FormField = JSON.parse(JSON.stringify(item))
   clone = createIdAndKey(clone)
@@ -190,6 +225,12 @@ function drawingItemCopy(item: FormField, parent: FormField[]): void {
   activeFormItem(clone)
 }
 
+/**
+ * 为复制的表单项及其下级分配新的编号和渲染标识。
+ *
+ * @param item - 复制得到的表单项
+ * @returns 更新标识后的表单项
+ */
 function createIdAndKey(item: FormField): FormField {
   item.formId = ++idGlobal.value
   item.renderKey = +new Date()
@@ -204,6 +245,12 @@ function createIdAndKey(item: FormField): FormField {
   return item
 }
 
+/**
+ * 从同级列表中移除表单项并更新画布选中状态。
+ *
+ * @param index - 待移除项的索引
+ * @param parent - 当前层级的组件列表
+ */
 function drawingItemDelete(index: number, parent: FormField[]): void {
   parent.splice(index, 1)
   nextTick((): void => {
@@ -214,6 +261,11 @@ function drawingItemDelete(index: number, parent: FormField[]): void {
   })
 }
 
+/**
+ * 切换组件类型，保留原字段绑定和可复用属性。
+ *
+ * @param newTag - 用于替换当前表单项的模板
+ */
 function tagChange(newTag: FieldTemplate): void {
   const clonedTag: FormField = cloneComponent(newTag)
   clonedTag.vModel = activeData.value.vModel
@@ -230,6 +282,12 @@ function tagChange(newTag: FieldTemplate): void {
   updateDrawingList(clonedTag, drawingList.value)
 }
 
+/**
+ * 按选中编号在画布及其下级列表中查找并替换组件。
+ *
+ * @param newTag - 替换后的表单项
+ * @param list - 本次搜索的组件列表
+ */
 function updateDrawingList(newTag: FormField, list: FormField[]): void {
   const index: number = list.findIndex((item: FormField): boolean => item.formId === activeId.value)
   if (index > -1) {
@@ -241,6 +299,11 @@ function updateDrawingList(newTag: FormField, list: FormField[]): void {
   }
 }
 
+/**
+ * 保存输出配置并在界面更新后执行复制或下载。
+ *
+ * @param data - 已确认的代码生成配置
+ */
 function generate(data: CodeOptions): void {
   generateConf.value = data
   nextTick((): void => {
@@ -257,12 +320,18 @@ function generate(data: CodeOptions): void {
   })
 }
 
+/**
+ * 生成表单源代码并使用指定文件名下载。
+ *
+ * @param data - 包含文件名的生成配置
+ */
 function execDownload(data: CodeOptions): void {
   const codeStr: string = generateCode()
   const blob: Blob = new Blob([codeStr], {type: 'text/plain;charset=utf-8'})
   Download.saveAs(blob, data.fileName)
 }
 
+/** 触发剪贴板绑定元素的复制操作。 */
 function execCopy(): void {
   const copyNode: HTMLElement | null = document.getElementById('copyNode')
   if (copyNode) {
@@ -270,6 +339,11 @@ function execCopy(): void {
   }
 }
 
+/**
+ * 根据当前表单和布局生成格式化源代码。
+ *
+ * @returns 生成的组件代码，未确认输出配置时为空字符串
+ */
 function generateCode(): string {
   if (!generateConf.value) return ''
   const {type}: CodeOptions = generateConf.value
@@ -297,6 +371,7 @@ watch(activeId, (val: number): void => {
 let clipboard: ClipboardJS | null = null
 onMounted((): void => {
   clipboard = new ClipboardJS('#copyNode', {
+    // 为剪贴板生成完整代码并提示复制成功。
     text: (_trigger: Element): string => {
       const codeStr: string = generateCode()
       ElNotification({title: '成功', message: '代码已复制到剪切板，可粘贴。', type: 'success'})

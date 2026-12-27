@@ -72,16 +72,23 @@ import {
 } from "@/api/monitor/cache"
 import type {SysCache} from '@/types/api/monitor/cache'
 
+/** 带稳定行标识的缓存分组。 */
 interface CacheName extends SysCache {
+  /** 缓存列表行键 */
   id: string | number
 }
 
+/** 当前选中缓存项的查看数据。 */
 interface CacheForm {
+  /** 缓存分组前缀 */
   cacheName?: string
+  /** 缓存键名 */
   cacheKey?: string
+  /** 缓存内容 */
   cacheValue?: string
 }
 
+/** 缓存分组表的显示列和操作列。 */
 const cacheNamesColumns: ({ key: string; title: string; weight: number; icon?: undefined } | { key: string; icon: string; title: string; weight: number })[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'cacheName', title: '缓存名称', weight: 1.85},
@@ -89,6 +96,7 @@ const cacheNamesColumns: ({ key: string; title: string; weight: number; icon?: u
   {key: 'actions', title: '操作', weight: 0.7}
 ]
 
+/** 当前分组下缓存键名列表的列定义。 */
 const cacheKeysColumns: { key: string; title: string; weight: number }[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'cacheKey', title: '缓存键名', weight: 3},
@@ -111,25 +119,40 @@ watch(activeTab, (_current: string, previous: string): void => {
   if (previous === 'keys') ++detailRequest
 })
 
+/** 使未完成的详情请求失效并清空缓存内容面板。 */
 function resetValue(): void {
   ++detailRequest
   cacheForm.value = {}
 }
 
-/** 查询缓存名称列表 */
+/**
+ * 查询缓存分组并为每项补齐表格行键。
+ *
+ * @returns 缓存分组加载任务
+ */
 function getCacheNames(): Promise<void> {
   return loadTable<R<SysCache[]>>({}, listCacheName, (response: R<SysCache[]>): void => {
     cacheNames.value = (response.data || []).map((item: SysCache, index: number): { id: string | number; cacheName?: string; cacheKey?: string; cacheValue?: string; remark?: string } => ({...item, id: item.cacheName || index}))
   }, (): void => { cacheNames.value = [] })
 }
 
+/**
+ * 刷新缓存分组，成功加载后显示提示。
+ *
+ * @returns 缓存分组刷新任务
+ */
 async function refreshCacheNames(): Promise<void> {
   if (loading.value) return
   await getCacheNames()
   if (!failure.value) modal.msgSuccess("刷新缓存列表成功")
 }
 
-/** 清理指定名称缓存 */
+/**
+ * 确认后清除指定前缀下的全部缓存项。
+ *
+ * @param row - 待清空的缓存分组
+ * @returns 分组清空及界面更新任务
+ */
 async function handleClearCacheName(row: SysCache): Promise<void> {
   if (!row.cacheName) return
   const name: string = nameFormatter(row)
@@ -142,13 +165,23 @@ async function handleClearCacheName(row: SysCache): Promise<void> {
   modal.msgSuccess(`已清空「${name}」缓存`)
 }
 
+/**
+ * 切换到所选分组的键名列表并加载对应数据。
+ *
+ * @param row - 选中的缓存分组
+ */
 function selectCacheName(row: SysCache): void {
   if (!row.cacheName) return
   getCacheKeys(row)
   activeTab.value = "keys"
 }
 
-/** 查询缓存键名列表 */
+/**
+ * 加载指定分组的缓存键，切换分组时清除旧键和详情。
+ *
+ * @param row - 目标分组，省略时使用当前分组
+ * @returns 键名加载任务，未选择分组时返回 undefined
+ */
 function getCacheKeys(row?: SysCache): Promise<void> | undefined {
   const cacheName: string = row?.cacheName ?? nowCacheName.value
   if (!cacheName) return
@@ -164,13 +197,23 @@ function getCacheKeys(row?: SysCache): Promise<void> | undefined {
   }, (): void => { cacheKeys.value = [] })
 }
 
+/**
+ * 刷新当前缓存分组的键名列表，避免重复请求。
+ *
+ * @returns 当前分组的键名刷新任务
+ */
 async function refreshCacheKeys(): Promise<void> {
   if (subLoading.value || !nowCacheName.value) return
   await getCacheKeys()
   if (!keyFailure.value) modal.msgSuccess("刷新键名列表成功")
 }
 
-/** 清理指定键名缓存 */
+/**
+ * 确认后删除指定缓存键并更新当前列表和详情。
+ *
+ * @param cacheKey - 含分组前缀的完整缓存键
+ * @returns 删除及界面更新任务
+ */
 async function handleClearCacheKey(cacheKey: string): Promise<void> {
   const key: string = keyFormatter(cacheKey)
   if (!await modal.confirm(`确认删除缓存键「${key}」？`, '删除').catch((): boolean => false)) return
@@ -181,18 +224,33 @@ async function handleClearCacheKey(cacheKey: string): Promise<void> {
   modal.msgSuccess('缓存键已删除')
 }
 
-/** 列表前缀去除 */
+/**
+ * 去掉缓存分组名称中的冒号。
+ *
+ * @param row - 缓存分组
+ * @returns 分组显示名，缺少名称时返回占位符
+ */
 function nameFormatter(row: SysCache): string {
   if (!row.cacheName) return '—'
   return row.cacheName.replace(":", "")
 }
 
-/** 键名前缀去除 */
+/**
+ * 去除当前分组前缀，生成键名的展示文本。
+ *
+ * @param cacheKey - 完整缓存键
+ * @returns 省略分组前缀的键名
+ */
 function keyFormatter(cacheKey: string): string {
   return cacheKey.replace(nowCacheName.value, "")
 }
 
-/** 查询缓存内容详细 */
+/**
+ * 读取缓存内容，仅展示当前分组下最后一次选择的结果。
+ *
+ * @param cacheKey - 含分组前缀的完整缓存键
+ * @returns 缓存内容加载任务
+ */
 async function handleCacheValue(cacheKey: string): Promise<void> {
   const cacheName: string = nowCacheName.value
   const request: number = ++detailRequest
@@ -207,7 +265,11 @@ async function handleCacheValue(cacheKey: string): Promise<void> {
   }
 }
 
-/** 清理全部缓存 */
+/**
+ * 提示清空缓存会使登录会话失效，确认后清空并重置当前选择。
+ *
+ * @returns 全部缓存清理任务
+ */
 async function handleClearCacheAll(): Promise<void> {
   if (!await modal.confirm('清空全部缓存会使所有登录会话失效，包括当前会话。确认清空？', '清空').catch((): boolean => false)) return
   await clearCacheAll()

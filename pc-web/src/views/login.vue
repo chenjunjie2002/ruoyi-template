@@ -99,7 +99,9 @@ import defaultSettings from '@/settings'
 import type {LoginForm} from '@/types/api/login'
 
 const settings: ReturnType<typeof useSettingsStore> = useSettingsStore()
+/** 登录页展示的应用名称。 */
 const title: string = import.meta.env.VITE_APP_TITLE
+/** 登录页底部展示的站点信息。 */
 const footerContent: string = defaultSettings.footerContent
 const userStore: ReturnType<typeof useUserStore> = useUserStore()
 const route: RouteLocationNormalizedLoaded = useRoute()
@@ -114,6 +116,7 @@ const loginForm: Ref<LoginForm> = ref<LoginForm>({
   uuid: ""
 })
 
+/** 登录表单中账号、密码和验证码的校验规则。 */
 const loginRules: FormRules = {
   username: [{required: true, trigger: 'blur', message: "请输入您的账号"}],
   password: [{required: true, trigger: 'blur', message: "请输入您的密码"}],
@@ -129,10 +132,20 @@ const configFailed: Ref<boolean> = ref<boolean>(false)
 // 注册开关
 const register: Ref<boolean> = ref<boolean>(false)
 
+/**
+ * 回车符合提交条件时登录，跳过输入法组字过程。
+ *
+ * @param event - 登录表单键盘事件
+ */
 function onEnter(event: KeyboardEvent): void {
   if (submitOnEnter(event)) void handleLogin()
 }
 
+/**
+ * 校验表单并按记住账号选项更新 Cookie，登录后跳转到站内目标页。
+ *
+ * @returns 登录及路由跳转任务
+ */
 async function handleLogin(): Promise<void> {
   if (loading.value || configLoading.value || configFailed.value) return
   loading.value = true
@@ -159,6 +172,11 @@ async function handleLogin(): Promise<void> {
   }
 }
 
+/**
+ * 读取验证码开关和图片，启用时重置验证码输入并更新请求标识。
+ *
+ * @returns 验证码配置及图片加载任务
+ */
 async function getCode(): Promise<void> {
   if (configLoading.value) return
   configLoading.value = true
@@ -179,6 +197,7 @@ async function getCode(): Promise<void> {
   }
 }
 
+/** 从 Cookie 恢复记住的账号并解密密码填入登录表单。 */
 function getCookie(): void {
   const username: string | undefined = Cookies.get("username")
   const password: string | undefined = Cookies.get("password")

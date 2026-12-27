@@ -41,7 +41,9 @@ public class SysNotice extends BaseEntity {
     private String noticeTitle;
 
     /**
-     * 公告类型（1通知 2公告）
+     * 公告类型
+     *
+     * @see com.ruoyi.common.enums.NoticeType
      */
     @TableField(value = "`notice_type`")
     @Size(max = 1, message = "公告类型（1通知 2公告）最大长度要小于 1")
@@ -49,7 +51,9 @@ public class SysNotice extends BaseEntity {
     private String noticeType;
 
     /**
-     * 公告状态（0正常 1关闭）
+     * 公告状态
+     *
+     * @see com.ruoyi.common.enums.NoticeStatus
      */
     @TableField(value = "`status`")
     @Size(max = 1, message = "公告状态（0正常 1关闭）最大长度要小于 1")
@@ -61,19 +65,32 @@ public class SysNotice extends BaseEntity {
     @TableField(value = "`notice_content`")
     private String noticeContent;
 
+    /** 当前用户是否已读 */
     @TableField(exist = false)
     private Boolean isRead;
 
+    /** 公告编号对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 公告标题对应的数据库列名 */
     public static final String COL_NOTICE_TITLE = "notice_title";
+    /** 公告类型对应的数据库列名 */
     public static final String COL_NOTICE_TYPE = "notice_type";
+    /** 状态对应的数据库列名 */
     public static final String COL_STATUS = "status";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 公告内容对应的数据库列名 */
     public static final String COL_NOTICE_CONTENT = "notice_content";
 }

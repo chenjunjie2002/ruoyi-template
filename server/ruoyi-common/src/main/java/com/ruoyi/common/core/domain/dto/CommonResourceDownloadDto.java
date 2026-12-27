@@ -14,6 +14,7 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class CommonResourceDownloadDto {
+    /** 本地资源路径，包含资源访问前缀 */
     @NotBlank
     private String resource;
 }

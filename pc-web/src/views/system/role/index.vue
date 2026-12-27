@@ -172,9 +172,21 @@ import {
 import {roleMenuTreeselect, treeselect as menuTreeselect} from "@/api/system/menu"
 import type {RoleQueryParams, SysRole} from '@/types/api/system/role'
 
+/**
+ * 判断当前角色是否可以删除。
+ *
+ * @param row - 目标角色
+ * @returns 非内置管理员角色返回 true
+ */
 const canDelete: (row: SysRole) => boolean = (row: SysRole): boolean => row.roleId !== adminRoleId
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:role:query']))
+/**
+ * 按当前权限和记录状态生成角色行操作。
+ *
+ * @param row - 当前角色记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysRole): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -190,6 +202,7 @@ function rowActions(row: SysRole): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 角色列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:role:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'roleId', title: '角色编号', align: 'left'},
@@ -222,7 +235,11 @@ const openDataScope: Ref<boolean> = ref<boolean>(false)
 const menuRef: ShallowRef<TreeInstance | undefined> = shallowRef<TreeInstance>()
 const deptRef: ShallowRef<TreeInstance | undefined> = shallowRef<TreeInstance>()
 
-/** 数据范围选项*/
+/**
+ * 角色数据范围的编码与选项名称，涵盖全部、自定义、部门、部门及下级和仅本人。
+ *
+ * @see [DataScopeType.value](../../../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/DataScopeType.java)
+ */
 const dataScopeOptions: Ref<{ value: string; label: string }[]> = ref<{ value: string; label: string }[]>([
   {value: '1', label: "全部数据权限"},
   {value: '2', label: "自定数据权限"},
@@ -231,7 +248,15 @@ const dataScopeOptions: Ref<{ value: string; label: string }[]> = ref<{ value: s
   {value: '5', label: "仅本人数据权限"}
 ])
 
-type FormState = {form: SysRole, rules: FormRules, queryParams: RoleQueryParams}
+/** 角色管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的角色资料 */
+  form: SysRole,
+  /** 角色表单校验规则 */
+  rules: FormRules,
+  /** 角色列表筛选条件 */
+  queryParams: RoleQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysRole,
   queryParams: {
@@ -249,7 +274,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询角色列表 */
+/**
+ * 按当前筛选和分页条件查询角色，同步列表和总数。
+ *
+ * @returns 本次角色列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysRole>>(queryParams.value, (): Promise<PageRes<SysRole>> => listRole(queryParams.value), (response: PageRes<SysRole>): void => {
     roleList.value = response.data
@@ -260,19 +289,24 @@ function getList(): Promise<void> {
   })
 }
 
-/** 搜索按钮操作 */
+/** 将角色查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置角色筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定角色，成功后重新查询列表。
+ *
+ * @param roleIds - 单个角色编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(roleIds: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除角色编号为"' + roleIds + '"的数据项?', '删除').then(function (): Promise<R<void>> {
@@ -284,20 +318,32 @@ function handleDelete(roleIds: string[]): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出角色并下载 Excel 文件。
+ *
+ * @returns 角色文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("system/role/export", {
     ...queryParams.value,
   }, `role_${new Date().getTime()}.xlsx`)
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的角色编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的角色记录
+ */
 function handleSelectionChange(selection: SysRole[]): void {
   ids.value = selection.map((item: SysRole): string => item.roleId!)
   multiple.value = !selection.length
 }
 
-/** 角色状态修改 */
+/**
+ * 确认角色启停操作，取消或失败时还原开关，版本冲突时刷新列表。
+ *
+ * @param row - 带目标状态和原版本号的角色
+ */
 function handleStatusChange(row: SysRole): void {
   reset()
   const text: string = row.status === "0" ? "启用" : "停用"
@@ -312,12 +358,16 @@ function handleStatusChange(row: SysRole): void {
   })
 }
 
-/** 分配用户 */
+/**
+ * 打开所选角色的用户分配页。
+ *
+ * @param row - 目标角色
+ */
 function handleAuthUser(row: SysRole): void {
   router.push("/system/role-auth/user/" + row.roleId)
 }
 
-/** 重置新增的表单以及其他数据  */
+/** 重置角色表单、菜单和部门勾选状态及树展开状态。 */
 function reset(): void {
   menuRef.value?.setCheckedKeys([])
   deptRef.value?.setCheckedKeys([])
@@ -338,7 +388,11 @@ function reset(): void {
   roleRef.value?.resetFields()
 }
 
-/** 添加角色 */
+/**
+ * 加载完整菜单选择树并初始化新增角色表单。
+ *
+ * @returns 角色新增表单初始化任务
+ */
 async function handleAdd(): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -349,7 +403,12 @@ async function handleAdd(): Promise<void> {
   title.value = "添加角色"
 }
 
-/** 修改角色 */
+/**
+ * 先读取角色版本，再获取菜单授权，避免旧授权覆盖并发修改。
+ *
+ * @param row - 待编辑的角色
+ * @returns 角色详情及菜单授权回填任务
+ */
 async function handleUpdate(row: SysRole): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -368,11 +427,25 @@ async function handleUpdate(row: SysRole): Promise<void> {
 }
 
 // 父子联动关闭时只设置根节点不会影响子项。展开和全选都必须遍历完整的授权树。
+/**
+ * 递归展开完整授权树，供展开和全选操作遍历每个节点。
+ *
+ * @param nodes - 授权树根节点列表
+ * @returns 按父节点优先顺序排列的全部节点
+ */
 function treeNodes(nodes: TreeSelect[]): TreeSelect[] {
   return nodes.flatMap((node: TreeSelect): TreeSelect[] => [node, ...treeNodes(node.children ?? [])])
 }
 
 // 从实际节点推导全选状态，单独取消、恢复和切换数据范围会同步更新。
+/**
+ * 基于可用节点的实际勾选状态判断全选，联动模式计入半选节点。
+ *
+ * @param tree - 授权树实例
+ * @param nodes - 完整授权节点列表
+ * @param linked - 是否启用父子勾选联动
+ * @returns 至少有一个可用节点且全部满足选中条件时为 true
+ */
 function allChecked(tree: TreeInstance | undefined, nodes: TreeSelect[], linked?: boolean): boolean {
   if (!tree) return false
   const enabled: TreeSelect[] = treeNodes(nodes).filter((node: TreeSelect): boolean => !node.disabled)
@@ -384,7 +457,12 @@ function allChecked(tree: TreeInstance | undefined, nodes: TreeSelect[], linked?
 const menuNodeAll: ComputedRef<boolean> = computed<boolean>((): boolean => allChecked(menuRef.value, menuOptions.value, form.value.menuCheckStrictly))
 const deptNodeAll: ComputedRef<boolean> = computed<boolean>((): boolean => allChecked(deptRef.value, deptOptions.value, form.value.deptCheckStrictly))
 
-/** 树权限（展开/折叠）*/
+/**
+ * 将指定授权树的全部节点展开或折叠。
+ *
+ * @param value - 目标展开状态
+ * @param type - 树类型，区分菜单与部门
+ */
 function handleCheckedTreeExpand(value: boolean, type: 'menu' | 'dept'): void {
   const tree: TreeInstance | undefined = type === 'menu' ? menuRef.value : deptRef.value
   if (!tree) return
@@ -393,7 +471,12 @@ function handleCheckedTreeExpand(value: boolean, type: 'menu' | 'dept'): void {
   }
 }
 
-/** 树权限（全选/全不选） */
+/**
+ * 为指定授权树执行全选或取消全选。
+ *
+ * @param value - 目标勾选状态
+ * @param type - 树类型，区分菜单与部门
+ */
 function handleCheckedTreeNodeAll(value: boolean, type: 'menu' | 'dept'): void {
   const tree: TreeInstance | undefined = type === 'menu' ? menuRef.value : deptRef.value
   if (!tree) return
@@ -403,24 +486,46 @@ function handleCheckedTreeNodeAll(value: boolean, type: 'menu' | 'dept'): void {
 }
 
 // 清除旧模式的半选，再按新模式计算父节点。回填父项不能顺带选中所有下级。
+/**
+ * 清除旧勾选状态后逐项恢复，避免选中父项时自动勾选所有下级。
+ *
+ * @param tree - 待恢复的授权树实例
+ * @param keys - 需要回填的节点编号
+ */
 function restoreChecked(tree: TreeInstance | undefined, keys: (number | string)[]): void {
   if (!tree) return
   tree.setCheckedKeys([])
   for (const key of keys) tree.setChecked(key, true, false)
 }
 
+/**
+ * 切换父子联动模式时保留已选节点，并在视图更新后重新计算勾选状态。
+ *
+ * @param tree - 切换联动模式的授权树
+ */
 function handleCheckedTreeConnect(tree?: TreeInstance): void {
   if (!tree) return
   const selected: (string | number)[] = tree.getCheckedKeys()
   nextTick((): void => restoreChecked(tree, selected))
 }
 
+/**
+ * 汇总提交所需的授权节点编号，联动模式额外包含半选父节点。
+ *
+ * @param tree - 授权树实例
+ * @param linked - 是否启用父子勾选联动
+ * @returns 字符串形式的授权编号列表
+ */
 function checkedKeys(tree: TreeInstance, linked?: boolean): string[] {
   const selected: (string | number)[] = tree.getCheckedKeys()
   return (linked ? [...tree.getHalfCheckedKeys(), ...selected] : selected).map(String)
 }
 
-/** 提交按钮 */
+/**
+ * 校验角色表单，连同选中的菜单授权一起保存。
+ *
+ * @returns 角色资料和菜单授权保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(roleRef.value) || !menuRef.value) return
   const editing: boolean = form.value.roleId != null
@@ -431,7 +536,7 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 取消按钮 */
+/** 关闭角色编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -440,14 +545,23 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 选择角色权限范围触发 */
+/**
+ * 当数据范围切离自定义时清空已选部门。
+ *
+ * @param value - 新的数据范围编码，2 表示自定义
+ */
 function dataScopeSelectChange(value: string): void {
   if (value !== "2") {
     deptRef.value?.setCheckedKeys([])
   }
 }
 
-/** 分配数据权限操作 */
+/**
+ * 读取角色版本和部门授权，打开数据权限表单并恢复已选部门。
+ *
+ * @param row - 待配置数据范围的角色
+ * @returns 角色及部门授权加载任务
+ */
 async function handleDataScope(row: SysRole): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -462,7 +576,11 @@ async function handleDataScope(row: SysRole): Promise<void> {
   nextTick((): void => restoreChecked(deptRef.value, tree.checkedKeys))
 }
 
-/** 提交按钮（数据权限） */
+/**
+ * 按角色版本保存数据范围和部门授权。
+ *
+ * @returns 数据权限保存任务
+ */
 async function submitDataScope(): Promise<void> {
   if (form.value.roleId == null || !deptRef.value) return
   await dataScope({...form.value, deptIds: checkedKeys(deptRef.value, form.value.deptCheckStrictly)})
@@ -471,7 +589,7 @@ async function submitDataScope(): Promise<void> {
   getList()
 }
 
-/** 取消按钮（数据权限）*/
+/** 关闭角色数据权限弹窗并清空授权草稿。 */
 function cancelDataScope(): void {
   openDataScope.value = false
   reset()

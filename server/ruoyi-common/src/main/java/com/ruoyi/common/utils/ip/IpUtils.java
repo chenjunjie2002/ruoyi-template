@@ -13,11 +13,13 @@ import java.net.UnknownHostException;
  * @author ruoyi
  */
 public class IpUtils {
+    /** 匹配 IPv4 地址中单个十进制分段。 */
     public final static String REGX_0_255 = "(25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]\\d|\\d)";
-    // 匹配 ip
+    /** 匹配完整 IPv4 地址。 */
     public final static String REGX_IP = "((" + REGX_0_255 + "\\.){3}" + REGX_0_255 + ")";
+    /** 匹配包含通配符的 IPv4 地址。 */
     public final static String REGX_IP_WILDCARD = "(((\\*\\.){3}\\*)|(" + REGX_0_255 + "(\\.\\*){3})|(" + REGX_0_255 + "\\." + REGX_0_255 + ")(\\.\\*){2}" + "|((" + REGX_0_255 + "\\.){3}\\*))";
-    // 匹配网段
+    /** 匹配连字符分隔的 IPv4 起止地址。 */
     public final static String REGX_IP_SEG = "(" + REGX_IP + "\\-" + REGX_IP + ")";
 
     /**
@@ -61,10 +63,10 @@ public class IpUtils {
     }
 
     /**
-     * 检查是否为内部IP地址
+     * 判断 IPv4 文本是否属于内部地址。
      *
-     * @param ip IP地址
-     * @return 结果
+     * @param ip 待检查的 IPv4 地址
+     * @return 内部地址、回环地址 127.0.0.1 或解析结果不完整时为 true
      */
     public static boolean internalIp(String ip) {
         byte[] addr = textToNumericFormatV4(ip);
@@ -72,10 +74,10 @@ public class IpUtils {
     }
 
     /**
-     * 检查是否为内部IP地址
+     * 按地址字节检查内部网段。
      *
-     * @param addr byte地址
-     * @return 结果
+     * @param addr IPv4 地址字节
+     * @return 内部网段或输入不足两个字节时为 true
      */
     private static boolean internalIp(byte[] addr) {
         if (StringUtils.isNull(addr) || addr.length < 2) {
@@ -240,21 +242,31 @@ public class IpUtils {
     }
 
     /**
-     * 是否为IP
+     * 按 IPv4 地址规则检查文本格式。
+     *
+     * @param ip 待校验的地址文本
+     * @return 格式合法时为 true
      */
     public static boolean isIP(String ip) {
         return StringUtils.isNotBlank(ip) && ip.matches(REGX_IP);
     }
 
     /**
-     * 是否为IP，或 *为间隔的通配符地址
+     * 检查 IPv4 地址或带通配符的地址模式。
+     *
+     * @param ip 待校验的地址模式
+     * @return 符合通配地址规则时为 true
      */
     public static boolean isIpWildCard(String ip) {
         return StringUtils.isNotBlank(ip) && ip.matches(REGX_IP_WILDCARD);
     }
 
     /**
-     * 检测参数是否在ip通配符里
+     * 逐段匹配地址直到遇到星号，调用前须完成格式校验。
+     *
+     * @param ipWildCard 已校验的通配地址模式
+     * @param ip 已校验的 IPv4 地址
+     * @return 通配符之前的各段都匹配时为 true
      */
     public static boolean ipIsInWildCardNoCheck(String ipWildCard, String ip) {
         String[] s1 = ipWildCard.split("\\.");
@@ -270,14 +282,21 @@ public class IpUtils {
     }
 
     /**
-     * 是否为特定格式如:“10.10.10.1-10.10.10.99”的ip段字符串
+     * 校验由短横线连接的两个 IPv4 地址。
+     *
+     * @param ipSeg 地址范围文本
+     * @return 范围格式正确时为 true
      */
     public static boolean isIPSegment(String ipSeg) {
         return StringUtils.isNotBlank(ipSeg) && ipSeg.matches(REGX_IP_SEG);
     }
 
     /**
-     * 判断ip是否在指定网段中
+     * 将已校验的 IPv4 地址转换为数值进行区间比较，允许端点倒序。
+     *
+     * @param iparea 短横线分隔的起止地址
+     * @param ip 待匹配的 IPv4 地址
+     * @return 地址位于闭区间内时为 true
      */
     public static boolean ipIsInNetNoCheck(String iparea, String ip) {
         int idx = iparea.indexOf('-');
@@ -299,11 +318,11 @@ public class IpUtils {
     }
 
     /**
-     * 校验ip是否符合过滤串规则
+     * 检查 IPv4 地址是否命中配置的地址、通配符或区间规则。
      *
-     * @param filter 过滤IP列表,支持后缀'*'通配,支持网段如:`10.10.10.1-10.10.10.99`
-     * @param ip     校验IP地址
-     * @return boolean 结果
+     * @param filter 地址过滤规则列表
+     * @param ip 待校验的地址
+     * @return 至少命中一条规则时为 true
      */
     public static boolean isMatchedIp(String filter, String ip) {
         if (StringUtils.isEmpty(filter) || StringUtils.isEmpty(ip)) {

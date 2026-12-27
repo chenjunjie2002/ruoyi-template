@@ -57,47 +57,101 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @SpringBootTest(classes = {RuoYiApplication.class, OperLogIntegrationTest.TestConfig.class},
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "server.address=127.0.0.1")
 class OperLogIntegrationTest {
+    /** 测试控制器和 Feign 客户端共用的路径前缀。 */
     private static final String PATH = "/oper-log-test";
+    /** 含特殊符号和表情的请求原文。 */
     private static final String BODY = "调用原文 测试&?=🎯";
 
+    /** 仅在操作日志集成测试中注册调用入口和 Feign 客户端。 */
     @TestConfiguration
     @EnableFeignClients(clients = Probe.class)
     @Import({ProbeController.class, Branch.class})
     static class TestConfig {
     }
 
+    /**
+     * 触发嵌套调用的测试请求。
+     *
+     * @param text 转发到下游后核对的原始文本
+     */
     record StartRequest(String text) {
     }
 
+    /** 向本地测试入口发送同步、异常及并行请求的 Feign 客户端。 */
     @FeignClient(name = "operlog-probe", url = "http://127.0.0.1")
     interface Probe {
+        /**
+         * 调用链路测试入口以触发嵌套调用。
+         *
+         * @param target 测试服务地址
+         * @param request 入口请求体
+         * @return 包含调用链标识的 HTTP 响应
+         */
         @PostMapping(PATH + "/start")
         ResponseEntity<R<String>> start(URI target, @RequestBody StartRequest request);
 
         // 模拟第三方出站协议，验证 Feign 对路径、查询参数、头及原文的独立采集。
+        /**
+         * 发送带路径、查询参数、请求头及纯文本正文的顺序调用。
+         *
+         * @param target 测试服务地址
+         * @param name 路径中的分支名
+         * @param page 页码
+         * @param label 自定义请求头值
+         * @param text 请求正文
+         * @return 下游回传的调用链标识
+         */
         @Log(title = "顺序调用")
         @PostMapping(value = PATH + "/call/{name}", consumes = MediaType.TEXT_PLAIN_VALUE)
         R<String> invoke(URI target, @PathVariable("name") String name, @RequestParam("page") int page,
                          @RequestHeader("X-Probe") String label, @RequestBody String text);
 
+        /**
+         * 调用受保护的日志接口以验证业务失败场景。
+         *
+         * @param target 测试服务地址
+         * @return 预设的业务失败结果
+         */
         @Log(title = "保留调用", clearable = false)
         @PostMapping(PATH + "/protected")
         R<String> retain(URI target);
 
+        /**
+         * 发起预期返回服务不可用状态的下游调用。
+         *
+         * @param target 测试服务地址
+         * @return 接口声明的响应体，错误状态由 Feign 处理
+         */
         @Log(title = "异常调用")
         @PostMapping(PATH + "/failure")
         R<String> failure(URI target);
 
+        /**
+         * 向指定分支发起并行请求。
+         *
+         * @param target 测试服务地址
+         * @param name 分支名
+         * @return 下游回传的调用链标识
+         */
         @Log(title = "并行调用")
         @PostMapping(PATH + "/branch/{name}")
         R<String> parallel(URI target, @PathVariable("name") String name);
     }
 
+    /** 在独立线程中检查并转发调用链标识的测试分支。 */
     @TestComponent
     static class Branch {
+        /** 调用下游测试接口的 Feign 客户端。 */
         @Autowired
         private Probe probe;
 
+        /**
+         * 在异步线程校验权限和调用链上下文并调用下游分支。
+         *
+         * @param target 测试服务地址
+         * @param name 分支名
+         * @return 完成时返回调用链标识的异步结果
+         */
         @Async
         public CompletableFuture<String> run(URI target, String name) {
             assertThat(Thread.currentThread().isVirtual()).isTrue();
@@ -108,17 +162,28 @@ class OperLogIntegrationTest {
         }
     }
 
+    /** 模拟嵌套服务调用和多种响应状态的操作日志测试控制器。 */
     @TestComponent
     @Anonymous
     @RestController
     static class ProbeController {
+        /** 调用下游测试接口的 Feign 客户端。 */
         @Autowired
         private Probe probe;
+        /** 在独立线程中执行并行调用的测试服务。 */
         @Autowired
         private Branch branch;
 
+        /** 等待两个并行请求同时到达的同步屏障。 */
         private final CyclicBarrier barrier = new CyclicBarrier(2);
 
+        /**
+         * 依次发起成功、业务失败和并行请求并核对调用链标识。
+         *
+         * @param input 待转发的测试正文
+         * @param request 用于取得本机端口的请求
+         * @return 本次测试调用链标识
+         */
         @Log(title = "调用入口")
         @PostMapping(PATH + "/start")
         public R<String> start(@RequestBody StartRequest input, HttpServletRequest request) {
@@ -133,6 +198,13 @@ class OperLogIntegrationTest {
             return R.ok(trace);
         }
 
+        /**
+         * 检查转发的文本并返回可校验的响应头。
+         *
+         * @param trace 上游传入的调用链标识
+         * @param body 转发的文本
+         * @return 包含调用链标识和测试响应头的结果
+         */
         @PostMapping(PATH + "/call/{name}")
         public ResponseEntity<R<String>> call(@RequestHeader(OperLogConstants.TRACE_HEADER) String trace,
                                               @RequestBody String body) {
@@ -140,16 +212,34 @@ class OperLogIntegrationTest {
             return ResponseEntity.ok().header("X-Probe-Result", "recorded").body(R.ok(trace));
         }
 
+        /**
+         * 模拟业务失败以验证不可清理日志的记录。
+         *
+         * @return 预设的业务失败结果
+         */
         @PostMapping(PATH + "/protected")
         public R<String> retain() {
             return R.no("业务失败");
         }
 
+        /**
+         * 模拟下游服务异常并在响应头中回传调用链标识。
+         *
+         * @param trace 上游传入的调用链标识
+         * @return 包含业务错误信息的服务不可用响应
+         */
         @PostMapping(PATH + "/failure")
         public ResponseEntity<R<String>> failure(@RequestHeader(OperLogConstants.TRACE_HEADER) String trace) {
             return ResponseEntity.status(503).header("X-Probe-Trace", trace).body(R.no("下游失败"));
         }
 
+        /**
+         * 等待并发分支会合后回传上游调用链标识。
+         *
+         * @param trace 上游传入的调用链标识
+         * @return 分支收到的调用链标识
+         * @throws Exception 等待并发分支超时、被中断或同步屏障失效时
+         */
         @PostMapping(PATH + "/branch/{name}")
         public R<String> parallel(@RequestHeader(OperLogConstants.TRACE_HEADER) String trace) throws Exception {
             barrier.await(8, TimeUnit.SECONDS);
@@ -157,13 +247,23 @@ class OperLogIntegrationTest {
         }
     }
 
+    /** 向本地测试服务发送请求的 Feign 客户端。 */
     @Autowired
     private Probe probe;
+    /** 查询已落库操作记录的日志服务。 */
     @Autowired
     private ISysOperLogService logs;
+    /** 测试服务随机分配的本地端口。 */
     @LocalServerPort
     private int port;
 
+    /**
+     * 验证查询可绑定字符串主键和生成的实体字段常量。
+     *
+     * @param changes 变更日志查询映射器
+     * @param menus 菜单查询映射器
+     * @param files 文件查询映射器
+     */
     @Test
     @Transactional(rollbackFor = Exception.class)
     void bindsStringKeysAndGeneratedFieldConstants(@Autowired SysChangeLogMapper changes,
@@ -184,6 +284,7 @@ class OperLogIntegrationTest {
         assertThat(files.lockOwnedFiles(List.of(id), new FileAccessPojo().setUserId(id))).isNotNull();
     }
 
+    /** 验证独立 Feign 调用保留错误响应并在结束后清理调用上下文。 */
     @Test
     void preservesFeignErrorResponseAndCleansUpStandaloneCall() {
         String previous = MDC.get(OperLogConstants.TRACE_ID);
@@ -204,6 +305,7 @@ class OperLogIntegrationTest {
         assertThat(entry.getErrorMsg()).isNotBlank();
     }
 
+    /** 验证只记录已标注的方法并保留分支调用顺序。 */
     @Test
     void capturesOnlyAnnotatedMethodsAndKeepsBranchOrder() {
         ResponseEntity<R<String>> response = probe.start(URI.create("http://127.0.0.1:" + port), new StartRequest(BODY));

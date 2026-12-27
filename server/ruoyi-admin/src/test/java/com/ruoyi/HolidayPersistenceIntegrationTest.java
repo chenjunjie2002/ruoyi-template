@@ -46,29 +46,49 @@ import static org.assertj.core.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_HOST", matches = "127[.]0[.]0[.]1")
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 class HolidayPersistenceIntegrationTest {
+    /** 用于隔离排班数据的测试年度。 */
     private static final int YEAR = 2012;
+    /** 该年度日历的 Redis 缓存键。 */
     private static final String KEY = CACHE + "::" + YEAR;
+    /** 含跨年日期的初始放假安排。 */
     private static final String ORIGINAL = """
             {"year":2012,"days":[{"date":"2011-12-31","name":"元旦","isOffDay":true},
              {"date":"2012-02-04","name":"春节","isOffDay":false},{"date":"2012-02-10","name":"春节","isOffDay":true},
              {"date":"2012-10-01","name":"国庆节、中秋节","isOffDay":true},
              {"date":"2012-10-01","name":"国庆节","isOffDay":true}]}
             """;
+    /** 用于验证重新同步的修订版放假安排。 */
     private static final String REVISED = """
             {"year":2012,"days":[{"date":"2012-02-10","name":"春节","isOffDay":true}]}
             """;
+    /** 本地节假日数据源累计收到的请求数。 */
     private static final AtomicInteger CALLS = new AtomicInteger();
+    /** 模拟远程排班数据源的本地 HTTP 服务。 */
     private static HttpServer upstream;
+    /** 模拟数据源返回的正文，为 null 时模拟服务不可用。 */
     private static volatile String response;
 
+    /** 日历同步及年度查询服务。 */
     @Autowired private ISysHolidayService holidays;
+    /** 日历事件维护服务。 */
     @Autowired private ISysHolidayEventService events;
+    /** 日历日期记录映射器。 */
     @Autowired private SysHolidayMapper mapper;
+    /** 日历事件记录映射器。 */
     @Autowired private SysHolidayEventMapper eventMapper;
+    /** 直接核验日历落库结果的 JDBC 模板。 */
     @Autowired private JdbcTemplate db;
+    /** 核对与清理年度缓存的 Redis 模板。 */
     @Autowired private StringRedisTemplate redis;
+    /** 控制测试写入事务边界的模板。 */
     @Autowired private TransactionTemplate transactions;
 
+    /**
+     * 启动本地节假日数据源并将测试下载地址指向该服务。
+     *
+     * @param properties 用于覆盖配置的动态属性注册器
+     * @throws IOException 创建本地 HTTP 服务失败时
+     */
     @DynamicPropertySource
     static void source(DynamicPropertyRegistry properties) throws IOException {
         upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -90,6 +110,7 @@ class HolidayPersistenceIntegrationTest {
         properties.add("holiday.url", () -> "http://127.0.0.1:" + upstream.getAddress().getPort());
     }
 
+    /** 在测试结束后停止本地节假日数据源。 */
     @AfterAll
     static void stopSource() {
         if (upstream != null) {
@@ -97,6 +118,7 @@ class HolidayPersistenceIntegrationTest {
         }
     }
 
+    /** 验证生成的数据库操作与乐观锁作用于同一条日历记录。 */
     @Test
     @Transactional(rollbackFor = Exception.class)
     void generatedStatementsAndOptimisticLockUseTheSameRow() {
@@ -134,6 +156,7 @@ class HolidayPersistenceIntegrationTest {
         assertThat(mapper.selectById(row.getId())).isNull();
     }
 
+    /** 验证全年日历入库后可直接从数据库重建缓存，无需再次下载。 */
     @Test
     void storesWholeYearAndRebuildsCacheWithoutDownloading() {
         int prior = YEAR - 1;
@@ -236,15 +259,32 @@ class HolidayPersistenceIntegrationTest {
         }
     }
 
+    /**
+     * 从全年日历中查找指定日期。
+     *
+     * @param calendar 待检查的日历
+     * @param date 目标日期
+     * @return 匹配日期的日历条目
+     */
     private static HolidayCalendarVo.Day day(HolidayCalendarVo calendar, String date) {
         return calendar.getDays().stream().filter((HolidayCalendarVo.Day d) -> date.equals(d.getDate())).findFirst().orElseThrow();
     }
 
+    /**
+     * 查找测试年度未删除的补班事件。
+     *
+     * @return 补班事件主键
+     */
     private String makeupId() {
         return db.queryForObject("SELECT e.id FROM sys_holiday_event e JOIN sys_holiday h ON e.sys_holiday_id=h.id "
                 + "WHERE h.schedule_year=? AND e.event_type=? AND e.del_flag=?", String.class, YEAR, MAKEUP.getValue(), Constants.NOT_DELETED);
     }
 
+    /**
+     * 查询排班年度覆盖的上一年最后一天的日历记录。
+     *
+     * @return 跨年日期对应的日历主键
+     */
     private String idOfCrossYearDate() {
         return db.queryForObject("SELECT id FROM sys_holiday WHERE schedule_year = ? AND holiday_date = '2011-12-31'",
                 String.class, YEAR);

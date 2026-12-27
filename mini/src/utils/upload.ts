@@ -4,6 +4,11 @@ import {guardRequest} from './version'
 import {toast} from './common'
 
 
+/**
+ * 校验本地上传文件非空且不超过大小限制，失败时提示并终止上传。
+ *
+ * @param bytes - 文件字节数
+ */
 function checkSize(bytes: number): void {
     if (bytes > 0 && bytes <= MAX_UPLOAD_BYTES) return
     const message: string = '文件不能为空且大小不得超过 10 MiB'
@@ -11,6 +16,12 @@ function checkSize(bytes: number): void {
     throw Object.assign(new Error(message), {notified: true})
 }
 
+/**
+ * 在 H5 或微信小程序读取文件，并校验大小。
+ *
+ * @param path - 临时文件路径
+ * @returns 供本地存储接口提交的 Base64 正文
+ */
 async function readBase64(path: string): Promise<string> {
     // #ifdef H5
     const blob: Blob = await (await fetch(path)).blob()
@@ -39,7 +50,13 @@ async function readBase64(path: string): Promise<string> {
     // #endif
 }
 
-// 本地存储使用凭证和文件内容，第三方存储使用签名表单。两种上传均不发送登录令牌。
+/**
+ * 以本地票据或云端签名表单上传公开图片，不附带应用令牌。
+ *
+ * @param token - 本次上传凭据及服务地址
+ * @param filePath - H5 或小程序临时文件路径
+ * @returns 存储服务返回签名中约定的成功状态码后完成
+ */
 export default function upload(token: UploadToken, filePath: string): Promise<void> {
     return guardRequest<void>(async (): Promise<void> => {
         if (token.ticket) {

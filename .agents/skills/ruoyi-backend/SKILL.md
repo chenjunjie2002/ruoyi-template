@@ -1,6 +1,6 @@
 ---
 name: ruoyi-backend
-description: 开发、重构、排查或审查若依基座的 Java 后端与测试，检查显式类型、Spring Boot 接口、DTO 与 VO、Service、Facility、OpenFeign、事务和数据访问。设计或调整表结构时结合 ruoyi-db-design，生成 MyBatis 代码或修改 Mapper 与 XML 时结合 mybatis-code-helper。仅消费既有接口的前端任务无需加载。
+description: 开发、重构、排查或审查若依基座的 Java 后端与测试，检查 Javadoc、Apifox 接口文档、Lombok、显式类型、Spring Boot 接口、DTO 与 VO、Service、Facility、OpenFeign、事务和数据访问。设计或调整表结构时结合 ruoyi-db-design，生成 MyBatis 代码或修改 Mapper 与 XML 时结合 mybatis-code-helper。仅消费既有接口的前端任务无需加载。
 ---
 
 # 若依后端开发
@@ -11,6 +11,24 @@ description: 开发、重构、排查或审查若依基座的 Java 后端与测�
 
 - 所有模块的自研主代码和测试都要显式声明类型。禁止 Java `var`、Lombok `var` 和 `val`，包括局部变量、增强 for、try 资源和 Lambda 参数。Lambda 写成 `(SysUser user) -> user.getUserId()`，多参数逐个标注。
 - 集合、响应和其他泛型写全类型实参，构造器和泛型构造器引用同样适用，如 `List<String> ids = new ArrayList<String>()`、`ArrayList<String>::new`。禁止空菱形 `<>`、省略泛型参数的裸类型或用 `Object` 代替已知业务类型。保留类型明确的方法引用和既有生成边界。
+
+## Javadoc 与 Apifox（必遵）
+
+- 新增或修改自研 Java 声明时，同步编写或更新中文 Javadoc，使用 `/** ... */` 放在声明及其注解之前。覆盖主代码和测试中的所有类型、显式构造器及方法，包括接口声明、实现、重写、私有和静态方法。Controller、Feign、Service、Facility、Mapper、Converter、工具类等各层均适用。方法体内的说明只用 `//` 行注释，解释约束、分支原因和边界情况。
+- 按 [Apifox 注释规范](https://docs.apifox.com/5801730m0) 在控制器类首行写业务分组名，接口方法首行写简明的接口名称，随后按实际行为说明权限、限制、关键副作用和响应方式。所有方法写清用途，按签名逐项写 `@param`（含 `@param <T>`）、非 `void` 方法的 `@return` 和声明抛出或调用方需处理的 `@throws`。构造器和 `void` 方法不写 `@return`，流式输出在方法说明及对应参数中交代。
+- 实体、DTO、VO、POJO、嵌套对象及其每个字段都要写清业务含义，按需注明必填条件、缺省与空值、单位、格式、范围及版本约束。记录类组件用类级 `@param` 逐项说明。常量、枚举类、枚举项和枚举字段逐个写 Javadoc，枚举项注明中文含义与实际编码。
+- 状态、类型、标记等固定选项在实体、入参、筛选条件和返回字段上均用 `@see` 引用对应枚举类。优先复用语义一致的枚举，缺失时按下文约定定义 `IEnums` 枚举。核实字典、常量与传输类型，不能只在括号里列值或仅凭编码相同复用枚举。项目的 [Apifox 配置](../../../.apifox-helper.properties) 取 `value`，禁止引用私有字段 `#value` 或 `#label`。保留原有字段类型，导入导出使用显示文本时明确说明。
+
+[公告状态示例](../../../server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/vo/SysNoticeTopVo.java)中，`"1"` 表示关闭，定义见 [NoticeStatus](../../../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/NoticeStatus.java)。
+
+```java
+/**
+ * 公告状态
+ *
+ * @see com.ruoyi.common.enums.NoticeStatus
+ */
+private String status;
+```
 
 ## 结构与生成
 
@@ -33,12 +51,13 @@ description: 开发、重构、排查或审查若依基座的 Java 后端与测�
 ## 接口与转换
 
 - 表实体继承 `BaseEntity`。实体、DTO、VO、POJO 都加 Lombok 的 `@Data`、`@AllArgsConstructor`、`@NoArgsConstructor`、`@Accessors(chain = true)`、`@FieldNameConstants`。属性名用声明类的 `Fields` 常量，包括继承字段。
-- Controller 只保留映射、鉴权、日志、绑定、声明式校验、服务调用和响应输出。普通 JSON 返回 `R<T>`，无数据用 `R<Void>`，分页用 `TableDataInfo<XxxVo>` 并保留原分页总数。文件流、导出和模板直接输出二进制。
+- 能由 Lombok 等价生成的 getter、setter、全参和无参构造器不重复手写。清理时保留校验、计算、初始化、特殊命名或序列化语义，核对方法可见性、返回类型、链式调用和敏感字段的日志输出。不得为省略样板代码改变调用契约。
+- Controller 只保留映射、鉴权、日志、绑定、声明式校验、服务调用和响应输出。普通 JSON 返回 `R<T>`，无数据用 `R<Void>`，分页用 [`PageRes<XxxVo>`](../../../server/ruoyi-common/src/main/java/com/ruoyi/common/core/page/PageRes.java) 并保留原分页总数。文件流、导出和模板直接输出二进制。
 - 路径变量和简单标量沿用接口约定。复杂入参用 `XxxDto`，回显用 `XxxVo`，内部方法需要专用数据对象时用 `XxxPojo`。三者不继承其他实体。每个 DTO、VO 只归属一个 Controller 接口，不跨接口共享。禁止以 Map、裸 Object、数据库实体或其嵌套形式传参和回显。内部缓存、快照与数据范围参数不得暴露给调用方。
 - 一张表只有一个 `XConverter`。用显式 getter 和 setter 按字段转换，方法按 `xxxDtoToX`、`xxxVoToX`、`xxxPojoToX` 及 `xToXxxDto`、`xToXxxVo`、`xToXxxPojo` 命名。DTO 转 VO 必须经过实体，禁止 Bean 拷贝或使用入参覆盖整条记录。
 - 由服务端校验权限、数据范围和可写字段。查询 DTO 接收声明的顶层字段，扩展筛选用 `filterXxx`，时间区间用 `beginXxx`、`endXxx`。禁收客户端提供的内部数据权限、SQL 片段和列名。逻辑删除和版本字段不开放筛选。分页前应用过滤和权限条件，导出与列表保持一致。
 - 业务失败抛 `ServiceException`，沿用 `ErrorCodeEnums` 和全局异常处理，保留细分业务码。系统异常由全局异常处理器处理，禁止吞异常。
-- 调整契约时按 [ruoyi-frontend](../ruoyi-frontend/SKILL.md) 追踪实际调用方。多端共用接口从 [共享类型](../../../shared/types/) 和 [共享 API](../../../shared/api/) 核对请求字段、可空性、字符串 ID、版本号与响应结构，再检查各端绑定和测试。`R<Void>` 对应 `R<void>`，`TableDataInfo<XxxVo>` 对应 `PageRes<T>`。前端复用同一接口不改变服务端 DTO、VO 的接口归属。
+- 调整契约时按 [ruoyi-frontend](../ruoyi-frontend/SKILL.md) 追踪实际调用方。多端共用接口从 [共享类型](../../../shared/types/) 和 [共享 API](../../../shared/api/) 核对请求字段、可空性、字符串 ID、版本号与响应结构，再检查各端绑定和测试。`R<Void>` 对应 `R<void>`，`PageRes<XxxVo>` 对应 `PageRes<T>`。前端复用同一接口不改变服务端 DTO、VO 的接口归属。
 
 ## ServiceImpl 与 Facility
 
@@ -67,6 +86,7 @@ description: 开发、重构、排查或审查若依基座的 Java 后端与测�
 
 ## 交付自检
 
+- 逐项核对本次新增和修改的声明，确认 Javadoc 与签名、校验规则、实际返回及前端 TSDoc 一致，`@see` 能解析到正确枚举。批量改动用语法树检查遗漏，按需用 IDEA 或 JDK 文档检查验证引用。替换手写方法时验证既有调用和序列化结果。
 - 同时检查 `src/main/java` 和 `src/test/java` 的显式类型。批量整改用 Java 语法树复查变量、Lambda 和泛型构造，编译通过仍可能存在类型推断。
 - 对照差异检查包路径、生成方法和 XML、DTO/VO 归属、可写字段、鉴权和事务边界。Mapper 变更做静态契约校验，动态 SQL 按分支只渲染验证。
 - 按影响范围在 `server` 执行 Maven 编译和测试。接口变更关注 [ApiContractTest](../../../server/ruoyi-admin/src/test/java/com/ruoyi/ApiContractTest.java)，异步与日志关注 `OperLogContextTest`。需要数据库时使用已授权的隔离环境验证，覆盖成功、拒绝、边界和回滚。明确区分编译、SQL 渲染、实际执行和跳过的测试。

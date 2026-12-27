@@ -49,7 +49,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 角色信息
+ * 角色管理
+ * 维护角色、菜单权限、数据范围及用户授权。
  *
  * @author ruoyi
  */
@@ -65,6 +66,13 @@ public class SysRoleController {
     @Autowired
     private ISysDeptService deptService;
 
+    /**
+     * 分页查询角色
+     * 在当前账号可见的范围内按角色名称、权限字符和状态等筛选。需要 system:role:list 权限。
+     *
+     * @param sysRoleListDto 角色筛选条件和分页参数
+     * @return 角色列表及分页信息
+     */
     @PreAuthorize("@ss.hasPermi('system:role:list')")
     @PostMapping("/list")
     public PageRes<SysRoleListVo> list(@Valid @RequestBody SysRoleListDto sysRoleListDto) {
@@ -72,6 +80,14 @@ public class SysRoleController {
         return PageRes.from(roleService.selectRoleList(role, sysRoleListDto.toPage()), SysRoleConverter::sysRoleToSysRoleListVo);
     }
 
+    /**
+     * 导出角色
+     * 沿用角色列表的筛选条件和数据范围，导出全部匹配记录。需要 system:role:export 权限。
+     *
+     * @param response 输出角色数据 Excel 文件
+     * @param sysRoleExportDto 角色筛选条件，无需分页
+     * @throws IOException 生成或输出 Excel 文件失败
+     */
     @Log(title = "角色管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:role:export')")
     @PostMapping("/export")
@@ -83,7 +99,11 @@ public class SysRoleController {
     }
 
     /**
-     * 根据角色编号获取详细信息
+     * 获取角色详情
+     * 读取可见角色的权限配置和版本，已选菜单通过角色菜单树获取。需要 system:role:query 权限。
+     *
+     * @param request 角色编号
+     * @return 角色基本信息、数据范围和版本号
      */
     @PreAuthorize("@ss.hasPermi('system:role:query')")
     @PostMapping("/detail")
@@ -93,6 +113,10 @@ public class SysRoleController {
 
     /**
      * 新增角色
+     * 校验角色名称和权限字符的唯一性，并保存所选菜单。需要 system:role:add 权限。
+     *
+     * @param sysRoleCreateDto 角色资料和菜单编号列表
+     * @return 角色创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:add')")
     @Log(title = "角色管理", businessType = BusinessType.INSERT)
@@ -102,7 +126,11 @@ public class SysRoleController {
     }
 
     /**
-     * 修改保存角色
+     * 修改角色
+     * 按角色版本保存资料并替换菜单权限。需要 system:role:edit 权限。
+     *
+     * @param sysRoleEditDto 角色编号、版本号、角色资料和完整的菜单编号列表
+     * @return 角色修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
@@ -114,7 +142,11 @@ public class SysRoleController {
     }
 
     /**
-     * 修改保存数据权限
+     * 设置角色数据权限
+     * 更新数据范围和部门树联动设置，并替换已关联部门。需要 system:role:edit 权限。
+     *
+     * @param sysRoleScopeDto 角色编号、版本号、数据范围及部门编号列表
+     * @return 数据权限保存结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
@@ -124,7 +156,11 @@ public class SysRoleController {
     }
 
     /**
-     * 状态修改
+     * 启用或停用角色
+     * 按版本更新指定角色的状态。需要 system:role:edit 权限。
+     *
+     * @param sysRoleStatusDto 角色编号、目标状态和版本号
+     * @return 角色状态更新结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
@@ -135,6 +171,10 @@ public class SysRoleController {
 
     /**
      * 删除角色
+     * 校验数据范围，已分配给用户的角色需先解除授权。需要 system:role:remove 权限。
+     *
+     * @param request 待删除的角色编号列表
+     * @return 角色删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:remove')")
     @Log(title = "角色管理", businessType = BusinessType.DELETE)
@@ -144,7 +184,11 @@ public class SysRoleController {
     }
 
     /**
-     * 获取角色选择框列表
+     * 获取角色选项
+     * 提供当前账号可见的角色供表单选择。需要 system:role:query 权限。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 角色选项列表
      */
     @PreAuthorize("@ss.hasPermi('system:role:query')")
     @PostMapping("/optionselect")
@@ -154,7 +198,11 @@ public class SysRoleController {
     }
 
     /**
-     * 查询已分配用户角色列表
+     * 分页查询已授权用户
+     * 查询当前数据范围内已经拥有指定角色的用户。需要 system:role:list 权限。
+     *
+     * @param sysRoleAllocatedUserListDto 角色编号、用户筛选条件和分页参数
+     * @return 已授权用户及分页信息
      */
     @PreAuthorize("@ss.hasPermi('system:role:list')")
     @PostMapping("/authUser/allocatedList")
@@ -164,7 +212,11 @@ public class SysRoleController {
     }
 
     /**
-     * 查询未分配用户角色列表
+     * 分页查询待授权用户
+     * 查询当前数据范围内尚未拥有指定角色的用户。需要 system:role:list 权限。
+     *
+     * @param sysRoleUnallocatedUserListDto 角色编号、用户筛选条件和分页参数
+     * @return 可选择的用户及分页信息
      */
     @PreAuthorize("@ss.hasPermi('system:role:list')")
     @PostMapping("/authUser/unallocatedList")
@@ -174,7 +226,11 @@ public class SysRoleController {
     }
 
     /**
-     * 取消授权用户
+     * 取消单个用户的角色授权
+     * 解除指定用户与角色之间的关联，保留用户的其他角色。需要 system:role:edit 权限。
+     *
+     * @param sysRoleCancelUserDto 角色编号和用户编号
+     * @return 取消授权结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
@@ -185,7 +241,11 @@ public class SysRoleController {
     }
 
     /**
-     * 批量取消授权用户
+     * 批量取消用户角色授权
+     * 只解除提交的用户与指定角色之间的关联。需要 system:role:edit 权限。
+     *
+     * @param sysRoleCancelUsersDto 角色编号及待取消授权的用户编号列表
+     * @return 批量取消授权结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
@@ -195,7 +255,11 @@ public class SysRoleController {
     }
 
     /**
-     * 批量选择用户授权
+     * 批量授权用户
+     * 为选中的用户追加指定角色，保留已有的其他角色。需要 system:role:edit 权限。
+     *
+     * @param sysRoleSelectUsersDto 角色编号及待授权的用户编号列表
+     * @return 批量授权结果
      */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
@@ -205,7 +269,11 @@ public class SysRoleController {
     }
 
     /**
-     * 获取对应角色部门树列表
+     * 查询角色数据权限部门树
+     * 按角色加载部门选项，并回显已选部门。需要 system:role:query 权限。
+     *
+     * @param request 角色编号
+     * @return 部门树和已选部门编号
      */
     @PreAuthorize("@ss.hasPermi('system:role:query')")
     @PostMapping("/deptTree")

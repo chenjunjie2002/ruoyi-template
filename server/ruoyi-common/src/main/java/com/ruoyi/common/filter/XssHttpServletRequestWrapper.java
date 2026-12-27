@@ -20,12 +20,20 @@ import java.io.IOException;
  */
 public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
     /**
-     * @param request
+     * 包装需要清理输入内容的 HTTP 请求。
+     *
+     * @param request 原始请求
      */
     public XssHttpServletRequestWrapper(HttpServletRequest request) {
         super(request);
     }
 
+    /**
+     * 清理同名参数的每个值并去掉首尾空白。
+     *
+     * @param name 请求参数名
+     * @return 清理后的参数值数组，参数不存在时为 null
+     */
     @Override
     public String[] getParameterValues(String name) {
         String[] values = super.getParameterValues(name);
@@ -41,6 +49,12 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
         return super.getParameterValues(name);
     }
 
+    /**
+     * 清理非空 JSON 正文，其他内容沿用原始输入流。
+     *
+     * @return 供下游读取请求正文的输入流
+     * @throws IOException 读取请求正文或处理字符编码失败时
+     */
     @Override
     public ServletInputStream getInputStream() throws IOException {
         // 非json类型，直接返回
@@ -59,25 +73,52 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
         byte[] jsonBytes = json.getBytes("utf-8");
         final ByteArrayInputStream bis = new ByteArrayInputStream(jsonBytes);
         return new ServletInputStream() {
+            /**
+             * 报告已完成清理的内存流状态。
+             *
+             * @return 始终为 true
+             */
             @Override
             public boolean isFinished() {
                 return true;
             }
 
+            /**
+             * 报告清理后的内存流是否可直接读取。
+             *
+             * @return 始终为 true
+             */
             @Override
             public boolean isReady() {
                 return true;
             }
 
+            /**
+             * 报告包装时缓存的请求体总长度。
+             *
+             * @return 缓存内容的字节数
+             * @throws IOException 读取请求正文或处理字符编码失败时
+             */
             @Override
             public int available() throws IOException {
                 return jsonBytes.length;
             }
 
+            /**
+             * 保留同步读取模式，不注册异步回调。
+             *
+             * @param readListener 调用方传入的读取监听器
+             */
             @Override
             public void setReadListener(ReadListener readListener) {
             }
 
+            /**
+             * 顺序读取缓冲区中的下一个字节。
+             *
+             * @return 无符号字节值，流末尾返回 -1
+             * @throws IOException 读取请求正文或处理字符编码失败时
+             */
             @Override
             public int read() throws IOException {
                 return bis.read();
@@ -86,9 +127,9 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
     }
 
     /**
-     * 是否是Json请求
+     * 检查 Content-Type 是否以 application/json 开头。
      *
-     * @param request
+     * @return 请求正文为 JSON 时为 true
      */
     public boolean isJsonRequest() {
         String header = super.getHeader(HttpHeaders.CONTENT_TYPE);

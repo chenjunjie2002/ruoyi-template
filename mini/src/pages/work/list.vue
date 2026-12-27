@@ -241,28 +241,78 @@ const router: ReturnType<typeof useRouter> = useRouter()
 const navigationTitle: Ref<string> = ref<string>('系统管理')
 const user: ReturnType<typeof useUserStore> = useUserStore()
 const pageSize: number = DEFAULT_PAGINATION.pageSize
+/** 附带稳定行键和变更信息的工作台记录。 */
 interface ListRow extends WorkRow {
+  /** 列表渲染使用的稳定行键。 */
   rowKey: string
+  /** 可展开查看明细的变更事件编号。 */
   eventId?: string
+  /** 事件内涉及的记录数。 */
   recordCount?: number
 }
-type DisplayChangeField = ChangeField & {before: string; after: string}
+/** 已转换为显示文本的字段变更明细。 */
+type DisplayChangeField = ChangeField & {
+  /** 变更前的显示值。 */
+  before: string;
+  /** 变更后的显示值。 */
+  after: string
+}
+/** 可展开查看字段变化的业务详情。 */
 interface Detail extends WorkRow {
+  /** 变更字段明细。 */
   fields?: DisplayChangeField[]
 }
-interface Column {key: string; label: string; dict?: string}
-interface ListColumn extends Column {visible: boolean}
-interface SearchField extends FilterField {
-  value: string
-  range: string[]
-  active: boolean
-  radio: boolean
-  invalid: boolean
-  options: (DictOption & {tagClass?: string})[]
+/** 列表列名、字段键及可选字典。 */
+interface Column {
+  /** 记录字段键。 */
+  key: string;
+  /** 列表列标题。 */
+  label: string;
+  /** 展示字段值所用的字典标识。 */
+  dict?: string
 }
-type FilterChip = {field: SearchField; caption: string}
-type RowButton = {key: ButtonAction} & typeof buttonActions[ButtonAction]
-type RowActions = {visible: RowButton[]; menu: RowButton[]}
+/** 带显隐状态的列表列配置。 */
+interface ListColumn extends Column {
+  /** 列表中是否显示该列。 */
+  visible: boolean
+}
+/** 筛选项的编辑草稿及校验状态。 */
+interface SearchField extends FilterField {
+  /** 单值条件的草稿。 */
+  value: string
+  /** 日期区间的起止值。 */
+  range: string[]
+  /** 当前筛选项是否激活。 */
+  active: boolean
+  /** 是否平铺显示单选项。 */
+  radio: boolean
+  /** 当前输入是否无效。 */
+  invalid: boolean
+  /** 筛选候选项。 */
+  options: (DictOption & {
+    /** 状态标签样式。 */
+    tagClass?: string
+  })[]
+}
+/** 已应用条件和对应的摘要文字。 */
+type FilterChip = {
+  /** 摘要对应的筛选条件。 */
+  field: SearchField;
+  /** 摘要显示文字。 */
+  caption: string
+}
+/** 绑定共享动作定义的单行按钮。 */
+type RowButton = {
+  /** 共享按钮动作键。 */
+  key: ButtonAction
+} & typeof buttonActions[ButtonAction]
+/** 直接显示和收进更多菜单的行操作。 */
+type RowActions = {
+  /** 行内可见按钮。 */
+  visible: RowButton[];
+  /** 折叠到更多菜单中的按钮。 */
+  menu: RowButton[]
+}
 
 const type: Ref<WorkPage> = ref<WorkPage>('user')
 const authorized: Ref<boolean> = ref<boolean>(false)
@@ -279,9 +329,24 @@ const calendarOpen: Ref<string> = ref<string>('')
 const calendarMonth: Ref<string> = ref<string>(dateKey(new Date()).slice(0, 7))
 const previewDates: Ref<string[]> = ref<string[]>([])
 const inspectedDate: Ref<string> = ref<string>('')
+/** 日历数据尚未加载时的空状态。 */
 const emptyCalendar: {failed: number[]} = {failed: []}
-type CalendarMark = {kind: string; mark: string; caption: string; description: string}
-type CalendarExtras = typeof emptyCalendar | (ReturnType<typeof holiday.pickerInfo> & {marks: Record<string, CalendarMark>})
+/** 自然日上展示的日历标记。 */
+type CalendarMark = {
+  /** 日期标记类别。 */
+  kind: string;
+  /** 日历格子显示的短标记。 */
+  mark: string;
+  /** 日期提示标题。 */
+  caption: string;
+  /** 节日及调休说明。 */
+  description: string
+}
+/** 区间选择器的节假日数据及加载失败信息。 */
+type CalendarExtras = typeof emptyCalendar | (ReturnType<typeof holiday.pickerInfo> & {
+  /** 按日期键索引的日历提示。 */
+  marks: Record<string, CalendarMark>
+})
 const calendarExtras: ComputedRef<CalendarExtras> = computed<CalendarExtras>((): CalendarExtras => {
   if (!calendarOpen.value) return emptyCalendar
   const [start = '', end = '']: typeof previewDates.value = previewDates.value
@@ -300,6 +365,11 @@ const calendarExtras: ComputedRef<CalendarExtras> = computed<CalendarExtras>(():
   return {...info, marks, detail}
 })
 
+/**
+ * 加载当前日期筛选项的区间和日历面板数据。
+ *
+ * @param field - 正在编辑的日期区间筛选项
+ */
 function showCalendar(field: {key: string; range: string[]}): void {
   calendarOpen.value = field.key
   previewDates.value = field.range
@@ -311,11 +381,21 @@ function showCalendar(field: {key: string; range: string[]}): void {
   if (start && end) void holiday.loadRange(start, end)
 }
 
+/**
+ * 更新当前显示月份并补加载相邻日期的节假日信息。
+ *
+ * @param event - 日历面板发出的 year 和 month
+ */
 function calendarMonthChanged({year, month}: {year: number; month: number}): void {
   calendarMonth.value = dateKey(new Date(year, month - 1, 1)).slice(0, 7)
   holiday.loadPanelDates(new Date(year, month - 1, 1))
 }
 
+/**
+ * 预览点选日期与起止区间，暂不提交筛选。
+ *
+ * @param event - 包含 range 和 fulldate 的选日事件
+ */
 function previewRange({range, fulldate}: {range: {before: string; after: string}; fulldate: string}): void {
   const {before, after}: typeof range = range
   inspectedDate.value = fulldate
@@ -323,6 +403,7 @@ function previewRange({range, fulldate}: {range: {before: string; after: string}
   if (after) void holiday.loadRange(previewDates.value[0], previewDates.value[1])
 }
 
+/** 按当前显示月份重试加载缺失年度的日历数据。 */
 function retryCalendar(): void {
   const [year, month]: number[] = calendarMonth.value.split('-').map(Number)
   for (const failed of calendarExtras.value.failed) void holiday.loadHolidays(failed, true)
@@ -351,7 +432,15 @@ const detailTotal: Ref<number> = ref<number>(0)
 const detailLoading: Ref<boolean> = ref<boolean>(false)
 const detailFailed: Ref<QueryFailure | undefined> = ref<QueryFailure>()
 const detailQuery: TableQuery = useTableQuery({loading: detailLoading, failure: detailFailed})
-type ChangeContext = {objectType?: EditablePage; objectId?: string; sourceKey?: EditablePage}
+/** 针对某个业务对象的变更记录筛选上下文。 */
+type ChangeContext = {
+  /** 关联对象类型。 */
+  objectType?: EditablePage;
+  /** 关联业务记录编号。 */
+  objectId?: string;
+  /** 发起变更的功能。 */
+  sourceKey?: EditablePage
+}
 const context: ComputedRef<ChangeContext> = computed<ChangeContext>((): ChangeContext => {
   if (type.value !== 'changes' || !changeSource.value) return {}
   if (recordId.value) return {objectType: changeSource.value, objectId: recordId.value}
@@ -361,6 +450,12 @@ const context: ComputedRef<ChangeContext> = computed<ChangeContext>((): ChangeCo
 const canViewChanges: ComputedRef<boolean> = computed<boolean>((): boolean => changePages.some((key: EditablePage): boolean => key === type.value)
     && auth.hasPermi(page.value.permission + ':query'))
 
+/**
+ * 检查工作台页面是否存在并满足当前用户的访问条件。
+ *
+ * @param key - 待检查的页面键
+ * @returns 页面可访问时为 true，并将键收窄为工作台页面类型
+ */
 function canOpen(key: string): key is WorkPage {
   if (!Object.prototype.hasOwnProperty.call(workPages, key)) return false
   if (key === 'changes') {
@@ -370,11 +465,22 @@ function canOpen(key: string): key is WorkPage {
   return auth.hasPermi(workPages[key as WorkPage].permission + ':list')
 }
 
+/**
+ * 打开当前业务或单条记录对应的变更日志。
+ *
+ * @param row - 可选的来源记录，省略时查看该业务全部变更
+ */
 function openChanges(row?: ListRow): void {
   const id: string = row ? '&id=' + row.rowKey : ''
   tab.navigateTo('/pages/work/list?type=changes&source=' + type.value + id)
 }
 
+/**
+ * 根据变更动作名称选择日志标签色。
+ *
+ * @param name - 变更动作显示名称
+ * @returns 对应的状态样式，无匹配时为空字符串
+ */
 function changeTone(name: string): '' | 'audit-danger' | 'audit-success' | 'audit-warning' {
   const key: string | undefined = changeOptions.value?.actions.find((option: { label: string; value: string }): boolean => option.label === name)?.value
   if (key === 'delete' || key === 'revoke') return 'audit-danger'
@@ -383,11 +489,24 @@ function changeTone(name: string): '' | 'audit-danger' | 'audit-success' | 'audi
   return ''
 }
 
+/**
+ * 格式化变更值并区分空字符串与空值。
+ *
+ * @param value - 变更前或变更后的字段值
+ * @returns 详情中可直接显示的文本
+ */
 function displayChange(value: string | null): string {
   if (value === null) return '—'
   return value === '' ? '""' : value
 }
 
+/**
+ * 按业务类型读取记录详情或变更明细的指定页。
+ *
+ * @param row - 展开的列表记录
+ * @param number - 变更明细页码
+ * @returns 明细加载任务
+ */
 async function loadDetail(row: ListRow, number: number = FIRST_PAGE): Promise<void> {
   detailPage.value = number
   detail.value = undefined
@@ -421,10 +540,17 @@ async function loadDetail(row: ListRow, number: number = FIRST_PAGE): Promise<vo
     })
 }
 
+/**
+ * 菜单类型代码对应的显示名称。
+ *
+ * @see [menuType](../../../../shared/ui-fields.ts)
+ */
 const menuLabels: Record<string, string> = {[menuType.directory]: '目录', [menuType.page]: '菜单', [menuType.button]: '按钮'}
 
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
+/** 由字段键、标签和可选字典标识组成的列定义。 */
 type ColumnSpec = [key: string, label: string, dict?: string]
+/** 各工作台列表的字段键、标题与关联字典。 */
 const fields: Record<WorkPage, ColumnSpec[]> = {
   user: [
     ['userName', '用户名称'], ['nickName', '用户昵称'], ['phonenumber', '手机号码'],
@@ -542,6 +668,12 @@ const filterChips: ComputedRef<FilterChip[]> = computed<FilterChip[]>((): Filter
   })
 })
 
+/**
+ * 比较筛选项草稿与已应用的值，区间同时核对两端。
+ *
+ * @param field - 待比较的筛选项
+ * @returns 当前条件未被再次编辑时为 true
+ */
 function matchesDraft(field: FilterField): boolean {
   return filterValue(draft.value, field) === filterValue(applied.value, field)
       && (!field.end || filterValue(draft.value, field, true) === filterValue(applied.value, field, true))
@@ -565,6 +697,13 @@ const keywords: ComputedRef<Record<string, string>> = computed<Record<string, st
     .filter((field: FilterField): boolean => field.kind === 'text')
     .map((field: FilterField): [string, string] => [field.key, filterValue(applied.value, field)])))
 
+/**
+ * 按当前搜索关键词拆分单元格文本以突出命中片段。
+ *
+ * @param row - 当前行
+ * @param column - 需要展示的列
+ * @returns 供逐段渲染的文本
+ */
 function parts(row: WorkRow, column: Column): string[] {
   const term: string = keywords.value[column.key]
   const value: unknown = term && column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
@@ -572,18 +711,41 @@ function parts(row: WorkRow, column: Column): string[] {
   return textParts(value, term)
 }
 
+/**
+ * 按内容长度和字段类型判断是否显示复制操作。
+ *
+ * @param row - 当前行
+ * @param column - 待检查的列
+ * @returns 允许复制时为 true
+ */
 function canCopy(row: WorkRow, column: Column): boolean {
   const value: unknown = valueOf(row, column)
   return value !== '-' && (String(value).length > 12 || ['phonenumber', 'email', 'userName'].includes(column.key))
 }
+/**
+ * 复制单元格内容，手机号使用原始字段值。
+ *
+ * @param row - 当前行
+ * @param column - 要复制的列
+ */
 function copyValue(row: WorkRow, column: Column): void {
   const value: unknown = column.key === 'phonenumber' ? row[column.key] : valueOf(row, column)
   uni.setClipboardData({
     data: String(value), showToast: false,
-    success: (): (() => void) | undefined => modal.msgSuccess('复制成功'), fail: (): (() => void) | undefined => modal.msgError('复制失败')
+    // 在剪贴板写入成功后显示提示。
+    success: (): (() => void) | undefined => modal.msgSuccess('复制成功'),
+      // 在剪贴板写入失败后显示错误提示。
+      fail: (): (() => void) | undefined => modal.msgError('复制失败')
   })
 }
 
+/**
+ * 按列解释关联对象、字典值及缺失字段。
+ *
+ * @param row - 当前行
+ * @param column - 展示列定义
+ * @returns 适合在列表单元格中展示的值
+ */
 function valueOf(row: WorkRow, column: Column): unknown {
   const value: unknown = row[column.key]
   if (column.key === 'dept') return row.dept?.deptName || '-'
@@ -597,6 +759,11 @@ function valueOf(row: WorkRow, column: Column): unknown {
   return dictionaries.value[column.dict]?.find((item: DictOption): boolean => item.value === String(value))?.text || value
 }
 
+/**
+ * 检查访问权限及必要上下文后切换列表业务类型。
+ *
+ * @param key - 目标页面键
+ */
 function selectPage(key: string): void {
   if (!canOpen(key)) return
   if (key === 'data' && !dictType.value) return
@@ -610,6 +777,11 @@ function selectPage(key: string): void {
   uni.setNavigationBarTitle({title: navigationTitle.value})
 }
 
+/**
+ * 切换日志类型并清除上一页签的记录和搜索条件。
+ *
+ * @param key - 目标日志页面键
+ */
 function switchLog(key: WorkPage): void {
   if (type.value === key || loading.value) return
   clearRows()
@@ -617,15 +789,24 @@ function switchLog(key: WorkPage): void {
   resetSearch()
 }
 
+/** 变更日志分页数据和筛选选项。 */
 type ChangeResult = [PageRes<ChangeRow>, ChangeOptions]
+/** 扁平化树节点与配套字典。 */
 type TreeResult = [TreeRow<Department | Menu>[], Record<string, DictOption[]>]
+/** 普通分页记录与配套字典。 */
 type ListResult = [PageRes<WorkRow>, Record<string, DictOption[]>]
 
+/** 同时清空当前列表及记录总数。 */
 function clearRows(): void {
   rows.value = []
   total.value = 0
 }
 
+/**
+ * 按已应用条件加载分页记录、树形数据或变更日志及所需字典。
+ *
+ * @returns 业务列表查询任务
+ */
 async function loadRows(): Promise<void> {
   if (!authorized.value || loading.value) return
   expanded.value = undefined
@@ -692,6 +873,11 @@ async function loadRows(): Promise<void> {
   }, clearRows)
 }
 
+/**
+ * 切换到指定页并在 H5 中同步日志页签的路由参数。
+ *
+ * @param event - 分页组件提供的 current 目标页码
+ */
 function changePage({current: number}: {current: number}): void {
   if (loading.value) return
   // #ifdef H5
@@ -708,10 +894,22 @@ function changePage({current: number}: {current: number}): void {
   loadRows()
 }
 
+/**
+ * 将单个筛选项写入未提交的查询草稿。
+ *
+ * @param field - 筛选定义
+ * @param value - 新的字段值
+ */
 function setField(field: FilterField, value: string): void {
   updateFilter(draft.value, field, value)
 }
 
+/**
+ * 关闭日历并同步日期区间两端，清除时移除对应条件。
+ *
+ * @param field - 日期筛选项
+ * @param dates - 选择的开始和结束日期
+ */
 function setRange(field: FilterField, dates: string[]): void {
   calendarOpen.value = ''
   const [start, end]: string[] = dates || []
@@ -720,10 +918,12 @@ function setRange(field: FilterField, dates: string[]): void {
 }
 
 // uni-easyinput 回车后触发失焦，待最终输入值同步后再查询。
+/** 等待最后一次输入更新后再发起搜索。 */
 function confirmSearch(): void {
   nextTick(search)
 }
 
+/** 检查筛选条件并从首页重新加载已应用的查询结果。 */
 function search(): void {
   if (loading.value) return
   const invalid: SearchField | undefined = filters.value.find((field: SearchField): boolean => field.invalid)
@@ -737,6 +937,11 @@ function search(): void {
   changePage({current: FIRST_PAGE})
 }
 
+/**
+ * 移除单个已应用条件，保留用户另行修改的草稿。
+ *
+ * @param field - 要移除的筛选项
+ */
 function removeApplied(field: FilterField): void {
   if (loading.value) return
   if (matchesDraft(field)) clearFilters(draft.value, [field])
@@ -744,32 +949,51 @@ function removeApplied(field: FilterField): void {
   changePage({current: FIRST_PAGE})
 }
 
+/** 清空搜索草稿并重新提交查询。 */
 function resetSearch(): void {
   if (loading.value) return
   draft.value = {}
   search()
 }
 
+/** 切换更多筛选面板并收起列设置。 */
 function toggleMore(): void {
   more.value = !more.value
   showColumns.value = false
 }
 
+/** 切换列设置并收起更多筛选面板。 */
 function toggleColumns(): void {
   showColumns.value = !showColumns.value
   more.value = false
 }
 
+/**
+ * 根据复选框组值计算需要隐藏的非首列字段。
+ *
+ * @param event - 列选择变化事件
+ */
 function setColumns(event: {detail: {value: string[]}}): void {
   const checked: string[] = event.detail.value
   saveColumns(allColumns.value.slice(1).filter((column: ListColumn): boolean => !checked.includes(column.key)).map((column: ListColumn): string => column.key))
 }
 
+/**
+ * 更新并持久化当前列表的隐藏列偏好。
+ *
+ * @param keys - 需要隐藏的列键
+ */
 function saveColumns(keys: string[]): void {
   hiddenColumns.value = keys
   uni.setStorage({key: columnKey.value, data: keys})
 }
 
+/**
+ * 检查当前行是否属于不可执行敏感操作的内置记录。
+ *
+ * @param row - 待检查的列表记录
+ * @returns 受保护时为 true
+ */
 function protectedRecord(row: ListRow): boolean {
   return row.admin || (type.value === 'user' && row.userId === adminUserId)
       || (type.value === 'role' && row.roleId === adminRoleId)
@@ -788,15 +1012,30 @@ const rowButtons: ComputedRef<RowActions[]> = computed<RowActions[]>((): RowActi
     if (allowRemove(row)) keys.push('remove')
   }
   const {visible, menu}: ReturnType<typeof rowActionOrder> = rowActionOrder(keys)
+  // 合并动作键与共享按钮定义。
   const item: (key: ButtonAction) => RowButton = (key: ButtonAction): RowButton => ({key, ...buttonActions[key]})
   return {visible: visible.map(item), menu: menu.map(item)}
 }))
 
+/**
+ * 读取详情或更多菜单的展开状态。
+ *
+ * @param row - 当前列表行
+ * @param key - 行操作键
+ * @returns 是否展开，非展开类动作返回 undefined
+ */
 function expandedState(row: ListRow, key: ButtonAction): boolean | undefined {
   if (key === 'more') return menuId.value === row.rowKey
   if (key === 'detail') return expanded.value === row.rowKey
 }
 
+/**
+ * 根据动作键分派当前行的菜单、详情、编辑或删除操作。
+ *
+ * @param row - 动作所属行
+ * @param key - 需要执行的动作
+ * @returns 异步动作的完成结果或同步操作的空返回值
+ */
 function runRowAction(row: ListRow, key: ButtonAction): void | Promise<void> | Promise<UniApp.NavigateToSuccessOptions> {
   const id: string = row.rowKey
   if (key === 'more') {
@@ -812,6 +1051,12 @@ function runRowAction(row: ListRow, key: ButtonAction): void | Promise<void> | P
   if (key === 'remove') return remove(row)
 }
 
+/**
+ * 切换详情展开状态，取消上次请求并按需加载本行详情。
+ *
+ * @param row - 要切换的列表行
+ * @returns 需要加载完整详情时返回查询任务
+ */
 function toggle(row: ListRow): Promise<void> | undefined {
   menuId.value = undefined
   if (type.value === 'changes' && !row.eventId) return
@@ -834,11 +1079,21 @@ function toggle(row: ListRow): Promise<void> | undefined {
   }
 }
 
+/**
+ * 进入指定字典类型的数据列表。
+ *
+ * @param row - 字典类型记录
+ */
 function openData(row: ListRow): void {
   if (!row.dictType) return
   tab.navigateTo('/pages/work/list?type=data&dictType=' + encodeURIComponent(row.dictType))
 }
 
+/**
+ * 进入新增或编辑页面，并携带主键及字典上下文。
+ *
+ * @param row - 可选的待编辑记录，省略时新增
+ */
 function edit(row?: ListRow): void {
   let url: string = '/pages/work/edit?type=' + type.value
   if (row) url += '&id=' + row.rowKey
@@ -846,6 +1101,12 @@ function edit(row?: ListRow): void {
   tab.navigateTo(url)
 }
 
+/**
+ * 按接口能力、权限与记录保护状态判断能否删除。
+ *
+ * @param row - 待检查的记录
+ * @returns 当前用户可以删除此行时为 true
+ */
 function allowRemove(row: ListRow): boolean {
   if (!('remove' in api.value) || !canRemove.value || protectedRecord(row)) return false
   if (type.value === 'dept' && row.parentId === rootId) return false
@@ -854,6 +1115,12 @@ function allowRemove(row: ListRow): boolean {
   return type.value !== 'config' || row.configType !== yesNo.yes
 }
 
+/**
+ * 确认后删除允许移除的记录并刷新当前列表。
+ *
+ * @param row - 要删除的列表记录
+ * @returns 删除及列表刷新任务
+ */
 async function remove(row: ListRow): Promise<void> {
   if (!('remove' in api.value)) return
   if (removing.value || !allowRemove(row)) return
@@ -872,11 +1139,17 @@ async function remove(row: ListRow): Promise<void> {
   }
 }
 
+/** 进入工作台列表时的页面与筛选参数。 */
 interface ListParams {
+  /** 当前列表类型。 */
   type?: WorkPage
+  /** 字典数据所属的字典标识。 */
   dictType?: string
+  /** 跳转来源功能。 */
   source?: EditablePage
+  /** 来源业务记录编号。 */
   id?: string
+  /** 指定查询的变更批次编号。 */
   operationId?: string
 }
 

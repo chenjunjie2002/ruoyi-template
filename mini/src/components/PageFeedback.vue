@@ -28,9 +28,16 @@ import {messages, prompt, decide, type Prompt} from '@/plugins/modal'
 // #ifdef H5
 import {nextTick, watch, onBeforeUnmount, ref, type ComponentPublicInstance, type Ref} from 'vue'
 // #endif
-defineProps({showTop: Boolean, aboveActions: Boolean})
+defineProps({
+  /** 是否提供返回顶部按钮。 */
+  showTop: Boolean,
+  /** 反馈提示是否避开底部操作区。 */
+  aboveActions: Boolean
+})
+/** 页面反馈状态与提示图标的对应关系。 */
 const icons: { info: string; success: string; error: string; warning: string } = {info: 'info-filled', success: 'checkbox-filled', error: 'clear', warning: 'info-filled'}
 
+/** 滚动至页首，用户偏好减少动效时直接定位。 */
 function toTop(): void {
   let duration: number = 220
   // #ifdef H5
@@ -38,6 +45,7 @@ function toTop(): void {
   // #endif
   uni.pageScrollTo({scrollTop: 0, duration})
 }
+/** 仅在当前对话框提供取消选项时结束确认。 */
 function cancel(): void {
   if (prompt.value?.showCancel) decide(false)
 }
@@ -45,12 +53,22 @@ function cancel(): void {
 const dialog: Ref<HTMLElement | ComponentPublicInstance | undefined> = ref<HTMLElement | ComponentPublicInstance>()
 let trigger: HTMLElement | null = null
 
+/**
+ * 从当前对话框内查找参与键盘导航的按钮。
+ *
+ * @returns 按页面顺序排列的可操作按钮
+ */
 function dialogButtons(): HTMLElement[] {
   const panel: HTMLElement | undefined = dialog.value instanceof HTMLElement ? dialog.value : dialog.value?.$el as HTMLElement | undefined
   if (!panel?.offsetWidth) return []
   return [...panel.querySelectorAll<HTMLElement>('.confirm-buttons uni-button')]
 }
 
+/**
+ * 处理对话框内的按钮焦点切换和键盘确认，跳过输入法组字。
+ *
+ * @param event - 对话框键盘事件
+ */
 function onDialogKey(event: KeyboardEvent): void {
   if (!prompt.value || event.isComposing) return
   const buttons: HTMLElement[] = dialogButtons()

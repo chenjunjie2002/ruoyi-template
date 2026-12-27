@@ -11,76 +11,93 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class DruidProperties {
+    /** 连接池初始化时创建的连接数。 */
     @Value("${spring.datasource.druid.initialSize}")
     private int initialSize;
 
+    /** 连接池保留的最少空闲连接数。 */
     @Value("${spring.datasource.druid.minIdle}")
     private int minIdle;
 
+    /** 连接池允许同时借出的最大连接数。 */
     @Value("${spring.datasource.druid.maxActive}")
     private int maxActive;
 
+    /** 获取连接的最长等待时间，单位为毫秒。 */
     @Value("${spring.datasource.druid.maxWait}")
     private int maxWait;
 
+    /** 建立数据库连接的超时时间，单位为毫秒。 */
     @Value("${spring.datasource.druid.connectTimeout}")
     private int connectTimeout;
 
+    /** 数据库网络读写超时时间，单位为毫秒。 */
     @Value("${spring.datasource.druid.socketTimeout}")
     private int socketTimeout;
 
+    /** 空闲连接检测间隔，单位为毫秒。 */
     @Value("${spring.datasource.druid.timeBetweenEvictionRunsMillis}")
     private int timeBetweenEvictionRunsMillis;
 
+    /** 空闲连接可被回收前的最短空闲时间，单位为毫秒。 */
     @Value("${spring.datasource.druid.minEvictableIdleTimeMillis}")
     private int minEvictableIdleTimeMillis;
 
+    /** 空闲连接允许保留的最长空闲时间，单位为毫秒。 */
     @Value("${spring.datasource.druid.maxEvictableIdleTimeMillis}")
     private int maxEvictableIdleTimeMillis;
 
+    /** 检测连接有效性时执行的查询语句。 */
     @Value("${spring.datasource.druid.validationQuery}")
     private String validationQuery;
 
+    /** 是否在获取空闲时间较长的连接时校验有效性。 */
     @Value("${spring.datasource.druid.testWhileIdle}")
     private boolean testWhileIdle;
 
+    /** 是否在每次借出连接前执行有效性检查。 */
     @Value("${spring.datasource.druid.testOnBorrow}")
     private boolean testOnBorrow;
 
+    /** 是否在每次归还连接时执行有效性检查。 */
     @Value("${spring.datasource.druid.testOnReturn}")
     private boolean testOnReturn;
 
+    /**
+     * 将连接池容量、等待时长、空闲回收和连接检查策略应用到数据源。
+     *
+     * @param datasource 待配置的 Druid 数据源
+     * @return 应用连接池参数后的原数据源
+     */
     public DruidDataSource dataSource(DruidDataSource datasource) {
-        /** 配置初始化大小、最小、最大 */
+        // 设置连接池创建、保留和借出的连接数。
         datasource.setInitialSize(initialSize);
         datasource.setMaxActive(maxActive);
         datasource.setMinIdle(minIdle);
 
-        /** 配置获取连接等待超时的时间 */
+        // 限制获取连接的等待时间。
         datasource.setMaxWait(maxWait);
 
-        /** 配置驱动连接超时时间，检测数据库建立连接的超时时间，单位是毫秒 */
+        // 限制驱动建立数据库连接的时间。
         datasource.setConnectTimeout(connectTimeout);
 
-        /** 配置网络超时时间，等待数据库操作完成的网络超时时间，单位是毫秒 */
+        // 限制网络读写等待时间。
         datasource.setSocketTimeout(socketTimeout);
 
-        /** 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒 */
+        // 设置空闲连接的检测周期。
         datasource.setTimeBetweenEvictionRunsMillis(timeBetweenEvictionRunsMillis);
 
-        /** 配置一个连接在池中最小、最大生存的时间，单位是毫秒 */
+        // 控制空闲连接的回收时间范围。
         datasource.setMinEvictableIdleTimeMillis(minEvictableIdleTimeMillis);
         datasource.setMaxEvictableIdleTimeMillis(maxEvictableIdleTimeMillis);
 
-        /**
-         * 用来检测连接是否有效的sql，要求是一个查询语句，常用select 'x'。如果validationQuery为null，testOnBorrow、testOnReturn、testWhileIdle都不会起作用。
-         */
+        // 指定探测连接有效性的查询语句，供下列检查使用。
         datasource.setValidationQuery(validationQuery);
-        /** 建议配置为true，不影响性能，并且保证安全性。申请连接的时候检测，如果空闲时间大于timeBetweenEvictionRunsMillis，执行validationQuery检测连接是否有效。 */
+        // 借出空闲时间超过检测周期的连接时执行探测。
         datasource.setTestWhileIdle(testWhileIdle);
-        /** 申请连接时执行validationQuery检测连接是否有效，做了这个配置会降低性能。 */
+        // 按配置在每次借出连接时检查。
         datasource.setTestOnBorrow(testOnBorrow);
-        /** 归还连接时执行validationQuery检测连接是否有效，做了这个配置会降低性能。 */
+        // 按配置在每次归还连接时检查。
         datasource.setTestOnReturn(testOnReturn);
         return datasource;
     }

@@ -27,15 +27,27 @@
 <script setup lang="ts">
 import {computed, watch, type ComputedRef} from 'vue'
 
-const emit: (evt: 'click') => void = defineEmits<{click: []}>()
+const emit: (evt: 'click') => void = defineEmits<{
+  /** 点击区块触发的通知。 */
+  click: []
+}>()
+/** 区块标题、副标题与内容边距配置。 */
 interface SectionProps {
+  /** 区块主标题。 */
   title: string
+  /** 主标题前的标记形状。 */
   type?: 'line' | 'circle' | 'square'
+  /** 主标题字号。 */
   titleFontSize?: string
+  /** 主标题颜色。 */
   titleColor?: string
+  /** 副标题文字。 */
   subTitle?: string
+  /** 副标题字号。 */
   subTitleFontSize?: string
+  /** 副标题颜色。 */
   subTitleColor?: string
+  /** 内容区内边距。 */
   padding?: boolean | string
 }
 const props: Readonly<SectionProps> = withDefaults(defineProps<SectionProps>(), {

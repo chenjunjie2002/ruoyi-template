@@ -209,6 +209,12 @@ import type {MenuQueryParams, SysMenu} from '@/types/api/system/menu'
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:menu:query']))
+/**
+ * 按当前权限和记录状态生成菜单行操作。
+ *
+ * @param row - 当前菜单记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysMenu): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -223,6 +229,7 @@ function rowActions(row: SysMenu): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 菜单列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   {key: 'menuName', title: '菜单名称', weight: 2.4, align: 'left'},
   {key: 'menuType', title: '类型', weight: 0.88},
@@ -249,7 +256,15 @@ const iconSelectRef: Ref<{reset: () => void} | null> = ref<{reset: () => void} |
 const originalOrders: Ref<Record<string, number>> = ref<Record<string, number>>({})
 const savingSort: Ref<boolean> = ref<boolean>(false)
 
-type FormState = {form: SysMenu, rules: FormRules, queryParams: MenuQueryParams}
+/** 菜单管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的菜单资料 */
+  form: SysMenu,
+  /** 菜单表单校验规则 */
+  rules: FormRules,
+  /** 菜单列表筛选条件 */
+  queryParams: MenuQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysMenu,
   queryParams: {
@@ -261,6 +276,13 @@ const data: FormState = reactive<FormState>({
     orderNum: [sortOrderRule],
     path: [{required: true, whitespace: true, message: "路由地址不能为空", trigger: 'blur'}],
     query: [{
+      /**
+       * 检查菜单预设路由参数是否满足查询对象格式。
+       *
+       * @param _rule - 表单校验器传入的规则
+       * @param value - 待保存的路由参数文本
+       * @returns 参数是否符合路由查询格式
+       */
       validator: (_rule: unknown, value: unknown): boolean => isMenuQuery(value),
       message: '路由参数必须为 JSON 对象，例如 {"tab":"1"}',
       trigger: 'blur'
@@ -270,7 +292,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询菜单列表 */
+/**
+ * 查询菜单列表并构建树，记录各节点初始顺序供保存时比较。
+ *
+ * @returns 菜单树加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<R<SysMenu[]>>(queryParams.value, (): Promise<R<SysMenu[]>> => listMenu(queryParams.value), (response: R<SysMenu[]>): void => {
     menuList.value = handleTree(response.data, "menuId")
@@ -285,10 +311,24 @@ const children: ComputedRef<SysMenu[]> = computed<SysMenu[]>((): SysMenu[] => fo
 const hasRoutes: ComputedRef<boolean> = computed<boolean>((): boolean => children.value.some((node: SysMenu): boolean => node.menuType !== menuType.button))
 const parentIsPage: ComputedRef<boolean> = computed<boolean>((): boolean => allMenus.value.some((node: SysMenu): boolean =>
   node.menuId === form.value.parentId && node.menuType === menuType.page))
-type MenuOption = SysMenu & {disabled: boolean, children: MenuOption[]}
-type MenuRoot = {menuId: typeof rootId, menuName: string, children: MenuOption[]}
+/** 带可选状态和下级节点的上级菜单候选项。 */
+type MenuOption = SysMenu & {
+  /** 该菜单是否禁止选作上级 */
+  disabled: boolean,
+  /** 可供选择的下级菜单 */
+  children: MenuOption[]
+}
+/** 上级菜单选择器中的虚拟根节点。 */
+type MenuRoot = {
+  /** 顶层菜单的父节点标识 */
+  menuId: typeof rootId,
+  /** 根节点展示名称 */
+  menuName: string,
+  /** 可选的顶层菜单列表 */
+  children: MenuOption[]
+}
 const menuOptions: ComputedRef<MenuRoot[]> = computed<MenuRoot[]>((): MenuRoot[] => {
-  // 先按完整列表建树，再去掉当前分支，避免下级因缺少父节点被提升到根层。
+  // 从完整菜单树排除当前分支和按钮，避免下级被提升到根层。
   function candidates(nodes: SysMenu[]): MenuOption[] {
     return nodes.filter((node: SysMenu): boolean => node.menuId !== form.value.menuId && node.menuType !== menuType.button)
       .map((node: SysMenu): MenuOption => ({
@@ -299,7 +339,7 @@ const menuOptions: ComputedRef<MenuRoot[]> = computed<MenuRoot[]>((): MenuRoot[]
   return [{menuId: rootId, menuName: "主类目", children: candidates(handleTree(allMenus.value, "menuId"))}]
 })
 
-/** 取消按钮 */
+/** 关闭菜单编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -308,7 +348,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复菜单表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   originalMenu = undefined
   form.value = {
@@ -326,28 +366,37 @@ function reset(): void {
   menuRef.value?.resetFields()
 }
 
-/** 展示下拉图标 */
+/** 展开图标选择器前重置其中的搜索状态。 */
 function showSelectIcon(): void {
   iconSelectRef.value?.reset()
 }
 
-/** 选择图标 */
+/**
+ * 将选中的图标名称写入菜单表单。
+ *
+ * @param name - 图标名称
+ */
 function selected(name: string): void {
   form.value.icon = name
 }
 
-/** 搜索按钮操作 */
+/** 应用当前筛选条件并重新加载菜单树。 */
 function handleQuery(): void {
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置筛选表单并重新加载菜单树。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 新增按钮操作 */
+/**
+ * 加载可用的上级菜单并打开新增表单，丢弃过期请求的结果。
+ *
+ * @param row - 预选的上级菜单，未指定时使用默认值
+ * @returns 上级选项加载和新增表单初始化任务
+ */
 async function handleAdd(row?: SysMenu): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -360,12 +409,17 @@ async function handleAdd(row?: SysMenu): Promise<void> {
   title.value = "添加菜单"
 }
 
-/** 展开/折叠操作 */
+/** 在全部展开和全部折叠之间切换菜单树。 */
 function toggleExpandAll(): void {
   isExpandAll.value = !isExpandAll.value
 }
 
-/** 修改按钮操作 */
+/**
+ * 并行加载菜单详情与上级候选项，草稿仍有效时打开编辑表单。
+ *
+ * @param row - 待修改的菜单节点
+ * @returns 详情及上级选项加载任务
+ */
 async function handleUpdate(row: SysMenu): Promise<void> {
   reset()
   const draft: typeof form.value = form.value
@@ -378,7 +432,11 @@ async function handleUpdate(row: SysMenu): Promise<void> {
   title.value = "修改菜单"
 }
 
-/** 提交按钮 */
+/**
+ * 按节点类型整理路由字段并校验保存菜单，成功后刷新菜单树。
+ *
+ * @returns 菜单表单校验和保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(menuRef.value)) return
   const editing: boolean = form.value.menuId != null
@@ -388,7 +446,11 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 递归记录原始排序 */
+/**
+ * 递归记录各菜单节点的原显示顺序。
+ *
+ * @param list - 本层及下级菜单节点
+ */
 function recordOriginalOrders(list: SysMenu[]): void {
   list.forEach((item: SysMenu): void => {
     if (item.menuId && item.orderNum != null) originalOrders.value[item.menuId] = item.orderNum
@@ -398,9 +460,14 @@ function recordOriginalOrders(list: SysMenu[]): void {
   })
 }
 
-/** 保存排序 */
+/**
+ * 校验顺序变化的菜单节点，按编号、目标顺序和原版本批量保存。
+ *
+ * @returns 菜单排序校验和保存任务
+ */
 async function handleSaveSort(): Promise<void> {
   const changes: SysMenu[] = []
+  // 逐层比较菜单显示顺序，仅收集相对初始值有变化的节点。
   const collectChanged: (list: SysMenu[]) => void = (list: SysMenu[]): void => {
     list.forEach((item: SysMenu): void => {
       if (String(originalOrders.value[item.menuId!]) !== String(item.orderNum)) {
@@ -433,7 +500,12 @@ async function handleSaveSort(): Promise<void> {
   await getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 按名称确认删除单个菜单，成功后刷新树。
+ *
+ * @param row - 待删除的菜单节点
+ * @returns 菜单删除确认及请求任务
+ */
 function handleDelete(row: SysMenu): Promise<void> {
   reset()
   return modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?', '删除').then(function (): Promise<R<void>> {

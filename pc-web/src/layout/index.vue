@@ -40,7 +40,17 @@ const fixedHeader: ComputedRef<boolean> = computed<boolean>((): boolean => setti
 const mobileMenuOpen: Ref<boolean> = ref<boolean>(false)
 const menuOpen: ComputedRef<boolean> = computed<boolean>((): boolean => device.value === 'mobile' ? mobileMenuOpen.value : sidebar.value.opened)
 
-type LayoutClasses = {hideSidebar: boolean, openSidebar: boolean, withoutAnimation: boolean, mobile: boolean}
+/** 根据屏幕宽度和侧栏状态应用的布局类名。 */
+type LayoutClasses = {
+  /** 是否应用收起侧栏的样式。 */
+  hideSidebar: boolean,
+  /** 是否展开侧栏。 */
+  openSidebar: boolean,
+  /** 是否停用侧栏过渡。 */
+  withoutAnimation: boolean,
+  /** 是否采用窄屏布局。 */
+  mobile: boolean
+}
 const classObj: ComputedRef<LayoutClasses> = computed<LayoutClasses>((): LayoutClasses => ({
   hideSidebar: !menuOpen.value,
   openSidebar: menuOpen.value,
@@ -71,8 +81,15 @@ onKeyStroke('Escape', (event: KeyboardEvent): void => {
   document.getElementById('hamburger-container')?.focus({preventScroll: true})
 })
 
-const settingRef: TemplateRef<{openSetting(): void}> = useTemplateRef<{openSetting(): void}>('settingRef')
+const settingRef: TemplateRef<{
+  /** 显示界面设置面板。 */
+  openSetting(): void
+}> = useTemplateRef<{
+  /** 显示界面设置面板。 */
+  openSetting(): void
+}>('settingRef')
 
+/** 通过设置组件实例打开布局选项。 */
 function setLayout(): void {
   settingRef.value?.openSetting()
 }

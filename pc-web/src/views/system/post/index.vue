@@ -91,6 +91,12 @@ import type {PostQueryParams, SysPost} from '@/types/api/system/post'
 const router: Router = useRouter()
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:post:query']))
+/**
+ * 按当前权限和记录状态生成岗位行操作。
+ *
+ * @param row - 当前岗位记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysPost): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -104,6 +110,7 @@ function rowActions(row: SysPost): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 岗位列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:post:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'postId', title: '岗位编号'},
@@ -128,7 +135,15 @@ const multiple: Ref<boolean> = ref<boolean>(true)
 const total: Ref<number> = ref<number>(0)
 const title: Ref<string> = ref<string>("")
 
-type FormState = {form: SysPost, rules: FormRules, queryParams: PostQueryParams}
+/** 岗位管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的岗位资料 */
+  form: SysPost,
+  /** 岗位表单校验规则 */
+  rules: FormRules,
+  /** 岗位列表筛选条件 */
+  queryParams: PostQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysPost,
   queryParams: {
@@ -146,7 +161,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询岗位列表 */
+/**
+ * 按当前筛选和分页条件查询岗位，同步列表和总数。
+ *
+ * @returns 本次岗位列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysPost>>(queryParams.value, (): Promise<PageRes<SysPost>> => listPost(queryParams.value), (response: PageRes<SysPost>): void => {
     postList.value = response.data
@@ -157,7 +176,7 @@ function getList(): Promise<void> {
   })
 }
 
-/** 取消按钮 */
+/** 关闭岗位编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -166,7 +185,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复岗位表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     postId: undefined,
@@ -179,32 +198,41 @@ function reset(): void {
   postRef.value?.resetFields()
 }
 
-/** 搜索按钮操作 */
+/** 将岗位查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置岗位筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的岗位编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的岗位记录
+ */
 function handleSelectionChange(selection: SysPost[]): void {
   ids.value = selection.map((item: SysPost): string => item.postId!)
   multiple.value = !selection.length
 }
 
-/** 新增按钮操作 */
+/** 恢复默认值并打开新增岗位的表单。 */
 function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加岗位"
 }
 
-/** 修改按钮操作 */
+/**
+ * 读取岗位详情，草稿仍有效时回填并打开编辑表单。
+ *
+ * @param row - 选中的岗位记录
+ * @returns 岗位详情加载和表单回填任务
+ */
 function handleUpdate(row: SysPost): Promise<void> {
   reset()
   const postId: string = row.postId!
@@ -217,7 +245,11 @@ function handleUpdate(row: SysPost): Promise<void> {
   })
 }
 
-/** 提交按钮 */
+/**
+ * 校验岗位表单，按编号区分新增和修改，保存成功后刷新列表。
+ *
+ * @returns 表单校验与岗位保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(postRef.value)) return
   const editing: boolean = form.value.postId != null
@@ -227,7 +259,12 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定岗位，成功后重新查询列表。
+ *
+ * @param postIds - 单个岗位编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(postIds: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
@@ -239,7 +276,11 @@ function handleDelete(postIds: string[]): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出岗位并下载 Excel 文件。
+ *
+ * @returns 岗位文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("system/post/export", {
     ...queryParams.value

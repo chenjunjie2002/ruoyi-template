@@ -16,14 +16,23 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleScopeDto {
+    /** 读取记录时的版本号，用于并发修改校验 */
     @NotNull
     @PositiveOrZero
     private Integer version;
+    /** 角色编号 */
     @NotBlank
     private String roleId;
+    /**
+     * 角色数据范围
+     *
+     * @see com.ruoyi.common.enums.DataScopeType
+     */
     @NotBlank
     private String dataScope;
+    /** 部门树勾选时是否联动父子节点 */
     private boolean deptCheckStrictly;
+    /** 数据权限关联的部门编号列表，无选中部门时提交空数组 */
     @NotNull
     private String[] deptIds;
 }

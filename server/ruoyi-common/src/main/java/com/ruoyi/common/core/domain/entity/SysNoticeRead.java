@@ -60,15 +60,26 @@ public class SysNoticeRead extends BaseEntity {
     @NotNull(message = "阅读时间不能为null")
     private Date readTime;
 
+    /** 已读主键对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 公告编号对应的数据库列名 */
     public static final String COL_SYS_NOTICE_ID = "sys_notice_id";
+    /** 用户编号对应的数据库列名 */
     public static final String COL_SYS_USER_ID = "sys_user_id";
+    /** 阅读时间对应的数据库列名 */
     public static final String COL_READ_TIME = "read_time";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
 }

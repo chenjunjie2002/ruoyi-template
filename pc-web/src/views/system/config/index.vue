@@ -92,9 +92,21 @@ import type {ConfigQueryParams, SysConfig} from '@/types/api/system/config'
 import {addConfig, delConfig, getConfig, listConfig, refreshCache, updateConfig} from "@/api/system/config"
 
 const router: Router = useRouter()
+/**
+ * 检查系统参数能否纳入删除操作。
+ *
+ * @param row - 当前系统参数
+ * @returns 非内置参数允许删除
+ */
 const canDelete: (row: SysConfig) => boolean = (row: SysConfig): boolean => row.configType !== yesNo.yes
 const detailId: Ref<string | undefined> = ref<string>()
 const canQuery: ComputedRef<boolean> = computed<boolean>((): boolean => checkPermi(['system:config:query']))
+/**
+ * 按当前权限和记录状态生成系统参数行操作。
+ *
+ * @param row - 当前系统参数记录
+ * @returns 可用的操作及对应的处理函数
+ */
 function rowActions(row: SysConfig): RowActions {
   return {
     detail: canQuery.value && ((): void => {
@@ -108,6 +120,7 @@ function rowActions(row: SysConfig): RowActions {
 }
 
 const grid: Ref<{columnMenu: TableColumnMenu} | undefined> = ref<{columnMenu: TableColumnMenu}>()
+/** 系统参数列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   ...(checkPermi(['system:config:remove']) ? [{key: 'selection', weight: 0.46}] : []),
   {key: 'configId', title: '参数主键'},
@@ -133,7 +146,15 @@ const multiple: Ref<boolean> = ref<boolean>(true)
 const total: Ref<number> = ref<number>(0)
 const title: Ref<string> = ref<string>("")
 
-type FormState = {form: SysConfig, rules: FormRules, queryParams: ConfigQueryParams}
+/** 系统参数管理页的表单与筛选状态。 */
+type FormState = {
+  /** 正在编辑的系统参数资料 */
+  form: SysConfig,
+  /** 系统参数表单校验规则 */
+  rules: FormRules,
+  /** 系统参数列表筛选条件 */
+  queryParams: ConfigQueryParams
+}
 const data: FormState = reactive<FormState>({
   form: {} as SysConfig,
   queryParams: {
@@ -151,7 +172,11 @@ const data: FormState = reactive<FormState>({
 
 const {queryParams, form, rules}: ToRefs<typeof data> = toRefs(data)
 
-/** 查询参数列表 */
+/**
+ * 按当前筛选和分页条件查询系统参数，同步列表和总数。
+ *
+ * @returns 本次系统参数列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<SysConfig>>(queryParams.value, (): Promise<PageRes<SysConfig>> => listConfig(queryParams.value), (response: PageRes<SysConfig>): void => {
     configList.value = response.data
@@ -162,7 +187,7 @@ function getList(): Promise<void> {
   })
 }
 
-/** 取消按钮 */
+/** 关闭系统参数编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
   reset()
@@ -171,7 +196,7 @@ function cancel(): void {
 // 离开缓存页时更换表单对象，废弃尚未返回的编辑请求。
 onDeactivated(cancel)
 
-/** 表单重置 */
+/** 恢复系统参数表单默认值，更换草稿以作废未返回的详情请求。 */
 function reset(): void {
   form.value = {
     configId: undefined,
@@ -184,32 +209,41 @@ function reset(): void {
   configRef.value?.resetFields()
 }
 
-/** 搜索按钮操作 */
+/** 将系统参数查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.value.pageNum = FIRST_PAGE
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置系统参数筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
-/** 多选框选中数据 */
+/**
+ * 收集勾选的系统参数编号并更新批量操作按钮状态。
+ *
+ * @param selection - 表格当前选中的系统参数记录
+ */
 function handleSelectionChange(selection: SysConfig[]): void {
   ids.value = selection.map((item: SysConfig): string => item.configId!)
   multiple.value = !selection.length
 }
 
-/** 新增按钮操作 */
+/** 恢复默认值并打开新增系统参数的表单。 */
 function handleAdd(): void {
   reset()
   open.value = true
   title.value = "添加参数"
 }
 
-/** 修改按钮操作 */
+/**
+ * 读取系统参数详情，草稿仍有效时回填并打开编辑表单。
+ *
+ * @param row - 选中的系统参数记录
+ * @returns 系统参数详情加载和表单回填任务
+ */
 function handleUpdate(row: SysConfig): Promise<void> {
   reset()
   const configId: string = row.configId!
@@ -222,7 +256,11 @@ function handleUpdate(row: SysConfig): Promise<void> {
   })
 }
 
-/** 提交按钮 */
+/**
+ * 校验系统参数表单，按编号区分新增和修改，保存成功后刷新列表。
+ *
+ * @returns 表单校验与系统参数保存任务
+ */
 async function submitForm(): Promise<void> {
   if (!await validForm(configRef.value)) return
   const editing: boolean = form.value.configId != null
@@ -232,7 +270,12 @@ async function submitForm(): Promise<void> {
   getList()
 }
 
-/** 删除按钮操作 */
+/**
+ * 确认后删除指定系统参数，成功后重新查询列表。
+ *
+ * @param configIds - 单个系统参数编号或批量选中的编号数组
+ * @returns 删除确认和请求处理任务
+ */
 function handleDelete(configIds: string[]): Promise<void> {
   reset()
   return modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？', '删除').then(function (): Promise<R<void>> {
@@ -244,14 +287,22 @@ function handleDelete(configIds: string[]): Promise<void> {
   })
 }
 
-/** 导出按钮操作 */
+/**
+ * 按当前筛选条件导出系统参数并下载 Excel 文件。
+ *
+ * @returns 系统参数文件下载任务
+ */
 function handleExport(): Promise<void> {
   return download("system/config/export", {
     ...queryParams.value
   }, `config_${new Date().getTime()}.xlsx`)
 }
 
-/** 刷新缓存按钮操作 */
+/**
+ * 请求重建系统参数缓存并提示刷新结果。
+ *
+ * @returns 系统参数缓存刷新任务
+ */
 function handleRefreshCache(): Promise<void> {
   return refreshCache().then((): void => {
     modal.msgSuccess("刷新缓存成功")

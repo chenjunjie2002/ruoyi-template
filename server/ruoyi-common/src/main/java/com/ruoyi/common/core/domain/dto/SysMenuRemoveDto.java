@@ -7,12 +7,14 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+/** 删除菜单的请求参数。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysMenuRemoveDto {
+    /** 菜单编号 */
     @NotBlank
     private String menuId;
 }

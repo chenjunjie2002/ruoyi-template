@@ -11,13 +11,17 @@ import lombok.extern.log4j.Log4j2;
 @Log4j2
 public class DynamicDataSourceContextHolder {
     /**
-     * 使用ThreadLocal维护变量，ThreadLocal为每个使用该变量的线程提供独立的变量副本，
-     * 所以每一个线程都可以独立地改变自己的副本，而不会影响其它线程所对应的副本。
+     * 当前线程选择的数据源路由键，线程之间相互隔离。
+     *
+     * @see com.ruoyi.common.enums.DataSourceType
      */
     private static final ThreadLocal<String> CONTEXT_HOLDER = new ThreadLocal<String>();
 
     /**
-     * 设置数据源的变量
+     * 为当前线程指定数据源。
+     *
+     * @param dsType 目标数据源路由键
+     * @see com.ruoyi.common.enums.DataSourceType
      */
     public static void setDataSourceType(String dsType) {
         log.info("切换到{}数据源", dsType);
@@ -25,7 +29,10 @@ public class DynamicDataSourceContextHolder {
     }
 
     /**
-     * 获得数据源的变量
+     * 读取当前线程绑定的数据源名称。
+     *
+     * @return 当前路由键，尚未指定时为 null
+     * @see com.ruoyi.common.enums.DataSourceType
      */
     public static String getDataSourceType() {
         return CONTEXT_HOLDER.get();

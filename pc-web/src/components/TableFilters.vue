@@ -76,17 +76,45 @@ import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize} from '@vueuse/core'
 import {type FilterField as Filter, type FilterOption, type FilterResource, clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, updateFilter} from '@shared/table-filters'
 
-type FilterSummary = {field: Filter, text: string}
+/** 已应用的筛选项和显示摘要。 */
+type FilterSummary = {
+  /** 对应的筛选字段。 */
+  field: Filter,
+  /** 已应用条件的摘要。 */
+  text: string
+}
+/** 列表搜索组件所需的查询模型及字段选项。 */
 interface Props {
+  /** 列表查询是否进行中。 */
   loading?: boolean
+  /** 共享筛选配置的资源标识。 */
   resource: FilterResource
+  /** 绑定的业务查询对象。 */
   model: Record<string, unknown>
-  dicts?: Record<string, {value: string, label: string}[]>
-  types?: {dictName?: string, dictType?: string}[]
+  /** 按字典标识组织的候选项。 */
+  dicts?: Record<string, {
+    /** 可提交的字典值。 */
+    value: string,
+    /** 字典显示名称。 */
+    label: string
+  }[]>
+  /** 可选的字典类型。 */
+  types?: {
+    /** 字典名称。 */
+    dictName?: string,
+    /** 字典类型标识。 */
+    dictType?: string
+  }[]
+  /** 本页不提供的筛选字段键。 */
   exclude?: string[]
 }
 const props: Props = defineProps<Props>()
-const emit: ((evt: 'search') => void) & ((evt: 'reset') => void) = defineEmits<{search: [], reset: []}>()
+const emit: ((evt: 'search') => void) & ((evt: 'reset') => void) = defineEmits<{
+  /** 确认条件后请求搜索。 */
+  search: [],
+  /** 请求还原列表查询条件。 */
+  reset: []
+}>()
 const form: Ref<{ $el: HTMLElement } | undefined> = ref<{ $el: HTMLElement }>()
 const {width: measuredWidth}: ReturnType<typeof useElementSize> = useElementSize((): HTMLElement | undefined => form.value?.$el)
 // v-show 隐藏时宽度是 0，保留原列数，避免重新显示时先切成单列再撑高列表。
@@ -98,6 +126,13 @@ const expanded: Ref<boolean> = ref<boolean>(false)
 const edits: Ref<Record<string, unknown>> = ref<Record<string, unknown>>({})
 const draft: ComputedRef<Record<string, unknown>> = computed<Record<string, unknown>>((): Record<string, unknown> => ({...props.model, ...edits.value}))
 const hasEdits: ComputedRef<boolean> = computed<boolean>((): boolean => Object.keys(edits.value).length > 0)
+/**
+ * 将规范化后的单个字段值写入筛选草稿。
+ *
+ * @param field - 字段定义
+ * @param value - 输入值
+ * @param end - 是否编辑区间结束值
+ */
 function edit(field: Filter, value: unknown, end: boolean = false): void {
   const key: string = end ? field.end : field.param
   const normalized: Record<string, unknown> = {}
@@ -113,12 +148,24 @@ watch((): Record<string, unknown> => ({...props.model}), (next: Record<string, u
   }
 })
 
+/**
+ * 从草稿内读取日期区间的两个端点。
+ *
+ * @param field - 日期筛选字段
+ * @returns 起止值，未设置时为 null
+ */
 function rangeValue(field: Filter): [string, string] | null {
   const start: string = filterValue(draft.value, field)
   const end: string = filterValue(draft.value, field, true)
   return start && end ? [start, end] : null
 }
 
+/**
+ * 写入或清除日期筛选的开始值与结束值。
+ *
+ * @param field - 日期筛选字段
+ * @param range - 选择的日期区间或清空值
+ */
 function setRange(field: Filter, range: string | string[] | null): void {
   edit(field, range?.[0])
   edit(field, range?.[1], true)
@@ -142,6 +189,12 @@ const visible: ComputedRef<Filter[]> = computed<Filter[]>((): Filter[] => expand
 const stacked: ComputedRef<boolean> = computed<boolean>((): boolean => expanded.value || availableWidth.value < 565)
 const columnCount: ComputedRef<number> = computed<number>((): number => expanded.value ? Math.min(4, Math.max(1, Math.floor(width.value / 275))) : compact.value.length)
 
+/**
+ * 根据字段类型和候选项数量决定是否平铺单选。
+ *
+ * @param item - 筛选项定义
+ * @returns 应使用单选组时为 true
+ */
 function isRadio(item: Filter): boolean {
   return radioFilter(item.kind, item.options.length)
 }
@@ -153,6 +206,12 @@ const summary: ComputedRef<FilterSummary[]> = computed<FilterSummary[]>((): Filt
     && !(props.resource === 'changes' && ['actorId', 'operationId'].includes(field.key)))
     .map((field: Filter): FilterSummary => ({field, text: summaryText(field)})))
 
+/**
+ * 生成已应用条件的摘要，对敏感或长文本字段隐藏具体值。
+ *
+ * @param field - 已应用的筛选字段
+ * @returns 可显示的条件值，仅展示字段名时为空字符串
+ */
 function summaryText(field: Filter): string {
   if (filterLabelOnly.has(field.key)) return ''
   const value: string = filterValue(props.model, field)
@@ -165,6 +224,12 @@ function summaryText(field: Filter): string {
   return [value, end].filter(Boolean).join(' 至 ')
 }
 
+/**
+ * 移除一个已应用条件，保留其他未提交的输入。
+ *
+ * @param field - 需要移除的字段
+ * @param event - 移除操作的触发事件
+ */
 function removeCondition(field: Filter, event: MouseEvent): void {
   if (props.loading) return
   window.clearTimeout(enterTimer)
@@ -177,6 +242,11 @@ let enterTimer: number | undefined
 onBeforeUnmount((): void => window.clearTimeout(enterTimer))
 onDeactivated((): void => window.clearTimeout(enterTimer))
 
+/**
+ * 合并回车搜索请求，避免输入法、下拉框或日期选择重复提交。
+ *
+ * @param event - 筛选区键盘事件
+ */
 function onEnter(event: KeyboardEvent): void {
   if (event.isComposing || event.keyCode === 229 || event.repeat || (event.target as Element).closest('button, textarea, .el-date-editor, .el-select')) return
   // 日期和下拉列表的回车只确认当前选值。文本搜索不冒泡，避免同时提交外层授权弹窗。
@@ -184,6 +254,7 @@ function onEnter(event: KeyboardEvent): void {
   enterTimer = window.setTimeout(search, 0)
 }
 
+/** 检查筛选草稿后同步到查询模型并触发搜索。 */
 function search(): void {
   if (props.loading) return
   window.clearTimeout(enterTimer)
@@ -209,6 +280,7 @@ function search(): void {
   emit('search')
 }
 
+/** 清理筛选值、编辑草稿和待执行搜索，保留业务上下文。 */
 function resetFields(): void {
   window.clearTimeout(enterTimer)
   edits.value = {}
@@ -216,6 +288,7 @@ function resetFields(): void {
   expanded.value = false
 }
 
+/** 在可操作状态下通知父组件重置查询。 */
 function reset(): void {
   if (!props.loading) emit('reset')
 }

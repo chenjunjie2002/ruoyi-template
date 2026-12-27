@@ -43,10 +43,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 使用测试密钥离线生成各家 SDK 的签名，不请求云端。 */
 class FileStorageTest {
+    /** 离线签名使用的测试存储桶。 */
     private static final String BUCKET = "sample-1234567890";
+    /** 含中文、空格和加号的测试对象键。 */
     private static final String KEY = "resources/1/1234567890abcdef1234567890abcdef/示例 + 1.png";
+    /** 仅供离线构造签名的测试密钥。 */
     private static final String SECRET = "test-only-signing-secret";
 
+    /** 验证 OSS 使用配置的存储桶及第四版签名。 */
     @Test
     void ossUsesExistingBucketAndV4() {
         OssProperties config = new OssProperties();
@@ -67,6 +71,7 @@ class FileStorageTest {
         }
     }
 
+    /** 验证 COS 私有上传策略和读取响应头签名。 */
     @Test
     void cosSignsPrivateUploadsAndReadHeaders() {
         StorageProperties config = new StorageProperties();
@@ -86,6 +91,11 @@ class FileStorageTest {
         }
     }
 
+    /**
+     * 验证 MinIO 使用路径式存储桶地址和表单上传策略。
+     *
+     * @throws Exception 生成 MinIO 预签名或释放客户端失败时
+     */
     @Test
     void minioUsesPathStyleAndPostPolicy() throws Exception {
         StorageProperties config = new StorageProperties();
@@ -106,6 +116,12 @@ class FileStorageTest {
         }
     }
 
+    /**
+     * 验证本地存储的 JSON 票据及二进制读取授权。
+     *
+     * @param directory 隔离文件操作的临时目录
+     * @throws Exception 读写本地测试文件或模拟响应失败时
+     */
     @Test
     void localStorageAcceptsJsonTicketsAndProtectsBinaryReads(@TempDir Path directory) throws Exception {
         StorageProperties config = new StorageProperties();
@@ -153,6 +169,13 @@ class FileStorageTest {
                 .andExpect(status().isForbidden());
     }
 
+    /**
+     * 核对上传策略限制、读取签名和凭据保密性。
+     *
+     * @param storage 待验证的存储实现
+     * @param signature 上传表单的签名字段名
+     * @return 解码后的上传策略条件
+     */
     private String verify(IFileStorage storage, String signature) {
         FileUploadVo token = storage.signUpload(KEY, "image/png", 1337L, true);
         assertThat(token.getProbeUrl()).isNotBlank();

@@ -8,23 +8,21 @@ import com.ruoyi.common.utils.StringUtils;
  * @author ruoyi
  */
 public class StrFormatter {
+    /** 表示待替换参数的成对花括号。 */
     public static final String EMPTY_JSON = "{}";
+    /** 用于转义占位符的反斜杠。 */
     public static final char C_BACKSLASH = '\\';
+    /** 占位符的左花括号。 */
     public static final char C_DELIM_START = '{';
+    /** 占位符的右花括号。 */
     public static final char C_DELIM_END = '}';
 
     /**
-     * 格式化字符串<br>
-     * 此方法只是简单将占位符 {} 按照顺序替换为参数<br>
-     * 如果想输出 {} 使用 \\转义 { 即可，如果想输出 {} 之前的 \ 使用双转义符 \\\\ 即可<br>
-     * 例：<br>
-     * 通常使用：format("this is {} for {}", "a", "b") -> this is a for b<br>
-     * 转义{}： format("this is \\{} for {}", "a", "b") -> this is \{} for a<br>
-     * 转义\： format("this is \\\\{} for {}", "a", "b") -> this is \a for b<br>
+     * 按顺序替换成对花括号占位符，支持使用反斜杠转义。
      *
-     * @param strPattern 字符串模板
-     * @param argArray   参数列表
-     * @return 结果
+     * @param strPattern 含占位符的文本模板
+     * @param argArray 按出现顺序填入模板的值
+     * @return 替换后的文本，缺少模板或参数时返回原模板
      */
     public static String format(final String strPattern, final Object... argArray) {
         if (StringUtils.isEmpty(strPattern) || StringUtils.isEmpty(argArray)) {

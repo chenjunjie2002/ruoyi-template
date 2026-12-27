@@ -38,23 +38,78 @@
 import {type ComponentPublicInstance, type ComponentInternalInstance, computed, getCurrentInstance, nextTick, reactive, ref, type Ref, type ComputedRef} from 'vue'
 import {buttonActions} from '@shared/button-actions'
 
+/** 裁剪框最小边长，单位为像素。 */
 const MIN_CROP_SIZE: number = 44
+/** 为底部裁剪操作区预留的高度，单位为像素。 */
 const ACTIONS_SPACE: number = 110
+/** 可拖动的框边和角点。 */
 const edges: readonly ['top', 'right', 'bottom', 'left', 'corner'] = ['top', 'right', 'bottom', 'left', 'corner']
+/** 裁剪框允许拖动的边角或整体移动模式。 */
 type Edge = typeof edges[number] | 'move'
-type Drag = Crop & {pageX: number; pageY: number; edge: Edge}
-type ImageStyle = {width: string; height: string}
-type SourceStyle = ImageStyle & {transform: string}
-type CropStyle = ImageStyle & {marginLeft: string; marginTop: string}
+/** 拖动开始时的指针与裁剪区域快照。 */
+type Drag = Crop & {
+  /** 拖动起点的横坐标。 */
+  pageX: number;
+  /** 拖动起点的纵坐标。 */
+  pageY: number;
+  /** 操作的边角或移动模式。 */
+  edge: Edge
+}
+/** 图片显示区域的尺寸样式。 */
+type ImageStyle = {
+  /** 水平尺寸样式。 */
+  width: string;
+  /** 垂直尺寸样式。 */
+  height: string
+}
+/** 原始图片旋转后的显示样式。 */
+type SourceStyle = ImageStyle & {
+  /** 图片旋转变换。 */
+  transform: string
+}
+/** 裁剪框的尺寸与偏移样式。 */
+type CropStyle = ImageStyle & {
+  /** 裁剪框左侧偏移。 */
+  marginLeft: string;
+  /** 裁剪框顶部偏移。 */
+  marginTop: string
+}
+/** 触摸或鼠标驱动的拖动事件。 */
 type DragEvent = TouchEvent | MouseEvent
-type WindowSize = {windowWidth: number; windowHeight: number}
-type Crop = {x: number; y: number; width: number; height: number}
+/** 测量裁剪区域时使用的窗口尺寸。 */
+type WindowSize = {
+  /** 窗口宽度（像素）。 */
+  windowWidth: number;
+  /** 窗口高度（像素）。 */
+  windowHeight: number
+}
+/** 裁剪框在图片上的位置与大小。 */
+type Crop = {
+  /** 裁剪区左上角横坐标。 */
+  x: number;
+  /** 裁剪区左上角纵坐标。 */
+  y: number;
+  /** 裁剪区宽度。 */
+  width: number;
+  /** 裁剪区高度。 */
+  height: number
+}
 
-interface CropProps {ratio?: number[]; disabled?: boolean}
+/** 移动端图片裁剪设置。 */
+interface CropProps {
+  /** 固定的裁剪宽高比。 */
+  ratio?: number[];
+  /** 是否禁止调整。 */
+  disabled?: boolean
+}
 const props: Readonly<CropProps> = defineProps<CropProps>()
-const emit: (evt: 'change', selection: string) => void = defineEmits<{change: [selection: string]}>()
+const emit: (evt: 'change', selection: string) => void = defineEmits<{
+  /** 裁剪范围或旋转角度发生变化时通知父组件。 */
+  change: [selection: string]
+}>()
 const component: ComponentInternalInstance = getCurrentInstance()!
 const instance: ComponentPublicInstance = component.proxy!
+/** 由组件实例编号区分的裁剪画布标识。 */
 const canvasId: string = 'crop' + component.uid
 const {rotateLeft, rotateRight}: typeof buttonActions = buttonActions
 const frameSize: Ref<number> = ref<number>(cropFrameSize(uni.getSystemInfoSync()))
@@ -76,10 +131,22 @@ const cropStyle: ComputedRef<CropStyle> = computed<CropStyle>((): CropStyle => {
   return {marginLeft: x + 'px', marginTop: y + 'px', width: width + 'px', height: height + 'px'}
 })
 
+/**
+ * 预留底部操作区后按窗口宽高计算可用的裁剪边长。
+ *
+ * @param event - 提供 windowWidth 和 windowHeight 的窗口尺寸
+ * @returns 以像素计的裁剪框边长上限
+ */
 function cropFrameSize({windowWidth, windowHeight}: WindowSize): number {
   return Math.min(windowWidth, Math.max(MIN_CROP_SIZE, windowHeight - ACTIONS_SPACE))
 }
 
+/**
+ * 等待布局完成后结合容器实测宽度限制裁剪区域。
+ *
+ * @param size - 当前窗口尺寸
+ * @returns 可用于裁剪的最大边长，单位为像素
+ */
 async function availableSize(size: WindowSize): Promise<number> {
   await nextTick()
   const width: number = await new Promise<number>((resolve: (value: number) => void): void => {
@@ -90,6 +157,12 @@ async function availableSize(size: WindowSize): Promise<number> {
   return Math.min(Math.floor(width), cropFrameSize(size))
 }
 
+/**
+ * 读取图片尺寸并重置旋转角度和裁剪框。
+ *
+ * @param src - 待编辑的图片路径
+ * @returns 图片加载并完成初始定位的任务
+ */
 async function load(src: string): Promise<void> {
   endDrag()
   imageSrc.value = ''
@@ -104,6 +177,7 @@ async function load(src: string): Promise<void> {
   await nextTick()
 }
 
+/** 按目标宽高比在图片中心放置裁剪框。 */
 function center(): void {
   const ratio: number = aspect.value || 1
   const width: number = Math.max(1, Math.min(frame.width, Math.round(frame.height * ratio)))
@@ -112,10 +186,17 @@ function center(): void {
   changed()
 }
 
+/** 将旋转角度和裁剪框坐标作为变更标识通知父组件。 */
 function changed(): void {
   emit('change', [angle.value, crop.value.x, crop.value.y, crop.value.width, crop.value.height].join(','))
 }
 
+/**
+ * 窗口变化时按新画布尺寸等比调整已有裁剪区域。
+ *
+ * @param size - 变化后的窗口尺寸
+ * @returns 裁剪区域重新测量和调整的任务
+ */
 async function resize(size: WindowSize): Promise<void> {
   const nextSize: number = await availableSize(size)
   if (props.disabled || nextSize === frameSize.value) return
@@ -135,6 +216,11 @@ async function resize(size: WindowSize): Promise<void> {
   }
 }
 
+/**
+ * 将图片旋转四分之一圈并同步裁剪框位置。
+ *
+ * @param direction - 旋转方向，1 为顺时针，-1 为逆时针
+ */
 function rotate(direction: -1 | 1): void {
   if (props.disabled || !imageSrc.value) return
   endDrag()
@@ -152,22 +238,35 @@ function rotate(direction: -1 | 1): void {
   changed()
 }
 
+/**
+ * 记录拖动起点和当前裁剪区域，供连续位移计算使用。
+ *
+ * @param event - 鼠标或触摸起始事件
+ * @param edge - 被拖动的边、角或移动区域
+ */
 function startDrag(event: DragEvent, edge: Edge): void {
   if (props.disabled) return
   const {pageX, pageY}: MouseEvent | Touch = 'touches' in event ? event.touches[0] : event
   drag.value = {...crop.value, edge, pageX, pageY}
 }
 
+/** 结束拖动并丢弃本次起点快照。 */
 function endDrag(): void {
   drag.value = null
 }
 
+/**
+ * 按指针位移移动或缩放裁剪框，并限制在图片范围内。
+ *
+ * @param event - 鼠标或触摸移动事件
+ */
 function moveCrop(event: DragEvent): void {
   if (!drag.value || props.disabled) return
   const {x, y, width, height, edge, pageX, pageY}: typeof drag.value = drag.value
   const point: MouseEvent | Touch = 'touches' in event ? event.touches[0] : event
   const dx: number = Math.round(point.pageX - pageX)
   const dy: number = Math.round(point.pageY - pageY)
+  // 将数值限制在给定的闭区间内。
   const clamp: (value: number, max: number, min?: number) => number = (value: number, max: number, min: number = MIN_CROP_SIZE): number => Math.min(max, Math.max(min, value))
   if (edge === 'move') {
     crop.value.x = clamp(x + dx, frame.width - width, 0)
@@ -194,6 +293,11 @@ function moveCrop(event: DragEvent): void {
   changed()
 }
 
+/**
+ * 在画布上按当前角度绘制图片并导出所选区域。
+ *
+ * @returns 裁剪结果的临时文件路径
+ */
 async function cropImage(): Promise<string> {
   const ctx: UniApp.CanvasContext = uni.createCanvasContext(canvasId, instance)
   ctx.translate(frame.width / 2, frame.height / 2)
@@ -205,6 +309,7 @@ async function cropImage(): Promise<string> {
     uni.canvasToTempFilePath({
       canvasId, x, y, width, height,
       destWidth: width, destHeight: height, fileType: 'png',
+      // 将画布导出的文件路径交给裁剪调用方。
       success: (result: UniApp.CanvasToTempFilePathRes): void => resolve(result.tempFilePath),
       fail: reject
     }, instance)

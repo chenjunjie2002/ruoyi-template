@@ -23,18 +23,30 @@ import org.springframework.stereotype.Service;
 @Service
 @Log4j2
 public class UserDetailsServiceImpl implements UserDetailsService {
+    /** 标识账号已逻辑删除的配置值。 */
     @Value("${mybatis-plus.global-config.db-config.logic-delete-value}")
     private String deletedFlag;
 
+    /** 按登录名查询账号的服务。 */
     @Autowired
     private ISysUserService userService;
 
+    /** 校验账号密码和重试次数的服务。 */
     @Autowired
     private SysPasswordService passwordService;
 
+    /** 查询登录用户权限的服务。 */
     @Autowired
     private SysPermissionService permissionService;
 
+    /**
+     * 查询账号、校验账号状态及密码并构建认证主体。
+     *
+     * @param username 登录账号
+     * @return 安全框架使用的用户详情
+     * @throws UsernameNotFoundException 认证接口约定的账号不存在异常
+     * @throws ServiceException 账号不存在、已删除、已停用或密码校验失败时
+     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         SysUser user = userService.selectUserByUserName(username);
@@ -54,6 +66,12 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return createLoginUser(user);
     }
 
+    /**
+     * 为用户加载菜单权限并组装登录主体。
+     *
+     * @param user 已通过认证的用户
+     * @return 包含权限信息的登录主体
+     */
     public UserDetails createLoginUser(SysUser user) {
         return new LoginUser(user.getId(), user.getSysDeptId(), user, permissionService.getMenuPermission(user));
     }

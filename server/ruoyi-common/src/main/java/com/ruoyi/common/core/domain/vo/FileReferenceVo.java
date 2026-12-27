@@ -6,13 +6,21 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+/** 引用该文件的业务记录。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class FileReferenceVo {
+    /**
+     * 引用文件的业务类型
+     *
+     * @see com.ruoyi.common.enums.FileBusinessType
+     */
     private String businessType;
+    /** 引用文件的业务记录编号 */
     private String businessId;
+    /** 引用文件的业务记录名称 */
     private String businessName;
 }

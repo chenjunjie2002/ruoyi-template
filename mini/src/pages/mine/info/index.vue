@@ -40,7 +40,13 @@ const user: Ref<Partial<ProfileUser>> = ref<Partial<ProfileUser>>({})
 const roleGroup: Ref<string> = ref<string>("")
 const postGroup: Ref<string> = ref<string>("")
 
-type ProfileField = {label: string; value: string | undefined}
+/** 个人信息页面展示的一行资料。 */
+type ProfileField = {
+  /** 资料项名称。 */
+  label: string;
+  /** 对应的显示文本。 */
+  value: string | undefined
+}
 const fields: ComputedRef<ProfileField[]> = computed<ProfileField[]>((): ProfileField[] => [
   {label: '昵称', value: user.value.nickName},
   {label: '手机号码', value: formatPhone(user.value.phonenumber)},
@@ -50,6 +56,11 @@ const fields: ComputedRef<ProfileField[]> = computed<ProfileField[]>((): Profile
   {label: '创建日期', value: parseTime(user.value.createTime) || user.value.createTime}
 ])
 
+/**
+ * 读取当前用户资料并更新加载和失败状态。
+ *
+ * @returns 个人资料回显任务
+ */
 async function getUser(): Promise<void> {
   if (loading.value) return
   loading.value = true

@@ -17,9 +17,16 @@ import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
 import lombok.experimental.UtilityClass;
 
+/** 映射角色表单、数据权限、用户授权选项和导出行。 */
 @UtilityClass
 public class SysRoleConverter {
 
+    /**
+     * 提取角色列表请求中的筛选条件。
+     *
+     * @param source 角色列表请求
+     * @return 供角色查询使用的条件对象
+     */
     public SysRoleQueryPojo sysRoleListDtoToSysRoleQueryPojo(SysRoleListDto source) {
         SysRoleQueryPojo result = new SysRoleQueryPojo();
         result.setRoleId(source.getRoleId());
@@ -43,6 +50,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 提取角色导出请求中的筛选条件。
+     *
+     * @param source 角色导出请求
+     * @return 供角色查询使用的条件对象
+     */
     public SysRoleQueryPojo sysRoleExportDtoToSysRoleQueryPojo(SysRoleExportDto source) {
         SysRoleQueryPojo result = new SysRoleQueryPojo();
         result.setRoleId(source.getRoleId());
@@ -66,6 +79,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 从新增表单提取角色的可写字段。
+     *
+     * @param source 角色新增请求
+     * @return 待新增的角色实体
+     */
     public SysRole sysRoleCreateDtoToSysRole(SysRoleCreateDto source) {
         SysRole result = new SysRole();
         result.setRoleName(source.getRoleName());
@@ -80,6 +99,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 将角色编辑请求转换为更新记录，保留原版本号。
+     *
+     * @param source 角色编辑请求
+     * @return 带主键和版本号的角色实体
+     */
     public SysRole sysRoleEditDtoToSysRole(SysRoleEditDto source) {
         SysRole result = new SysRole();
         result.setId(source.getRoleId());
@@ -96,6 +121,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 映射角色数据范围、部门树联动设置及所选部门。
+     *
+     * @param source 角色数据权限请求
+     * @return 带角色编号和版本号的授权记录
+     */
     public SysRole sysRoleScopeDtoToSysRole(SysRoleScopeDto source) {
         SysRole result = new SysRole();
         result.setId(source.getRoleId());
@@ -106,6 +137,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 提取角色启停操作需要的标识、版本和目标状态。
+     *
+     * @param source 角色状态变更请求
+     * @return 用于更新状态的角色实体
+     */
     public SysRole sysRoleStatusDtoToSysRole(SysRoleStatusDto source) {
         SysRole result = new SysRole();
         result.setId(source.getRoleId());
@@ -114,6 +151,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 提取角色列表所需的展示字段。
+     *
+     * @param source 角色实体
+     * @return 角色列表项，源对象为空时返回 null
+     */
     public SysRoleListVo sysRoleToSysRoleListVo(SysRole source) {
         if (source == null) {
             return null;
@@ -138,6 +181,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 将角色实体转换为详情，保留编辑所需的版本号。
+     *
+     * @param source 角色实体
+     * @return 角色详情，源对象为空时返回 null
+     */
     public SysRoleDetailVo sysRoleToSysRoleDetailVo(SysRole source) {
         if (source == null) {
             return null;
@@ -162,6 +211,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 提取角色选择器需要的字段。
+     *
+     * @param source 角色实体
+     * @return 角色选项，源对象为空时返回 null
+     */
     public SysRoleOptionVo sysRoleToSysRoleOptionVo(SysRole source) {
         if (source == null) {
             return null;
@@ -177,6 +232,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 提取用户详情中的角色选项。
+     *
+     * @param source 角色实体
+     * @return 角色选项，源对象为空时返回 null
+     */
     public SysUserDetailVo.RoleVo sysRoleToSysUserDetailVoRoleVo(SysRole source) {
         if (source == null) {
             return null;
@@ -200,6 +261,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 提取用户角色授权页中的带授权标记的角色选项。
+     *
+     * @param source 角色实体
+     * @return 带授权标记的角色选项，源对象为空时返回 null
+     */
     public SysUserAuthRoleVo.RoleVo sysRoleToSysUserAuthRoleVoRoleVo(SysRole source) {
         if (source == null) {
             return null;
@@ -223,6 +290,12 @@ public class SysRoleConverter {
         return result;
     }
 
+    /**
+     * 按 Excel 模板组装角色导出行。
+     *
+     * @param source 角色实体
+     * @return 一行角色导出数据
+     */
     public SysRoleExportPojo sysRoleToSysRoleExportPojo(SysRole source) {
         SysRoleExportPojo row = new SysRoleExportPojo();
         row.setRoleId(source.getId());

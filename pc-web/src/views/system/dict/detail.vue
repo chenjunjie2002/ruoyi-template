@@ -103,13 +103,22 @@ import {useTableQuery} from '@/utils/ruoyi'
 
 const props: Readonly<{visible: boolean, row: SysDictType}> = defineProps({
   visible: {type: Boolean, default: false},
-  row: {type: Object as PropType<SysDictType>, default: (): SysDictType => ({})}
+  row: {
+    type: Object as PropType<SysDictType>,
+    /**
+     * 在缺少字典行输入时创建独立的空对象。
+     *
+     * @returns 空字典类型记录
+     */
+    default: (): SysDictType => ({})
+  }
 })
 
 const emit: (event: 'update:visible', value: boolean) => void = defineEmits(['update:visible'])
 
 const activeTab: Ref<string> = ref<string>("data")
 const {loading, failure, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+/** 拼接字典预览数据时每次读取的最大条数。 */
 const previewPageSize: number = 100
 const dataList: Ref<SysDictData[]> = ref<SysDictData[]>([])
 
@@ -125,11 +134,17 @@ watch((): boolean => props.visible, (val: boolean): void => {
   }
 })
 
+/**
+ * 按页读完当前类型的字典项后统一更新预览与统计。
+ *
+ * @returns 完整预览的加载任务，未指定类型时返回 undefined
+ */
 function loadData(): Promise<void> | undefined {
   const dictType: string | undefined = props.row.dictType
   if (!dictType) return
   // 统计和预览使用同一批完整数据，中途失败不展示部分统计。
   return loadTable<SysDictData[]>({dictType}, async (): Promise<SysDictData[]> => {
+    // 按预览页大小读取指定页的字典项。
     const read: (pageNum: number) => Promise<PageRes<SysDictData>> = (pageNum: number): Promise<PageRes<SysDictData>> => listData({dictType, pageSize: previewPageSize, pageNum})
     const {data, pages}: PageRes<SysDictData> = await read(1)
     for (let page: number = 2; page <= pages; page++) {

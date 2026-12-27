@@ -16,6 +16,11 @@ import static com.google.code.kaptcha.Constants.*;
  */
 @Configuration
 public class CaptchaConfig {
+    /**
+     * 配置字符型验证码图片和字符生成规则。
+     *
+     * @return 字符验证码生成器
+     */
     @Bean(name = "captchaProducer")
     public DefaultKaptcha getKaptchaBean() {
         DefaultKaptcha defaultKaptcha = new DefaultKaptcha();
@@ -43,6 +48,11 @@ public class CaptchaConfig {
         return defaultKaptcha;
     }
 
+    /**
+     * 配置算术题验证码图片并绑定题目生成器。
+     *
+     * @return 算术验证码生成器
+     */
     @Bean(name = "captchaProducerMath")
     public DefaultKaptcha getKaptchaBeanMath() {
         DefaultKaptcha defaultKaptcha = new DefaultKaptcha();

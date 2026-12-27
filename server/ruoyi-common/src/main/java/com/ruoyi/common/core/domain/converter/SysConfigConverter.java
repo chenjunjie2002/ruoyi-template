@@ -12,9 +12,16 @@ import com.ruoyi.common.core.domain.vo.SysConfigDetailVo;
 import com.ruoyi.common.core.domain.vo.SysConfigListVo;
 import lombok.experimental.UtilityClass;
 
+/** 映射系统参数的查询条件、编辑资料和导出行。 */
 @UtilityClass
 public class SysConfigConverter {
 
+    /**
+     * 提取系统参数列表请求中的筛选条件。
+     *
+     * @param source 系统参数列表请求
+     * @return 供系统参数查询使用的条件对象
+     */
     public SysConfigQueryPojo sysConfigListDtoToSysConfigQueryPojo(SysConfigListDto source) {
         SysConfigQueryPojo result = new SysConfigQueryPojo();
         result.setConfigName(source.getConfigName());
@@ -34,6 +41,12 @@ public class SysConfigConverter {
         return result;
     }
 
+    /**
+     * 提取系统参数导出请求中的筛选条件。
+     *
+     * @param source 系统参数导出请求
+     * @return 供系统参数查询使用的条件对象
+     */
     public SysConfigQueryPojo sysConfigExportDtoToSysConfigQueryPojo(SysConfigExportDto source) {
         SysConfigQueryPojo result = new SysConfigQueryPojo();
         result.setConfigName(source.getConfigName());
@@ -53,6 +66,12 @@ public class SysConfigConverter {
         return result;
     }
 
+    /**
+     * 从新增表单提取系统参数的可写字段。
+     *
+     * @param source 系统参数新增请求
+     * @return 待新增的系统参数实体
+     */
     public SysConfig sysConfigCreateDtoToSysConfig(SysConfigCreateDto source) {
         SysConfig result = new SysConfig();
         result.setConfigName(source.getConfigName());
@@ -63,6 +82,12 @@ public class SysConfigConverter {
         return result;
     }
 
+    /**
+     * 将系统参数编辑请求转换为更新记录，保留原版本号。
+     *
+     * @param source 系统参数编辑请求
+     * @return 带主键和版本号的系统参数实体
+     */
     public SysConfig sysConfigEditDtoToSysConfig(SysConfigEditDto source) {
         SysConfig result = new SysConfig();
         result.setId(source.getConfigId());
@@ -75,6 +100,12 @@ public class SysConfigConverter {
         return result;
     }
 
+    /**
+     * 提取系统参数列表所需的展示字段。
+     *
+     * @param source 系统参数实体
+     * @return 系统参数列表项，源对象为空时返回 null
+     */
     public SysConfigListVo sysConfigToSysConfigListVo(SysConfig source) {
         if (source == null) {
             return null;
@@ -94,6 +125,12 @@ public class SysConfigConverter {
         return result;
     }
 
+    /**
+     * 将系统参数实体转换为详情，保留编辑所需的版本号。
+     *
+     * @param source 系统参数实体
+     * @return 系统参数详情，源对象为空时返回 null
+     */
     public SysConfigDetailVo sysConfigToSysConfigDetailVo(SysConfig source) {
         if (source == null) {
             return null;
@@ -113,6 +150,12 @@ public class SysConfigConverter {
         return result;
     }
 
+    /**
+     * 按 Excel 模板组装系统参数导出行。
+     *
+     * @param source 系统参数实体
+     * @return 一行系统参数导出数据
+     */
     public SysConfigExportPojo sysConfigToSysConfigExportPojo(SysConfig source) {
         SysConfigExportPojo row = new SysConfigExportPojo();
         row.setConfigId(source.getId());

@@ -15,9 +15,16 @@ import lombok.experimental.UtilityClass;
 
 import java.util.List;
 
+/** 映射菜单编辑资料及菜单树和角色授权树的节点。 */
 @UtilityClass
 public class SysMenuConverter {
 
+    /**
+     * 提取菜单列表请求中的筛选条件。
+     *
+     * @param source 菜单列表请求
+     * @return 供菜单查询使用的条件对象
+     */
     public SysMenuQueryPojo sysMenuListDtoToSysMenuQueryPojo(SysMenuListDto source) {
         SysMenuQueryPojo result = new SysMenuQueryPojo();
         result.setMenuName(source.getMenuName());
@@ -45,6 +52,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 提取菜单树的筛选条件。
+     *
+     * @param source 菜单选择树请求
+     * @return 供查询菜单节点的条件对象
+     */
     public SysMenuQueryPojo sysMenuTreeDtoToSysMenuQueryPojo(SysMenuTreeDto source) {
         SysMenuQueryPojo result = new SysMenuQueryPojo();
         result.setMenuName(source.getMenuName());
@@ -72,6 +85,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 从新增表单提取菜单的可写字段。
+     *
+     * @param source 菜单新增请求
+     * @return 待新增的菜单实体
+     */
     public SysMenu sysMenuCreateDtoToSysMenu(SysMenuCreateDto source) {
         SysMenu result = new SysMenu();
         result.setMenuName(source.getMenuName());
@@ -92,6 +111,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 将菜单编辑请求转换为更新记录，保留原版本号。
+     *
+     * @param source 菜单编辑请求
+     * @return 带主键和版本号的菜单实体
+     */
     public SysMenu sysMenuEditDtoToSysMenu(SysMenuEditDto source) {
         SysMenu result = new SysMenu();
         result.setId(source.getMenuId());
@@ -114,6 +139,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 提取菜单列表所需的展示字段。
+     *
+     * @param source 菜单实体
+     * @return 菜单列表项，源对象为空时返回 null
+     */
     public SysMenuListVo sysMenuToSysMenuListVo(SysMenu source) {
         if (source == null) {
             return null;
@@ -144,6 +175,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 将菜单实体转换为详情，保留编辑所需的版本号。
+     *
+     * @param source 菜单实体
+     * @return 菜单详情，源对象为空时返回 null
+     */
     public SysMenuDetailVo sysMenuToSysMenuDetailVo(SysMenu source) {
         if (source == null) {
             return null;
@@ -174,6 +211,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 递归转换菜单选择树，保留禁用状态。
+     *
+     * @param source 菜单树节点
+     * @return 包含下级菜单的选择项，叶节点的子列表为空
+     */
     public SysMenuTreeVo treeSelectToSysMenuTreeVo(TreeSelect source) {
         SysMenuTreeVo result = new SysMenuTreeVo();
         result.setId(source.getId());
@@ -184,6 +227,12 @@ public class SysMenuConverter {
         return result;
     }
 
+    /**
+     * 递归转换角色授权用的菜单树。
+     *
+     * @param source 菜单树节点
+     * @return 可供角色勾选的节点，叶节点的子列表为空
+     */
     public SysRoleMenuTreeVo.MenuVo treeSelectToSysRoleMenuTreeVoMenuVo(TreeSelect source) {
         SysRoleMenuTreeVo.MenuVo result = new SysRoleMenuTreeVo.MenuVo();
         result.setId(source.getId());

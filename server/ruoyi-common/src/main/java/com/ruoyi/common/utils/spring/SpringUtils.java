@@ -20,20 +20,24 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Component
 public final class SpringUtils implements BeanFactoryPostProcessor, ApplicationContextAware {
-    /**
-     * Spring应用上下文环境
-     */
+    /** 提供 Bean 名称及类型查询的工厂。 */
     private static ConfigurableListableBeanFactory beanFactory;
 
+    /** 当前 Spring 应用上下文。 */
     private static ApplicationContext applicationContext;
 
-    /** 业务与审计一并提交后再更新缓存，回滚时不发布未提交的数据。 */
+    /**
+     * 将操作推迟到当前事务提交后执行，未开启事务时立即执行。
+     *
+     * @param action 提交成功后要执行的操作
+     */
     public static void afterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             action.run();
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            /** 事务成功提交后执行注册的操作。 */
             @Override
             public void afterCommit() {
                 action.run();
@@ -41,23 +45,35 @@ public final class SpringUtils implements BeanFactoryPostProcessor, ApplicationC
         });
     }
 
+    /**
+     * 保存容器的 Bean 工厂，供静态查询方法使用。
+     *
+     * @param beanFactory 当前容器的 Bean 工厂
+     * @throws BeansException 初始化 Spring 容器回调失败时
+     */
     @Override
     public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) throws BeansException {
         SpringUtils.beanFactory = beanFactory;
     }
 
+    /**
+     * 记录应用上下文，供后续读取环境配置。
+     *
+     * @param applicationContext Spring 应用上下文
+     * @throws BeansException 初始化 Spring 容器回调失败时
+     */
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
         SpringUtils.applicationContext = applicationContext;
     }
 
     /**
-     * 获取对象
+     * 通过名称从容器获取 Bean。
      *
-     * @param name
-     * @return Object 一个以所给名字注册的bean的实例
-     * @throws org.springframework.beans.BeansException
-     *
+     * @param <T> 期望的 Bean 类型
+     * @param name Bean 名称或别名
+     * @return 对应的 Bean 实例
+     * @throws BeansException 找不到匹配的 Bean 或实例创建失败时
      */
     @SuppressWarnings("unchecked")
     public static <T> T getBean(String name) throws BeansException {
@@ -65,12 +81,12 @@ public final class SpringUtils implements BeanFactoryPostProcessor, ApplicationC
     }
 
     /**
-     * 获取类型为requiredType的对象
+     * 按类型从容器查找 Bean。
      *
-     * @param clz
-     * @return
-     * @throws org.springframework.beans.BeansException
-     *
+     * @param <T> 期望的 Bean 类型
+     * @param clz 期望的 Bean 类型
+     * @return 满足类型要求的 Bean 实例
+     * @throws BeansException 找不到匹配的 Bean 或实例创建失败时
      */
     public static <T> T getBean(Class<T> clz) throws BeansException {
         T result = (T) beanFactory.getBean(clz);
@@ -78,54 +94,54 @@ public final class SpringUtils implements BeanFactoryPostProcessor, ApplicationC
     }
 
     /**
-     * 如果BeanFactory包含一个与所给名称匹配的bean定义，则返回true
+     * 检查容器是否已注册指定名称的 Bean。
      *
-     * @param name
-     * @return boolean
+     * @param name Bean 名称
+     * @return 可以按该名称查找时为 true
      */
     public static boolean containsBean(String name) {
         return beanFactory.containsBean(name);
     }
 
     /**
-     * 判断以给定名字注册的bean定义是一个singleton还是一个prototype。 如果与给定名字相应的bean定义没有被找到，将会抛出一个异常（NoSuchBeanDefinitionException）
+     * 判断容器中指定 Bean 的作用域。
      *
-     * @param name
-     * @return boolean
-     * @throws org.springframework.beans.factory.NoSuchBeanDefinitionException
-     *
+     * @param name Bean 名称
+     * @return 采用单例作用域时为 true
+     * @throws NoSuchBeanDefinitionException 容器中没有注册指定名称的 Bean 时
      */
     public static boolean isSingleton(String name) throws NoSuchBeanDefinitionException {
         return beanFactory.isSingleton(name);
     }
 
     /**
-     * @param name
-     * @return Class 注册对象的类型
-     * @throws org.springframework.beans.factory.NoSuchBeanDefinitionException
+     * 查询指定名称对应的 Bean 类型。
      *
+     * @param name Bean 名称
+     * @return 容器推断的类型，无法确定时可为空
+     * @throws NoSuchBeanDefinitionException 容器中没有注册指定名称的 Bean 时
      */
     public static Class<?> getType(String name) throws NoSuchBeanDefinitionException {
         return beanFactory.getType(name);
     }
 
     /**
-     * 如果给定的bean名字在bean定义中有别名，则返回这些别名
+     * 列出容器为指定 Bean 注册的别名。
      *
-     * @param name
-     * @return
-     * @throws org.springframework.beans.factory.NoSuchBeanDefinitionException
-     *
+     * @param name Bean 名称
+     * @return 所有已注册的别名
+     * @throws NoSuchBeanDefinitionException 容器中没有注册指定名称的 Bean 时
      */
     public static String[] getAliases(String name) throws NoSuchBeanDefinitionException {
         return beanFactory.getAliases(name);
     }
 
     /**
-     * 获取aop代理对象
+     * 核对调用方与当前 AOP 代理的目标类型，支持同类方法间调用。
      *
-     * @param invoker
-     * @return
+     * @param <T> 待代理对象的类型
+     * @param invoker 当前方法的调用实例
+     * @return 目标类型一致时返回当前代理，否则返回调用实例
      */
     @SuppressWarnings("unchecked")
     public static <T> T getAopProxy(T invoker) {
@@ -137,9 +153,9 @@ public final class SpringUtils implements BeanFactoryPostProcessor, ApplicationC
     }
 
     /**
-     * 获取当前的环境配置，无配置返回null
+     * 从 Spring 环境读取当前激活的配置。
      *
-     * @return 当前的环境配置
+     * @return 已激活的环境名列表，未激活时为空数组
      */
     public static String[] getActiveProfiles() {
         return applicationContext.getEnvironment().getActiveProfiles();

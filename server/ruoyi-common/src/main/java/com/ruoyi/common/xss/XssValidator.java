@@ -11,6 +11,13 @@ import jakarta.validation.ConstraintValidatorContext;
  * @author ruoyi
  */
 public class XssValidator implements ConstraintValidator<Xss, String> {
+    /**
+     * 校验非空文本是否能原样通过 HTML 内容清理。
+     *
+     * @param value 待校验的字符串
+     * @param constraintValidatorContext 约束校验上下文
+     * @return 文本为空白或清理前后相同时为 true
+     */
     @Override
     public boolean isValid(String value, ConstraintValidatorContext constraintValidatorContext) {
         if (StringUtils.isBlank(value)) {
@@ -19,6 +26,12 @@ public class XssValidator implements ConstraintValidator<Xss, String> {
         return !containsHtml(value);
     }
 
+    /**
+     * 比较文本清理前后的内容。
+     *
+     * @param value 待检查的字符串
+     * @return 过滤器改写了文本时为 true
+     */
     public static boolean containsHtml(String value) {
         // 如果清洗后和原文不一致，说明包含危险内容
         String cleaned = EscapeUtil.clean(value);

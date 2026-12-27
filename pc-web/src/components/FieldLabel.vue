@@ -13,7 +13,11 @@ import type {FieldIcon} from '@shared/field-icons'
 import type {ComputedRef} from 'vue'
 import {fieldIcon} from '@shared/field-icons'
 
-interface Props {label: string}
+/** 字段标题及图标匹配所需的标签。 */
+interface Props {
+  /** 用于显示和匹配字段图标的名称。 */
+  label: string
+}
 const props: Readonly<Props> = defineProps<Props>()
 const icon: ComputedRef<FieldIcon> = computed<FieldIcon>((): FieldIcon => fieldIcon(props.label))
 </script>

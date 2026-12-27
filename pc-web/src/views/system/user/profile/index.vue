@@ -77,9 +77,13 @@ const route: RouteLocationNormalizedLoaded = useRoute()
 const account: ReturnType<typeof useUserStore> = useUserStore()
 const selectedTab: Ref<string> = ref<string>("userinfo")
 
+/** 当前账号的个人中心资料。 */
 interface UserProfileState {
+  /** 个人基本资料和版本号 */
   user: SysUser
+  /** 所属角色名称 */
   roleGroup: string
+  /** 所属岗位名称 */
   postGroup: string
 }
 
@@ -89,14 +93,27 @@ const state: UserProfileState = reactive<UserProfileState>({
   postGroup: ''
 })
 
+/** 切换资料页签前用于检查编辑状态的组件接口。 */
 interface ProfileEditor {
+  /**
+   * 检查当前页签是否有待保存的修改。
+   *
+   * @returns 有未保存内容时为 true
+   */
   changed(): boolean
+  /** 是否正在保存 */
   saving: boolean
+  /** 丢弃本页签尚未提交的编辑内容。 */
   reset(): void
 }
 const info: Ref<ProfileEditor | undefined> = ref<ProfileEditor>()
 const password: Ref<ProfileEditor | undefined> = ref<ProfileEditor>()
 const avatar: Ref<ProfileEditor | undefined> = ref<ProfileEditor>()
+/**
+ * 收集基本资料、密码和头像的编辑器引用。
+ *
+ * @returns 所有编辑器，尚未挂载的组件为空
+ */
 function editors(): (ProfileEditor | undefined)[] {
   return [info.value, password.value, avatar.value]
 }
@@ -106,6 +123,12 @@ protectEditor((): boolean => editors().some((editor: ProfileEditor | undefined):
 
 const loading: Ref<boolean> = ref<boolean>(false)
 const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
+/**
+ * 读取当前账号资料并忽略过时的版本，头像或密码保存后保护基本资料草稿。
+ *
+ * @param afterAccountChange - 是否由头像或密码保存触发刷新
+ * @returns 资料查询与编辑状态同步任务
+ */
 async function getUser(afterAccountChange: boolean = false): Promise<void> {
   if (loading.value) return
   loading.value = true

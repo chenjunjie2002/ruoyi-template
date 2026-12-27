@@ -1,8 +1,14 @@
 import {animate} from 'motion/mini'
 import {playGlassRipple} from '@shared/liquid-metal'
 
+/** PC 未指定自定义主题色时使用的默认颜色。 */
 export const DEFAULT_THEME: string = '#272729'
 
+/**
+ * 将自定义主题色应用到文档根节点，使用默认颜色时清除覆盖值。
+ *
+ * @param theme - 目标主题颜色
+ */
 export function handleThemeStyle(theme: string): void {
     const root: HTMLElement = document.documentElement
     const custom: boolean = Boolean(theme && theme.toLowerCase() !== DEFAULT_THEME)
@@ -15,6 +21,7 @@ export function handleThemeStyle(theme: string): void {
 }
 
 // 委托到文档，弹出的菜单和虚拟表格复用的行都不需要单独绑定事件。
+/** 支持指针悬停和点击效果的元素选择器。 */
 const targets: string = [
     'button', 'a[href]:not(.tag-link)', '[role="button"]', '.el-menu-item', '.el-sub-menu__title',
     '.el-tabs__item', '.tags-view-item', '.right-menu-item.hover-effect', '.hamburger-container',
@@ -23,9 +30,16 @@ const targets: string = [
     '.el-table-v2__row', '.el-table-v2__expand-icon', '.el-table-v2__header-cell.is-sortable',
     '.el-input__wrapper', '.el-select__wrapper', '.el-textarea__inner', '.el-card', '.thumbnail-grid article'
 ].join(',')
+/** 需要跳过动效的禁用、加载状态选择器。 */
 const disabled: ":disabled, [aria-disabled=\"true\"], .is-disabled, .is-loading, .disabled" = ':disabled, [aria-disabled="true"], .is-disabled, .is-loading, .disabled'
+/** 需要特殊处理的输入控件外层选择器。 */
 const fields: string = '.el-input__wrapper, .el-select__wrapper, .el-textarea__inner'
 
+/**
+ * 统一监听页面内的指针操作，为可交互元素应用反馈。
+ *
+ * @returns 停止事件监听并清理动效的函数
+ */
 export function enableGlassMotion(): () => void {
     const reduced: MediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)')
     const controller: AbortController = new AbortController()

@@ -144,7 +144,13 @@ const scrollPaneRef: Ref<InstanceType<typeof ScrollPane> | undefined> = ref<Inst
 const canScrollLeft: Ref<boolean> = ref<boolean>(false)
 const canScrollRight: Ref<boolean> = ref<boolean>(false)
 const isFullscreen: Ref<boolean> = ref<boolean>(false)
-type HiddenElement = {el: HTMLElement | null, originalDisplay: string}
+/** 内容区进入全屏前保存的元素显隐状态。 */
+type HiddenElement = {
+  /** 暂时隐藏的页面元素。 */
+  el: HTMLElement | null,
+  /** 进入全屏前的 display 样式。 */
+  originalDisplay: string
+}
 const hiddenElements: Ref<HiddenElement[]> = ref<HiddenElement[]>([])
 
 const route: RouteLocationNormalizedLoaded = useRoute()
@@ -185,12 +191,18 @@ onBeforeUnmount((): void => {
   if (isFullscreen.value) toggleFullscreen()
 })
 
+/** 尺寸变化时关闭菜单，更新滚动箭头并重新定位当前标签。 */
 function handleResize(): void {
   closeMenu()
   updateArrowState()
   moveToCurrentTag()
 }
 
+/**
+ * 在非输入法组字状态下响应 Esc 关闭菜单。
+ *
+ * @param event - 全局键盘事件
+ */
 function handleKeyDown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
   if (visible.value) {
@@ -204,6 +216,12 @@ function handleKeyDown(event: KeyboardEvent): void {
 }
 
 // 方向键只移动焦点，回车沿用链接跳转，关闭仍经过页面离开守卫。
+/**
+ * 处理标签页的键盘导航和快捷操作。
+ *
+ * @param tag - 当前标签页
+ * @param event - 标签上的键盘事件
+ */
 function onTagKey(tag: View, event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return
   if (event.key === 'Delete' && !isAffix(tag)) {
@@ -217,6 +235,15 @@ function onTagKey(tag: View, event: KeyboardEvent): void {
   moveFocus(links, index, event, 'ArrowLeft', 'ArrowRight')
 }
 
+/**
+ * 按导航键在标签或菜单项之间移动焦点。
+ *
+ * @param items - 可聚焦的元素
+ * @param index - 当前元素索引
+ * @param event - 键盘事件
+ * @param previous - 移至上一项的按键
+ * @param next - 移至下一项的按键
+ */
 function moveFocus(items: NodeListOf<HTMLElement>, index: number, event: KeyboardEvent, previous: string, next: string): void {
   const count: number = items.length
   const target: number = {[previous]: index - 1, [next]: index + 1, Home: 0, End: count - 1}[event.key]
@@ -225,6 +252,11 @@ function moveFocus(items: NodeListOf<HTMLElement>, index: number, event: Keyboar
   items[(target + count) % count]?.focus()
 }
 
+/**
+ * 在右键菜单内响应键盘导航。
+ *
+ * @param event - 菜单按键事件
+ */
 function onMenuKey(event: KeyboardEvent): void {
   const item: EventTarget | null = event.target
   if (!(item instanceof HTMLElement) || !contextMenu.value) return
@@ -240,22 +272,53 @@ function onMenuKey(event: KeyboardEvent): void {
   }
 }
 
+/**
+ * 按当前路由判断标签是否激活。
+ *
+ * @param r - 待检查的标签
+ * @returns 路径与当前路由一致时为 true
+ */
 function isActive(r: View): boolean {
   return r.path === route.path
 }
 
+/**
+ * 判断标签是否配置为固定显示。
+ *
+ * @param tag - 标签页
+ * @returns 固定标签返回 true
+ */
 function isAffix(tag: View): boolean {
   return !!tag?.meta?.affix
 }
 
+/**
+ * 判断目标是否位于标签列表首位。
+ *
+ * @param tag - 待检查的标签，默认取当前菜单目标
+ * @returns 位于首位时为 true
+ */
 function isFirstView(tag: typeof selectedTag.value = selectedTag.value): boolean {
   return visitedViews.value.findIndex((item: View): boolean => item.path === tag.path) <= 1
 }
 
+/**
+ * 判断目标是否位于标签列表末位。
+ *
+ * @param tag - 待检查的标签，默认取当前菜单目标
+ * @returns 位于末位时为 true
+ */
 function isLastView(tag: typeof selectedTag.value = selectedTag.value): boolean {
   return tag.path === visitedViews.value.at(-1)?.path
 }
 
+/**
+ * 递归提取配置为固定标签的路由并补全路径。
+ *
+ * @param routes - 待遍历的路由
+ * @param basePath - 上级路径
+ * @returns 应固定显示的标签页
+ */
 function filterAffixTags(routes: AppRoute[], basePath: string = ''): View[] {
   const tags: View[] = []
   routes.forEach((route: AppRoute): void => {
@@ -278,6 +341,7 @@ function filterAffixTags(routes: AppRoute[], basePath: string = ''): View[] {
   return tags
 }
 
+/** 恢复持久化标签并装载固定标签。 */
 function initTags(): void {
   if (tagsViewPersist.value) {
     useTagsViewStore().loadPersistedViews()
@@ -291,6 +355,7 @@ function initTags(): void {
   }
 }
 
+/** 把当前有名称的路由加入已访问标签列表。 */
 function addTags(): void {
   const {name}: typeof route = route
   if (name) {
@@ -298,6 +363,7 @@ function addTags(): void {
   }
 }
 
+/** 等待标签渲染后将当前页面定位到可见区域。 */
 function moveToCurrentTag(): void {
   nextTick((): void => {
     for (const r of visitedViews.value) {
@@ -311,16 +377,19 @@ function moveToCurrentTag(): void {
   })
 }
 
+/** 在左侧仍有内容时滚动到起点。 */
 function scrollLeft(): void {
   if (!canScrollLeft.value) return
   scrollPaneRef.value?.scrollToStart()
 }
 
+/** 在右侧仍有内容时滚动到末尾。 */
 function scrollRight(): void {
   if (!canScrollRight.value) return
   scrollPaneRef.value?.scrollToEnd()
 }
 
+/** 在布局更新后重新计算两侧滚动箭头状态。 */
 function updateArrowState(): void {
   nextTick((): void => {
     if (scrollPaneRef.value) {
@@ -331,6 +400,7 @@ function updateArrowState(): void {
   })
 }
 
+/** 切换内容区全屏状态并恢复相关元素的显隐。 */
 function toggleFullscreen(): void {
   const mainContainer: HTMLElement | null = document.querySelector('.main-container') as HTMLElement | null
   const navbar: HTMLElement | null = document.querySelector('.navbar') as HTMLElement | null
@@ -367,6 +437,11 @@ function toggleFullscreen(): void {
   }
 }
 
+/**
+ * 在下拉菜单的目标标签上执行选定动作。
+ *
+ * @param command - 选中的菜单命令
+ */
 function handleDropdownCommand(command: string): void {
   const tag: typeof selectedDropdownTag.value = selectedDropdownTag.value
   selectedTag.value = tag
@@ -395,6 +470,11 @@ function handleDropdownCommand(command: string): void {
   }
 }
 
+/**
+ * 重新加载指定标签并处理内嵌页面缓存。
+ *
+ * @param view - 要刷新的标签
+ */
 function refreshSelectedTag(view: View): void {
   tab.refreshPage(view)
   if (route.meta.link) {
@@ -402,6 +482,13 @@ function refreshSelectedTag(view: View): void {
   }
 }
 
+/**
+ * 关闭指定标签，可在关闭后恢复键盘焦点。
+ *
+ * @param view - 要关闭的标签
+ * @param restoreFocus - 关闭后是否恢复焦点
+ * @returns 关闭页面及焦点恢复任务
+ */
 async function closeSelectedTag(view: View, restoreFocus: boolean = false): Promise<void> {
   await tab.closePage(view)
   if (!restoreFocus || visitedViews.value.some((item: View): boolean => item.path === view.path)) return
@@ -409,6 +496,12 @@ async function closeSelectedTag(view: View, restoreFocus: boolean = false): Prom
   container.value?.querySelector<HTMLElement>('.active .tag-link')?.focus()
 }
 
+/**
+ * 关闭当前选中标签一侧可关闭的页面。
+ *
+ * @param right - 为 true 时关闭右侧，否则关闭左侧
+ * @returns 批量关闭任务
+ */
 async function closeRange(right: boolean): Promise<void> {
   const tags: View[] = useTagsViewStore().visitedViews
   const index: number = tags.findIndex((tag: View): boolean => tag.path === selectedTag.value.path)
@@ -419,25 +512,52 @@ async function closeRange(right: boolean): Promise<void> {
   else tab.closeLeftPage(selectedTag.value)
 }
 
+/**
+ * 关闭当前标签右侧可关闭的页面。
+ *
+ * @returns 右侧页面关闭任务
+ */
 function closeRightTags(): Promise<void> {
   return closeRange(true)
 }
 
+/**
+ * 关闭当前标签左侧可关闭的页面。
+ *
+ * @returns 左侧页面关闭任务
+ */
 function closeLeftTags(): Promise<void> {
   return closeRange(false)
 }
 
+/**
+ * 只保留选中页与固定页，必要时先切换路由。
+ *
+ * @returns 其他页面关闭任务
+ */
 async function closeOthersTags(): Promise<void> {
   if (!isActive(selectedTag.value) && await router.push(selectedTag.value)) return
   await tab.closeOtherPage(selectedTag.value)
   moveToCurrentTag()
 }
 
+/**
+ * 关闭所有可关闭的标签并确保有可见页面。
+ *
+ * @param _view - 菜单传入的目标标签，本操作作用于全部页面
+ * @returns 全部可关闭页面的关闭任务
+ */
 async function closeAllTags(_view: View): Promise<void> {
   if (!affixTags.value.some((tag: View): boolean => tag.path === route.path) && await router.push('/')) return
   await tab.closeAllPage()
 }
 
+/**
+ * 记录目标标签和原始焦点，定位并打开右键菜单。
+ *
+ * @param tag - 右键目标标签
+ * @param e - 鼠标右键事件
+ */
 function openMenu(tag: View, e: MouseEvent): void {
   contextAnchor = (e.currentTarget as HTMLElement).querySelector('.tag-link')
   left.value = e.clientX
@@ -453,10 +573,12 @@ function openMenu(tag: View, e: MouseEvent): void {
   })
 }
 
+/** 隐藏当前标签页的右键菜单。 */
 function closeMenu(): void {
   visible.value = false
 }
 
+/** 标签栏滚动时关闭菜单并更新箭头状态。 */
 function handleScroll(): void {
   closeMenu()
   updateArrowState()

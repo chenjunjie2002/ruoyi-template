@@ -25,25 +25,34 @@ import java.util.concurrent.TimeUnit;
  */
 @Configuration
 public class ResourcesConfig implements WebMvcConfigurer {
+    /** 拦截重复表单提交的处理器。 */
     @Autowired
     private RepeatSubmitInterceptor repeatSubmitInterceptor;
+    /** 关联当前 HTTP 请求与操作日志的拦截器。 */
     @Autowired
     private LogAspect logAspect;
 
+    /**
+     * 映射本地公开文件与 Swagger UI 的静态资源路径。
+     *
+     * @param registry MVC 静态资源注册表
+     */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        /** 本地文件上传路径 */
+        // 将公开文件访问路径映射到本地上传目录。
         registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/**")
                 .addResourceLocations("file:" + RuoYiConfig.getProfile() + "/");
 
-        /** swagger配置 */
+        // 为 Swagger UI 静态资源设置缓存时间。
         registry.addResourceHandler("/swagger-ui/**")
                 .addResourceLocations("classpath:/META-INF/resources/webjars/springfox-swagger-ui/")
                 .setCacheControl(CacheControl.maxAge(5, TimeUnit.HOURS).cachePublic());
     }
 
     /**
-     * 自定义拦截规则
+     * 依次注册操作日志和重复提交拦截器。
+     *
+     * @param registry MVC 拦截器注册表
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -52,7 +61,9 @@ public class ResourcesConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 跨域配置
+     * 配置跨域请求、预检缓存及前端可读取的链路标识响应头。
+     *
+     * @return 应用于请求路径的跨域过滤器
      */
     @Bean
     public CorsFilter corsFilter() {

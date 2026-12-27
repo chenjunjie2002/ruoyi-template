@@ -82,32 +82,71 @@ import static com.ruoyi.common.constant.OperLogConstants.*;
 @Log4j2
 @RequiredArgsConstructor
 public class LogAspect implements HandlerInterceptor, Capability, SmartInitializingSingleton {
+    /** 存放当前操作日志的请求属性名。 */
     public static final String REQUEST_LOG = LogAspect.class.getName() + ".entry";
+    /** 当前线程的调用链上下文。 */
     private static final ThreadLocal<CallContext> CALL = new ThreadLocal<CallContext>();
+    /** 当前线程正在发送的 Feign 调用记录。 */
     private static final ThreadLocal<SysOperLog> OUTBOUND = new ThreadLocal<SysOperLog>();
+    /** 异步投递已完成操作日志的服务。 */
     private final AsyncFactory delivery;
+    /** 序列化日志中结构化数据的 JSON 映射器。 */
     private final ObjectMapper mapper;
+    /** 用于检查日志注解声明位置的 Bean 工厂。 */
     private final ConfigurableListableBeanFactory beans;
 
+    /** 记录到调用链节点的应用名称。 */
     @Value("${spring.application.name:${ruoyi.name}}")
     private String serviceName;
 
-    /** 只保存不可变值。子任务继承提交瞬间的前序节点，完成后仅推进本分支。 */
+    /**
+     * 当前分支的不可变调用上下文。子任务继承提交时的前序节点，完成后仅推进本分支。
+     *
+     * @param traceId 贯穿整条调用链的标识
+     * @param parentId 当前调用的父节点标识
+     * @param previousId 当前分支上一次调用的节点标识
+     * @param ip 发起操作的客户端 IP 地址
+     * @param userName 发起操作的用户账号
+     * @param deptName 操作用户所属部门名称
+     * @param job 是否来自调度任务
+     */
     public record CallContext(String traceId, String parentId, String previousId,
                               String ip, String userName, String deptName, boolean job) {
+        /**
+         * 进入当前节点，为子调用建立父节点和起始前序节点。
+         *
+         * @param nodeId 刚创建的操作编号
+         * @return 继承链路和身份的子调用上下文
+         */
         CallContext enter(String nodeId) {
             return new CallContext(traceId, nodeId, nodeId, ip, userName, deptName, job);
         }
 
+        /**
+         * 在当前分支更新前序节点，保持父节点不变。
+         *
+         * @param nodeId 刚完成的操作编号
+         * @return 供同一分支下次调用使用的上下文
+         */
         CallContext advance(String nodeId) {
             return new CallContext(traceId, parentId, nodeId, ip, userName, deptName, job);
         }
     }
 
+    /**
+     * 读取当前执行分支的调用快照。
+     *
+     * @return 线程绑定的调用上下文，未建立时为 null
+     */
     public static CallContext currentCall() {
         return CALL.get();
     }
 
+    /**
+     * 安装或清理当前执行分支的调用上下文。
+     *
+     * @param context 待绑定的快照，传 null 时清除
+     */
     public static void setCall(CallContext context) {
         if (context == null) {
             CALL.remove();
@@ -116,6 +155,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /** 在单例初始化完成后校验操作日志注解的使用位置，拒绝非控制器和非 Feign 方法。 */
     @Override
     public void afterSingletonsInstantiated() {
         Set<String> names = new LinkedHashSet<String>(Arrays.asList(beans.getBeanDefinitionNames()));
@@ -144,6 +184,11 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 优先使用有效的 SkyWalking 链路标识，缺失时生成独立编号。
+     *
+     * @return 本次调用链的关联标识
+     */
     private static String traceId() {
         String traceId = TraceContext.traceId();
         if (StrUtil.isBlank(traceId) || StrUtil.equalsAnyIgnoreCase(traceId, "N/A", "Ignored_Trace")) {
@@ -152,6 +197,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return traceId;
     }
 
+    /**
+     * 采集当前认证主体和来源地址，建立调用链入口。
+     *
+     * @param ip 来源 IP，独立远程调用时可为空
+     * @return 尚无父节点和前序节点的入口上下文
+     */
     private CallContext root(String ip) {
         String userName = null;
         String deptName = null;
@@ -165,6 +216,15 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return new CallContext(traceId(), null, null, StrUtil.subPre(ip, 128), userName, deptName, false);
     }
 
+    /**
+     * 创建独立操作编号，并复制链路、调用顺序和操作者信息。
+     *
+     * @param context 当前分支上下文
+     * @param method 正在执行的方法
+     * @param source 日志来源
+     * @param service 服务名称
+     * @return 尚未填入调用结果的日志记录
+     */
     private SysOperLog start(CallContext context, Method method, String source, String service) {
         SysOperLog entry = new SysOperLog();
         entry.setId(IdWorker.getIdStr());
@@ -181,6 +241,16 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return entry;
     }
 
+    /**
+     * 根据日志注解补充节点标题、动作和清除策略，保留调度任务的操作人类型。
+     *
+     * @param context 调用上下文
+     * @param method 被记录的方法
+     * @param annotation 当前方法的日志配置
+     * @param source 日志来源
+     * @param service 服务名称
+     * @return 已填入业务属性的操作日志
+     */
     private SysOperLog start(CallContext context, Method method, Log annotation, String source, String service) {
         SysOperLog entry = start(context, method, source, service);
         entry.setTitle(annotation.title());
@@ -190,7 +260,14 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return entry;
     }
 
-    /** 调度器会复用执行线程。每次执行建立独立入口，显式失败和抛出异常都要记下。 */
+    /**
+     * 为调度任务建立独立调用链，记录执行状态并恢复执行线程原有上下文。
+     *
+     * @param point 任务方法调用
+     * @param job 任务处理器声明
+     * @return 任务方法的原始返回值
+     * @throws Throwable 调度任务执行失败时原样向调用方抛出
+     */
     @Around(value = "@annotation(job)", argNames = "point,job")
     public Object recordJob(ProceedingJoinPoint point, XxlJob job) throws Throwable {
         XxlJobContext execution = XxlJobContext.getXxlJobContext();
@@ -227,6 +304,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 恢复进入当前节点前的调用上下文和 MDC 链路标识。
+     *
+     * @param context 外层调用快照
+     * @param trace 外层链路标识，空值表示移除
+     */
     private static void restoreCall(CallContext context, String trace) {
         setCall(context);
         if (trace == null) {
@@ -236,6 +319,14 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 首次分派时建立链路并设置响应头，仅为声明操作日志的控制器创建日志节点。
+     *
+     * @param request 当前请求
+     * @param response 返回链路标识的响应
+     * @param handler MVC 目标处理器
+     * @return 允许请求继续处理时为 true
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         // 错误或异步二次分派不会再次经过入口过滤器，不能在分派线程上新建上下文。
@@ -283,7 +374,11 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return true;
     }
 
-    /** 文件导入只保留元数据，避免将整份表格的 Base64 内容写入操作日志。 */
+    /**
+     * 仅记录用户导入的文件大小和更新选项，避免把整份表格写入日志。
+     *
+     * @param importDto 已解码的用户导入请求
+     */
     @Before("@annotation(com.ruoyi.common.annotation.Log) && args(importDto)")
     public void captureImport(SysUserImportDto importDto) {
         RequestAttributes request = RequestContextHolder.getRequestAttributes();
@@ -293,6 +388,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 根据耗时、异常、HTTP 状态及业务码确定操作结果并提交日志。
+     *
+     * @param entry 待完成的操作节点
+     * @param error 执行异常，正常返回时为 null
+     */
     public void finish(SysOperLog entry, Throwable error) {
         try {
             entry.setCostTime(Math.max(0L, System.currentTimeMillis() - entry.getOperTime().getTime()));
@@ -323,6 +424,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 使用应用的 JSON 配置序列化日志字段。
+     *
+     * @param value 待记录的内容
+     * @return JSON 文本，序列化失败时为 null
+     */
     public String json(Object value) {
         try {
             return mapper.writeValueAsString(value);
@@ -332,6 +439,14 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 提取文件的日志元数据，省略文件正文。
+     *
+     * @param name 文件名
+     * @param type 媒体类型
+     * @param size 文件字节数
+     * @return 文件名、类型和大小组成的映射
+     */
     private Map<String, Object> file(String name, String type, long size) {
         Map<String, Object> info = new LinkedHashMap<String, Object>();
         info.put("name", name);
@@ -340,6 +455,14 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return info;
     }
 
+    /**
+     * 从 HTTP 附件响应头提取文件名并序列化元数据。
+     *
+     * @param disposition Content-Disposition 头
+     * @param type 媒体类型
+     * @param size 文件字节数，未知时为 -1
+     * @return 日志中保存的文件摘要
+     */
     public String fileInfo(String disposition, String type, long size) {
         String name = null;
         if (StrUtil.isNotBlank(disposition)) {
@@ -353,6 +476,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return json(file(name, type, size));
     }
 
+    /**
+     * 判断响应正文是否适合按文本采集，跳过事件流。
+     *
+     * @param type 可能含字符集的媒体类型
+     * @return 文本、JSON、XML、脚本或表单等可记录内容返回 true
+     */
     public static boolean isText(String type) {
         if (StrUtil.isBlank(type)) {
             return false;
@@ -363,7 +492,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 || MediaType.APPLICATION_FORM_URLENCODED_VALUE.equals(mime);
     }
 
-    /** 包住整个 Feign 方法，编码、连接及解码异常均记入同一个节点。 */
+    /**
+     * 包装 Feign 方法调用，在同一节点内记录编码、连接和解码阶段的异常。
+     *
+     * @param factory 原始 Feign 调用处理器工厂
+     * @return 为带日志注解的方法建立调用节点的工厂
+     */
     @Override
     public InvocationHandlerFactory enrich(InvocationHandlerFactory factory) {
         return (Target target, Map<Method, InvocationHandlerFactory.MethodHandler> dispatch) -> {
@@ -411,6 +545,13 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         };
     }
 
+    /**
+     * 收集路径变量和分段参数，为日志标题和请求摘要提供数据。
+     *
+     * @param entry 当前远程调用日志
+     * @param method Feign 接口方法
+     * @param args 与方法声明对应的实参数组
+     */
     private void captureArguments(SysOperLog entry, Method method, Object[] args) {
         if (args == null) {
             return;
@@ -444,6 +585,13 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 递归处理表单分段，文件和字节数组只记录元数据。
+     *
+     * @param name 表单字段名
+     * @param value 分段值或分段集合
+     * @return 普通参数原值、文件摘要或处理后的列表
+     */
     private Object partInfo(String name, Object value) {
         if (value instanceof MultipartFile upload) {
             return file(upload.getOriginalFilename(), upload.getContentType(), upload.getSize());
@@ -463,7 +611,12 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         return value;
     }
 
-    /** 装饰实际 HTTP 传输，保留已有编码器、解码器、超时和重试策略。 */
+    /**
+     * 装饰 HTTP 传输以记录请求与响应，读取文本响应后重建正文供原解码器使用。
+     *
+     * @param client 原始 Feign 客户端
+     * @return 保留原有请求选项和重试策略的客户端
+     */
     @Override
     public Client enrich(Client client) {
         return (Request request, Request.Options options) -> {
@@ -525,7 +678,15 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         };
     }
 
-    /** 彩色摘要关联 Trace ID。请求和响应详情由 OpenFeign 按 loggerLevel 输出。 */
+    /**
+     * 执行 Feign 请求并输出带链路标识、状态和耗时的控制台摘要。
+     *
+     * @param client 实际发起请求的客户端
+     * @param request 待发送的请求
+     * @param options 连接和读取等请求选项
+     * @return 远端 HTTP 响应
+     * @throws IOException 发送 Feign 请求或读取响应正文失败时
+     */
     private Response execute(Client client, Request request, Request.Options options) throws IOException {
         RequestTemplate template = request.requestTemplate();
         String method = template == null || template.methodMetadata() == null
@@ -551,6 +712,13 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         }
     }
 
+    /**
+     * 忽略大小写查找指定响应头的第一个值。
+     *
+     * @param headers 响应头集合
+     * @param name 目标头名称
+     * @return 对应的首个值，不存在时为 null
+     */
     private static String header(Map<String, Collection<String>> headers, String name) {
         return headers.entrySet().stream().filter((Map.Entry<String, Collection<String>> e) -> name.equalsIgnoreCase(e.getKey()))
                 .flatMap((Map.Entry<String, Collection<String>> e) -> e.getValue().stream()).findFirst().orElse(null);

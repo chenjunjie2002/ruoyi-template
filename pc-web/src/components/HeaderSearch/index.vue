@@ -73,11 +73,17 @@ import {isExternal} from '@/utils/validate'
 import usePermissionStore from '@/store/modules/permission'
 import useTagsViewStore from '@/store/modules/tagsView'
 
+/** 可从顶部搜索直接访问的菜单目标。 */
 interface SearchItem {
+  /** 目标菜单路径。 */
   path: string
+  /** 菜单标题。 */
   title: string
+  /** 辅助搜索的上级路径说明。 */
   subtitle: string
+  /** 菜单图标标识。 */
   icon: string
+  /** 目标路由的查询参数。 */
   query?: LocationQueryRaw
 }
 
@@ -109,6 +115,14 @@ const options: ComputedRef<SearchItem[]> = computed<SearchItem[]>((): SearchItem
 })
 
 // 从有权限的菜单生成入口。父级与路径保留在副标题中，优先展示可打开的页面名。
+/**
+ * 递归收集可见菜单，生成带完整路径及祖先标题的搜索项。
+ *
+ * @param routes - 当前层路由
+ * @param base - 上级基础路径
+ * @param ancestors - 沿途菜单标题
+ * @returns 可供检索和跳转的菜单项
+ */
 function generateRoutes(routes: AppRoute[], base: string = '', ancestors: string[] = []): SearchItem[] {
   const items: SearchItem[] = []
   for (const r of routes) {
@@ -141,10 +155,12 @@ watch([show, options], (): void => {
   scrollbar.value?.setScrollTop(0)
 }, {flush: 'post'})
 
+/** 显示菜单搜索弹窗。 */
 function open(): void {
   show.value = true
 }
 
+/** 等待弹窗完成自动聚焦后将焦点移至搜索框。 */
 function focusSearch(): void {
   // Element Plus 在 open-auto-focus 之后的微任务中聚焦弹窗容器。
   requestAnimationFrame((): void => {
@@ -152,27 +168,45 @@ function focusSearch(): void {
   })
 }
 
+/** 清空菜单关键词并重新聚焦输入框。 */
 function resetSearch(): void {
   search.value = ''
   focusSearch()
 }
 
+/** 重置搜索内容和活动项，必要时将焦点交还触发按钮。 */
 function onClosed(): void {
   search.value = ''
   activeIndex.value = -1
   if (document.activeElement === document.body) trigger.value?.focus({preventScroll: true})
 }
 
+/**
+ * 关闭搜索框并按菜单类型打开外部链接或内部路由。
+ *
+ * @param item - 选中的搜索结果
+ */
 function choose(item: SearchItem): void {
   show.value = false
   if (isExternal(item.path)) window.open(item.path, '_blank', 'noopener')
   else router.push({path: item.path, query: item.query})
 }
 
+/**
+ * 仅在鼠标移入时切换活动搜索结果。
+ *
+ * @param index - 目标结果下标
+ * @param event - 指针进入事件
+ */
 function activatePointer(index: number, event: PointerEvent): void {
   if (event.pointerType === 'mouse') activeIndex.value = index
 }
 
+/**
+ * 处理结果列表的键盘导航和选择，避免输入法确认触发跳转。
+ *
+ * @param event - 搜索输入框的键盘事件
+ */
 function onInputKey(event: Event): void {
   if (!(event instanceof KeyboardEvent)) return
   // 中文输入法的确认键只上屏，不跳转页面。
@@ -195,6 +229,11 @@ function onInputKey(event: Event): void {
 const isMac: boolean = /Mac/.test(navigator.platform)
 const shortcutLabel: "⌘ K" | "Ctrl K" = isMac ? '⌘ K' : 'Ctrl K'
 
+/**
+ * 识别当前平台的菜单搜索快捷键并跳过输入法事件。
+ *
+ * @param event - 页面键盘事件
+ */
 function handleShortcut(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
       event.key.toLowerCase() !== 'k' || !(isMac ? event.metaKey : event.ctrlKey)) return

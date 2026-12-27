@@ -9,19 +9,26 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.Date;
 
-/** 公告已读人员。 */
+/** 一名已读用户的资料及阅读时间。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysNoticeReadUserVo {
+    /** 阅读记录编号 */
     private String readId;
+    /** 用户编号 */
     private String userId;
+    /** 用户登录账号 */
     private String userName;
+    /** 用户昵称 */
     private String nickName;
+    /** 部门名称 */
     private String deptName;
+    /** 手机号码 */
     private String phonenumber;
+    /** 用户阅读公告的时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date readTime;
 }

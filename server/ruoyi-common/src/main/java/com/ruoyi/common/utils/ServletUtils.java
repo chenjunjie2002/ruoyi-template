@@ -22,26 +22,37 @@ import java.net.URLEncoder;
 @Log4j2
 public class ServletUtils {
     /**
-     * 获取request
+     * 从当前线程绑定的请求上下文读取 HTTP 请求。
+     *
+     * @return 当前 HTTP 请求
      */
     public static HttpServletRequest getRequest() {
         return getRequestAttributes().getRequest();
     }
 
     /**
-     * 获取response
+     * 读取当前 Servlet 请求关联的响应。
+     *
+     * @return 当前 HTTP 响应，未绑定响应时可为空
      */
     public static HttpServletResponse getResponse() {
         return getRequestAttributes().getResponse();
     }
 
     /**
-     * 获取session
+     * 获取当前请求的会话，尚未建立时创建。
+     *
+     * @return 当前 HTTP 会话
      */
     public static HttpSession getSession() {
         return getRequest().getSession();
     }
 
+    /**
+     * 读取绑定在当前线程上的 Servlet 请求属性。
+     *
+     * @return 请求上下文，未绑定时为 null
+     */
     public static ServletRequestAttributes getRequestAttributes() {
         RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
         return (ServletRequestAttributes) attributes;

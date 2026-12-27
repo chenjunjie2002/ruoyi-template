@@ -77,7 +77,9 @@ public class SysUserOnline extends BaseEntity {
     private String os;
 
     /**
-     * 在线状态on_line在线off_line离线
+     * 会话在线状态
+     *
+     * @see com.ruoyi.common.enums.OnlineStatus
      */
     @TableField(value = "`status`")
     @Size(max = 10, message = "在线状态on_line在线off_line离线最大长度要小于 10")
@@ -109,32 +111,54 @@ public class SysUserOnline extends BaseEntity {
     @TableField(value = "`session_data`")
     private byte[] sessionData;
 
+    /** 在线会话编号，强制退出时使用 */
     @TableField(exist = false)
     private String tokenId;
 
+    /** 用户登录账号 */
     @TableField(exist = false)
     private String userName;
 
+    /** 会话登录或续期时间，Unix 毫秒时间戳 */
     @TableField(exist = false)
     private Long loginTime;
 
+    /** 用户会话编号对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 登录账号对应的数据库列名 */
     public static final String COL_LOGIN_NAME = "login_name";
+    /** 部门名称对应的数据库列名 */
     public static final String COL_DEPT_NAME = "dept_name";
+    /** 登录IP地址对应的数据库列名 */
     public static final String COL_IPADDR = "ipaddr";
+    /** 登录地点对应的数据库列名 */
     public static final String COL_LOGIN_LOCATION = "login_location";
+    /** 浏览器类型对应的数据库列名 */
     public static final String COL_BROWSER = "browser";
+    /** 操作系统对应的数据库列名 */
     public static final String COL_OS = "os";
+    /** 状态对应的数据库列名 */
     public static final String COL_STATUS = "status";
+    /** session创建时间对应的数据库列名 */
     public static final String COL_START_TIMESTAMP = "start_timestamp";
+    /** session最后访问时间对应的数据库列名 */
     public static final String COL_LAST_ACCESS_TIME = "last_access_time";
+    /** 超时时间对应的数据库列名 */
     public static final String COL_EXPIRE_TIME = "expire_time";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
+    /** 序列化的Session数据对应的数据库列名 */
     public static final String COL_SESSION_DATA = "session_data";
 }

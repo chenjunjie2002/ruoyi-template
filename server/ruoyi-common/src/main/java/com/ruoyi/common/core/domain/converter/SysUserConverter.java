@@ -36,8 +36,15 @@ import lombok.experimental.UtilityClass;
 
 import java.util.Map;
 
+/** 转换账号管理、个人资料及演示接口数据，处理用户导入和导出字段。 */
 @UtilityClass
 public class SysUserConverter {
+    /**
+     * 映射个人资料并标记保留当前所属部门。
+     *
+     * @param updateUserProfileDto 个人资料修改请求
+     * @return 待服务层绑定当前账号的资料变更
+     */
     public SysUser updateUserProfileDtoToSysUser(UpdateUserProfileDto updateUserProfileDto) {
         SysUser user = new SysUser();
         user.setSysDeptId(UserConstants.KEEP_DEPT_ID);
@@ -49,6 +56,12 @@ public class SysUserConverter {
         return user;
     }
 
+    /**
+     * 提取用户列表请求中的筛选条件。
+     *
+     * @param source 用户列表请求
+     * @return 供用户查询使用的条件对象
+     */
     public SysUserQueryPojo sysUserListDtoToSysUserQueryPojo(SysUserListDto source) {
         SysUserQueryPojo result = new SysUserQueryPojo();
         result.setUserId(source.getUserId());
@@ -81,6 +94,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取用户导出请求中的筛选条件。
+     *
+     * @param source 用户导出请求
+     * @return 供用户查询使用的条件对象
+     */
     public SysUserQueryPojo sysUserExportDtoToSysUserQueryPojo(SysUserExportDto source) {
         SysUserQueryPojo result = new SysUserQueryPojo();
         result.setUserId(source.getUserId());
@@ -113,6 +132,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取查询指定角色已授权用户的条件。
+     *
+     * @param source 已授权用户分页请求
+     * @return 包含角色编号的用户筛选条件
+     */
     public SysUserQueryPojo sysRoleAllocatedUserListDtoToSysUserQueryPojo(SysRoleAllocatedUserListDto source) {
         SysUserQueryPojo result = new SysUserQueryPojo();
         result.setRoleId(source.getRoleId());
@@ -144,6 +169,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取查询尚未获得指定角色的用户条件。
+     *
+     * @param source 待授权用户分页请求
+     * @return 包含角色编号的用户筛选条件
+     */
     public SysUserQueryPojo sysRoleUnallocatedUserListDtoToSysUserQueryPojo(SysRoleUnallocatedUserListDto source) {
         SysUserQueryPojo result = new SysUserQueryPojo();
         result.setRoleId(source.getRoleId());
@@ -175,6 +206,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取新用户资料、岗位和角色编号，并生成初始密码摘要。
+     *
+     * @param source 用户新增请求
+     * @return 待新增的用户实体
+     */
     public SysUser sysUserCreateDtoToSysUser(SysUserCreateDto source) {
         SysUser result = new SysUser();
         result.setSysDeptId(StrUtil.emptyToNull(StrUtil.trim(source.getDeptId())));
@@ -191,6 +228,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取用户可编辑字段、版本及角色和岗位编号，排除密码与头像。
+     *
+     * @param source 用户编辑请求
+     * @return 待保存的用户和关联编号
+     */
     public SysUser sysUserEditDtoToSysUser(SysUserEditDto source) {
         SysUser result = new SysUser();
         result.setId(source.getUserId());
@@ -208,6 +251,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取账号启停操作使用的用户编号、版本和目标状态。
+     *
+     * @param source 账号状态变更请求
+     * @return 用于更新状态的用户实体
+     */
     public SysUser sysUserStatusDtoToSysUser(SysUserStatusDto source) {
         SysUser result = new SysUser();
         result.setId(source.getUserId());
@@ -216,6 +265,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 为管理员指定的新密码生成摘要。
+     *
+     * @param source 用户编号和新密码
+     * @return 仅包含用户编号和密码摘要的重置记录
+     */
     public SysUser sysUserResetPwdDtoToSysUser(SysUserResetPwdDto source) {
         SysUser result = new SysUser();
         result.setId(source.getUserId());
@@ -223,6 +278,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取已获指定角色的用户资料。
+     *
+     * @param source 用户实体
+     * @return 角色已授权用户列表项，源对象为空时返回 null
+     */
     public SysRoleAllocatedUserListVo sysUserToSysRoleAllocatedUserListVo(SysUser source) {
         if (source == null) {
             return null;
@@ -242,6 +303,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取尚未获得指定角色的用户资料。
+     *
+     * @param source 用户实体
+     * @return 角色待授权用户列表项，源对象为空时返回 null
+     */
     public SysRoleUnallocatedUserListVo sysUserToSysRoleUnallocatedUserListVo(SysUser source) {
         if (source == null) {
             return null;
@@ -261,6 +328,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取用户列表所需的展示字段。
+     *
+     * @param source 用户实体
+     * @return 用户列表项，源对象为空时返回 null
+     */
     public SysUserListVo sysUserToSysUserListVo(SysUser source) {
         if (source == null) {
             return null;
@@ -290,6 +363,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取用户详情中的用户资料。
+     *
+     * @param source 用户实体
+     * @return 用户资料，不含用户密码，源对象为空时返回 null
+     */
     public SysUserDetailVo.UserVo sysUserToSysUserDetailVoUserVo(SysUser source) {
         if (source == null) {
             return null;
@@ -319,6 +398,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取用户角色授权页中的用户资料。
+     *
+     * @param source 用户实体
+     * @return 用户资料，不含用户密码，源对象为空时返回 null
+     */
     public SysUserAuthRoleVo.UserVo sysUserToSysUserAuthRoleVoUserVo(SysUser source) {
         if (source == null) {
             return null;
@@ -348,6 +433,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取个人资料中的用户资料。
+     *
+     * @param source 用户实体
+     * @return 用户资料，不含用户密码，源对象为空时返回 null
+     */
     public SysProfileVo.UserVo sysUserToSysProfileVoUserVo(SysUser source) {
         if (source == null) {
             return null;
@@ -377,6 +468,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 提取当前登录信息中的用户资料。
+     *
+     * @param source 用户实体
+     * @return 用户资料，不含用户密码，源对象为空时返回 null
+     */
     public SysLoginInfoVo.UserVo sysUserToSysLoginInfoVoUserVo(SysUser source) {
         if (source == null) {
             return null;
@@ -405,6 +502,12 @@ public class SysUserConverter {
         return result;
     }
 
+    /**
+     * 以登录名初始化昵称，生成密码摘要并记录密码更新时间。
+     *
+     * @param source 注册请求
+     * @return 待注册的用户
+     */
     public SysUser sysRegisterDtoToSysUser(SysRegisterDto source) {
         SysUser user = new SysUser();
         user.setUserName(source.getUsername());
@@ -414,6 +517,12 @@ public class SysUserConverter {
         return user;
     }
 
+    /**
+     * 将演示用户的整数编号转换为字符串并填充账号和手机号。
+     *
+     * @param source 演示用户新增请求
+     * @return 待保存的内存记录
+     */
     public SysUser testUserCreateDtoToSysUser(TestUserCreateDto source) {
         SysUser user = new SysUser();
         user.setId(Convert.toStr(source.getUserId()));
@@ -422,6 +531,12 @@ public class SysUserConverter {
         return user;
     }
 
+    /**
+     * 将演示用户编辑请求映射为整条替换记录。
+     *
+     * @param source 演示用户修改请求
+     * @return 待替换的内存记录
+     */
     public SysUser testUserUpdateDtoToSysUser(TestUserUpdateDto source) {
         SysUser user = new SysUser();
         user.setId(Convert.toStr(source.getUserId()));
@@ -430,16 +545,34 @@ public class SysUserConverter {
         return user;
     }
 
+    /**
+     * 按演示接口的整数编号格式组装用户列表项。
+     *
+     * @param source 内存中的演示用户
+     * @return 演示用户编号、账号和手机号
+     */
     public TestUserListVo sysUserToTestUserListVo(SysUser source) {
         return new TestUserListVo().setUserId(Convert.toInt(source.getId()))
                 .setUsername(source.getUserName()).setMobile(source.getPhonenumber());
     }
 
+    /**
+     * 按演示接口的整数编号格式组装用户详情。
+     *
+     * @param source 内存中的演示用户
+     * @return 演示用户详情
+     */
     public TestUserDetailVo sysUserToTestUserDetailVo(SysUser source) {
         return new TestUserDetailVo().setUserId(Convert.toInt(source.getId()))
                 .setUsername(source.getUserName()).setMobile(source.getPhonenumber());
     }
 
+    /**
+     * 将性别和账号状态转换为显示名称，并附上部门名称与负责人。
+     *
+     * @param source 带部门资料的用户
+     * @return Excel 用户导出行
+     */
     public SysUserExportPojo sysUserToSysUserExportPojo(SysUser source) {
         SysUserExportPojo row = new SysUserExportPojo();
         row.setUserId(source.getId());
@@ -456,6 +589,13 @@ public class SysUserConverter {
         return row;
     }
 
+    /**
+     * 整理部门编号并将导入行中的性别和状态名称还原为编码。
+     *
+     * @param row 模板中的一行用户数据
+     * @return 待校验的用户实体
+     * @throws ServiceException 性别或状态名称不在可选范围内
+     */
     public SysUser sysUserImportPojoToSysUser(SysUserImportPojo row) {
         SysUser user = new SysUser();
         user.setSysDeptId(StrUtil.emptyToNull(StrUtil.trim(row.getDeptId())));
@@ -468,6 +608,15 @@ public class SysUserConverter {
         return user;
     }
 
+    /**
+     * 按导入模板中的显示名称反查业务编码。
+     *
+     * @param field 用于定位候选值的字段名
+     * @param label 单元格文本
+     * @param column 用于提示错误的中文列名
+     * @return 匹配的编码，空白单元格返回 null
+     * @throws ServiceException 单元格文本与所有选项均不匹配
+     */
     private String importCode(String field, String label, String column) {
         if (label == null || label.isBlank()) {
             return null;

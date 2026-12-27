@@ -46,23 +46,34 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(classes = RuoYiApplication.class, properties = {"xxl.job.enabled=false", "storage.type=local"})
 @Transactional
 class FileMapperIntegrationTest {
+    /** 隔离真实存储访问的模拟客户端。 */
     @MockitoBean
     private LocalFileStorage storage;
+    /** 创建文件归属用户的数据映射器。 */
     @Autowired
     private SysUserMapper users;
+    /** 文件元数据映射器。 */
     @Autowired
     private SysFileResourceMapper files;
+    /** 文件业务引用映射器。 */
     @Autowired
     private SysFileReferenceMapper links;
+    /** 文件引用及可见性服务。 */
     @Autowired
     private ISysFileReferenceService references;
 
+    /** 当前测试独立使用的存储空间名。 */
     private final String bucket = "it-" + UUID.randomUUID();
+    /** 测试文件的归属用户。 */
     private final SysUser owner = new SysUser().setUserName("file-owner").setNickName("隔离测试用户");
+    /** 限定存储空间和访问范围的查询上下文。 */
     private final FileAccessPojo access = new FileAccessPojo().setBucketName(bucket).setScope(new DataScopePojo());
+    /** 测试用户的头像文件记录。 */
     private SysFileResource avatar;
+    /** 验证重命名和回收行为的普通文件记录。 */
     private SysFileResource document;
 
+    /** 准备文件归属用户、测试存储空间以及已登记的文件。 */
     @BeforeEach
     void register() {
         users.insert(owner);
@@ -74,6 +85,7 @@ class FileMapperIntegrationTest {
         assertThat(document.getId()).isNotBlank();
     }
 
+    /** 验证更换头像时检查文件元数据并复用同一存储对象。 */
     @Test
     void replacingAnAvatarChecksMetadataAndReusesTheSameObject() {
         String host = "https://files.example.invalid";
@@ -96,6 +108,7 @@ class FileMapperIntegrationTest {
         });
     }
 
+    /** 验证文件改名后上传任务仍指向原文件，且遵守回收站状态。 */
     @Test
     void uploadTaskKeepsItsExactFileAfterRenameAndRespectsTrash() {
         FileQueryDto query = new FileQueryDto().setUploadId("1".repeat(UPLOAD_ID_LENGTH))
@@ -125,6 +138,7 @@ class FileMapperIntegrationTest {
                 .isInstanceOf(ServiceException.class).hasMessageContaining("上传任务信息不完整");
     }
 
+    /** 验证登记、分页和回收操作遵守文件归属及版本约束。 */
     @Test
     void registrationPaginationAndTrashRespectOwnershipAndVersion() {
         references.register(List.of(file("a.png", "png", AVATAR)));
@@ -164,6 +178,7 @@ class FileMapperIntegrationTest {
         });
     }
 
+    /** 验证头像可见范围受限，重新启用后原引用仍有效。 */
     @Test
     void avatarVisibilityRequiresScopeAndReactivationPreservesTheReference() {
         SysFileReference reference = avatarReference();
@@ -207,12 +222,25 @@ class FileMapperIntegrationTest {
         assertThat(files.selectReadableFiles(ids, visitor)).hasSize(1);
     }
 
+    /**
+     * 构造归属于测试用户的文件登记记录。
+     *
+     * @param name 文件名
+     * @param extension 文件扩展名
+     * @param source 上传来源标识
+     * @return 尚未持久化的文件记录
+     */
     private SysFileResource file(String name, String extension, String source) {
         return new SysFileResource().setBucketName(bucket).setObjectKey(owner.getId() + "/" + name)
                 .setSysUserId(owner.getId()).setFileName(name).setExtension(extension)
                 .setSourceKey(source).setFileSize(100L).setUploadTime(LocalDateTime.now());
     }
 
+    /**
+     * 为测试用户构造头像业务引用。
+     *
+     * @return 指向测试头像文件的引用记录
+     */
     private SysFileReference avatarReference() {
         return new SysFileReference().setSysFileResourceId(avatar.getId())
                 .setBusinessType(AVATAR).setBusinessId(owner.getId());

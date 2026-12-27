@@ -24,17 +24,22 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class SysRegisterService {
+    /** 查询和维护系统用户信息的服务。 */
     @Autowired
     private ISysUserService userService;
 
+    /** 读取验证码等系统开关的参数服务。 */
     @Autowired
     private ISysConfigService configService;
 
+    /** 存储及消费验证码答案的缓存服务。 */
     @Autowired
     private RedisCache redisCache;
 
     /**
-     * 注册
+     * 校验注册开关、验证码和账号信息后创建用户。
+     *
+     * @param sysRegisterDto 包含账号、密码及验证码的注册请求
      */
     public void register(SysRegisterDto sysRegisterDto) {
         if (!Boolean.TRUE.toString().equals(configService.selectConfigByKey(UserConstants.ACCOUNT_REGISTER))) {
@@ -68,12 +73,11 @@ public class SysRegisterService {
     }
 
     /**
-     * 校验验证码
+     * 按缓存标识消费注册验证码并忽略大小写比对输入。
      *
-     * @param username 用户名
-     * @param code     验证码
-     * @param uuid     唯一标识
-     * @return 结果
+     * @param username 发起注册的账号
+     * @param code 用户输入的验证码
+     * @param uuid 本次验证码的缓存标识
      */
     public void validateCaptcha(String username, String code, String uuid) {
         String verifyKey = CacheConstants.CAPTCHA_CODE_KEY + StringUtils.nvl(uuid, "");

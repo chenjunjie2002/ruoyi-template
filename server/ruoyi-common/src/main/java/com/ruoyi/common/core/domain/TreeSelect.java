@@ -5,6 +5,10 @@ import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.utils.StringUtils;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.FieldNameConstants;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -12,11 +16,16 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Treeselect树结构实体类
+ * 部门和菜单共用的递归树选项。
  *
  * @author ruoyi
  */
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@FieldNameConstants
 public class TreeSelect implements Serializable {
+    /** Java 序列化版本标识 */
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -30,21 +39,18 @@ public class TreeSelect implements Serializable {
      */
     private String label;
 
-    /**
-     * 节点禁用
-     */
+    /** 为 true 时仅可回显，不能勾选 */
     private boolean disabled = false;
 
-    /**
-     * 子节点
-     */
+    /** 递归子节点，空列表不参与序列化 */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<TreeSelect> children;
 
-    public TreeSelect() {
-
-    }
-
+    /**
+     * 将部门及其下级递归转换为树选项，停用的部门标记为禁选。
+     *
+     * @param dept 已组装下级节点的部门
+     */
     public TreeSelect(SysDept dept) {
         this.id = dept.getId();
         this.label = dept.getDeptName();
@@ -52,41 +58,14 @@ public class TreeSelect implements Serializable {
         this.children = dept.getChildren().stream().map(TreeSelect::new).collect(Collectors.toList());
     }
 
+    /**
+     * 将菜单及其子菜单递归转换为树选项。
+     *
+     * @param menu 已组装子节点的菜单
+     */
     public TreeSelect(SysMenu menu) {
         this.id = menu.getId();
         this.label = menu.getMenuName();
         this.children = menu.getChildren().stream().map(TreeSelect::new).collect(Collectors.toList());
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getLabel() {
-        return label;
-    }
-
-    public void setLabel(String label) {
-        this.label = label;
-    }
-
-    public boolean isDisabled() {
-        return disabled;
-    }
-
-    public void setDisabled(boolean disabled) {
-        this.disabled = disabled;
-    }
-
-    public List<TreeSelect> getChildren() {
-        return children;
-    }
-
-    public void setChildren(List<TreeSelect> children) {
-        this.children = children;
     }
 }

@@ -41,7 +41,33 @@ import {passwordLength} from '@/utils/constant'
 
 import tab from '@/plugins/tab'
 import modal from '@/plugins/modal'
-const form: Ref<{validate(): Promise<unknown>; setRules(rules: object): void} | undefined> = ref<{validate(): Promise<unknown>; setRules(rules: object): void}>()
+const form: Ref<{
+  /**
+   * 执行已注册的表单校验规则。
+   *
+   * @returns 校验通过后的表单结果
+   */
+  validate(): Promise<unknown>;
+  /**
+   * 为当前表单配置字段校验规则。
+   *
+   * @param rules - 按字段组织的校验规则
+   */
+  setRules(rules: object): void
+} | undefined> = ref<{
+  /**
+   * 执行已注册的表单校验规则。
+   *
+   * @returns 校验通过后的表单结果
+   */
+  validate(): Promise<unknown>;
+  /**
+   * 为当前表单配置字段校验规则。
+   *
+   * @param rules - 按字段组织的校验规则
+   */
+  setRules(rules: object): void
+}>()
 const submitting: Ref<boolean> = ref<boolean>(false)
 const user: { oldPassword: string; newPassword: string; confirmPassword: string } = reactive<{ oldPassword: string; newPassword: string; confirmPassword: string }>({
   oldPassword: '',
@@ -52,11 +78,17 @@ const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON
   user.oldPassword || '', user.newPassword || '', user.confirmPassword || ''
 ]), (): boolean => submitting.value)
 guard.begin()
+/** 密码修改表单的输入校验规则。 */
 interface PasswordRule {
+  /** 是否必填。 */
   required?: boolean
+  /** 最少字符数。 */
   minLength?: number
+  /** 最多字符数。 */
   maxLength?: number
+  /** 校验新密码规则或两次输入是否一致。 */
   validateFunction?: (rule: unknown, value: string) => boolean
+  /** 校验失败提示。 */
   errorMessage: string
 }
 const rules: Ref<Record<keyof typeof user, {rules: PasswordRule[]}>> = ref<Record<keyof typeof user, {rules: PasswordRule[]}>>({
@@ -81,6 +113,13 @@ const rules: Ref<Record<keyof typeof user, {rules: PasswordRule[]}>> = ref<Recor
       required: true,
       errorMessage: '确认密码不能为空'
     }, {
+      /**
+       * 检查确认密码与新密码是否一致。
+       *
+       * @param _rule - 表单提供的规则对象
+       * @param value - 再次输入的密码
+       * @returns 与新密码一致时为 true
+       */
       validateFunction: (_rule: unknown, value: string): boolean => user.newPassword === value,
       errorMessage: '两次输入的密码不一致'
     }]
@@ -91,6 +130,11 @@ onReady((): void => {
   form.value!.setRules(rules.value)
 })
 
+/**
+ * 校验旧密码、新密码和确认项后提交密码变更。
+ *
+ * @returns 密码修改任务
+ */
 async function submit(): Promise<void> {
   if (submitting.value) return
   submitting.value = true

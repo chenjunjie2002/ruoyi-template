@@ -8,10 +8,17 @@ import {getToken, removeToken, setToken} from '@/utils/auth'
 import defAva from '@/static/images/profile.jpg'
 import {createUserActions, createUserState, type UserActions, type UserState} from '@shared/stores/user'
 
+/** 移动端用户资料、会话及头像更新操作。 */
 type UserStore = ToRefs<UserState<string>> & UserActions & {
+    /**
+     * 更新移动端头像，在会话归属一致时同步本地资料。
+     *
+     * @param value - 新头像访问地址
+     */
     setAvatar(value: string): void
 }
 
+/** 当前账号的会话信息及登录、退出操作。 */
 export const useUserStore: SetupStoreDefinition<'user', UserStore> = defineStore<'user', UserStore>('user', (): UserStore => {
     const token: string = getToken()
     const cached: ReturnType<typeof storage.read> = token ? storage.read() : {}

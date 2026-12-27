@@ -41,13 +41,17 @@ import {uploadAvatar} from "@/api/system/user"
 import axios from 'axios'
 import useUserStore from "@/store/modules/user"
 
-const emit: (evt: 'saved') => void = defineEmits<{saved: []}>()
+const emit: (evt: 'saved') => void = defineEmits<{
+  /** 头像保存成功后通知个人中心刷新版本号 */
+  saved: []
+}>()
 const userStore: ReturnType<typeof useUserStore> = useUserStore()
 const cropper: TemplateRef<InstanceType<typeof ImageCropper>> = useTemplateRef<InstanceType<typeof ImageCropper>>('cropper')
 
 const open: Ref<boolean> = ref<boolean>(false)
 let visible: boolean = false
 const uploading: Ref<boolean> = ref<boolean>(false)
+/** 头像裁剪弹窗标题。 */
 const title: Ref<string> = ref<string>("修改头像")
 
 const image: Ref<string> = ref<string>('')
@@ -55,41 +59,51 @@ let loadingImage: boolean = false
 let pendingFile: File | undefined
 const previews: Ref<{url?: string, img?: CSSProperties}> = ref<{url?: string, img?: CSSProperties}>({})
 
+/** 回收当前图片的临时对象地址并清空预览源。 */
 function releaseImage(): void {
   if (image.value.startsWith('blob:')) URL.revokeObjectURL(image.value)
   image.value = ''
 }
 onBeforeUnmount(releaseImage)
 
-/** 编辑头像 */
+/** 没有上传任务时打开头像裁剪器。 */
 function editCropper(): void {
   if (uploading.value) return
   open.value = true
 }
 
-/** 打开弹出层结束时的回调 */
+/** 弹窗完全展开后加载裁剪器图片。 */
 function modalOpened(): void {
   visible = true
   loadImage()
 }
 
-/** 向左旋转 */
+/** 将裁剪器内的头像向左旋转。 */
 function rotateLeft(): void {
   cropper.value?.rotateLeft()
 }
 
-/** 向右旋转 */
+/** 将裁剪器内的头像向右旋转。 */
 function rotateRight(): void {
   cropper.value?.rotateRight()
 }
 
-/** 图片缩放 */
+/**
+ * 按指定步长缩放裁剪器内的图片。
+ *
+ * @param num - 缩放步长，未传入时取 1
+ */
 function changeScale(num: number): void {
   num = num || 1
   cropper.value?.changeScale(num)
 }
 
-/** 上传预处理 */
+/**
+ * 检查图片格式并将 JPEG 或 PNG 图片交给裁剪器。
+ *
+ * @param file - 用户选择的原图
+ * @returns 始终返回 false，阻止直接上传原图
+ */
 function beforeUpload(file: File): boolean {
   if (!["image/jpeg", "image/png"].includes(file.type)) {
     modal.msgError("文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。")
@@ -103,6 +117,7 @@ function beforeUpload(file: File): boolean {
 }
 
 // 裁剪器加载期间仍会读取容器尺寸。等本次加载完成再替换实例，只保留最后一次选择。
+/** 优先载入新选择的图片，等待上一次加载结束再切换图片。 */
 function loadImage(): void {
   ready.value = false
   previews.value = {}
@@ -113,6 +128,11 @@ function loadImage(): void {
   loadingImage = !!image.value
 }
 
+/**
+ * 处理裁剪器加载结果，检查期间是否更换了图片或关闭了弹窗。
+ *
+ * @param status - 裁剪器报告的加载状态
+ */
 function imageLoaded(status: string): void {
   loadingImage = false
   if (!visible || !open.value) return releaseImage()
@@ -125,14 +145,34 @@ function imageLoaded(status: string): void {
 
 const ready: Ref<boolean> = ref<boolean>(false)
 const dirty: Ref<boolean> = ref<boolean>(false)
+/**
+ * 检查当前头像裁剪是否有未保存的修改。
+ *
+ * @returns 弹窗已打开且修改未保存时为 true
+ */
 function changed(): boolean {
   return open.value && dirty.value
 }
+/**
+ * 上传期间阻止关闭，存在修改时询问是否放弃。
+ *
+ * @param done - 允许关闭时执行的回调
+ * @returns 关闭确认任务
+ */
 async function requestClose(done: () => void): Promise<void> {
   if (!uploading.value && (!changed() || await allowDiscard())) done()
 }
-defineExpose({saving: uploading, changed, reset: (): void => { open.value = false }})
+defineExpose({
+  saving: uploading, changed,
+  /** 关闭头像编辑弹窗。 */
+  reset: (): void => { open.value = false }
+})
 
+/**
+ * 上传裁剪结果，仅在当前账号未切换时更新头像并通知个人中心。
+ *
+ * @returns 头像裁剪和上传任务
+ */
 async function uploadImg(): Promise<void> {
   if (uploading.value || !ready.value || !cropper.value) return
   const owner: string = userStore.id
@@ -152,12 +192,16 @@ async function uploadImg(): Promise<void> {
   }
 }
 
-/** 实时预览 */
+/**
+ * 在裁剪器可见且图片加载完成后更新实时预览。
+ *
+ * @param data - 裁剪器生成的预览数据
+ */
 function realTime(data: typeof previews.value): void {
   if (visible && !loadingImage) previews.value = data
 }
 
-/** 关闭窗口 */
+/** 重置裁剪状态，清空待处理图片并释放临时资源。 */
 function closeDialog(): void {
   ready.value = false
   dirty.value = false

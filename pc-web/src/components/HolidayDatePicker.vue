@@ -50,30 +50,54 @@ import {dateKey, type PickerInfo, type CalendarDay} from '@shared/holiday'
 import {calendarDay, loadHolidays, loadPanelDates, loadRange, pickerInfo} from '@/utils/holiday'
 
 defineOptions({inheritAttrs: false})
+/** 日历输入值、日期格式和选择模式。 */
 interface Props {
+  /** 选中的日期或区间。 */
   modelValue?: string | string[] | null
+  /** 绑定值使用的日期格式。 */
   valueFormat?: string
+  /** 单日或区间及是否包含时间。 */
   type: 'date' | 'datetime' | 'daterange' | 'datetimerange'
 }
 const props: Readonly<Props> = defineProps<Props>()
 const singleMonth: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 768px)')
+/** 区间选择浮层接近视口边界时的位置修正配置。 */
 const rangePopper: { modifiers: { name: string; options: { altAxis: boolean; padding: number; tether: boolean } }[] } = {modifiers: [{name: 'preventOverflow', options: {altAxis: true, padding: 8, tether: false}}]}
+/** 选择整日区间时默认使用的起止时刻。 */
 const dayBounds: [Date, Date] = [new Date(2000, 0, 1), new Date(2000, 0, 1, 23, 59, 59)]
 const range: ComputedRef<boolean> = computed<boolean>((): boolean => props.type === 'daterange' || props.type === 'datetimerange')
+/** 同步所选的单个日期、区间或清空值。 */
 const emit: (event: 'update:modelValue', value: string | string[] | null) => void = defineEmits(['update:modelValue'])
-const picker: Ref<{handleClose(): void} | undefined> = ref<{handleClose(): void}>()
+const picker: Ref<{
+  /** 请求底层日期选择器关闭浮层。 */
+  handleClose(): void
+} | undefined> = ref<{
+  /** 请求底层日期选择器关闭浮层。 */
+  handleClose(): void
+}>()
 const year: Ref<number> = ref<number>(new Date().getFullYear())
 const start: Ref<string> = ref<string>('')
 const end: Ref<string> = ref<string>('')
 const hover: Ref<string> = ref<string>('')
 const info: ComputedRef<PickerInfo> = computed<PickerInfo>((): PickerInfo => pickerInfo(year.value, start.value, end.value, hover.value || end.value || start.value))
 
+/**
+ * 切换展示年度并补读面板对应的节假日。
+ *
+ * @param dates - 当前面板日期或双面板日期数组
+ */
 function panelChange(dates: Date[] | Date): void {
   year.value = (Array.isArray(dates) ? dates[0] : dates).getFullYear()
   hover.value = ''
   void loadPanelDates(dates)
 }
 
+/**
+ * 按组件的绑定格式解析日期文本或日期区间。
+ *
+ * @param value - 单个日期值或起止值
+ * @returns 依次解析出的日期对象
+ */
 function parseValue(value: string | string[] | null | undefined): Date[] {
   return [value || []].flat().map((item: string): Date => dayjs(item, props.valueFormat).toDate())
     .filter((date: Date): boolean => Number.isFinite(date.getTime()))
@@ -84,6 +108,11 @@ const tools: Ref<HTMLElement | undefined> = ref<HTMLElement>()
 let initialRange: string[] | null | undefined
 useEventListener((): HTMLElement | null | undefined => tools.value?.closest<HTMLElement>('.el-picker-panel'), 'keydown', onPickerKey, {capture: true})
 
+/**
+ * 处理日期面板内的键盘操作，取消时恢复打开前的选择。
+ *
+ * @param event - 输入框或外部面板的键盘事件
+ */
 function onPickerKey(event: KeyboardEvent): void {
   if (initialRange === undefined || event.isComposing || event.repeat) return
   // 手选第二个日期后焦点会留在日期格，此时区间已经写入草稿。月份、时间与快捷按钮仍由组件处理。
@@ -97,6 +126,11 @@ function onPickerKey(event: KeyboardEvent): void {
   picker.value?.handleClose()
 }
 
+/**
+ * 在面板开启时记录原选择，关闭时清除临时范围和悬停日期。
+ *
+ * @param visible - 面板当前是否可见
+ */
 function open(visible: boolean): void {
   if (!visible) {
     initialRange = undefined
@@ -109,6 +143,11 @@ function open(visible: boolean): void {
   select(dates)
 }
 
+/**
+ * 更新预览的起止日期并清除悬停标记。
+ *
+ * @param dates - 按选择顺序排列的日期
+ */
 function select(dates: (Date | string | null)[]): void {
   start.value = dateKey(dates[0])
   end.value = dateKey(dates[1])
@@ -116,11 +155,22 @@ function select(dates: (Date | string | null)[]): void {
   if (start.value && end.value) void loadRange(start.value, end.value)
 }
 
+/**
+ * 同步选择器内部日期并通知父组件更新绑定值。
+ *
+ * @param value - 本次提交的日期或日期区间
+ */
 function commit(value: string | string[] | null): void {
   select(parseValue(value))
   emit('update:modelValue', value)
 }
 
+/**
+ * 将假期快捷区间写入当前筛选草稿。
+ *
+ * @param from - 假期开始日期
+ * @param to - 假期结束日期
+ */
 function choose(from: string, to: string): void {
   // 与手选区间写入同一个筛选草稿，仍由搜索按钮提交。
   const partial: boolean | "" = start.value && !end.value
@@ -130,15 +180,39 @@ function choose(from: string, to: string): void {
   if (partial || datesOnly) picker.value?.handleClose()
 }
 
+/** 重新获取失败年度的数据并补齐当前面板所需日期。 */
 function retry(): void {
   for (const value of info.value.failed) void loadHolidays(value, true)
   void loadPanelDates(new Date(year.value, 0, 1))
 }
 
-type Cell = {dayjs?: {format(pattern: string): string}}
+/** 提取日期键所需的日历单元格信息。 */
+type Cell = {
+  /** 用于生成日期键的日期对象。 */
+  dayjs?: {
+  /**
+   * 按日期格式生成日历单元格的日期文本。
+   *
+   * @param pattern - 日期格式模板
+   * @returns 格式化后的日期
+   */
+  format(pattern: string): string
+}
+}
+/**
+ * 根据单元格公历日期读取日历标记。
+ *
+ * @param cell - 日期选择器的单元格
+ * @returns 对应日期的节假日信息
+ */
 function mark(cell: Cell): CalendarDay {
   return calendarDay(cell.dayjs?.format('YYYY-MM-DD') ?? '')
 }
+/**
+ * 更新用于展示详情的悬停日期。
+ *
+ * @param cell - 当前指向的日期格
+ */
 function inspect(cell: Cell): void {
   hover.value = cell.dayjs?.format('YYYY-MM-DD') ?? ''
 }

@@ -1,7 +1,11 @@
 import type {FormField} from './config'
 
+/** 表单设计器初次打开时的默认字段。 */
 export const drawingDefaultValue: FormField[] = []
 
+/**
+ * 当默认画布为空时放入带长度和格式校验的手机号码输入框。
+ */
 export function initDrawingDefaultValue(): void {
     if (drawingDefaultValue.length === 0) {
         drawingDefaultValue.push({
@@ -34,6 +38,9 @@ export function initDrawingDefaultValue(): void {
     }
 }
 
+/**
+ * 就地清空表单设计器的默认画布。
+ */
 export function cleanDrawingDefaultValue(): void {
     drawingDefaultValue.splice(0, drawingDefaultValue.length)
 }

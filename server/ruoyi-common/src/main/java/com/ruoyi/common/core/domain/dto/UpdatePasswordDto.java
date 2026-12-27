@@ -14,8 +14,10 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class UpdatePasswordDto {
+    /** 当前登录密码 */
     @NotBlank(message = "旧密码不能为空")
     private String oldPassword;
+    /** 新密码，不能与原密码相同 */
     @NotBlank(message = "新密码不能为空")
     private String newPassword;
 }

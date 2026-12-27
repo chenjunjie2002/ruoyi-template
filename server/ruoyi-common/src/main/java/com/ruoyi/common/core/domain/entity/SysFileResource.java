@@ -85,7 +85,9 @@ public class SysFileResource extends BaseEntity {
     private String sysUserId;
 
     /**
-     * 来源功能
+     * 文件上传来源
+     *
+     * @see com.ruoyi.common.enums.FileSource
      */
     @TableField(value = "`source_key`")
     @Size(max = 24, message = "来源功能最大长度要小于 24")
@@ -106,21 +108,38 @@ public class SysFileResource extends BaseEntity {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime trashTime;
 
+    /** 文件编号对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 存储空间标识对应的数据库列名 */
     public static final String COL_BUCKET_NAME = "bucket_name";
+    /** 对象键对应的数据库列名 */
     public static final String COL_OBJECT_KEY = "object_key";
+    /** 文件名称对应的数据库列名 */
     public static final String COL_FILE_NAME = "file_name";
+    /** 文件格式对应的数据库列名 */
     public static final String COL_EXTENSION = "extension";
+    /** 文件大小对应的数据库列名 */
     public static final String COL_FILE_SIZE = "file_size";
+    /** 上传人编号对应的数据库列名 */
     public static final String COL_SYS_USER_ID = "sys_user_id";
+    /** 来源功能对应的数据库列名 */
     public static final String COL_SOURCE_KEY = "source_key";
+    /** 上传时间对应的数据库列名 */
     public static final String COL_UPLOAD_TIME = "upload_time";
+    /** 移入回收站时间对应的数据库列名 */
     public static final String COL_TRASH_TIME = "trash_time";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 逻辑删除标记对应的数据库列名 */
     public static final String COL_DEL_FLAG = "del_flag";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
 }

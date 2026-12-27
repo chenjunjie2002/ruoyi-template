@@ -30,6 +30,7 @@ import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {listNoticeReadUsers} from "@/api/system/notice"
 import type {NoticeReadUser, NoticeReadUserQueryParams, SysNotice} from "@/types/api/system/notice"
 
+/** 已读用户列表的列定义及行操作布局。 */
 const tableColumns: TableColumn[] = [
   {key: 'index', title: '序号', weight: 0.62},
   {key: 'userName', icon: 'user', title: '登录名称'},
@@ -53,6 +54,11 @@ const queryParams: NoticeReadUserQueryParams = reactive<NoticeReadUserQueryParam
   keyword: undefined
 })
 
+/**
+ * 切换至所选公告并从第一页加载阅读用户。
+ *
+ * @param row - 需要查看已读明细的公告
+ */
 function open(row: SysNotice): void {
   queryParams.noticeId = row.noticeId
   noticeTitle.value = row.noticeTitle ?? ""
@@ -62,6 +68,11 @@ function open(row: SysNotice): void {
   getList()
 }
 
+/**
+ * 按当前筛选和分页条件查询已读用户，同步列表和总数。
+ *
+ * @returns 本次已读用户列表加载任务
+ */
 function getList(): Promise<void> {
   return loadTable<PageRes<NoticeReadUser>>(queryParams, (): Promise<PageRes<NoticeReadUser>> => listNoticeReadUsers(queryParams), (res: PageRes<NoticeReadUser>): void => {
     userList.value = res.data
@@ -72,16 +83,19 @@ function getList(): Promise<void> {
   })
 }
 
+/** 将已读用户查询切回第一页并应用当前筛选条件。 */
 function handleQuery(): void {
   queryParams.pageNum = FIRST_PAGE
   getList()
 }
 
+/** 重置已读用户筛选表单并从第一页重新查询。 */
 function resetQuery(): void {
   queryRef.value?.resetFields()
   handleQuery()
 }
 
+/** 关闭阅读明细时清空用户列表、总数和筛选表单。 */
 function handleClose(): void {
   userList.value = []
   total.value = 0

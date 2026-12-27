@@ -32,7 +32,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 参数配置 信息操作处理
+ * 参数设置
+ * 管理系统参数及按键名读取的缓存。
  *
  * @author ruoyi
  */
@@ -43,7 +44,11 @@ public class SysConfigController {
     private ISysConfigService configService;
 
     /**
-     * 获取参数配置列表
+     * 分页查询系统参数
+     * 按名称、键名、是否内置和创建时间等条件筛选。需要 system:config:list 权限。
+     *
+     * @param sysConfigListDto 系统参数筛选条件和分页参数
+     * @return 系统参数列表及分页信息
      */
     @PreAuthorize("@ss.hasPermi('system:config:list')")
     @PostMapping("/list")
@@ -52,6 +57,14 @@ public class SysConfigController {
         return PageRes.from(configService.selectConfigList(config, sysConfigListDto.toPage()), SysConfigConverter::sysConfigToSysConfigListVo);
     }
 
+    /**
+     * 导出系统参数
+     * 沿用参数列表的筛选条件，导出全部匹配记录。需要 system:config:export 权限。
+     *
+     * @param response 输出系统参数 Excel 文件
+     * @param sysConfigExportDto 系统参数筛选条件，无需分页
+     * @throws IOException 生成或输出 Excel 文件失败
+     */
     @Log(title = "参数管理", businessType = BusinessType.EXPORT)
     @PreAuthorize("@ss.hasPermi('system:config:export')")
     @PostMapping("/export")
@@ -63,7 +76,11 @@ public class SysConfigController {
     }
 
     /**
-     * 根据参数编号获取详细信息
+     * 获取系统参数详情
+     * 使用参数编号读取完整配置，按键名取值请调用 configKey 接口。需要 system:config:query 权限。
+     *
+     * @param request 系统参数编号
+     * @return 参数配置及版本号
      */
     @PreAuthorize("@ss.hasPermi('system:config:query')")
     @PostMapping("/detail")
@@ -72,7 +89,11 @@ public class SysConfigController {
     }
 
     /**
-     * 根据参数键名查询参数值
+     * 按键名读取参数值
+     * 优先读取缓存，未命中时查询系统配置。需要登录。
+     *
+     * @param request 参数键名
+     * @return 参数值，未找到时返回空字符串
      */
     @PostMapping("/configKey")
     public R<String> getConfigKey(@Valid @RequestBody SysConfigKeyDto request) {
@@ -80,7 +101,11 @@ public class SysConfigController {
     }
 
     /**
-     * 新增参数配置
+     * 新增系统参数
+     * 参数键名须唯一，保存后可按键名取值。需要 system:config:add 权限。
+     *
+     * @param sysConfigCreateDto 参数名称、键名、键值及内置标记
+     * @return 参数创建结果
      */
     @PreAuthorize("@ss.hasPermi('system:config:add')")
     @Log(title = "参数管理", businessType = BusinessType.INSERT)
@@ -90,7 +115,11 @@ public class SysConfigController {
     }
 
     /**
-     * 修改参数配置
+     * 修改系统参数
+     * 按版本更新配置，改名后使用新键名读取。需要 system:config:edit 权限。
+     *
+     * @param sysConfigEditDto 参数编号、版本号及配置内容
+     * @return 参数修改结果
      */
     @PreAuthorize("@ss.hasPermi('system:config:edit')")
     @Log(title = "参数管理", businessType = BusinessType.UPDATE)
@@ -100,7 +129,11 @@ public class SysConfigController {
     }
 
     /**
-     * 删除参数配置
+     * 删除系统参数
+     * 只允许删除非内置参数，支持一次指定多个编号。需要 system:config:remove 权限。
+     *
+     * @param request 待删除的参数编号列表
+     * @return 参数删除结果
      */
     @PreAuthorize("@ss.hasPermi('system:config:remove')")
     @Log(title = "参数管理", businessType = BusinessType.DELETE)
@@ -111,7 +144,11 @@ public class SysConfigController {
     }
 
     /**
-     * 刷新参数缓存
+     * 刷新系统参数缓存
+     * 清除已有参数缓存并从数据库重新加载。需要 system:config:remove 权限。
+     *
+     * @param request 空 JSON 对象 {}
+     * @return 参数缓存刷新结果
      */
     @PreAuthorize("@ss.hasPermi('system:config:remove')")
     @Log(title = "参数管理", businessType = BusinessType.CLEAN)

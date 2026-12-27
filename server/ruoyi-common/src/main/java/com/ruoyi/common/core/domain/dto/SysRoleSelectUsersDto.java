@@ -8,15 +8,17 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
-/** 批量授权。 */
+/** 向指定用户批量分配同一个角色。 */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleSelectUsersDto {
+    /** 角色编号 */
     @NotBlank
     private String roleId;
+    /** 用户编号列表 */
     @NotEmpty
     private String[] userIds;
 }

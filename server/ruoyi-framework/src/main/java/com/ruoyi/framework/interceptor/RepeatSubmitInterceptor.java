@@ -19,6 +19,15 @@ import java.lang.reflect.Method;
  */
 @Component
 public abstract class RepeatSubmitInterceptor implements HandlerInterceptor {
+    /**
+     * 校验标记了防重注解的方法，重复时直接写回失败提示。
+     *
+     * @param request 当前请求
+     * @param response 用于写回重复提交提示的响应
+     * @param handler 待调用的处理器
+     * @return 应继续调用处理器时为 true
+     * @throws Exception 检查重复提交或写入拦截响应失败时
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         if (handler instanceof HandlerMethod) {
@@ -39,12 +48,11 @@ public abstract class RepeatSubmitInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 验证是否重复提交由子类实现具体的防重复提交的规则
+     * 按具体拦截策略判断本次请求是否重复。
      *
-     * @param request    请求信息
-     * @param annotation 防重复注解参数
-     * @return 结果
-     * @throws Exception
+     * @param request 当前 HTTP 请求
+     * @param annotation 方法声明的防重复提交规则
+     * @return 符合重复条件时为 true
      */
     public abstract boolean isRepeatSubmit(HttpServletRequest request, RepeatSubmit annotation);
 }

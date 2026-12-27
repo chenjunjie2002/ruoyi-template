@@ -23,8 +23,15 @@ import java.util.stream.Collectors;
 import static com.ruoyi.common.constant.HolidayConstants.*;
 import static com.ruoyi.common.enums.HolidayDayType.*;
 
+/** 生成公历日期，合并公告和事件后组装年度日历。 */
 @UtilityClass
 public class SysHolidayConverter {
+    /**
+     * 按公历顺序生成全年日期，先按星期区分工作日和周末。
+     *
+     * @param year 公历年份
+     * @return 覆盖全年自然日的初始日历
+     */
     public List<SysHoliday> localDays(int year) {
         ArrayList<SysHoliday> days = new ArrayList<SysHoliday>();
         Year calendar = Year.of(year);
@@ -35,10 +42,24 @@ public class SysHolidayConverter {
         return days;
     }
 
+    /**
+     * 判断自然日是否为周六或周日，忽略公告调休。
+     *
+     * @param date 公历日期
+     * @return 周六或周日返回 true
+     */
     private boolean isWeekend(LocalDate date) {
         return date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY;
     }
 
+    /**
+     * 构造带初始版本和周末标记的日历记录。
+     *
+     * @param year 所属公告年度
+     * @param date 实际公历日期，可跨年
+     * @param type 当天的出勤类型
+     * @return 尚未分配编号的日期记录
+     */
     private SysHoliday day(int year, LocalDate date, HolidayDayType type) {
         SysHoliday row = new SysHoliday().setScheduleYear(year).setHolidayDate(date).setDayType(type.getValue())
                 .setIsWeekend(isWeekend(date));
@@ -47,7 +68,14 @@ public class SysHolidayConverter {
         return row;
     }
 
-    /** 同一日期只覆盖一次出勤状态。公告中的各个名称分别写入明细。 */
+    /**
+     * 将公告合并到全年日历，同一日期沿用原编号，撤回的跨年安排标为已删除。
+     *
+     * @param calendar 已校验的年度公告
+     * @param previous 该公告年度原有的日期记录，含已撤回的安排
+     * @param syncedAt 本次同步时间
+     * @return 按日期排序的待保存记录
+     */
     public List<SysHoliday> holidaySchedulePojoToSysHoliday(HolidaySchedulePojo calendar,
                                                           List<SysHoliday> previous, LocalDateTime syncedAt) {
         int year = calendar.getYear();
@@ -71,7 +99,14 @@ public class SysHolidayConverter {
         return List.copyOf(schedule.values());
     }
 
-    /** rows 先按日期再按公告年度排列，次年的元旦安排只覆盖出勤状态和公告名称。 */
+    /**
+     * 按日期合并各年度记录。次年元旦安排仅覆盖当日的出勤状态和公告名称。
+     *
+     * @param year 查询的公历年份
+     * @param rows 先按日期再按公告年度升序排列的记录
+     * @param events 按日期记录编号关联的事件明细
+     * @return 有序的全年日历及本年度公告同步时间
+     */
     public HolidayCalendarVo sysHolidayToHolidayCalendarVo(int year, List<SysHoliday> rows, List<SysHolidayEvent> events) {
         Map<String, List<SysHolidayEvent>> byDay = events.stream().collect(Collectors.groupingBy(SysHolidayEvent::getSysHolidayId));
         TreeMap<LocalDate, HolidayCalendarVo.Day> days = new TreeMap<LocalDate, HolidayCalendarVo.Day>();

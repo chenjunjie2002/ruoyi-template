@@ -1,18 +1,69 @@
 import type {R} from '../types/common'
 import type {DictItem} from '../types/system/dict'
 
+/** 当前应用实例内按类型管理字典选项缓存与查询的接口。 */
 export interface DictStore<T> {
+    /** 按类型标识缓存的端内字典选项 */
     dict: Map<string, T[]>
+    /**
+     * 读取已缓存的字典选项。
+     *
+     * @param type - 字典类型标识
+     * @returns 缓存选项，尚未载入时为 undefined
+     */
     getDict(type: string): T[] | undefined
+    /**
+     * 替换某类字典选项，防止原查询结果覆盖手工设置。
+     *
+     * @param type - 字典类型标识
+     * @param options - 替换后的全部选项
+     * @returns 写入后的缓存映射
+     */
     setDict(type: string, options: T[]): Map<string, T[]>
+    /**
+     * 移除某类字典缓存并使此前的请求失效。
+     *
+     * @param type - 字典类型标识
+     * @returns 是否删除了已有缓存
+     */
     removeDict(type: string): boolean
+    /**
+     * 清空当前实例的字典缓存并忽略清空前发出的查询结果。
+     */
     cleanDict(): void
+    /**
+     * 按类型请求字典项，同一类型默认复用缓存或在途请求。
+     *
+     * @param type - 字典类型标识
+     * @param refresh - 是否忽略缓存和在途请求重新加载
+     * @returns 加载完成的任务，失败时是否向调用方抛出由端内配置决定
+     */
     load(type: string, refresh?: boolean): Promise<void>
+    /**
+     * 重新读取已加载或查询中的指定字典。
+     *
+     * @param type - 字典类型标识
+     * @returns 刷新任务，未使用过该类型时为 undefined
+     */
     refreshDict(type: string): Promise<void> | undefined
+    /**
+     * 刷新当前已加载及查询中的全部字典。
+     *
+     * @returns 所有类型的刷新任务完成后的结果
+     */
     refreshAll(): Promise<void[]>
 }
 
 // Map 的响应式包装和选项展示字段由各端提供，缓存和在途请求只属于当前 Pinia 实例。
+/**
+ * 在当前应用实例中创建字典缓存，避免过期响应覆盖新数据。
+ *
+ * @param dict - 按类型存储选项的映射
+ * @param getDicts - 按类型请求字典项的接口
+ * @param format - 将接口记录转换为当前端选项的函数
+ * @param options - throwOnError 决定是否将加载错误传给调用者
+ * @returns 字典选项的查询、写入、刷新及清理方法
+ */
 export function createDictStore<T>(
     dict: Map<string, T[]>,
     getDicts: (type: string) => Promise<R<DictItem[]>>,

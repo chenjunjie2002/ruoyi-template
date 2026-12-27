@@ -70,7 +70,9 @@ public class SysLogininfor extends BaseEntity {
     private String os;
 
     /**
-     * 登录状态（0成功 1失败）
+     * 登录结果
+     *
+     * @see com.ruoyi.common.enums.LoginStatus
      */
     @TableField(value = "`status`")
     @Size(max = 1, message = "登录状态（0成功 1失败）最大长度要小于 1")
@@ -90,19 +92,34 @@ public class SysLogininfor extends BaseEntity {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date loginTime;
 
+    /** 访问编号对应的数据库列名 */
     public static final String COL_ID = "id";
+    /** 用户账号对应的数据库列名 */
     public static final String COL_USER_NAME = "user_name";
+    /** 登录IP地址对应的数据库列名 */
     public static final String COL_IPADDR = "ipaddr";
+    /** 登录地点对应的数据库列名 */
     public static final String COL_LOGIN_LOCATION = "login_location";
+    /** 浏览器类型对应的数据库列名 */
     public static final String COL_BROWSER = "browser";
+    /** 操作系统对应的数据库列名 */
     public static final String COL_OS = "os";
+    /** 状态对应的数据库列名 */
     public static final String COL_STATUS = "status";
+    /** 提示消息对应的数据库列名 */
     public static final String COL_MSG = "msg";
+    /** 访问时间对应的数据库列名 */
     public static final String COL_LOGIN_TIME = "login_time";
+    /** 创建时间对应的数据库列名 */
     public static final String COL_CREATE_TIME = "create_time";
+    /** 最后修改时间对应的数据库列名 */
     public static final String COL_UPDATE_TIME = "update_time";
+    /** 创建人账号对应的数据库列名 */
     public static final String COL_CREATE_BY = "create_by";
+    /** 最后修改人账号对应的数据库列名 */
     public static final String COL_UPDATE_BY = "update_by";
+    /** 乐观锁版本号对应的数据库列名 */
     public static final String COL_VERSION = "version";
+    /** 备注对应的数据库列名 */
     public static final String COL_REMARK = "remark";
 }

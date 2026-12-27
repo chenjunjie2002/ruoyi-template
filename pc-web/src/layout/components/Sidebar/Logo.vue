@@ -15,6 +15,7 @@
 import logo from '@/assets/logo/logo.png'
 
 defineProps({
+  /** 侧栏是否已折叠。 */
   collapse: {
     type: Boolean,
     required: true

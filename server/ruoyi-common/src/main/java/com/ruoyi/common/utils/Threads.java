@@ -12,7 +12,9 @@ import java.util.concurrent.*;
 @Log4j2
 public class Threads {
     /**
-     * sleep等待,单位为毫秒
+     * 暂停当前线程，收到中断时提前返回。
+     *
+     * @param milliseconds 等待的毫秒数
      */
     public static void sleep(long milliseconds) {
         try {
@@ -23,11 +25,9 @@ public class Threads {
     }
 
     /**
-     * 停止线程池
-     * 先使用shutdown, 停止接收新任务并尝试完成所有已存在任务.
-     * 如果超时, 则调用shutdownNow, 取消在workQueue中Pending的任务,并中断所有阻塞函数.
-     * 如果仍然超時，則強制退出.
-     * 另对在shutdown时线程本身被调用中断做了处理.
+     * 停止接收新任务，等待超时后尝试中断剩余任务。
+     *
+     * @param pool 待关闭的线程池
      */
     public static void shutdownAndAwaitTermination(ExecutorService pool) {
         if (pool != null && !pool.isShutdown()) {
@@ -47,7 +47,10 @@ public class Threads {
     }
 
     /**
-     * 打印线程异常信息
+     * 记录异步任务抛出的异常，必要时从已完成的 Future 提取原因。
+     *
+     * @param r 执行结束的任务
+     * @param t 执行器捕获的异常，可为空
      */
     public static void printException(Runnable r, Throwable t) {
         if (t == null && r instanceof Future<?>) {

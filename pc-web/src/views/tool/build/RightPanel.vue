@@ -545,22 +545,51 @@ import {inputComponents, selectComponents, type FormField, type FormSettings, ty
 import type {ComputedRef, Ref, ToRefs, VNode} from 'vue'
 import type {RenderContentContext, TreeOptionProps, hType} from 'element-plus/es/components/tree/src/tree.type'
 
+/** 当前编辑的前缀或后缀图标属性。 */
 type IconModel = 'prefix-icon' | 'suffix-icon'
-type PanelOption = {label: string, value: string}
-type TagGroup = {label: string, options: FieldTemplate[]}
+/** 属性面板中的下拉选项。 */
+type PanelOption = {
+  /** 选项显示文本 */
+  label: string,
+  /** 写入组件属性的值 */
+  value: string
+}
+/** 可以相互切换的组件模板分组。 */
+type TagGroup = {
+  /** 分组名称 */
+  label: string,
+  /** 分组中的组件模板 */
+  options: FieldTemplate[]
+}
+/** 右侧属性面板的编辑状态和可选配置。 */
 interface PanelState {
+  /** 当前页签 */
   currentTab: string
+  /** 即将添加树节点的目标列表 */
   currentNode: FieldOption[] | null
+  /** 是否显示树节点弹窗 */
   dialogVisible: boolean
+  /** 是否显示图标选择弹窗 */
   iconsVisible: boolean
+  /**
+   * 当前要写入的图标属性。
+   *
+   * @see {@link IconModel}
+   */
   currentIconModel: IconModel | ''
+  /** 单日期选择器类型选项 */
   dateTypeOptions: PanelOption[]
+  /** 日期区间选择器类型选项 */
   dateRangeTypeOptions: PanelOption[]
+  /** 颜色格式选项 */
   colorFormatOptions: PanelOption[]
+  /** 容器的水平对齐方式 */
   justifyOptions: PanelOption[]
+  /** 布局树使用的节点字段与标签配置 */
   layoutTreeProps: TreeOptionProps
 }
 
+/** 各日期与时间选择类型对应的格式。 */
 const dateTimeFormat: Record<string, string> = {
   date: 'YYYY-MM-DD',
   week: 'YYYY 第 ww 周',
@@ -571,9 +600,13 @@ const dateTimeFormat: Record<string, string> = {
   monthrange: 'YYYY-MM',
   datetimerange: 'YYYY-MM-DD HH:mm:ss'
 }
+/** 属性面板接收的当前项与表单设置。 */
 interface PanelProps {
+  /** 是否显示表单项配置 */
   showField: boolean
+  /** 画布中选中的表单项 */
   activeData: FormField
+  /** 表单全局配置 */
   formConf: FormSettings
 }
 const props: Readonly<PanelProps> = defineProps<PanelProps>()
@@ -665,6 +698,12 @@ const data: PanelState = reactive<PanelState>({
     }
   ],
   layoutTreeProps: {
+    /**
+     * 优先用组件名显示布局树节点，没有组件名时组合标签和绑定字段名。
+     *
+     * @param data - 布局树对应的表单项
+     * @returns 布局树节点标题
+     */
     label(data: Pick<FormField, 'componentName' | 'label' | 'vModel'>): string {
       return data.componentName || `${data.label}: ${data.vModel}`
     }
@@ -707,8 +746,12 @@ const tagList: Ref<TagGroup[]> = ref<TagGroup[]>([
   }
 ])
 
-const emit: (event: 'tag-change', item: FieldTemplate) => void = defineEmits<{'tag-change': [item: FieldTemplate]}>()
+const emit: (event: 'tag-change', item: FieldTemplate) => void = defineEmits<{
+  /** 向画布发送替换当前组件的目标模板 */
+  'tag-change': [item: FieldTemplate]
+}>()
 
+/** 在当前表单项中追加空的正则校验规则。 */
 function addReg(): void {
   if (!props.activeData.regList) {
     props.activeData.regList = []
@@ -719,6 +762,7 @@ function addReg(): void {
   })
 }
 
+/** 在当前表单项中追加空的下拉选项。 */
 function addSelectItem(): void {
   if (!props.activeData.options) {
     props.activeData.options = []
@@ -729,17 +773,31 @@ function addSelectItem(): void {
   })
 }
 
+/** 打开树节点编辑弹窗，新增节点放入根选项列表。 */
 function addTreeItem(): void {
   dialogVisible.value = true
   currentNode.value = props.activeData.options ?? null
 }
 
+/**
+ * 判断未知树节点的数据是否符合选项结构。
+ *
+ * @param value - 待检查的节点数据
+ * @returns 包含有效标签和值的选项时为 true
+ */
 function isOption(value: unknown): value is FieldOption {
   return typeof value === 'object' && value !== null
       && 'label' in value && typeof value.label === 'string'
       && 'value' in value && (typeof value.value === 'string' || typeof value.value === 'number')
 }
 
+/**
+ * 渲染树节点的标签及追加、移除操作。
+ *
+ * @param h - Vue 虚拟节点创建函数
+ * @param context - 包含节点实例和原始选项的渲染参数
+ * @returns 当前选项节点的渲染结果
+ */
 function renderContent(h: hType, {node, data}: RenderContentContext): VNode {
   if (!isOption(data)) return h('span', node.label)
   return h('div', {
@@ -753,6 +811,7 @@ function renderContent(h: hType, {node, data}: RenderContentContext): VNode {
         type: "primary",
         icon: "Plus",
         underline: false,
+        // 在所选节点下添加子选项。
         onClick: (): void => {
           append(data)
         }
@@ -762,6 +821,7 @@ function renderContent(h: hType, {node, data}: RenderContentContext): VNode {
         icon: "Delete",
         underline: false,
         style: "margin-left: 5px;",
+        // 从当前层级删除该选项。
         onClick: (): void => {
           remove(node, data)
         }
@@ -770,6 +830,11 @@ function renderContent(h: hType, {node, data}: RenderContentContext): VNode {
   ])
 }
 
+/**
+ * 选中当前节点的子选项列表并打开新增弹窗。
+ *
+ * @param data - 准备添加子节点的选项
+ */
 function append(data: FieldOption): void {
   if (!data.children) {
     data.children = []
@@ -778,6 +843,12 @@ function append(data: FieldOption): void {
   currentNode.value = data.children
 }
 
+/**
+ * 从父节点的选项列表中删除当前节点。
+ *
+ * @param node - 树组件中的节点实例
+ * @param data - 待删除的选项数据
+ */
 function remove(node: RenderContentContext['node'], data: FieldOption): void {
   const parent: unknown = node.parent?.data
   const children: FieldOption[] | undefined = Array.isArray(parent) ? parent : isOption(parent) ? parent.children : undefined
@@ -786,16 +857,33 @@ function remove(node: RenderContentContext['node'], data: FieldOption): void {
   if (index >= 0) children.splice(index, 1)
 }
 
+/**
+ * 将已确认的新节点写入目标列表。
+ *
+ * @param data - 新增的树选项
+ */
 function addNode(data: FieldOption): void {
   if (currentNode.value) {
     currentNode.value.push(data)
   }
 }
 
+/**
+ * 更新选项值，将数字形式的输入转换为数值。
+ *
+ * @param item - 待编辑的选项
+ * @param val - 输入框中的原始值
+ */
 function setOptionValue(item: FieldOption, val: string): void {
   item.value = isNumberStr(val) ? +val : val
 }
 
+/**
+ * 将默认值转为输入框文本，数组使用逗号连接。
+ *
+ * @param val - 组件当前默认值
+ * @returns 可供编辑的文本，不支持的类型返回空字符串
+ */
 function setDefaultValue(val: FieldValue | undefined): string {
   if (Array.isArray(val)) {
     return val.join(',')
@@ -809,6 +897,11 @@ function setDefaultValue(val: FieldValue | undefined): string {
   return String(val)
 }
 
+/**
+ * 按当前默认值类型还原输入内容，数组按逗号分割。
+ *
+ * @param str - 默认值输入框文本
+ */
 function onDefaultValueInput(str: string): void {
   if (Array.isArray(props.activeData.defaultValue)) {
     // 数组
@@ -822,6 +915,12 @@ function onDefaultValueInput(str: string): void {
   }
 }
 
+/**
+ * 解析开关值中的布尔值和数值并更新对应属性。
+ *
+ * @param val - 开关取值文本
+ * @param name - 目标属性名
+ */
 function onSwitchValueInput(val: string, name: 'active-value' | 'inactive-value'): void {
   if (['true', 'false'].indexOf(val) > -1) {
     props.activeData[name] = val === 'true'
@@ -830,6 +929,12 @@ function onSwitchValueInput(val: string, name: 'active-value' | 'inactive-value'
   }
 }
 
+/**
+ * 切换时间格式并清空旧默认值，按周选择时保留日期值格式。
+ *
+ * @param val - 新的显示格式
+ * @param type - 当前日期或时间类型
+ */
 function setTimeValue(val: string, type?: string): void {
   const valueFormat: string = type === 'week' ? dateTimeFormat.date : val
   props.activeData.defaultValue = null
@@ -837,47 +942,97 @@ function setTimeValue(val: string, type?: string): void {
   props.activeData.format = val
 }
 
+/**
+ * 用有效的栅格跨度更新全局表单布局。
+ *
+ * @param val - 输入的跨度
+ */
 function spanChange(val: number | number[]): void {
   if (typeof val === "number") props.formConf.span = val
 }
 
+/**
+ * 根据选择模式将默认值重置为空数组或空字符串。
+ *
+ * @param val - 是否允许多选
+ */
 function multipleChange(val: boolean | string | number | undefined): void {
   props.activeData.defaultValue = val ? [] : ''
 }
 
+/**
+ * 按照切换后的日期类型更新显示和取值格式。
+ *
+ * @param val - 新的日期选择器类型
+ */
 function dateTypeChange(val: string): void {
   setTimeValue(dateTimeFormat[val], val)
 }
 
+/**
+ * 根据滑块模式重建默认值。
+ *
+ * @param val - 是否使用双端范围
+ */
 function rangeChange(val: boolean | string | number | undefined): void {
   props.activeData.defaultValue = val ? [props.activeData.min, props.activeData.max] : props.activeData.min
 }
 
+/**
+ * 启用评分文字时关闭分数显示。
+ *
+ * @param val - 是否显示评分文字
+ */
 function rateTextChange(val: boolean | string | number | undefined): void {
   if (val) props.activeData['show-score'] = false
 }
 
+/**
+ * 启用分数显示时关闭评分文字。
+ *
+ * @param val - 是否显示评分分数
+ */
 function rateScoreChange(val: boolean | string | number | undefined): void {
   if (val) props.activeData['show-text'] = false
 }
 
+/**
+ * 按颜色格式启用透明度选项，清空默认值并重新渲染。
+ *
+ * @param val - 选中的颜色格式
+ */
 function colorFormatChange(val: string): void {
   props.activeData.defaultValue = null
   props.activeData['show-alpha'] = val.indexOf('a') > -1
   props.activeData.renderKey = +new Date() // 更新renderKey,重新渲染该组件
 }
 
+/**
+ * 打开图标选择器并指定目标属性。
+ *
+ * @param model - 待设置的前缀或后缀图标属性
+ */
 function openIconsDialog(model: IconModel): void {
   iconsVisible.value = true
   currentIconModel.value = model
 }
 
+/**
+ * 将所选图标写入当前编辑的属性。
+ *
+ * @param val - 图标名称
+ */
 function setIcon(val: string): void {
   if (currentIconModel.value) {
     props.activeData[currentIconModel.value] = val
   }
 }
 
+/**
+ * 按图标标识查找新的组件模板并通知画布切换。
+ *
+ * @param tagIcon - 目标组件的模板图标标识
+ */
 function tagChange(tagIcon: string): void {
   let target: FieldTemplate | undefined
   target = inputComponents.find((item: FieldTemplate): boolean => item.tagIcon === tagIcon)
