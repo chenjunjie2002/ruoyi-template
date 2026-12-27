@@ -281,10 +281,7 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   border-radius: var(--admin-radius);
   cursor: pointer;
 
-  &:hover {
-    background: var(--admin-control-hover);
-    color: var(--admin-active-fg);
-  }
+  &:hover { @include platinum.liquid-hover; }
 }
 
 .breadcrumb-container {
@@ -320,10 +317,8 @@ async function toggleTheme(event?: MouseEvent): Promise<void> {
   font-size: 17px;
 
   &.hover-effect:hover {
-    background: var(--admin-control-hover);
-    box-shadow: var(--admin-control-shadow);
-    color: var(--admin-active-fg);
     cursor: pointer;
+    @include platinum.liquid-hover;
   }
 }
 

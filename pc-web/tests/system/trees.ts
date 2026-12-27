@@ -8,6 +8,25 @@ import {run, active, tag, Resource, api, action, field, input, confirmBox, close
 async function menuTypes(tree: Resource) {
   const {page, dialog} = tree
   await tree.add()
+  // 上级菜单只在整行绘制选中态，内层 option 不能再画一层压住首字的边框。
+  const parentField = field(dialog, '上级菜单')
+  await parentField.locator('.field-caption img').evaluate(img => (img as HTMLImageElement).decode())
+  const parent = parentField.locator('.el-select__wrapper')
+  await parent.click()
+  const current = page.locator('.el-tree-select__popper:visible .el-select-dropdown__item.is-selected')
+  await current.waitFor()
+  const selection = await current.evaluate(option => {
+    const row = option.closest('.el-tree-node__content')!
+    const label = getComputedStyle(option)
+    return {
+      height: row.clientHeight,
+      selected: getComputedStyle(row).backgroundImage !== 'none',
+      nested: label.boxShadow !== 'none' || label.backgroundImage !== 'none'
+    }
+  })
+  assert(selection.height >= 34 && selection.selected && !selection.nested)
+  await parent.click()
+  await current.waitFor({state: 'hidden'})
   const select = (label: string, value: string) => field(dialog, label).getByText(value, {exact: true}).click()
   const visibility = async (type: '目录' | '菜单' | '按钮') => {
     for (const label of ['菜单图标', '路由地址', '是否外链', '显示状态']) {

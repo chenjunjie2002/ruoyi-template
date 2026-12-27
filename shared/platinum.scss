@@ -1,55 +1,76 @@
 // 三端共用。透光率 70% 只作用于玻璃底色，边缘、文字、图标独立着色。
 @mixin light {
-  --liquid-tint: linear-gradient(175deg, #25252766, #17171ad9 21%, #161618dd 69%, #34343696 100%);
-  --row-flash: rgba(106,96,236,.23);
-  --row-edge: #5552ca;
-  --admin-accent: #e9e9e7;
+  --reflection-saturation: 0;
+  --glass-tail: rgba(255,255,255,.10);
+  --liquid-ink: #101010;
+  --liquid-base: rgba(255,255,255,.30);
+  --liquid-edge: #fff;
+  --liquid-light: rgba(255,255,255,.90);
+  --liquid-low: rgba(0,0,0,.17);
+  --liquid-shade: rgba(0,0,0,.16);
+  --liquid-shine: rgba(92,92,92,.19);
+  --liquid-arc: rgba(66,66,66,.31);
+  --wave-crest: #fff;
+  --wave-trough: rgba(24,24,24,.54);
+  --row-edge: rgba(44,44,44,.53);
+  --metal-glint: linear-gradient(110deg,transparent 12%,#fff 36%,#9a9a9a 52%,#fff 68%,transparent 90%);
+  --admin-accent: #e9e9e9;
   --admin-accent-hover: #ddd;
-  --admin-accent-light: #f6f6f5;
-  --admin-accent-dark: #dcdcd9;
+  --admin-accent-light: #f6f6f6;
+  --admin-accent-dark: #dcdcdc;
   --admin-accent-darker: #ccc;
-  --admin-surface: #fcfcff;
-  --admin-canvas: #e8eaf0;
-  --prism-mint: rgba(68, 225, 209, .22);
-  --prism-iris: rgba(129, 110, 255, .19);
-  --prism-rose: rgba(255, 138, 180, .13);
-  --accent-wash: rgba(82, 96, 246, .10);
-  --range-fill: #dedffc;
-  --modal-paper: rgba(245, 247, 253, .97);
-  --primary-face: linear-gradient(175deg, #ffffff26, transparent 45%), linear-gradient(115deg, #3157c6, #5d40cd);
+  --admin-surface: #fcfcfc;
+  --admin-canvas: #e9e9e9;
+  --prism-mint: rgba(255,255,255,.64);
+  --prism-iris: rgba(142,142,142,.14);
+  --prism-rose: rgba(255,255,255,.40);
+  --accent-wash: rgba(30,30,30,.065);
+  --range-fill: #dedede;
+  --modal-paper: rgba(248,248,248,.98);
+  --primary-face: linear-gradient(177deg, #ffffff35, transparent 48%), linear-gradient(114deg, #191919, #393939 21%, #161616 56%, #343434 86%, #1c1c1c);
   --danger-face: linear-gradient(115deg, #bb234c, #c92844);
-  --admin-fg: #171b27;
-  --admin-body: #303748;
-  --admin-muted: #555d71;
-  --admin-border: rgba(43,52,90,.14);
-  --admin-input: rgba(48,58,105,.20);
-  --admin-primary: #272729;
-  --admin-primary-hover: #080809;
-  --admin-placeholder: #606879;
-  --admin-mask: rgba(25,32,51,.40);
-  --modal-veil: rgba(20,25,44,.46);
+  --admin-fg: #171717;
+  --admin-body: #343434;
+  --admin-muted: #5c5c5c;
+  --admin-border: rgba(34,34,34,.14);
+  --admin-input: rgba(30,30,30,.20);
+  --admin-primary: #272727;
+  --admin-primary-hover: #080808;
+  --admin-placeholder: #656565;
+  --admin-mask: rgba(22,22,22,.40);
+  --modal-veil: rgba(16,16,16,.44);
   --glass-panel: rgba(255,255,255,.30);
   --glass-inset: rgba(255,255,255,.30);
-  --glass-dense: #fafaff;
+  --glass-dense: #fafafa;
   --glass-edge: rgba(255,255,255,.82);
-  --glass-line: rgba(38,49,80,.11);
-  --tree-line: rgba(62,90,144,.46);
-  --glass-rim: inset 0 1px 0 rgba(255,255,255,.88), inset 0 -1px 0 rgba(50,50,51,.10);
-  --glass-shadow: var(--glass-rim), 0 6px 24px rgba(25,25,27,.055), 0 1px 3px rgba(25,25,27,.06);
+  --glass-line: rgba(38,38,38,.115);
+  --tree-line: rgba(60,60,60,.38);
+  --glass-rim: inset 0 1px 0 rgba(255,255,255,.88), inset 0 -1px 0 rgba(50,50,50,.10);
+  --glass-shadow: var(--glass-rim), 0 6px 24px rgba(25,25,25,.055), 0 1px 3px rgba(25,25,25,.06);
   --glass-hover: rgba(255,255,255,.56);
-  --glass-selected: rgba(179,188,255,.30);
+  --glass-selected: rgba(72,72,72,.12);
   --metal: linear-gradient(117deg,#171719,#454547 42%,#222224 72%,#3f3f41);
   --metal-ink: #fafafa;
   --metal-edge: rgba(0,0,0,.22);
-  --metal-glint: linear-gradient(110deg,transparent 12%,#fff 36%,#5bded8 47%,#af8bfb 53%,#fff 62%,transparent 90%);
   --control-shadow: inset 0 1px 0 rgba(255,255,255,.93), 0 1px 2px rgba(20,20,20,.07);
-  --control-pressed: rgba(32,32,33,.09);
+  --control-pressed: rgba(32,32,32,.09);
 }
 
 @mixin dark {
-  --liquid-tint: linear-gradient(175deg, #f1f1f258, #e8e8e9c9 22%, #d1d1d3cb 70%, #d8d8db66 98%);
-  --row-flash: rgba(126,150,255,.26);
+  --reflection-saturation: .46;
+  --glass-tail: rgba(155,153,255,.06);
+  --liquid-ink: #fff;
+  --liquid-base: rgba(130,145,165,.30);
+  --liquid-edge: rgba(236,255,255,.66);
+  --liquid-light: rgba(235,250,255,.48);
+  --liquid-low: rgba(0,0,0,.35);
+  --liquid-shade: rgba(0,0,0,.42);
+  --liquid-shine: rgba(190,212,255,.11);
+  --liquid-arc: rgba(178,198,233,.40);
+  --wave-crest: #dff7ff;
+  --wave-trough: rgba(4,10,18,.78);
   --row-edge: #b9b7ff;
+  --metal-glint: linear-gradient(110deg,transparent 12%,#bcbcc0 36%,#6eeafa 47%,#d39eff 53%,#fff 62%,transparent 90%);
   --admin-accent: #333335;
   --admin-accent-light: #2b2b2c;
   --admin-accent-hover: #424244;
@@ -63,7 +84,7 @@
   --accent-wash: rgba(132, 141, 255, .18);
   --range-fill: #363960;
   --modal-paper: rgba(31, 34, 45, .97);
-  --primary-face: linear-gradient(175deg, #ffffff26, transparent 45%), linear-gradient(115deg, #3955cc, #6a3ecb);
+  --primary-face: linear-gradient(177deg, #ffffff70, transparent 50%), linear-gradient(114deg, #aebdcb, #f1f6ff 24%, #d4dce8 58%, #f2f8ff 82%, #a6b8cb);
   --danger-face: linear-gradient(115deg, #bc244a, #d02952);
   --admin-fg: #f6f7ff;
   --admin-body: #e5e8f3;
@@ -88,7 +109,6 @@
   --metal: linear-gradient(118deg,#858587,#f8f8f6 23%,#b0b0b2 43%,#f6f7ff 65%,#979799 87%,#dfdfe3);
   --metal-ink: #161616;
   --metal-edge: rgba(255,255,255,.45);
-  --metal-glint: linear-gradient(110deg,transparent 12%,#bcbcc0 36%,#6eeafa 47%,#d39eff 53%,#fff 62%,transparent 90%);
   --control-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.18);
   --control-pressed: rgba(0,0,0,.26);
 }
@@ -106,10 +126,23 @@
     radial-gradient(ellipse at 92% 8%, var(--prism-iris), transparent 46%),
     radial-gradient(ellipse at 72% 92%, var(--prism-rose), transparent 40%), var(--admin-canvas);
   --glass-sheen: radial-gradient(ellipse 75% 22px at 18% 0%, rgba(255,255,255,.13), transparent),
-    linear-gradient(116deg, rgba(255,255,255,.065), transparent 30%, transparent 75%, rgba(155,153,255,.06));
+    linear-gradient(116deg, rgba(255,255,255,.065), transparent 30%, transparent 75%, var(--glass-tail));
   --modal-surface: linear-gradient(var(--glass-panel),var(--glass-panel)),
     radial-gradient(ellipse at 0 0, var(--prism-mint), transparent 46%),
     radial-gradient(ellipse at 100% 0, var(--prism-iris), transparent 45%), var(--modal-paper);
+  --dew-map:
+    radial-gradient(ellipse 17% 147% at 50% -85%, transparent 58%, var(--liquid-arc) 63%, var(--liquid-edge) 67%, var(--liquid-light) 69%, transparent 78%),
+    radial-gradient(ellipse 21% 133% at 47% 181%, transparent 59%, var(--liquid-edge) 68%, var(--liquid-arc) 70%, transparent 77%),
+    radial-gradient(ellipse 88% 156% at 12% -126%, var(--liquid-edge) 78%, transparent 97%),
+    radial-gradient(ellipse 68% 90% at 90% 152%, var(--liquid-light) 60%, transparent 93%),
+    linear-gradient(112deg, var(--liquid-light), transparent 24%, var(--liquid-shine) 57%, transparent 76%, var(--liquid-edge));
+  --dew-inset:
+    inset 0 0 0 1px var(--liquid-light),
+    inset 1px 2px 2px var(--liquid-edge),
+    inset -1px -2px 4px var(--liquid-low);
+  --dew-shadow: var(--dew-inset),
+    0 0 0 .5px var(--liquid-shade),
+    0 2px 5px -1px var(--liquid-shade);
   --mac-blue: var(--btn-blue);
   --mac-teal: var(--btn-teal);
   --mac-cyan: var(--btn-cyan);
@@ -127,9 +160,27 @@
   --glass-edge: var(--admin-input);
   --glass-hover: var(--admin-accent);
   --glass-selected: var(--admin-accent-hover);
+  --liquid-base: var(--admin-accent-hover);
 }
 
 // 只读标签保留透明底与边缘反光，用文字和状态点表达含义。
+// 登录主操作用与液银球体同向的弧光，中心保持足够的文字对比度。
+@mixin auth-action {
+  background:
+    radial-gradient(ellipse 27% 185% at 88% -129%, transparent 67%, rgba(255,255,255,.17) 73%, rgba(255,255,255,.63) 75%, transparent 82%),
+    radial-gradient(ellipse 35% 170% at 8% 224%, transparent 68%, rgba(255,255,255,.45) 76%, rgba(255,255,255,.09) 79%, transparent 86%),
+    var(--primary-face);
+  color: var(--btn-primary);
+  border: 1px solid var(--metal-edge);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 2px #fffa, inset 0 -2px 3px #0003, 0 3px 9px var(--liquid-shade);
+  font-weight: 600;
+
+  &:active {
+    box-shadow: inset 0 2px 4px #0004, inset 0 -1px 1px #fff6;
+  }
+}
+
 @mixin tag {
   box-sizing: border-box;
   color: var(--tag-tone);
@@ -216,27 +267,117 @@
   &.active::after, &.active .fork::after, &.active .end::after { color: var(--tree-active); }
 }
 
-@mixin liquid-selection {
-  color: var(--metal-ink);
-  --liquid-face:
-    radial-gradient(ellipse 53% 44% at var(--liquid-x, 87%) 0%, #fff9, transparent 92%),
-    radial-gradient(ellipse 42% 35% at calc(100% - var(--liquid-x, 87%)) 105%, #b6d6ec99, transparent 95%),
-    linear-gradient(113deg, var(--prism-mint), transparent 34%, transparent 63%, var(--prism-iris)),
-    var(--liquid-tint),
-    var(--liquid-texture) var(--liquid-x, 87%) var(--liquid-y, 46%) / 195% 265%;
-  background: var(--liquid-face);
-  box-shadow: inset 0 1px 0 #ffffffa1, inset 0 -1px 0 #0003, inset 0 0 0 1px var(--metal-edge), 0 2px 5px #0002;
+// 滑块可见宽度为 6 / 8 / 10px。透明边框始终占位，拖动期间不改变命中范围。
+@mixin scroll-thumb {
+  --thumb-ink: color-mix(in srgb, var(--admin-body, CanvasText) 68%, transparent);
+  box-sizing: border-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--thumb-cross, 90deg), #0003, #fff5 28%, transparent 52%, #0003) padding-box,
+    linear-gradient(var(--thumb-axis, 180deg), #fff6, transparent 12%, transparent 78%, #fff5 96%, #0002) padding-box,
+    var(--thumb-ink) padding-box;
+
+  &:hover {
+    --thumb-ink: color-mix(in srgb, var(--admin-body, CanvasText) 87%, transparent);
+    border-width: 2px;
+  }
+  &:active {
+    --thumb-ink: var(--admin-fg, CanvasText);
+    border-width: 1px;
+  }
 }
 
-// 大面积选中态保留原有文字、操作色和透明度，只移动反射及底部偏光边。
-@mixin liquid-row {
-  background-color: var(--glass-selected);
-  background-image:
-    radial-gradient(ellipse 22% 95% at var(--liquid-x, 87%) 0%, var(--row-flash), transparent 95%),
-    radial-gradient(ellipse 18% 45% at calc(100% - var(--liquid-x, 87%)) 100%, var(--row-flash), transparent 90%),
-    var(--metal-glint);
-  background-position: center, center, var(--liquid-x, 87%) bottom;
-  background-size: 100% 100%, 100% 100%, 66% 1px;
+@mixin horizontal-thumb {
+  --thumb-cross: 180deg;
+  --thumb-axis: 90deg;
+}
+
+// 由浏览器负责实际滚动和惯性。触屏和强制颜色模式保留系统轨道。
+@mixin native-scrollbars {
+  @media (any-pointer: fine) and (forced-colors: none) {
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-thumb {
+      @include scroll-thumb;
+      &:horizontal { @include horizontal-thumb; }
+    }
+    ::-webkit-scrollbar-button { display: none; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--admin-muted, CanvasText) transparent;
+      }
+    }
+  }
+}
+
+// 曲面只属于当前元素，子按钮不能继承父级菜单或表格行的反射图。
+@mixin wave-properties {
+  @property --liquid-image {
+    syntax: "*";
+    inherits: false;
+  }
+  @property --wave-size {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+  @property --wave-ink {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 0%;
+  }
+}
+
+// 两道弧光在边缘相向滑过。宽度设为两倍，移动时始终覆盖控件，不影响文字与图标。
+@function liquid-position($x, $y) {
+  @return center, calc(100% - $x) center, $x center, center, center, $y center;
+}
+
+@mixin liquid-surface {
+  --liquid-image: var(--dew-map);
+  background-color: var(--liquid-base);
+  background-image: none, var(--liquid-image);
+  background-size: 100% 100%, 200% 100%, 200% 100%, 100% 100%, 100% 100%, 120% 100%;
   background-repeat: no-repeat;
-  box-shadow: inset 3px 0 var(--row-edge), inset 0 0 0 1px var(--admin-input), var(--glass-rim);
+  box-shadow: var(--dew-shadow);
+}
+
+@mixin liquid-selection {
+  @include liquid-surface;
+  background-position: liquid-position(var(--liquid-x, 87%), var(--liquid-y, 46%));
+  color: var(--liquid-ink);
+}
+
+// 静止曲面不改变前景色或选中值，键盘聚焦也可复用。
+@mixin liquid-still($radius: 999px) {
+  @include liquid-surface;
+  background-position: liquid-position(87%, 46%);
+  border-radius: $radius;
+}
+
+@mixin liquid-hover($radius: 999px) {
+  @media (hover: hover) and (pointer: fine) {
+    @include liquid-still($radius);
+  }
+}
+
+// 整行沿用露珠的弧光和折射，单独保留各单元格的字色与选中定位线。
+@mixin liquid-row {
+  @include liquid-surface;
+  background-position: liquid-position(var(--liquid-x, 87%), var(--liquid-y, 46%));
+  box-shadow: inset 2px 0 var(--row-edge), var(--dew-shadow);
+}
+
+// 长卡片的弧光按像素限定在上下边缘，展开内容时不随高度拉伸到正文。
+@mixin liquid-card {
+  background-color: var(--glass-panel);
+  --liquid-image:
+    radial-gradient(ellipse 18% 30px at 50% -20px, transparent 58%, var(--liquid-edge) 72%, transparent),
+    radial-gradient(ellipse 21% 30px at 50% calc(100% + 20px), transparent 58%, var(--liquid-light) 72%, transparent),
+    linear-gradient(180deg, var(--liquid-light), transparent 5px),
+    linear-gradient(0deg, var(--liquid-low), transparent 7px),
+    linear-gradient(112deg, transparent 12%, var(--liquid-shine) 54%, transparent 84%);
 }

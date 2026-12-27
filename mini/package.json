@@ -85,6 +85,8 @@
     "@dcloudio/types": "3.4.31",
     "@dcloudio/uni-cli-shared": "3.0.0-alpha-5020720260921001",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5020720260921001",
+    "@fluentui/svg-icons": "1.1.348",
+    "@resvg/resvg-js": "2.6.2",
     "@types/node": "22.20.8",
     "cross-env": "7.0.3",
     "cross-spawn": "7.0.6",

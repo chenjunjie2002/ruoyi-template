@@ -14,8 +14,8 @@
             <div>
               <div>{{ updateSupportLabel }}</div>
               <el-radio-group v-model="updateSupport" :disabled="isUploading" :aria-label="updateSupportLabel">
-                <el-radio :value="true">是</el-radio>
-                <el-radio :value="false">否</el-radio>
+                <el-radio :value="true" class="tone-green">是</el-radio>
+                <el-radio :value="false" class="tone-red">否</el-radio>
               </el-radio-group>
             </div>
           </div>

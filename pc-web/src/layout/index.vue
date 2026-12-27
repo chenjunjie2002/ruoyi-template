@@ -91,6 +91,8 @@ function setLayout() {
 
 
 .workspace-scroll {
+  // 内容仍由内部 viewport 裁切。外层滚动条放进页面留白，避免与表格或弹层的滑块重叠。
+  overflow: visible;
   border-radius: inherit;
 
   :deep(.workspace-view) {
@@ -106,7 +108,7 @@ function setLayout() {
 
   > :deep(.el-scrollbar__bar.is-vertical) {
     z-index: 12;
-    right: 1px;
+    right: max(-14px, calc(-1 * var(--admin-frame)));
     top: .75rem;
     bottom: .75rem;
   }

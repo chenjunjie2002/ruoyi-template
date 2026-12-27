@@ -15,7 +15,7 @@ interface ShaderLibrary {
 function createLiquidMetal(element: HTMLElement, {ShaderMount, liquidMetalFragmentShader, LiquidMetalShapes}: ShaderLibrary,
                            speed: number, pixelLimit: number) {
     return new ShaderMount(element, liquidMetalFragmentShader, {
-        u_fit: 1, u_scale: .94, u_rotation: -20, u_originX: .5, u_originY: .5,
+        u_fit: 1, u_scale: .82, u_rotation: -20, u_originX: .5, u_originY: .5,
         u_offsetX: 0, u_offsetY: 0, u_worldWidth: 0, u_worldHeight: 0,
         u_colorBack: [0, 0, 0, 0], u_colorTint: [1, 1, 1, 0],
         u_repetition: 4.2, u_shiftRed: .035, u_shiftBlue: .11, u_contour: .5,
@@ -49,4 +49,29 @@ export function attachLiquidMetal(element: HTMLElement, lib: ShaderLibrary, pixe
         element.replaceChildren()
     }
     return release
+}
+
+// 同心折射线在文字下方扩散。选中切换时从实时的 --liquid-image 读取曲面，避免按下前的底图盖住新状态。
+export function playGlassRipple(item: HTMLElement, event: PointerEvent) {
+    const rect = item.getBoundingClientRect()
+    if (!rect.width || !rect.height || !window.CSS?.registerProperty || !item.animate) return
+    item.getAnimations().find(a => a.id === 'mac-ripple')?.cancel()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+    const radius = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y))
+    const style = getComputedStyle(item)
+    const base = style.getPropertyValue('--liquid-image') ? 'none' : style.backgroundImage
+    const crest = 'color-mix(in srgb, var(--wave-crest) var(--wave-ink), transparent)'
+    const trough = 'color-mix(in srgb, var(--wave-trough) var(--wave-ink), transparent)'
+    const echo = 'color-mix(in srgb, var(--wave-crest) calc(var(--wave-ink) * .55), transparent)'
+    const backgroundImage = `radial-gradient(circle at ${x}px ${y}px,
+        transparent calc(var(--wave-size) * .67 - 3px), ${echo} calc(var(--wave-size) * .67),
+        transparent calc(var(--wave-size) * .67 + 2px), transparent calc(var(--wave-size) - 8px),
+        ${trough} calc(var(--wave-size) - 2px), ${crest} var(--wave-size),
+        transparent calc(var(--wave-size) + 4px)), var(--liquid-image, ${base})`
+    item.animate([
+        {backgroundImage, '--wave-size': '0px', '--wave-ink': '72%'},
+        {backgroundImage, '--wave-size': `${radius * .52}px`, '--wave-ink': '44%', offset: .45},
+        {backgroundImage, '--wave-size': `${radius + 5}px`, '--wave-ink': '0%'}
+    ], {id: 'mac-ripple', duration: 540, easing: 'cubic-bezier(.22,.44,.36,1)'})
 }

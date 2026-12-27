@@ -8,11 +8,11 @@
     <view class="setting-container">
       <view class="menu-list">
         <view class="list-cell list-cell-arrow" hover-class="touch-wave" @click="tab.navigateTo('/pages/mine/pwd/index')">
-          <view class="module-icon"><uni-icons type="locked" color="inherit" size="19"/></view>
+          <view class="module-icon"><image class="module-glyph" :src="colorIcon('locked')" mode="aspectFit" aria-hidden="true"/></view>
           <text>修改密码</text>
         </view>
         <view class="list-cell theme-setting">
-          <view class="module-icon"><uni-icons type="color" color="inherit" size="19"/></view>
+          <view class="module-icon"><image class="module-glyph" :src="colorIcon('color')" mode="aspectFit" aria-hidden="true"/></view>
           <text>主题模式</text>
           <radio-group class="appearance-choice" @change="$appearance.toggleTheme($event.detail.value)">
             <label v-for="item in appearanceModes" :key="item.value" :class="{chosen: $appearance.mode === item.value}">
@@ -20,11 +20,11 @@
             </label>
           </radio-group>
         </view>
-        <view class="list-cell" hover-class="touch-wave" @click="cleanCache">
-          <view class="module-icon"><uni-icons type="refresh" color="inherit" size="19"/></view>
+        <view class="list-cell setting-action" hover-class="touch-wave" @click="cleanCache">
+          <view class="module-icon"><image class="module-glyph" :src="colorIcon('refresh')" mode="aspectFit" aria-hidden="true"/></view>
           <text>清理缓存</text>
         </view>
-        <view class="list-cell logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
+        <view class="list-cell setting-action logout" hover-class="touch-wave" @click="handleLogout">退出登录</view>
       </view>
     </view>
     <page-feedback/>
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {appearanceModes} from '@/store/modules/config'
 import PageFeedback from '@/components/PageFeedback.vue'

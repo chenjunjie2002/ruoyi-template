@@ -55,7 +55,7 @@
             <field-item label="公告类型" prop="noticeType">
               <el-radio-group v-if="sys_notice_type.length <= 2" v-model="form.noticeType">
                 <el-radio
-                    v-for="dict in sys_notice_type"
+                    v-for="dict in sys_notice_type" :class="statusTone(dict.label)"
                     :key="dict.value"
                     :value="dict.value!">{{ dict.label }}
                 </el-radio>
@@ -74,7 +74,7 @@
             <field-item label="状态">
               <el-radio-group v-model="form.status">
                 <el-radio
-                    v-for="dict in sys_notice_status"
+                    v-for="dict in sys_notice_status" :class="statusTone(dict.label)"
                     :key="dict.value"
                     :value="dict.value!"
                 >{{ dict.label }}
@@ -96,6 +96,7 @@
 </template>
 
 <script setup lang="ts" name="Notice">
+import {statusTone} from '@shared/button-actions'
 import {useEventBus} from '@vueuse/core'
 import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'

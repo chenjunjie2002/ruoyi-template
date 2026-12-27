@@ -9,7 +9,7 @@
       <text v-if="environment" class="environment-label">{{ environment }}</text>
       <view class="notices menu-list">
         <view class="notice-heading">
-          <view class="module-icon"><uni-icons type="notification" color="inherit" size="19"/></view>
+          <view class="module-icon"><image class="module-glyph" :src="colorIcon('notice')" mode="aspectFit" aria-hidden="true"/></view>
           <text>通知公告</text>
           <uni-badge v-if="unreadCount" :text="unreadCount" type="error"/>
         </view>
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
 import {loadFailure, pageTop, environment} from '@/utils/common'
@@ -140,9 +141,11 @@ onPageScroll(scroll)
 .notice {
   margin: 8px;
   padding: 0 14px;
+  border-radius: 14px;
+}
+.notice:not(.expanded) {
   background: var(--glass-inset);
   box-shadow: inset 0 0 0 1px var(--glass-line);
-  border-radius: 14px;
 }
 
 .notice-row {

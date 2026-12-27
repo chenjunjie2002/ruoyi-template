@@ -27,7 +27,8 @@
         <button v-for="item in matches" :key="item.type" class="work-entry"
                 :disabled="loading || !!opening" hover-class="work-active" @click="openPage(item.type)">
           <view class="module-icon" :class="'module-' + item.type">
-            <uni-icons :type="item.icon" size="28" color="inherit" aria-hidden="true"/>
+            <image v-if="item.artwork" class="module-glyph" :src="item.artwork" mode="aspectFit" aria-hidden="true"/>
+            <uni-icons v-else :type="item.icon" size="28" color="inherit" aria-hidden="true"/>
           </view>
           <text>{{ item.title }}</text>
         </button>
@@ -38,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {buttonActions} from '@shared/button-actions'
 import {loadFailure, pageTop, environment} from '@/utils/common'
@@ -52,7 +54,7 @@ import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
 import tab from '@/plugins/tab'
 
-type Entry = {type: WorkPage; icon?: string; title: string; group?: string}
+type Entry = {type: WorkPage; artwork: string; icon?: string; title: string; group?: string}
 const entries = ref<Entry[]>([])
 const keyword = ref('')
 const opening = ref<WorkPage>()
@@ -97,6 +99,7 @@ async function loadMenus() {
           type,
           title: route.meta.title,
           group: isLog ? (parentTitle || '日志管理') : undefined,
+          artwork: colorIcon(isLog ? 'log' : type),
           icon: isLog ? 'calendar' : workPages[type].icon
         })
       }
@@ -189,14 +192,7 @@ onPageScroll(scroll)
   background: var(--control-pressed);
 }
 
-/* #ifdef H5 */
-@media (hover: hover) {
-  .work-entry:hover {
-    background: var(--glass-inset);
-    box-shadow: var(--control-shadow);
-  }
-}
-/* #endif */
+.module-glyph { width: 32px; height: 32px; }
 
 .work-entry .module-icon {
   width: clamp(44px, 13.5vw, 60px);
@@ -210,7 +206,6 @@ onPageScroll(scroll)
                         config: violet, notice: yellow, logininfor: cyan, operlog: cyan, changes: cyan) {
   .module-icon.module-#{$module} {
     --module-tone: var(--btn-#{$tone});
-    --module-fill: var(--btn-#{$tone}-bg);
   }
 }
 

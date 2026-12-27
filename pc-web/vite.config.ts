@@ -30,6 +30,7 @@ export default defineConfig(({mode, command}) => {
             }
         ],
         resolve: {
+            dedupe: ['@fluentui/svg-icons'],
             // https://cn.vitejs.dev/config/#resolve-alias
             alias: {
                 // 设置路径

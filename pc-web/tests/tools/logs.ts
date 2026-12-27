@@ -132,14 +132,26 @@ async function logs(page: Page, kind: 'operlog' | 'logininfor') {
     assert.equal(next.pageNum,2)
     await api(page,endpoint,()=>button(main,'上一页').click())
   }
+  // 列图标放在表头，不能在每行重复。减少动态效果时仍需保留静态悬停高光。
+  const symbolColumn = operation ? 'title' : 'userName'
+  const heading = main.locator('.el-table-v2__header-cell[data-key="' + symbolColumn + '"]')
+  await heading.locator('.column-symbol').waitFor()
+  const firstRow = main.locator('.el-table-v2__row').first()
+  await firstRow.hover()
+  assert.equal(await firstRow.locator('.' + symbolColumn + ' .svg-icon, .column-symbol').count(), 0)
+  assert(await firstRow.evaluate(row => getComputedStyle(row).backgroundImage.includes('gradient(')))
   const sort = operation ? ['operName','operTime','costTime'] : ['userName','loginTime']
   for (const column of sort) {
     const head=main.locator('.el-table-v2__header-cell[data-key="'+column+'"]')
+    const sortButton = head.getByRole('button', {name: /排序$/})
     const orders = new Set<string>()
     for(let i=0; i<2; i++){
-      const pageData = await api(page,endpoint,()=>head.click(),{
-        inspect:body=>{assert.equal(body.orderByColumn,column);orders.add(body.isAsc)}
+      const trigger = () => i === 0 ? sortButton.click() : sortButton.press(column.endsWith('Time') ? 'Enter' : 'Space')
+      const pageData = await api(page, endpoint, trigger, {
+        inspect: body => { assert.equal(body.orderByColumn, column); orders.add(body.isAsc) }
       })
+      assert.equal(await head.getAttribute('aria-sort'), [...orders][i])
+      assert.equal(await main.locator('.is-sortable[aria-sort="none"]').count(), sort.length - 1)
       if (column.endsWith('Time')) {
         const values = pageData.data.map((item:Record<string,string>)=>item[column])
         const expected = [...values].sort((a,b)=>a>b ? 1 : a<b ? -1 : 0)

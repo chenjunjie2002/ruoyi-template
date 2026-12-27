@@ -136,8 +136,7 @@ function handleCurrentChange(val: number) {
     }
 
     :is(.el-pager li:not(.is-active), .btn-prev, .btn-next):hover:not(:disabled) {
-      background-color: var(--accent-wash);
-      border-color: var(--glass-edge);
+      @include platinum.liquid-hover(var(--admin-radius));
     }
 
     .btn-prev:disabled, .btn-next:disabled {

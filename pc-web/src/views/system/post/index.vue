@@ -56,7 +56,7 @@
         <field-item label="岗位状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio
-                v-for="dict in sys_normal_disable"
+                v-for="dict in sys_normal_disable" :class="statusTone(dict.label)"
                 :key="dict.value"
                 :value="dict.value"
             >{{ dict.label }}
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts" name="Post">
+import {statusTone} from '@shared/button-actions'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'

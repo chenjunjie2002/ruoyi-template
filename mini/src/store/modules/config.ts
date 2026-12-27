@@ -27,7 +27,7 @@ export const useConfigStore = defineStore('config', () => {
     const mode = ref<string>(uni.getStorageSync(themeKey) || 'auto')
     const systemDark = ref(systemIsDark())
     const dark = computed(() => mode.value === 'auto' ? systemDark.value : mode.value === 'dark')
-    const navigationColor = computed(() => dark.value ? '#101116' : '#e8eaf0')
+    const navigationColor = computed(() => dark.value ? '#101116' : '#e9e9e9')
     const pageStyle = computed(() => 'background-color:' + navigationColor.value)
 
     function applyTheme() {

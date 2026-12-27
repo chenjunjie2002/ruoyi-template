@@ -30,7 +30,7 @@
             :disabled="row.roleId === adminRoleId || !checkPermi(['system:role:edit'])"
             @change="handleStatusChange(row)"
         >
-          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{
+          <el-radio v-for="dict in sys_normal_disable" :class="statusTone(dict.label)" :key="dict.value" :value="dict.value">{{
               dict.label
             }}
           </el-radio>
@@ -68,7 +68,7 @@
         <field-item label="状态">
           <el-radio-group v-model="form.status">
             <el-radio
-                v-for="dict in sys_normal_disable"
+                v-for="dict in sys_normal_disable" :class="statusTone(dict.label)"
                 :key="dict.value"
                 :value="dict.value"
             >{{ dict.label }}
@@ -143,6 +143,7 @@
 </template>
 
 <script setup lang="ts" name="Role">
+import {statusTone} from '@shared/button-actions'
 import TreeFinder from './TreeFinder.vue'
 import {download} from '@/utils/request'
 import type {FormInstance, TreeInstance} from 'element-plus'
@@ -485,7 +486,6 @@ getList()
   .tree-border {
     max-height: clamp(9rem, 30dvh, 19rem);
     overflow: auto;
-    scrollbar-width: thin;
     padding-block: .25rem;
     --el-tree-node-content-height: var(--admin-control-height);
   }

@@ -36,20 +36,20 @@
         <el-form label-position="top" class="layout-options">
           <el-form-item label="开启页签">
             <el-radio-group v-model="settingsStore.tagsView">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="持久化标签页">
             <el-radio-group v-model="settingsStore.tagsViewPersist" :disabled="!settingsStore.tagsView">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="显示页签图标">
             <el-radio-group v-model="settingsStore.tagsIcon" :disabled="!settingsStore.tagsView">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="标签页样式">
@@ -60,26 +60,26 @@
           </el-form-item>
           <el-form-item label="固定 Header">
             <el-radio-group v-model="settingsStore.fixedHeader">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="显示 Logo">
             <el-radio-group v-model="settingsStore.sidebarLogo">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="动态标题">
             <el-radio-group v-model="settingsStore.dynamicTitle" @change="dynamicTitleChange">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="底部版权">
             <el-radio-group v-model="settingsStore.footerVisible">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-form>

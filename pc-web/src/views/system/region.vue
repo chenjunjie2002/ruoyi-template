@@ -79,7 +79,7 @@
           <el-col v-if="!editing" :xs="24" :sm="12">
             <field-item label="状态" prop="status">
               <el-radio-group v-model="form.status">
-                <el-radio v-for="item in sys_normal_disable" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
+                <el-radio v-for="item in sys_normal_disable" :class="statusTone(item.label)" :key="item.value" :value="item.value">{{ item.label }}</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts" name="Region">
+import {statusTone} from '@shared/button-actions'
 import {checkPermi} from '@/utils/permission'
 import {listRegions, regionDetail, saveRegion, toggleRegion, type Region} from '@/api/system/region'
 import {useTableQuery} from '@/utils/ruoyi'

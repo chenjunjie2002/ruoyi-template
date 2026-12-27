@@ -1,8 +1,8 @@
 <template>
   <div>
     <template v-for="item in matched" :key="item.value">
-      <span v-if="(!item.elTagType || item.elTagType === 'default') && !item.elTagClass">{{ item.label }} </span>
-      <el-tag v-else :disable-transitions="true" :type="tagType(item.elTagType)" :class="item.elTagClass">
+      <span v-if="(!item.elTagType || item.elTagType === 'default') && !item.elTagClass && !statusTone(item.label)">{{ item.label }} </span>
+      <el-tag v-else :disable-transitions="true" :type="tagType(item.elTagType)" :class="[item.elTagClass, statusTone(item.label)]">
         {{ item.label }}
       </el-tag>
     </template>
@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import {statusTone} from '@shared/button-actions'
 import type {DictOption} from '@/store/modules/dict'
 
 interface Props {

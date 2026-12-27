@@ -1,6 +1,9 @@
 <template>
   <span class="field-caption">
-    <el-icon :color="icon.color" aria-hidden="true"><component :is="icon.pc"/></el-icon>
+    <el-icon :color="icon.color" aria-hidden="true">
+      <img v-if="icon.artwork" :src="icon.artwork" alt=""/>
+      <component v-else :is="icon.pc"/>
+    </el-icon>
     <span>{{ label }}</span>
   </span>
 </template>
@@ -22,6 +25,7 @@ const icon = computed(() => fieldIcon(props.label))
   line-height: 1.45;
   overflow-wrap: anywhere;
 
-  .el-icon { flex: none; font-size: 1rem; }
+  .el-icon { flex: none; font-size: 1.125rem; }
+  img { width: 1em; height: 1em; }
 }
 </style>

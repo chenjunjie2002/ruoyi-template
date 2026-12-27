@@ -1,6 +1,6 @@
 <template>
   <el-radio-group :disabled="disabled" v-if="!multiple && options.length <= 2" v-model="value">
-    <el-radio v-for="item in options" :key="item.value" :value="item.value" :disabled="item.disabled">
+    <el-radio v-for="item in options" :class="statusTone(item.label)" :key="item.value" :value="item.value" :disabled="item.disabled">
       {{ item.label }}
     </el-radio>
   </el-radio-group>
@@ -17,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import {statusTone} from '@shared/button-actions'
 import {pageSelection} from '@shared/ui-fields'
 
 type Key = number | string

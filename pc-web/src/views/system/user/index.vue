@@ -45,7 +45,7 @@
                 :disabled="row.userId === adminUserId || !checkPermi(['system:user:edit'])"
                 @change="handleStatusChange(row)"
             >
-              <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value!">{{
+              <el-radio v-for="dict in sys_normal_disable" :class="statusTone(dict.label)" :key="dict.value" :value="dict.value!">{{
                   dict.label
                 }}
               </el-radio>
@@ -92,7 +92,7 @@
           <el-col :xs="24" :sm="12">
             <field-item label="状态">
               <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value!">{{
+                <el-radio v-for="dict in sys_normal_disable" :class="statusTone(dict.label)" :key="dict.value" :value="dict.value!">{{
                     dict.label
                   }}
                 </el-radio>
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts" name="User">
+import {statusTone} from '@shared/button-actions'
 import {ElMessageBox} from 'element-plus'
 import {download} from '@/utils/request'
 import {getConfigKey} from '@/api/system/config'

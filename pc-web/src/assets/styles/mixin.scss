@@ -6,21 +6,6 @@
   }
 }
 
-@mixin scrollBar {
-  &::-webkit-scrollbar-track-piece {
-    background: var(--glass-line);
-  }
-
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: var(--admin-input);
-    border-radius: 20px;
-  }
-}
-
 @mixin relative {
   position: relative;
   width: 100%;

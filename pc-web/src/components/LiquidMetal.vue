@@ -19,7 +19,7 @@ onBeforeUnmount(() => release?.())
   width: min(100%, 86dvh, 56rem);
   aspect-ratio: 1;
   pointer-events: none;
-  filter: saturate(.46) drop-shadow(0 24px 26px #0002);
+  filter: saturate(var(--reflection-saturation)) drop-shadow(0 24px 26px #0002);
   &:empty { background: url('@shared/platinum-orb.webp') center / contain no-repeat; }
 }
 @media (max-width: 860px) {

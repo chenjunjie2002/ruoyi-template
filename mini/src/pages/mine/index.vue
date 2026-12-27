@@ -17,7 +17,7 @@
           <uni-icons type="right" size="18" color="var(--admin-primary)" @click="open('info/index')"/>
         </view>
         <view v-for="item in items" :key="item.path" class="list-cell list-cell-arrow" hover-class="touch-wave" @click="open(item.path)">
-          <view class="module-icon"><uni-icons :type="item.icon" color="inherit" size="19"/></view>
+          <view class="module-icon"><image class="module-glyph" :src="item.icon" mode="aspectFit" aria-hidden="true"/></view>
           <text>{{ item.title }}</text>
         </view>
       </view>
@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import PageFeedback from '@/components/PageFeedback.vue'
@@ -39,11 +40,11 @@ import tab from '@/plugins/tab'
 
 const user = useUserStore()
 const items = [
-  {title: '编辑资料', icon: 'compose', path: 'info/edit'},
-  {title: '修改头像', icon: 'camera', path: 'avatar/index'},
-  {title: '常见问题', icon: 'help', path: 'help/index'},
-  {title: '关于我们', icon: 'info', path: 'about/index'},
-  {title: '应用设置', icon: 'gear', path: 'setting/index'}
+  {title: '编辑资料', icon: colorIcon('compose'), path: 'info/edit'},
+  {title: '修改头像', icon: colorIcon('camera'), path: 'avatar/index'},
+  {title: '常见问题', icon: colorIcon('help'), path: 'help/index'},
+  {title: '关于我们', icon: colorIcon('documentation'), path: 'about/index'},
+  {title: '应用设置', icon: colorIcon('gear'), path: 'setting/index'}
 ]
 
 function open(path: string) {

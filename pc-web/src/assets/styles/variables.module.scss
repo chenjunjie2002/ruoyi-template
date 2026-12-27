@@ -1,5 +1,7 @@
 @use '../../../../shared/platinum';
 
+@include platinum.wave-properties;
+
 // Motion 只改变反射的取样位置。文字、边框及虚拟行的尺寸和位移保持不变。
 @property --liquid-x {
   syntax: '<percentage>';
@@ -40,7 +42,6 @@
 
   @include platinum.light;
   @include platinum.controls;
-  --liquid-texture: url('@/assets/images/platinum-rim.webp');
   --admin-popover: var(--glass-dense);
   --admin-shadow: 0 6px 20px #1717180c, 0 1px 3px #1717180c;
   --admin-shadow-lighter: 0 5px 18px #1717180a, 0 1px 3px #17171809;

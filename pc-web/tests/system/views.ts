@@ -117,6 +117,30 @@ async function dateRange(user: Resource) {
   console.log('  日期浮层、取消、反选与起止时间通过')
 }
 
+async function compactSelection({page, main}: Resource) {
+  const viewport = page.viewportSize()!
+  try {
+    await page.setViewportSize({width: 390, height: 844})
+    const table = main.locator('.virtual-table.is-card-list')
+    const row = table.locator('.el-table-v2__row').first()
+    const top = () => table.evaluate(el => el.getBoundingClientRect().top)
+    await row.waitFor()
+    const before = await top()
+    await row.locator('.el-checkbox').click()
+    const clear = main.locator('.selection-status').getByRole('button', {name: '取消本页选择'})
+    await clear.waitFor()
+    assert(Math.abs(await top() - before) < 1, '勾选后工具栏换行挤动表格')
+    await clear.hover()
+    assert(await row.evaluate(el => el.classList.contains('is-selected') && getComputedStyle(el).backgroundImage.includes('gradient(')))
+    await clear.click()
+    await clear.waitFor({state: 'hidden'})
+    assert.equal(await table.locator('.el-table-v2__row.is-selected').count(), 0)
+    assert(Math.abs(await top() - before) < 1, '清空选择后表格位置变化')
+  } finally {
+    await page.setViewportSize(viewport)
+  }
+}
+
 async function toolbar(resource: Resource) {
   const {main, page} = resource
   const tools = main.locator('.table-tool-actions:visible').first()
@@ -184,6 +208,7 @@ await run(async page => {
       await dateRange(resource)
     }
     const result = await toolbar(resource)
+    if (name === 'dict' && result.total) await compactSelection(resource)
     if (result.total && result.pageSize) await pager(resource)
     await scope(resource, name)
   }

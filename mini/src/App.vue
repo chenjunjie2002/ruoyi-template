@@ -9,6 +9,7 @@ import {onLaunch, onShow, onHide} from '@dcloudio/uni-app'
 
 // #ifdef H5
 import {useRouter} from 'vue-router'
+import {playGlassRipple} from '@shared/liquid-metal'
 import {sessionCurrent} from './utils/request'
 
 // 地址栏、浏览器前进和后退不经过 uni 的方法拦截器，挂载目标页面前复用同一登录判断。
@@ -20,29 +21,18 @@ const removeLoginGuard = useRouter().beforeEach(to => {
 onBeforeUnmount(removeLoginGuard)
 
 const motionTargets = [
-  'uni-button', '.work-entry', '.list-cell', '.notice-row', '.profile-avatar', '.profile-info',
-  '.checklist-box', '.appearance-choice uni-label', '.mobile-tab', '.mobile-back',
+  'uni-button', '.list-cell-arrow', '.setting-action', '.notice-row', '.profile-avatar', '.profile-info',
+  '.checklist-box', '.appearance-choice uni-label',
   '.uni-pagination__btn', '.login-code-img', '.login-form-content .auth-link'
 ].join(',')
 
 function showRipple(event: PointerEvent) {
-  if (!event.isPrimary || event.button !== 0 || !window.CSS?.registerProperty ||
+  if (!event.isPrimary || event.button !== 0 ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   if (!(event.target instanceof Element)) return
-  const item = event.target.closest(motionTargets)
-  if (!item || item.closest('[disabled], [aria-disabled="true"], .is-disabled, .is-loading')) return
-  const rect = item.getBoundingClientRect()
-  item.getAnimations().find(a => a.id === 'mac-ripple')?.cancel()
-  const ink = item.matches('uni-button:not(.appearance-button, .summary, .work-entry)') ? 'currentColor' : 'var(--mac-blue)'
-  const glow = `color-mix(in srgb, ${ink} var(--wave-ink), transparent)`
-  const center = `color-mix(in srgb, ${ink} calc(var(--wave-ink) * .45), transparent)`
-  const backgroundImage = `radial-gradient(circle farthest-corner at ${event.clientX - rect.left}px ${event.clientY - rect.top}px,
-    ${center} calc(var(--wave-size) - 12%), ${glow} var(--wave-size),
-    transparent calc(var(--wave-size) + 10%)), ${getComputedStyle(item).backgroundImage}`
-  item.animate([
-    {backgroundImage, '--wave-size': '0%', '--wave-ink': '24%'},
-    {backgroundImage, '--wave-size': '108%', '--wave-ink': '0%'}
-  ], {id: 'mac-ripple', duration: 540, easing: 'cubic-bezier(.25,.42,.34,1)'})
+  const item = event.target.closest<HTMLElement>(motionTargets)
+  if (!item || item.closest('[disabled], [aria-disabled="true"], .is-disable, .is-disabled, .is-loading')) return
+  playGlassRipple(item, event)
 }
 
 onBeforeUnmount(() => document.removeEventListener('pointerdown', showRipple, true))
@@ -108,10 +98,6 @@ onLaunch(options => {
 
 <style lang="scss">
 @import '@/static/scss/index.scss';
-
-page {
-  --liquid-texture: url('./platinum-rim.webp');
-}
 
 @font-face {
   font-family: "JetBrains Mono";

@@ -55,15 +55,9 @@
       </div>
       <div class="center-board">
         <div class="action-bar">
-          <el-button icon="Download" type="primary" plain @click="download">
-            导出vue文件
-          </el-button>
-          <el-button class="copy-btn-main" icon="DocumentCopy" type="success" plain @click="copy">
-            复制代码
-          </el-button>
-          <el-button class="delete-btn" icon="Delete" plain @click="empty" type="danger">
-            清空
-          </el-button>
+          <async-button kind="export" @click="download">导出vue文件</async-button>
+          <async-button kind="copy" @click="copy">复制代码</async-button>
+          <async-button kind="clear" :action="empty"/>
         </div>
         <el-scrollbar class="center-scrollbar">
           <el-row class="center-board-row" :gutter="formConf.gutter">
@@ -144,12 +138,11 @@ function download(): void {
   operationType.value = 'download'
 }
 
-function empty(): void {
-  modal.confirm('确定要清空所有组件吗？', '清空').then(() => {
-    idGlobal.value = 100
-    drawingList.value = []
-    cleanDrawingDefaultValue()
-  })
+async function empty(): Promise<void> {
+  await modal.confirm('确定要清空所有组件吗？', '清空')
+  idGlobal.value = 100
+  drawingList.value = []
+  cleanDrawingDefaultValue()
 }
 
 function onEnd(obj: any): void {

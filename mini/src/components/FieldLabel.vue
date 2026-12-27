@@ -1,6 +1,7 @@
 <template>
   <view class="field-caption" :class="{'form-caption': form}">
-    <uni-icons :type="icon.mobile" size="17" :color="icon.color" aria-hidden="true"/>
+    <image v-if="icon.artwork" class="field-icon" :src="icon.artwork" mode="aspectFit" aria-hidden="true"/>
+    <uni-icons v-else :type="icon.mobile" size="17" :color="icon.color" aria-hidden="true"/>
     <text>{{ label }}</text>
     <text v-if="required" class="field-required" aria-hidden="true">*</text>
   </view>
@@ -23,6 +24,7 @@ const icon = computed(() => fieldIcon(props.label))
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.field-icon { flex: none; width: 18px; height: 18px; }
 .form-caption {
   color: var(--admin-fg);
   font-weight: 550;

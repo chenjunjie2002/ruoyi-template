@@ -1,6 +1,6 @@
 @use '../../../../shared/platinum';
 
-// 同一功能在侧栏、页签、菜单搜索和首页使用一致的图标色。选中面使用金属前景色。
+// 彩色图标保留原色。没有彩色资源的图标在侧栏、页签、菜单搜索和首页复用同一语义色。
 .nav-symbol {
   --nav-tone: var(--btn-blue);
   &:is([data-icon="peoples"], [data-icon="tree"], [data-icon="tree-table"], [data-icon="post"],
@@ -85,6 +85,7 @@
 
     .el-menu-item.is-active {
       @include platinum.liquid-selection;
+      border-radius: 999px;
       font-weight: 600;
     }
 
@@ -96,7 +97,7 @@
 
     .el-menu--collapse .el-sub-menu.is-active > .el-sub-menu__title {
       @include platinum.liquid-selection;
-      .nav-symbol { color: inherit; }
+      border-radius: 999px;
     }
 
     .el-menu--vertical:not(.el-menu--collapse) .el-sub-menu.is-opened > .el-menu {
@@ -115,7 +116,6 @@
       color: var(--nav-tone, inherit);
     }
 
-    .el-menu-item.is-active .nav-symbol { color: inherit; }
 
     .menu-title {
       min-width: 0;
@@ -191,9 +191,15 @@
   .el-menu-item.is-active, .el-sub-menu.is-active > .el-sub-menu__title {
     @include platinum.liquid-selection;
     border-bottom: 0;
-    border-radius: var(--admin-radius);
-    color: var(--metal-ink) !important;
-    .nav-symbol { color: inherit; }
+    border-radius: 999px;
+    color: var(--liquid-ink) !important;
     font-weight: 600;
+  }
+}
+
+:is(.sidebar-container, .topbar-menu, .topmenu-container, .el-menu--popup) {
+  .el-menu-item:hover:not(.is-active, .is-disabled),
+  .el-sub-menu:not(.is-active, .is-disabled) > .el-sub-menu__title:hover {
+    @include platinum.liquid-hover;
   }
 }

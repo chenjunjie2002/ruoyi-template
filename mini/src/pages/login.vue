@@ -12,20 +12,20 @@
         <view class="login-form-content" :inert="submitting || undefined">
           <view id="field-username" class="input-item" :class="{'is-focused': focusedField === 'username'}">
             <text class="required">*</text>
-            <view class="iconfont icon-user icon"></view>
+            <image class="icon" :src="colorIcon('user')" mode="aspectFit" aria-hidden="true"/>
             <input v-model="loginForm.username" :disabled="submitting" @focus="focusedField = 'username'" @blur="finishInput('username', $event)"
                    class="input" type="text" placeholder="请输入账号" maxlength="30"/>
           </view>
           <view id="field-password" class="input-item" :class="{'is-focused': focusedField === 'password'}">
             <text class="required">*</text>
-            <view class="iconfont icon-password icon"></view>
+            <image class="icon" :src="colorIcon('password')" mode="aspectFit" aria-hidden="true"/>
             <input v-model="loginForm.password" :disabled="submitting" @focus="focusedField = 'password'" @blur="finishInput('password', $event)"
                    :password="true" @confirm="confirmLogin($event)" class="input"
                    placeholder="请输入密码" maxlength="20"/>
           </view>
           <view id="field-code" class="input-item" :class="{'is-focused': focusedField === 'code'}" v-if="captchaEnabled">
             <text class="required">*</text>
-            <view class="iconfont icon-code icon"></view>
+            <image class="icon" :src="colorIcon('validCode')" mode="aspectFit" aria-hidden="true"/>
             <input v-model="loginForm.code" @focus="focusedField = 'code'" @blur="focusedField = ''"
                    type="text" class="input" placeholder="请输入验证码" maxlength="4"/>
             <view class="login-code">
@@ -55,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import {colorIcon} from '@shared/color-icons'
 import LiquidMetal from '@/components/LiquidMetal.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import PageFeedback from '@/components/PageFeedback.vue'

@@ -133,7 +133,7 @@
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "RuoYi",
-    "navigationBarBackgroundColor": "#e8eaf0",
-    "backgroundColor": "#e8eaf0"
+    "navigationBarBackgroundColor": "#e9e9e9",
+    "backgroundColor": "#e9e9e9"
   }
 }

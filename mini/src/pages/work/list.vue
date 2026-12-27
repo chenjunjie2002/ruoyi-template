@@ -118,7 +118,7 @@
                   <text v-if="type === 'changes' && visibleKeys.actionName" class="record-status audit-action"
                         :class="row.actionTone">{{ row.actionName }}</text>
                   <text v-else-if="status" class="record-status"
-                        :class="{ inactive: String(row[status.key]) !== normalStatus }">{{ valueOf(row, status) }}
+                        :class="statusTone(valueOf(row, status))">{{ valueOf(row, status) }}
                   </text>
                 </view>
                 <view v-if="type === 'changes'" class="record-description">
@@ -209,7 +209,7 @@ import {loadFailure, locateField, pageTop, formatPhone, parseTime, showConfirm} 
 import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields'
-import {type ButtonAction, buttonActions, rowActionOrder} from '@shared/button-actions'
+import {type ButtonAction, buttonActions, rowActionOrder, statusTone} from '@shared/button-actions'
 import {computed, nextTick, ref, shallowReactive} from 'vue'
 import {createHolidaySource, dateKey} from '@shared/holiday'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
@@ -493,7 +493,7 @@ const filters = computed(() => definitions.value.map(field => {
   return {
     ...field, value: from, range: end && from && to ? [from.slice(0, 10), to.slice(0, 10)] : [],
     active: kind !== 'dictTypes' && !!(from || to), radio, invalid: invalidInteger(draft.value, field),
-    options: radio ? [...options, {text: '全部', value: ''}] : options
+    options: radio ? [...options, {text: '全部', value: ''}].map(item => ({...item, tagClass: statusTone(item.text)})) : options
   }
 }))
 const quickFilters = computed(() => filters.value.filter(item => item.quick >= 0 && item.kind !== 'dictTypes')
@@ -1068,11 +1068,14 @@ button::after {
 }
 
 .record {
-  background: var(--glass-panel);
   border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow);
   border-radius: 16px;
   overflow: hidden;
+  // 展开时由公共露珠样式绘制背景与内阴影。
+  &:not(.expanded) {
+    background: var(--glass-panel);
+    box-shadow: var(--glass-shadow);
+  }
 }
 
 .tree-record {
@@ -1117,7 +1120,7 @@ button::after {
 }
 
 .record-status {
-  --tag-tone: var(--btn-green);
+  --tag-tone: var(--action-tone, var(--btn-gray));
   @include platinum.tag;
   flex: none;
   display: inline-flex;
@@ -1126,7 +1129,6 @@ button::after {
   line-height: 1.5;
   padding: 2px 8px;
   &::before { @include platinum.status-dot; }
-  &.inactive { --tag-tone: var(--btn-red); }
   &.audit-action { --tag-tone: var(--btn-blue); }
   &.audit-danger { --tag-tone: var(--btn-red); }
   &.audit-success { --tag-tone: var(--btn-green); }
@@ -1219,7 +1221,6 @@ button::after {
   margin-inline: 10px;
   padding: 4px 0;
   border-top: 1px solid var(--glass-line);
-  .mobile-action { color: var(--action-tone); }
 }
 
 .record-actions .tone-red { margin-left: 3px; }

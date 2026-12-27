@@ -14,7 +14,9 @@ export async function verifyFilters(page: Page) {
     await show('.work-page .page-retry').waitFor()
     assert.equal(await page.locator('.work-entry:visible').count(), 0)
     await response('/getInfo', () => click('.work-page .page-retry'))
-    await show('.work-entry:has-text("用户管理")').waitFor()
+    const users = show('.work-entry:has-text("用户管理")')
+    await users.waitFor()
+    await users.locator('.module-glyph img').evaluate(img => (img as HTMLImageElement).decode())
     // 仅首个请求注入失败，重试必须成功访问真实接口。
     await page.route('**/qa-api/system/user/list', route => route.fulfill({
         json: {code: 500, msg: '测试临时故障'}
@@ -37,6 +39,8 @@ export async function verifyFilters(page: Page) {
     await response('/system/user/detail', () => first.locator('.summary').click(), false)
     await response('/system/user/detail', () => first.locator('.detail .page-retry').click())
     await first.locator('.detail-row').first().waitFor()
+    await first.locator('.detail .field-icon img').first().evaluate(img => (img as HTMLImageElement).decode())
+    assert(await first.evaluate(row => row.classList.contains('expanded') && getComputedStyle(row).backgroundImage.includes('gradient(')))
     await first.locator('.summary').click()
     await click('.column-button')
     const column = page.locator('.column-choice:visible').nth(1)

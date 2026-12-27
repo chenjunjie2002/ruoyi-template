@@ -1,12 +1,14 @@
 <template>
   <div ref="toolbar" class="top-right-btn">
     <div class="table-tool-actions">
-      <div v-if="columns?.selection" class="selection-status">
-        <span role="status" aria-atomic="true">已选 <strong>{{ columns.selection.total }}</strong> 项</span>
-        <button v-if="columns.selection.clearable" type="button" aria-label="取消本页选择"
-                :title="'取消本页 ' + columns.selection.clearable + ' 项选择'" @click="clearPage">
-          <el-icon aria-hidden="true"><Close/></el-icon>
-        </button>
+      <div v-if="columns?.selection" class="selection-slot">
+        <div v-if="columns.selection.total" class="selection-status">
+          <span role="status" aria-atomic="true">已选 <strong>{{ columns.selection.total }}</strong><span class="unit"> 项</span></span>
+          <button v-if="columns.selection.clearable" type="button" aria-label="取消本页选择"
+                  :title="'取消本页 ' + columns.selection.clearable + ' 项选择'" @click="clearPage">
+            <el-icon aria-hidden="true"><Close/></el-icon>
+          </button>
+        </div>
       </div>
       <el-tooltip v-if="search" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top">
         <async-button kind="search" icon-only :aria-expanded="showSearch" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'"
@@ -146,6 +148,14 @@ async function toggleSearch(event: MouseEvent) {
   }
 }
 
+// 多选表格预留计数和清除入口，首次勾选时不把工具栏挤到下一行。
+.selection-slot {
+  display: flex;
+  justify-content: flex-end;
+  min-inline-size: 7.75rem;
+  min-height: var(--admin-control-height);
+}
+
 .selection-status {
   --tag-tone: var(--btn-blue);
   display: inline-flex;
@@ -172,6 +182,18 @@ async function toggleSearch(event: MouseEvent) {
     &:hover, &:focus-visible { background: var(--accent-wash); }
     &:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: -2px; }
     @media (max-width: 768px), (pointer: coarse) { width: 44px; height: 44px; }
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .table-tool-actions { gap: .25rem; }
+  .selection-slot { min-inline-size: 6.5rem; height: 44px; }
+  .selection-status {
+    gap: 0;
+    padding-inline: .375rem 0;
+    font-size: .8125rem;
+    .unit { display: none; }
+    button { margin-inline-end: 0; }
   }
 }
 

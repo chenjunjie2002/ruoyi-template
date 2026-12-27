@@ -71,7 +71,20 @@
           </template>
           <span v-else>选择</span>
         </div>
-        <span v-else :title="column.title">{{ column.title }}</span>
+        <component v-else :is="column.sortable ? 'button' : 'span'" class="column-heading"
+                   :class="{'sort-heading': column.sortable}" :type="column.sortable ? 'button' : undefined"
+                   :aria-label="column.sortable ? '按' + column.title + '排序' : undefined"
+                   :title="column.sortable ? column.title + (sortBy?.key === column.key && sortBy?.order === 'desc' ? '升序排列' : '降序排列') : column.title">
+          <i v-if="!cards && (column.icon || column.artwork)" class="heading-icon" aria-hidden="true">
+            <svg-icon v-if="column.icon" :icon-class="column.icon" class="column-symbol"/>
+            <img v-else :src="column.artwork" class="column-symbol" alt=""/>
+          </i>
+          <span>{{ column.title }}</span>
+          <template v-if="column.sortable">
+            <el-icon v-if="sortBy?.key === column.key" aria-hidden="true"><Top/></el-icon>
+            <el-icon v-else class="sort-pair" aria-hidden="true"><ArrowUpBold/><ArrowDownBold/></el-icon>
+          </template>
+        </component>
       </template>
       <template #cell="{ column, rowData, rowIndex }">
         <el-radio v-if="column.key === 'selection' && single" :aria-label="'选择本页第 ' + (rowIndex + 1) + ' 行'"
@@ -90,7 +103,6 @@
                 :class="{ open: branches[rowIndex].open }">
             <span v-for="(line, depth) in branches[rowIndex].lines" :key="depth" class="tree-segment" :class="line"/>
           </span>
-          <svg-icon v-if="column.icon && (cards || column.width >= 108)" :icon-class="column.icon" class="value-symbol"/>
           <div class="virtual-value" :class="{ 'table-actions': column.key === 'actions' }"
                @contextmenu="openContext($event, column)"
                @mouseenter="showFullText" @mouseleave="hideFullText"
@@ -157,6 +169,7 @@
 <script setup lang="ts">
 import {treeRows} from '@shared/tree-branches'
 import {pageSelection} from '@shared/ui-fields'
+import {fieldIcon} from '@shared/field-icons'
 import {buttonActions, rowActionOrder} from '@shared/button-actions'
 import {useClipboard, useElementSize, useMutationObserver, useResizeObserver, useStorage, useWindowSize} from '@vueuse/core'
 import {ElMessage, type SortBy} from 'element-plus'
@@ -281,7 +294,7 @@ const fields = computed(() => props.columns.filter((field: Field) => {
 const columnMenu = computed<TableColumnMenu>(() => {
   const visibleData = choices.value.filter((field: Field) => field.key !== 'index' && !hiddenKeys.value.has(field.key))
   return {
-    selection: !props.single && checked.value.size && fields.value.some((field: Field) => field.key === 'selection')
+    selection: !props.single && fields.value.some((field: Field) => field.key === 'selection')
       ? {total: checked.value.size, clearable: pageChecked.value, clearPage: () => selectPage('clear')}
       : undefined,
     items: choices.value.map((field: Field) => ({
@@ -330,6 +343,7 @@ const layout = computed(() => {
       ...field,
       dataKey: field.key,
       width: next - edge,
+      artwork: field.title && !field.icon ? fieldIcon(field.title).artwork : '',
       align: (field.align || 'center') as 'left' | 'center' | 'right',
       headerClass: field.key === 'selection' ? 'selection' : '',
       class: (field.class || field.key) + (field.key === props.treeColumn ? ' tree-cell' : '')
@@ -411,15 +425,10 @@ function changeSort({key}: { key: PropertyKey }) {
 
 function headerAttributes({column}: { column: Field }) {
   if (!column.sortable) return {}
+  // V2 将未排序列的 ariaSort 也写成 ascending。预留该属性，让真实的 aria-sort 最后生效。
   return {
-    'aria-sort': props.sortBy?.key !== column.key ? 'none' : props.sortBy.order === 'desc' ? 'descending' : 'ascending',
-    tabindex: 0,
-    onKeydown(event: KeyboardEvent) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        changeSort(column)
-      }
-    }
+    ariaSort: undefined,
+    'aria-sort': props.sortBy?.key !== column.key ? 'none' : props.sortBy.order === 'desc' ? 'descending' : 'ascending'
   }
 }
 
@@ -641,7 +650,7 @@ function scrollByKey(event: KeyboardEvent) {
     --el-table-header-text-color: var(--admin-table-heading-fg);
     --el-table-text-color: var(--admin-body);
     --el-table-border: 1px solid var(--glass-line);
-    --el-table-row-hover-bg-color: var(--admin-active-bg);
+    --el-table-row-hover-bg-color: transparent;
     --el-table-scrollbar-size: 0px;
     font-size: var(--admin-font-md);
     font-weight: 400;
@@ -664,18 +673,12 @@ function scrollByKey(event: KeyboardEvent) {
     letter-spacing: .025em;
     background: transparent;
     white-space: nowrap;
-    padding-inline: .375rem;
+    padding-inline: .125rem;
     gap: .125rem;
 
-    &.is-sortable {
-      border-radius: .625rem;
-      &:is(:hover, :focus-visible) { background: var(--glass-hover); }
-      &[aria-sort="ascending"], &[aria-sort="descending"] {
-        color: var(--btn-blue);
-        background: var(--accent-wash);
-        .el-icon { color: currentColor; }
-      }
-    }
+    // 原生按钮的点击和键盘激活统一冒泡给 V2，整列只保留一个焦点。
+    &.is-sortable { padding-inline: 0; }
+    .el-table-v2__sort-icon { display: none; }
 
     > span {
       min-width: 0;
@@ -688,6 +691,79 @@ function scrollByKey(event: KeyboardEvent) {
     }
   }
 
+  .column-heading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: inherit;
+    min-width: 0;
+    > span {
+      flex: none;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  // 标题和排序方向优先。图标只用剩余空间，按真实字宽、字号和列宽自动收起。
+  .heading-icon {
+    container: heading-icon / inline-size;
+    display: inline-flex;
+    align-items: center;
+    width: 1.55em;
+    min-width: 0;
+    flex-shrink: 1;
+    .column-symbol { width: 1.18em; height: 1.18em; flex: none; }
+  }
+  @container heading-icon (width < 1.3em) {
+    .column-symbol { width: .94em; height: .94em; }
+  }
+  @container heading-icon (width < 1.04em) {
+    .column-symbol { display: none; }
+  }
+
+  .sort-heading {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    padding: 0 .125rem;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: color .16s;
+    > span { max-width: calc(100% - 1.2em); }
+    .el-icon {
+      font-size: 1em;
+      margin-inline-start: .2em;
+      flex: none;
+      opacity: .75;
+      transition: transform .2s ease-out, color .16s, opacity .16s;
+    }
+    .sort-pair {
+      flex-direction: column;
+      gap: 1px;
+      svg { width: .84em; height: .58em; flex: none; }
+    }
+    &:hover, &:focus-visible { color: var(--admin-fg); }
+    &:hover .el-icon, &:focus-visible .el-icon { color: var(--btn-blue); opacity: 1; }
+    &:active .el-icon { opacity: .55; }
+    &:focus-visible { outline: 2px solid var(--btn-blue); outline-offset: -2px; }
+    @media (prefers-reduced-motion: reduce) {
+      &, .el-icon { transition: none; }
+    }
+  }
+  :deep(.is-sortable:is([aria-sort="ascending"], [aria-sort="descending"])) {
+    color: var(--admin-fg);
+    font-weight: 600;
+    .sort-heading .el-icon { color: var(--btn-blue); opacity: 1; }
+    .sort-heading svg { stroke: currentColor; stroke-width: 28; }
+  }
+  :deep([aria-sort="descending"] .sort-heading .el-icon) { transform: rotate(180deg); }
+
   :deep(.el-table-v2__row) {
     color: var(--admin-body);
     // 保留 V2 的 46/56 像素定位高度，以透明边框在相邻玻璃行之间留 6 像素。
@@ -697,10 +773,13 @@ function scrollByKey(event: KeyboardEvent) {
     border-radius: 10px;
     background: var(--admin-table-row) padding-box;
     box-shadow: var(--glass-rim), inset 0 0 0 1px var(--glass-line);
-    transition: background-color .16s, box-shadow .16s;
-    &:hover, &:focus-within { background-color: var(--admin-hover-row); }
+    // 阴影收进透明行缝内，避免上下两行同时亮起时边缘重叠。
+    --dew-shadow: var(--dew-inset), 0 4px 8px -4px var(--liquid-shade);
+    &:hover:not(.is-selected) { @include platinum.liquid-hover(1.125rem); }
+    &:has(:focus-visible):not(.is-selected) { @include platinum.liquid-still(1.125rem); }
     &.is-selected {
       @include platinum.liquid-row;
+      border-radius: 1.125rem;
     }
   }
 
@@ -811,12 +890,6 @@ function scrollByKey(event: KeyboardEvent) {
   cursor: pointer;
 }
 
-.value-symbol {
-  font-size: 1rem;
-  margin-inline-end: .4rem;
-  flex: none;
-}
-
 .is-wide .virtual-value {
   width: 100%;
 }
@@ -870,42 +943,11 @@ function scrollByKey(event: KeyboardEvent) {
     margin: 0;
     height: 28px;
     padding: 0 8px;
-    border-radius: 8px;
+    border-radius: 999px;
     font-size: 13px;
     gap: 5px;
-    color: var(--action-tone);
-    &:not(:hover, :focus-visible) {
-      background: transparent;
-      border-color: transparent;
-      box-shadow: none;
-    }
     .el-icon { font-size: 15px; }
     &.tone-red:not(:first-child) { margin-inline-start: 5px; }
-  }
-
-  :deep(.el-button.is-link) {
-    margin: 0;
-    padding: .25rem .45rem;
-    min-height: 28px;
-    border-radius: .5rem;
-    font-size: .8125rem;
-    color: var(--action-tone);
-    background: color-mix(in srgb, var(--action-tone) var(--mac-tint-end), var(--mac-tint-base));
-    border: 1px solid color-mix(in srgb, var(--action-tone) 12%, transparent);
-    box-shadow: var(--glass-rim);
-    &.is-disabled { opacity: .45; }
-    &:hover:not(.is-disabled), &:focus-visible {
-      background: color-mix(in srgb, var(--action-tone) 18%, var(--admin-control-selected));
-      border-color: color-mix(in srgb, var(--action-tone) 34%, transparent);
-      box-shadow: var(--admin-control-shadow);
-    }
-    &:active { background: var(--admin-control-pressed); }
-
-    &:not(:has(> span)) {
-      width: 28px;
-      padding: 0;
-      font-size: 1rem;
-    }
   }
 }
 
@@ -1042,14 +1084,27 @@ function scrollByKey(event: KeyboardEvent) {
 .is-card-list {
   :deep(.el-table-v2__header-cell) {
     width: auto !important;
-    flex: 1 1 auto !important;
+    flex: 1 1 0 !important;
     &:not(.selection, .is-sortable) { display: none; }
     &.selection { flex: none !important; }
+  }
+  .sort-heading {
+    padding-inline: 1px;
+    font-size: clamp(12px, 3.4vw, .825rem);
+    letter-spacing: normal;
+    .el-icon { font-size: 1em; }
   }
   :deep(.el-table-v2__row) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     padding: 3px .625rem;
+  }
+  // 触屏只对选中和键盘焦点应用卡片反光，松手后的模拟 hover 不改变底色。
+  &.virtual-table :deep(.el-table-v2__row:is(.is-selected, :has(:focus-visible))) {
+    @include platinum.liquid-card;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &.virtual-table :deep(.el-table-v2__row:hover) { @include platinum.liquid-card; }
   }
   &.two-fields :deep(.el-table-v2__row) {
     grid-template-columns: repeat(2, minmax(0, 1fr));

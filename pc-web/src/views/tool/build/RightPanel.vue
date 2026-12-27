@@ -300,39 +300,39 @@
 
           <el-form-item v-if="activeData['allow-half'] !== undefined" label="允许半选">
             <el-radio-group v-model="activeData['allow-half']">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData['show-text'] !== undefined" label="辅助文字">
             <el-radio-group v-model="activeData['show-text']" @change="rateTextChange">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData['show-score'] !== undefined" label="显示分数">
             <el-radio-group v-model="activeData['show-score']" @change="rateScoreChange">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData['show-stops'] !== undefined" label="显示间断点">
             <el-radio-group v-model="activeData['show-stops']">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.range !== undefined" label="范围选择">
             <el-radio-group v-model="activeData.range" @change="rangeChange">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.border !== undefined && activeData.optionType === 'default'"
                         label="是否带边框">
             <el-radio-group v-model="activeData.border">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-color-picker'" label="颜色格式">
@@ -360,86 +360,86 @@
           </el-form-item>
           <el-form-item v-if="activeData['show-word-limit'] !== undefined" label="输入统计">
             <el-radio-group v-model="activeData['show-word-limit']">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-input-number'" label="严格步数">
             <el-radio-group v-model="activeData['step-strictly']">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-cascader'" label="是否多选">
             <el-radio-group v-model="activeData.props.props.multiple">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-cascader'" label="展示全路径">
             <el-radio-group v-model="activeData['show-all-levels']">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-cascader'" label="可否筛选">
             <el-radio-group v-model="activeData.filterable">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.clearable !== undefined" label="能否清空">
             <el-radio-group v-model="activeData.clearable">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.showTip !== undefined" label="显示提示">
             <el-radio-group v-model="activeData.showTip">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.multiple !== undefined" label="多选文件">
             <el-radio-group v-model="activeData.multiple">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData['auto-upload'] !== undefined" label="自动上传">
             <el-radio-group v-model="activeData['auto-upload']">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.readonly !== undefined" label="是否只读">
             <el-radio-group v-model="activeData.readonly">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.disabled !== undefined" label="是否禁用">
             <el-radio-group v-model="activeData.disabled">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-select'" label="是否可搜索">
             <el-radio-group v-model="activeData.filterable">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-select'" label="是否多选">
             <el-radio-group v-model="activeData.multiple" @change="multipleChange">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.required !== undefined" label="是否必填">
             <el-radio-group v-model="activeData.required">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
 
@@ -511,20 +511,20 @@
           </el-form-item>
           <el-form-item label="禁用表单">
             <el-radio-group v-model="formConf.disabled">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="表单按钮">
             <el-radio-group v-model="formConf.formBtns">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="显示未选中组件边框">
             <el-radio-group v-model="formConf.unFocusedComponentBorder">
-              <el-radio :value="true">是</el-radio>
-              <el-radio :value="false">否</el-radio>
+              <el-radio :value="true" class="tone-green">是</el-radio>
+              <el-radio :value="false" class="tone-red">否</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-form>

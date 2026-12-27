@@ -98,7 +98,7 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
 import {isMenuQuery, maxSortOrder, menuPayload, pageSelection} from '@shared/ui-fields'
-import {buttonActions} from '@shared/button-actions'
+import {buttonActions, statusTone} from '@shared/button-actions'
 import {mobilePattern, emailPattern} from '@/utils/validate'
 import {computed, nextTick, ref, shallowRef} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
@@ -192,7 +192,7 @@ const editorGuard = protectEditor(() => JSON.stringify([
 ]), () => saving.value || uploading.value)
 const page = computed(() => workPages[type.value])
 
-const assignmentChoices = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}]
+const assignmentChoices = [{text: '是', value: yesNo.yes}, {text: '否', value: yesNo.no}].map(withTone)
 const status = {key: 'status', label: '状态', dict: 'sys_normal_disable', initial: normalStatus}
 const remark = {key: 'remark', label: '备注', input: 'textarea', max: 500}
 const order = {key: 'orderNum', label: '显示排序', input: 'number', initial: 0, required: true}
@@ -312,11 +312,15 @@ const visibleMenus = computed(() => {
   return flattenTree(matches(menuTree.value))
 })
 
+function withTone(choice: Choice) {
+  return {...choice, tagClass: statusTone(choice.text)}
+}
+
 async function loadOptions(data?: UserDetail) {
   const choices: Record<string, Choice[]> = {}
   const dictFields = fields[type.value].filter((item): item is FormField & {dict: string} => !!item.dict)
   const dictionaries = await useDict(...dictFields.map(item => item.dict))
-  for (const item of dictFields) choices[item.key] = dictionaries[item.dict]
+  for (const item of dictFields) choices[item.key] = dictionaries[item.dict].map(withTone)
 
   if (data) {
     const {data: departments} = await getDeptTree()
@@ -372,7 +376,7 @@ async function loadOptions(data?: UserDetail) {
     ]
     choices.isFrame = choices.isCache = [
       {text: '是', value: menuSwitch.yes}, {text: '否', value: menuSwitch.no}
-    ]
+    ].map(withTone)
   }
   if (type.value === 'data') {
     choices.listClass = [

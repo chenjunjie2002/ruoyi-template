@@ -348,8 +348,6 @@ kbd {
 
   &.is-active {
     @include platinum.liquid-selection;
-    .menu-icon { color: var(--admin-fg); background: var(--admin-surface); }
-    .highlight, .menu-path, .open-state { color: inherit; }
     .highlight { text-decoration: underline; text-underline-offset: .2em; }
   }
 }

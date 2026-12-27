@@ -12,7 +12,7 @@
         <text v-if="modified" class="edit-indicator" role="status" aria-label="未保存">未保存</text>
         <button class="nav-control appearance-button" aria-label="深色模式" :aria-pressed="$appearance.dark"
                 @click="$appearance.toggleTheme()">
-          <uni-icons :type="$appearance.dark ? 'color-filled' : 'color'" color="inherit" size="21" aria-hidden="true"/>
+          <image class="tab-symbol" :src="colorIcon($appearance.dark ? 'sunny' : 'color')" mode="aspectFit" aria-hidden="true"/>
         </button>
       </view>
     </view>
@@ -21,7 +21,7 @@
       <button v-for="item in tabs" :key="item.path" class="mobile-tab" hover-class="touch-wave"
               :class="{'is-current': activeTab === item.path}" :aria-current="activeTab === item.path ? 'page' : undefined"
               @click="switchPage(item.path)">
-        <uni-icons :type="item.icon" color="inherit" size="21" aria-hidden="true"/>
+        <image class="tab-symbol" :src="item.icon" mode="aspectFit" aria-hidden="true"/>
         <text>{{ item.label }}</text>
       </button>
     </view>
@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import {colorIcon} from '@shared/color-icons'
 import {onBeforeUnmount, ref} from 'vue'
 import tab from '@/plugins/tab'
 
@@ -43,9 +44,9 @@ const props = defineProps({
   auth: Boolean
 })
 const tabs = [
-  {path: '/pages/index', label: '首页', icon: 'home'},
-  {path: '/pages/work/index', label: '工作台', icon: 'list'},
-  {path: '/pages/mine/index', label: '我的', icon: 'person'}
+  {path: '/pages/index', label: '首页', icon: colorIcon('home')},
+  {path: '/pages/work/index', label: '工作台', icon: colorIcon('work')},
+  {path: '/pages/mine/index', label: '我的', icon: colorIcon('person')}
 ]
 const barStyle = ref({})
 
@@ -125,7 +126,7 @@ async function switchPage(path: string) {
   z-index: -1;
   opacity: .10;
   mask-image: linear-gradient(160deg, #000c, #0007 27%, #0009 56%, #000 90%);
-  filter: saturate(.25);
+  filter: saturate(var(--reflection-saturation));
 }
 
 .mobile-header {
@@ -180,6 +181,8 @@ async function switchPage(path: string) {
   text-overflow: ellipsis;
 }
 
+.tab-symbol { width: 23px; height: 23px; }
+
 .nav-control, .mobile-tab {
   color: inherit;
   display: flex;
@@ -200,7 +203,6 @@ async function switchPage(path: string) {
   border-radius: 14px;
 }
 
-.appearance-button { color: var(--btn-violet); }
 .mobile-back { margin-left: -12px; }
 .mobile-tabs {
   position: fixed;
@@ -215,7 +217,7 @@ async function switchPage(path: string) {
   margin-inline: auto;
   max-width: 520px;
   border: 1px solid var(--glass-edge);
-  border-radius: 24px;
+  border-radius: 999px;
   background: var(--glass-panel);
   box-shadow: var(--glass-shadow);
 }
@@ -228,7 +230,7 @@ async function switchPage(path: string) {
   font-size: 12px;
   min-height: 52px;
   font-weight: 550;
-  border-radius: 18px;
+  border-radius: 999px;
 }
 
 /* #ifdef MP-WEIXIN */

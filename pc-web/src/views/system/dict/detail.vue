@@ -65,8 +65,8 @@
             <div class="dict-cell">
               <div class="dict-cell-key"><field-label label="标签"/></div>
               <div class="dict-cell-val">
-                <el-tag v-if="item.listClass && item.listClass !== 'default'"
-                        :type="item.listClass === 'primary' ? undefined : item.listClass" size="small">{{
+                <el-tag v-if="(item.listClass && item.listClass !== 'default') || statusTone(item.dictLabel)" :class="statusTone(item.dictLabel)"
+                        :type="item.listClass === 'default' ? undefined : item.listClass || undefined" size="small">{{
                     item.dictLabel
                   }}
                 </el-tag>
@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import {statusTone} from '@shared/button-actions'
 import {listData} from '@/api/system/dict/data'
 import type {SysDictData} from '@/types/api/system/dict'
 import {useTableQuery} from '@/utils/ruoyi'

@@ -59,7 +59,7 @@
         <field-item label="系统内置" prop="configType">
           <el-radio-group v-model="form.configType">
             <el-radio
-                v-for="dict in sys_yes_no"
+                v-for="dict in sys_yes_no" :class="statusTone(dict.label)"
                 :key="dict.value"
                 :value="dict.value"
             >{{ dict.label }}
@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts" name="Config">
+import {statusTone} from '@shared/button-actions'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'

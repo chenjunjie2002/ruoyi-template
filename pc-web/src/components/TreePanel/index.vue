@@ -592,6 +592,10 @@ onBeforeUnmount(() => {
   transition: width 0.25s ease;
 
   @media (min-width: 769px) {
+    // 由工作区决定高度，长树只滚动节点区，保留顶部检索和调整宽度的手柄。
+    contain: size;
+    align-self: stretch;
+
     &.collapsed {
       .tree-header { padding-inline: 0; justify-content: center; }
       .collapse-button-container { margin-inline: 0; }
@@ -707,19 +711,6 @@ onBeforeUnmount(() => {
     overflow: hidden;
   }
 
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: var(--admin-border);
-    border-radius: 4px;
-
-    &:hover {
-      background: var(--admin-muted);
-    }
-  }
-
   :deep(.el-tree) {
     background: transparent;
   }
@@ -729,19 +720,13 @@ onBeforeUnmount(() => {
     border-radius: var(--admin-radius);
     margin-bottom: 1px;
 
-    &:hover {
-      background: var(--admin-hover-row);
-    }
+    &:hover { @include platinum.liquid-hover(var(--admin-radius)); }
   }
 
   :deep(.el-tree-node.is-current > .el-tree-node__content) {
     @include platinum.liquid-selection;
-    --admin-active-fg: var(--metal-ink);
+    --admin-active-fg: var(--liquid-ink);
     font-weight: 600;
-
-    .node-icon {
-      color: inherit !important;
-    }
   }
 }
 

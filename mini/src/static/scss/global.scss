@@ -77,9 +77,14 @@ page, button, input, textarea, .uni-easyinput__content-input, .uni-forms-item__l
   border-radius: 12px;
   background: var(--primary-face);
   box-shadow: var(--control-shadow);
-  color: white;
+  color: var(--btn-primary);
   font-size: 16px;
   font-weight: 500;
+}
+
+.normal-login-container .action-btn button {
+  @include platinum.auth-action;
+  &::after { border: 0; }
 }
 
 button.mobile-action {
@@ -94,7 +99,7 @@ button.mobile-action {
   margin: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--admin-body);
+  color: var(--action-tone, var(--admin-body));
   box-shadow: none;
   border: 1px solid transparent;
   font-size: 14px;
@@ -102,15 +107,6 @@ button.mobile-action {
   font-weight: 500;
 
   &::after { border: none; }
-  &.action-add, &.action-search, &.tone-red { color: var(--action-tone); }
-  &.action-add, &.action-search {
-    font-weight: 600;
-    border-color: currentColor;
-    border-color: color-mix(in srgb, currentColor 37%, transparent);
-    background: var(--glass-panel);
-    background-image: linear-gradient(125deg, color-mix(in srgb, currentColor 15%, transparent), transparent);
-    box-shadow: var(--glass-rim);
-  }
   &:active { background: var(--action-fill); }
   &[disabled] {
     --action-tone: var(--admin-muted);
@@ -206,8 +202,9 @@ button.mobile-action {
   }
 
   .icon {
-    font-size: 18px;
-    color: var(--mac-blue);
+    flex: none;
+    width: 20px;
+    height: 20px;
   }
 
   .input {
@@ -283,24 +280,22 @@ button.mobile-action.page-retry {
 
 .module-icon {
   --module-tone: var(--btn-blue);
-  --module-fill: var(--btn-blue-bg);
   flex: none;
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: var(--module-fill);
-  background: linear-gradient(138deg, var(--module-fill), var(--glass-panel));
+  background: var(--glass-panel);
   color: var(--module-tone);
   box-shadow: var(--glass-rim), 0 1px 4px rgba(20,20,20,.06);
   border: 1px solid var(--glass-edge);
+  .module-glyph { width: 20px; height: 20px; }
 }
 
 @each $position, $tone in (2: violet, 3: cyan, 4: green, 5: yellow, 6: slate) {
   .list-cell:nth-child(6n + #{$position}) .module-icon {
     --module-tone: var(--btn-#{$tone});
-    --module-fill: var(--btn-#{$tone}-bg);
   }
 }
 
@@ -466,7 +461,7 @@ button.mobile-action.page-retry {
     .uni-calendar-item--checked, .uni-calendar-item--before-checked, .uni-calendar-item--after-checked {
       border: none;
       border-radius: 12px;
-      .uni-calendar-item__weeks-box-text, .date-mark, .date-event { color: var(--metal-ink); }
+      .uni-calendar-item__weeks-box-text, .date-mark, .date-event { color: var(--liquid-ink); }
     }
   }
   .uni-calendar-item--multiple { background: var(--range-fill); }
@@ -566,7 +561,7 @@ button.mobile-action.page-retry {
     font-size: 15px;
     min-height: 44px;
     line-height: 44px;
-    color: #fff;
+    color: var(--btn-primary);
     background: var(--primary-face);
     &::after { border: none; }
     &[disabled] { background: var(--control-pressed); color: var(--admin-muted); }
@@ -574,10 +569,10 @@ button.mobile-action.page-retry {
 }
 
 @keyframes liquid-selection {
-  from { background-position: 0 0, 0 0, 0 0, 0 0, -16% 82%; }
-  42% { background-position: 0 0, 0 0, 0 0, 0 0, 71% 14%; }
-  74% { background-position: 0 0, 0 0, 0 0, 0 0, 104% 62%; }
-  to { background-position: 0 0, 0 0, 0 0, 0 0, 87% 46%; }
+  from { background-position: platinum.liquid-position(0%, 82%); }
+  53% { background-position: platinum.liquid-position(71%, 14%); }
+  81% { background-position: platinum.liquid-position(100%, 62%); }
+  to { background-position: platinum.liquid-position(87%, 46%); }
 }
 
 @mixin selected {
@@ -596,15 +591,10 @@ button.mobile-action.page-retry {
 
 .record.expanded, .notice.expanded {
   @include platinum.liquid-row;
+  @include platinum.liquid-card;
   @media (prefers-reduced-motion: no-preference) {
-    animation: row-reflection 1.16s ease-in-out;
+    animation: liquid-selection 1.16s ease-in-out;
   }
-}
-
-@keyframes row-reflection {
-  from { background-position: center, center, -95% bottom; }
-  70% { background-position: center, center, 120% bottom; }
-  to { background-position: center, center, 87% bottom; }
 }
 
 .appearance-choice radio {
@@ -659,7 +649,7 @@ button.mobile-action.page-retry {
 .segmented-control.segmented-control--text {
   padding: 3px;
   height: auto;
-  border-radius: 12px;
+  border-radius: 25px;
   background: var(--control-pressed);
 
   .segmented-control__item > view {
@@ -672,12 +662,12 @@ button.mobile-action.page-retry {
     line-height: 44px;
     color: var(--admin-fg) !important;
     border: 0;
-    border-radius: 9px;
+    border-radius: 999px;
   }
 
   .segmented-control__item--text {
     font-weight: 550;
-    color: var(--metal-ink) !important;
+    color: var(--liquid-ink) !important;
     @include selected;
   }
 }
@@ -691,7 +681,7 @@ button.mobile-action.page-retry {
   gap: 3px;
   padding: 3px;
   background: var(--glass-line);
-  border-radius: 13px;
+  border-radius: 25px;
   box-shadow: inset 0 1px 2px var(--glass-line);
 
   .checklist-box.is--tag {
@@ -702,8 +692,14 @@ button.mobile-action.page-retry {
     padding: 6px 12px !important;
     margin: 0 !important;
     border: 0 !important;
-    border-radius: 10px !important;
-    &:not(.is-checked) { background: transparent !important; }
+    border-radius: 999px !important;
+    // uni-data-checkbox 的默认底色优先级高，只覆盖颜色，给悬停反光与点按水波留出图层。
+    &:not(.is-checked) { background-color: transparent !important; }
+    /* #ifdef H5 */
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(.is-checked, .is-disable) { background-color: var(--liquid-base) !important; }
+    }
+    /* #endif */
 
     .checklist-content {
       justify-content: center !important;
@@ -713,14 +709,14 @@ button.mobile-action.page-retry {
       text-align: center;
       line-height: 1.4 !important;
       font-size: 14px;
-      color: var(--admin-muted) !important;
+      color: var(--action-tone, var(--admin-muted)) !important;
     }
     &.is-checked {
-      background-color: transparent !important;
+      background-color: var(--liquid-base) !important;
       @include selected;
       .checklist-text {
         font-weight: 600;
-        color: var(--metal-ink) !important;
+        color: var(--action-tone, var(--liquid-ink)) !important;
       }
     }
   }
@@ -759,7 +755,7 @@ button.mobile-action.page-retry {
     min-height: 44px;
     color: var(--admin-body);
     border-color: var(--glass-line);
-    &:active, &:hover { background: var(--glass-selected); }
+    &:active { background: var(--glass-selected); }
   }
   .uni-select__selector__disabled, .uni-select__selector-empty { color: var(--admin-muted); }
   .uni-popper__arrow_bottom, .uni-popper__arrow_top { display: none; }
@@ -784,7 +780,7 @@ uni-checkbox .uni-checkbox-input {
   &.uni-checkbox-input-checked:not(.uni-checkbox-input-disabled),
   &:has(> svg):not(.uni-checkbox-input-disabled) {
     @include selected;
-    &::before, svg, svg path { color: var(--metal-ink) !important; fill: var(--metal-ink) !important; }
+    &::before, svg, svg path { color: var(--liquid-ink) !important; fill: var(--liquid-ink) !important; }
   }
 }
 
@@ -792,69 +788,44 @@ uni-checkbox .uni-checkbox-input {
   outline: 2px solid var(--admin-primary);
 }
 
-body {
-  --scroll-start: color-mix(in srgb, var(--admin-muted) 62%, transparent);
-  --scroll-end: color-mix(in srgb, var(--admin-input) 85%, transparent);
-}
-
-::-webkit-scrollbar {
-  width: 11px;
-  height: 11px;
-}
-
-::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 1rem;
-  background: linear-gradient(140deg, var(--scroll-start, #5454549e), var(--scroll-end, #78787897)) padding-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  border-width: 2px;
-  background: linear-gradient(140deg, var(--mac-blue, #545454), var(--mac-violet, #787878)) padding-box;
-}
-
-::-webkit-scrollbar-button { display: none; }
-
-::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-
-@supports not selector(::-webkit-scrollbar) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scroll-start, #5454549e) transparent;
-  }
-}
+html:has(> body.platinum-dark) { color-scheme: dark; }
+@include platinum.native-scrollbars;
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  :is(uni-button, .checklist-box, .uni-tabbar__item, .uni-page-head-btn, .uni-pagination__btn, .column-choice):not([disabled], .is-disabled, [aria-disabled="true"]) {
+  :is(uni-button, .checklist-box, .uni-tabbar__item, .uni-page-head-btn, .uni-pagination__btn, .column-choice):not([disabled], .is-disable, .is-disabled, [aria-disabled="true"]) {
     cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2225%22%20height%3D%2227%22%20viewBox%3D%220%200%2025%2027%22%3E%3Cpath%20fill%3D%22%23fff%22%20stroke%3D%22%23203351%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M7.1%2013.8V4a2%202%200%201%201%204%200v5a2%202%200%200%201%204%200v1a2%202%200%200%201%204%20.4v1a1.9%201.9%200%200%201%203.7.6v3.5c0%203-2.2%205.1-2.2%208.3H9.9c0-2-2.1-3.8-3.4-5.2l-4.3-5.1c-1.7-2%201-4.2%203-2.3Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23203351%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221.15%22%20d%3D%22M11%208v4m4-3v3m4-2v3%22%2F%3E%3Cpath%20stroke%3D%22%23535353%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20d%3D%22M11.2%2022.7h8.2%22%2F%3E%3C%2Fsvg%3E") 9 2, pointer;
   }
 }
 
-@property --wave-size {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
+@include platinum.wave-properties;
+
+// 仅鼠标显示静态露珠，触屏交给按压反馈，避免松手后残留悬停底色。
+:is(uni-button.mobile-action, .mobile-tab, .nav-control, .log-tabs uni-button, .region-path uni-button,
+    .appearance-choice uni-label, .mac-options .checklist-box, .uni-pagination__btn):hover:not(
+    [disabled], [aria-disabled=true], .is-disable, .is-disabled, .is-loading, .selected, .is-current, .is-checked, .chosen
+) {
+  @include platinum.liquid-hover;
 }
-
-@property --wave-ink {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(uni-button, .list-cell, .notice-row, .profile-avatar, .profile-info, .checklist-box, .appearance-choice uni-label,
-      .uni-tabbar__item, .uni-page-head-btn, .uni-pagination__btn, .login-code-img, .login-form-content .auth-link) {
-    transition: translate .24s ease, filter .24s ease, background-color .18s ease;
-
-    &:hover:not([disabled], [aria-disabled="true"], .is-disabled, .is-loading, :has(.appearance-choice)) {
-      translate: 0 -4px;
-      filter: drop-shadow(0 4px 5px rgba(15,15,16,.16));
-      transition-delay: .5s, .5s, 0s;
-    }
+:is(.work-entry, .list-cell-arrow, .setting-action, .notice-row, .record:not(.expanded, .placeholder), .uni-select__selector-item):hover:not(
+    [disabled], [aria-disabled=true], .is-disabled, .uni-select__selector__disabled, .uni-select__selector-empty
+) {
+  @include platinum.liquid-hover(16px);
+  @media (hover: hover) and (pointer: fine) {
+    &.record { @include platinum.liquid-card; }
   }
 }
 
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(uni-button, .list-cell-arrow, .setting-action, .notice-row, .profile-avatar, .profile-info, .checklist-box,
+      .appearance-choice uni-label, .uni-pagination__btn, .login-code-img, .login-form-content .auth-link) {
+    transition: translate .24s ease, filter .24s ease;
+    &:hover:not([disabled], [aria-disabled="true"], .is-disable, .is-disabled, .is-loading) {
+      translate: 0 -4px;
+      filter: drop-shadow(0 4px 5px rgba(15,15,16,.16));
+      transition: translate .24s ease .5s, filter .24s ease .5s;
+    }
+  }
+}
 /* #endif */
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -869,12 +840,13 @@ body {
 /* #ifdef MP-WEIXIN */
 @media (prefers-reduced-motion: no-preference) {
   button.button-hover, .work-active, .touch-wave {
-    animation: touch-wave .4s ease-out;
+    animation: touch-wave .42s ease-out;
   }
 
+  // 原生按压态没有 Web 动画接口，保留控件本身的高光，以两道明暗边缘向外扩散。
   @keyframes touch-wave {
-    from { box-shadow: 0 0 0 0 rgba(128,128,132,.25); }
-    to { box-shadow: 0 0 0 12px rgba(128,128,132,0); }
+    from { box-shadow: 0 0 0 0 var(--wave-crest), 0 0 0 1px var(--wave-trough), 0 0 1px 2px var(--wave-crest); }
+    to { box-shadow: 0 0 2px 4px transparent, 0 0 3px 9px transparent, 0 0 4px 12px transparent; }
   }
 }
 /* #endif */

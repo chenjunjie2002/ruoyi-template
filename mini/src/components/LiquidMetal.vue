@@ -36,7 +36,7 @@ onBeforeUnmount(() => release?.())
   width: min(82vw, 400px);
   height: clamp(80px, 26vh, 260px);
   pointer-events: none;
-  filter: saturate(.46) drop-shadow(0 12px 14px rgba(15,15,16,.16));
+  filter: saturate(var(--reflection-saturation)) drop-shadow(0 12px 14px rgba(15,15,16,.16));
   /* #ifdef H5 */
   &:empty { background: url('@shared/platinum-orb.webp') center / contain no-repeat; }
   /* #endif */

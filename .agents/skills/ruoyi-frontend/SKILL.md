@@ -30,7 +30,10 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 
 ## 表单、外观与导航
 
-- 操作图标与配色取自[动作表](../../../shared/button-actions.ts)。字段名旁的图标用[字段映射](../../../shared/field-icons.ts)的 `fieldIcon(label)`，按含义维护 Element Plus、uni-icons 和语义色。新增字段同时核对编辑、详情和变更记录。保留文字标签，不靠图标推导业务字段。
+- PC 按钮的异步确认流程通过 [AsyncButton](../../../pc-web/src/components/AsyncButton.vue) 的 `action` 返回完整 Promise，防止重复点击。取消和 Esc 退出后保留原数据，检查浏览器无未处理的异常。
+- 操作图标与文字颜色取自[动作表](../../../shared/button-actions.ts)。状态 Tag 和正反选项用 `statusTone` 匹配完整显示含义，不根据 `0/1` 或 `Y/N` 推断。保留无匹配项的原有字典样式。移动端单选通过选项的 `tagClass` 传递颜色。
+- 导航和功能入口复用 [colorIcon](../../../shared/color-icons.ts)，字段名旁用 [fieldIcon](../../../shared/field-icons.ts) 的 `artwork`，未命中时沿用 Element Plus、uni-icons 或原 SVG。动作按钮保留 `currentColor`。保留文字标签，不靠图标推导业务字段。按业务含义区分重名图标，核对编辑、详情和变更记录。
+- 彩色图标从 `@fluentui/svg-icons` 显式导入。PC 和 H5 由 Vite 内联，微信由 [weixin-ui-assets](../../../mini/vite.config.ts) 在构建时生成本地 PNG。两端保持同一图标包版本和授权文件。变更资源时在浏览器验证解码，在微信产物核对引用、文件存在及包体积，防止路径残留 `?inline`。
 - PC 的 [FieldItem](../../../pc-web/src/components/FieldItem.vue) 封装 `el-form-item` 并透传属性，保留 `label`、`prop`、规则和输入绑定。帮助用 `hint`，只读字段或自定义标签用已注册的 `FieldLabel`。移动端用 [FieldLabel](../../../mini/src/components/FieldLabel.vue) 和 `uni-forms-item` 的 `#label`，传入 `form` 和真实的 `required`，只读场景直接渲染标签。
 - PC 外观沿用 `pc-web/index.html` 首屏判定与 `store/modules/settings.ts` 的 `useColorMode`。H5 和微信小程序使用 `mini/src/store/modules/config.ts` 与 `$appearance`。保留 `auto`、`light`、`dark`，仅在自动模式响应系统变化，避免重复订阅或另存一份偏好。
 - 移动端复用 `page-meta` 和 [MobileNavigation](../../../mini/src/components/MobileNavigation.vue)，保留平台条件编译、胶囊避让、底栏安全区和跳转防重。微信网页容器用原生导航，H5 网页在自定义导航下显示。编辑页通过 [protectEditor](../../../mini/src/utils/common.ts) 在回显完成后记录初值，`before-back` 和 `modified` 共用离开判断与 `dirty`。保存成功后再解除保护。H5 键盘和焦点处理限定在当前可见页面。
@@ -39,6 +42,9 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 ## 列表、筛选与文件
 
 - PC 复用 `VirtualTable`、[TableFilters](../../../pc-web/src/components/TableFilters.vue)、`RightToolbar`、`Pagination` 和 `useTableQuery`。表格使用稳定的 `tableId` 与业务行键，外置工具栏绑定当前表格的列设置。空结果重置使用对应筛选实例的 `resetApplied`。区分加载、无数据、无权限和失败，支持重试，防止慢请求覆盖新结果。
+- 列图标用 `column.icon` 或 `fieldIcon(title)`，由 `VirtualTable` 在表头统一绘制。行插槽只保留由记录决定的图标。排序由表头按钮的原生点击和键盘激活冒泡给 V2，每次仅发一次查询。活动列 `aria-sort` 与请求方向一致，其余为 `none`。
+- 区分静态悬停、容器上浮与选中扫光。PC 在 `enableGlassMotion` 里委托，绑定实际承载玻璃的容器。虚拟滚动期间取消上浮。移动端展开卡片由公共样式绘制，页面默认背景和阴影只作用于未展开状态。
+- 多选表格在 `columnMenu.selection` 中保留总数量和本页可清空数量，零选中时只保留布局空间。勾选后移出鼠标，验证选中态保留、工具栏不换行和清空本页的行为。
 - 编辑筛选只改草稿。移除一个已应用条件时保留其他未搜索输入，摘要用 `filterLabelOnly` 隐去长正文与敏感值。输入法组字、下拉和日期选值不触发外层提交。移动端快速回车要用最终输入值，不能依赖节流前的模型值。
 - 字段顺序、条件类型与参数名使用 `filterFields` 返回的配置。直接字段保留原名，扩展条件使用顶层 `filterXxx`，时间使用 `beginXxx` 和 `endXxx`。列表与导出共享筛选语义，分页参数只用于分页。禁止构造 `params[xxx]`、数据库列名或 SQL 操作符。
 - 字符串按业务定义模糊搜索，编号和其余普通值按等值查询，时间按区间、枚举按选值。排除 `delFlag`、`version`、`lockVersion`，不提供密码明文或散列匹配。重置保留角色、字典等上下文。查询可重置页码，禁止强制滚动回顶。
@@ -48,6 +54,7 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 
 - 先查数据结构与真实行键。嵌套数据用 [treeRows](../../../shared/tree-branches.ts)，通过 `childrenOf` 只返回当前可见的子节点。PC 树表在 `VirtualTable` 设置 `treeColumn`，复用展开键和可见行索引，保持行数、占位、折叠及虚拟滚动一致。不要在回收的 DOM 上缓存前后行关系。
 - 移动菜单、部门的平铺列表用 `listedTreeRows`，先按可见父级分组再分页，同级保留接口顺序。缺失父级或无根的记录独立显示。移动列表、权限树和树选择器复用 [TreeGuides](../../../mini/src/components/TreeGuides.vue) 的 `branch.lines` 与 `branch.open`。`parents` 供父子勾选联动，`branch` 只用于显示。已停用的选项保留原值回显，禁用选择。
+- PC 树形下拉的样式作用于选项所在行，避免同时给内层 `.el-select-dropdown__item` 绘制选中态。参考[上级菜单回归](../../../pc-web/tests/system/trees.ts)。
 - PC 角色授权用 [TreeFinder](../../../pc-web/src/views/system/role/TreeFinder.vue) 在完整树中定位，当前节点与勾选分离。移动端搜索保留祖先路径，仅作为路径的节点禁选，搜索中隐藏批量操作。勾选及提交仍依据完整权限数据。
 - 连线只表达当前树的父子与同级关系。操作日志的调用拓扑另按 `previousOperId` 和 `parentOperId` 计算执行先后，不从共同父节点推断并行。
 

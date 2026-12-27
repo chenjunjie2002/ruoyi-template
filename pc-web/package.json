@@ -42,6 +42,7 @@
     "vuedraggable": "4.1.0"
   },
   "devDependencies": {
+    "@fluentui/svg-icons": "1.1.348",
     "@vitejs/plugin-vue": "5.2.4",
     "@vue/tsconfig": "0.9.1",
     "sass-embedded": "1.100.0",

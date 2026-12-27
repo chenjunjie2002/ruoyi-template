@@ -514,16 +514,15 @@ function handleScroll(): void {
   outline-offset: -2px;
 }
 
-.tags-view-item:hover, .tags-view-item:focus-within {
-  background: var(--admin-accent);
-  color: var(--admin-fg);
+.tags-view-item:not(.active):is(:hover, :focus-within) {
+  @include platinum.liquid-hover;
 }
 
 .tags-view-item.active {
   @include platinum.liquid-selection;
   font-weight: 600;
   border-color: transparent;
-  .svg-icon { color: inherit; }
+  border-radius: 999px;
 }
 
 .tags-view-container--chrome .tags-view-item {
@@ -541,9 +540,7 @@ function handleScroll(): void {
   linear-gradient(var(--tab-fill), var(--tab-fill)) center top / calc(100% - 4 * var(--tab-corner)) var(--tab-corner) no-repeat,
   linear-gradient(var(--tab-fill), var(--tab-fill)) center bottom / calc(100% - 2 * var(--tab-corner)) calc(100% - var(--tab-corner)) no-repeat;
 
-  &:hover {
-    --tab-fill: var(--admin-accent);
-  }
+  &:hover:not(.active) { @include platinum.liquid-hover(.5rem .5rem 0 0); }
 
   &.active {
     @include platinum.liquid-selection;
@@ -583,10 +580,7 @@ function handleScroll(): void {
   color: var(--admin-muted);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    color: var(--admin-fg);
-    background: var(--admin-accent);
-  }
+  &:hover:not(:disabled) { @include platinum.liquid-hover; }
 }
 
 .tags-action-btn {
@@ -632,9 +626,7 @@ function handleScroll(): void {
     border-radius: var(--el-border-radius-small);
     cursor: pointer;
 
-    &:hover, &:focus-visible {
-      background: var(--admin-accent);
-    }
+    &:hover, &:focus-visible { @include platinum.liquid-hover(.6rem); }
   }
 }
 </style>

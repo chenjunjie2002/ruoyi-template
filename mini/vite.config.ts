@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {readFileSync} from 'node:fs'
+import {basename} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {defineConfig, loadEnv} from 'vite'
 import uni from '@dcloudio/vite-plugin-uni'
@@ -15,6 +16,7 @@ export default defineConfig(({mode, command}) => {
     return {
         envDir: __dirname,
         resolve: {
+            dedupe: ['@fluentui/svg-icons'],
             alias: {'@shared': fileURLToPath(new URL('../shared', import.meta.url))}
         },
         server: {port: 9090},
@@ -32,23 +34,25 @@ export default defineConfig(({mode, command}) => {
                     this.emitFile({type: 'asset', fileName: 'version.json', source: JSON.stringify({version})})
                 }
             },
-            // 微信端将 App.vue 引用的字体和液银纹理内嵌到 WXSS。其余文件使用 uni-app 默认规则。
+            // 微信端不使用带 ?inline 的 SVG 地址，按实际引用生成本地三倍图。
             process.env.UNI_PLATFORM === 'mp-weixin' && {
                 name: 'weixin-ui-assets',
                 enforce: 'pre',
+                async load(id) {
+                    const file = id.split('?')[0]
+                    if (!file.includes('/@fluentui/svg-icons/icons/') || !file.endsWith('_color.svg')) return
+                    const {Resvg} = await import('@resvg/resvg-js')
+                    const fileName = 'assets/icons/' + basename(file, '.svg') + '.png'
+                    this.addWatchFile(file)
+                    const source = new Resvg(readFileSync(file), {fitTo: {mode: 'width', value: 72}}).render().asPng()
+                    this.emitFile({type: 'asset', fileName, source})
+                    return 'export default ' + JSON.stringify('/' + fileName)
+                },
                 transform(source, id) {
                     if (!id.endsWith('/src/App.vue')) return
-                    const assets = {
-                        'platinum-rim.webp': 'image/webp',
-                        'JetBrainsMono.woff2': 'font/woff2'
-                    }
-                    for (const [file, mime] of Object.entries(assets)) {
-                        const asset = fileURLToPath(new URL('./src/' + file, import.meta.url))
-                        this.addWatchFile(asset)
-                        const data = readFileSync(asset, 'base64')
-                        source = source.replace('./' + file, 'data:' + mime + ';base64,' + data)
-                    }
-                    return source
+                    const font = fileURLToPath(new URL('./src/JetBrainsMono.woff2', import.meta.url))
+                    this.addWatchFile(font)
+                    return source.replace('./JetBrainsMono.woff2', 'data:font/woff2;base64,' + readFileSync(font, 'base64'))
                 }
             }
         ]

@@ -27,11 +27,11 @@
                    @update:selection="handleSelectionChange">
       <template #dictLabel="{ row }">
         <span
-            v-if="(row.listClass == '' || row.listClass == 'default') && (row.cssClass == '' || row.cssClass == null)">{{
+            v-if="(!row.listClass || row.listClass === 'default') && !row.cssClass && !statusTone(row.dictLabel)">{{
             row.dictLabel
           }}</span>
-        <el-tag v-else :type="row.listClass == 'primary' ? '' : row.listClass"
-                :class="row.cssClass">{{ row.dictLabel }}
+        <el-tag v-else :type="row.listClass === 'default' ? undefined : row.listClass || undefined"
+                :class="[row.cssClass, statusTone(row.dictLabel)]">{{ row.dictLabel }}
         </el-tag>
       </template>
       <template #status="{ row }">
@@ -84,7 +84,7 @@
         <field-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio
-                v-for="dict in sys_normal_disable"
+                v-for="dict in sys_normal_disable" :class="statusTone(dict.label)"
                 :key="dict.value"
                 :value="dict.value"
             >{{ dict.label }}
@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts" name="Data">
+import {statusTone} from '@shared/button-actions'
 import tab from '@/plugins/tab'
 import {download} from '@/utils/request'
 import type {FormInstance} from 'element-plus'

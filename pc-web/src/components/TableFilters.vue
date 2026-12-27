@@ -27,10 +27,10 @@
           <el-radio-group v-else-if="isRadio(item)" :aria-labelledby="id + item.key"
                           :model-value="filterValue(draft, item)"
                           @update:model-value="edit(item, $event)">
-            <el-radio v-for="option in item.options" :key="option.value" :value="option.value">
+            <el-radio v-for="option in item.options" :class="statusTone(option.text)" :key="option.value" :value="option.value">
               {{ option.text }}
             </el-radio>
-            <el-radio value="">全部</el-radio>
+            <el-radio value="" class="tone-gray">全部</el-radio>
           </el-radio-group>
           <el-select v-else :id="id + item.key" :aria-label="item.label"
                      :clearable="item.kind !== 'dictTypes'" :filterable="item.options.length > 6"
@@ -68,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import {statusTone} from '@shared/button-actions'
 import {useId} from 'vue'
 import HolidayDatePicker from '@/components/HolidayDatePicker.vue'
 import {useElementSize} from '@vueuse/core'
@@ -292,17 +293,25 @@ defineExpose({resetFields, resetApplied})
         padding-inline: .3rem;
         margin-inline-start: .35rem;
         border-radius: .5rem;
-        color: var(--el-color-white);
+        color: var(--btn-primary);
         background: var(--btn-primary-bg);
       }
     }
   }
 
   &.has-edits .filter-actions [data-action=search]:not(.is-loading) {
-    color: var(--btn-primary);
-    border-color: transparent;
-    background: var(--primary-face);
-    :deep(.el-icon) { color: inherit; }
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      pointer-events: none;
+    }
   }
 
   .filter-summary {

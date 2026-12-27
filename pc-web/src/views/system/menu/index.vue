@@ -117,8 +117,8 @@
             <field-item label="是否外链"
                         hint="选择是外链则路由地址需要以`http(s)://`开头">
               <el-radio-group v-model="form.isFrame">
-                <el-radio :value="menuSwitch.yes">是</el-radio>
-                <el-radio :value="menuSwitch.no">否</el-radio>
+                <el-radio :value="menuSwitch.yes" class="tone-green">是</el-radio>
+                <el-radio :value="menuSwitch.no" class="tone-red">否</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
@@ -150,8 +150,8 @@
             <field-item label="是否缓存"
                         hint="选择是则会被`keep-alive`缓存，需要匹配组件的`name`和地址保持一致">
               <el-radio-group v-model="form.isCache">
-                <el-radio :value="menuSwitch.yes">缓存</el-radio>
-                <el-radio :value="menuSwitch.no">不缓存</el-radio>
+                <el-radio :value="menuSwitch.yes" class="tone-green">缓存</el-radio>
+                <el-radio :value="menuSwitch.no" class="tone-red">不缓存</el-radio>
               </el-radio-group>
             </field-item>
           </el-col>
@@ -160,7 +160,7 @@
                         hint="选择隐藏则路由将不会出现在侧边栏，但仍然可以访问">
               <el-radio-group v-model="form.visible">
                 <el-radio
-                    v-for="dict in sys_show_hide"
+                    v-for="dict in sys_show_hide" :class="statusTone(dict.label)"
                     :key="dict.value"
                     :value="dict.value"
                 >{{ dict.label }}
@@ -173,7 +173,7 @@
                         hint="选择停用则路由将不会出现在侧边栏，也不能被访问">
               <el-radio-group v-model="form.status">
                 <el-radio
-                    v-for="dict in sys_normal_disable"
+                    v-for="dict in sys_normal_disable" :class="statusTone(dict.label)"
                     :key="dict.value"
                     :value="dict.value"
                 >{{ dict.label }}
@@ -188,6 +188,7 @@
 </template>
 
 <script setup lang="ts" name="Menu">
+import {statusTone} from '@shared/button-actions'
 import {handleTree, useTableQuery} from '@/utils/ruoyi'
 import type {FormInstance} from 'element-plus'
 import {checkPermi} from '@/utils/permission'

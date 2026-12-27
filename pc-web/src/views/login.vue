@@ -57,8 +57,8 @@
         </el-form-item>
         <el-form-item label="记住密码">
           <el-radio-group v-model="loginForm.rememberMe">
-            <el-radio :value="true">是</el-radio>
-            <el-radio :value="false">否</el-radio>
+            <el-radio :value="true" class="tone-green">是</el-radio>
+            <el-radio :value="false" class="tone-red">否</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item style="width:100%;">
