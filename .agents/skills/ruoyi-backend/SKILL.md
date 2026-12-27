@@ -1,11 +1,16 @@
 ---
 name: ruoyi-backend
-description: 开发、重构、排查或审查若依基座的 Java 后端、Spring Boot 接口、DTO 与 VO、Service、Facility、OpenFeign、事务和数据访问。设计或调整表结构时结合 ruoyi-db-design，生成 MyBatis 代码或修改 Mapper 与 XML 时结合 mybatis-code-helper。仅消费既有接口的前端任务无需加载。
+description: 开发、重构、排查或审查若依基座的 Java 后端与测试，检查显式类型、Spring Boot 接口、DTO 与 VO、Service、Facility、OpenFeign、事务和数据访问。设计或调整表结构时结合 ruoyi-db-design，生成 MyBatis 代码或修改 Mapper 与 XML 时结合 mybatis-code-helper。仅消费既有接口的前端任务无需加载。
 ---
 
 # 若依后端开发
 
-遵循 [公共约束](../../../AGENTS.md)。先定位入口、所属表、业务方法、实际读写路径和调用方，分清新增代码、已有手写逻辑和 MCP 生成内容。审查时按影响列出问题与依据，未经要求不改代码。
+遵循 [公共约束](../../../AGENTS.md)。先定位入口、所属表、业务方法、实际读写路径和调用方，分清新增代码、已有手写逻辑和 MCP 生成内容。仅要求审查时按影响列出问题与依据。用户已要求整改时直接修改并验证。
+
+## Java 显式类型
+
+- 所有模块的自研主代码和测试都要显式声明类型。禁止 Java `var`、Lombok `var` 和 `val`，包括局部变量、增强 for、try 资源和 Lambda 参数。Lambda 写成 `(SysUser user) -> user.getUserId()`，多参数逐个标注。
+- 集合、响应和其他泛型写全类型实参，构造器和泛型构造器引用同样适用，如 `List<String> ids = new ArrayList<String>()`、`ArrayList<String>::new`。禁止空菱形 `<>`、省略泛型参数的裸类型或用 `Object` 代替已知业务类型。保留类型明确的方法引用和既有生成边界。
 
 ## 结构与生成
 
@@ -32,7 +37,8 @@ description: 开发、重构、排查或审查若依基座的 Java 后端、Spri
 - 路径变量和简单标量沿用接口约定。复杂入参用 `XxxDto`，回显用 `XxxVo`，内部方法需要专用数据对象时用 `XxxPojo`。三者不继承其他实体。每个 DTO、VO 只归属一个 Controller 接口，不跨接口共享。禁止以 Map、裸 Object、数据库实体或其嵌套形式传参和回显。内部缓存、快照与数据范围参数不得暴露给调用方。
 - 一张表只有一个 `XConverter`。用显式 getter 和 setter 按字段转换，方法按 `xxxDtoToX`、`xxxVoToX`、`xxxPojoToX` 及 `xToXxxDto`、`xToXxxVo`、`xToXxxPojo` 命名。DTO 转 VO 必须经过实体，禁止 Bean 拷贝或使用入参覆盖整条记录。
 - 由服务端校验权限、数据范围和可写字段。查询 DTO 接收声明的顶层字段，扩展筛选用 `filterXxx`，时间区间用 `beginXxx`、`endXxx`。禁收客户端提供的内部数据权限、SQL 片段和列名。逻辑删除和版本字段不开放筛选。分页前应用过滤和权限条件，导出与列表保持一致。
-- 业务失败抛 `ServiceException`，沿用 `ErrorCodeEnums` 和全局异常处理，保留细分业务码。系统异常由全局异常处理器处理，禁止吞异常。调整契约时同步核对 [前端调用方](../ruoyi-frontend/SKILL.md) 和相关测试。
+- 业务失败抛 `ServiceException`，沿用 `ErrorCodeEnums` 和全局异常处理，保留细分业务码。系统异常由全局异常处理器处理，禁止吞异常。
+- 调整契约时按 [ruoyi-frontend](../ruoyi-frontend/SKILL.md) 追踪实际调用方。多端共用接口从 [共享类型](../../../shared/types/) 和 [共享 API](../../../shared/api/) 核对请求字段、可空性、字符串 ID、版本号与响应结构，再检查各端绑定和测试。`R<Void>` 对应 `R<void>`，`TableDataInfo<XxxVo>` 对应 `PageRes<T>`。前端复用同一接口不改变服务端 DTO、VO 的接口归属。
 
 ## ServiceImpl 与 Facility
 
@@ -61,5 +67,6 @@ description: 开发、重构、排查或审查若依基座的 Java 后端、Spri
 
 ## 交付自检
 
+- 同时检查 `src/main/java` 和 `src/test/java` 的显式类型。批量整改用 Java 语法树复查变量、Lambda 和泛型构造，编译通过仍可能存在类型推断。
 - 对照差异检查包路径、生成方法和 XML、DTO/VO 归属、可写字段、鉴权和事务边界。Mapper 变更做静态契约校验，动态 SQL 按分支只渲染验证。
-- 按影响范围在 `server` 执行 Maven 编译和测试。接口变更关注 `ApiContractTest`，异步与日志关注 `OperLogContextTest`。需要数据库时使用已授权的隔离环境验证，覆盖成功、拒绝、边界和回滚。明确区分编译、SQL 渲染、实际执行和跳过的测试。
+- 按影响范围在 `server` 执行 Maven 编译和测试。接口变更关注 [ApiContractTest](../../../server/ruoyi-admin/src/test/java/com/ruoyi/ApiContractTest.java)，异步与日志关注 `OperLogContextTest`。需要数据库时使用已授权的隔离环境验证，覆盖成功、拒绝、边界和回滚。明确区分编译、SQL 渲染、实际执行和跳过的测试。

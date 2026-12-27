@@ -1,4 +1,4 @@
 interface:
   display_name: "若依后端开发规范"
-  short_description: "按若依项目分层和数据规范开发或审查 Java 接口、业务服务与持久化代码"
-  default_prompt: "使用 $ruoyi-backend 检查本次后端改动的接口契约、业务分层和数据库访问。"
+  short_description: "开发与审查若依 Java 源码和测试，核对显式类型、接口契约、业务分层与数据访问"
+  default_prompt: "使用 $ruoyi-backend 检查本次 Java 源码与测试的显式类型、接口契约、业务分层和数据库访问。"

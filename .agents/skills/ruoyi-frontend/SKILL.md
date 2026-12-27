@@ -1,11 +1,17 @@
 ---
 name: ruoyi-frontend
-description: 开发、修复或审查若依基座的 PC Web、H5、微信小程序和 shared 共享逻辑。用于 Vue 页面、前端 API、类型与状态、查询筛选、树形数据、表单字段、节假日联动、跨端主题导航、鉴权、文件上传和多端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
+description: 开发、修复或审查若依基座 PC Web、H5、微信小程序和 shared 的源码与测试。用于 TypeScript 显式类型、公共 API、Hooks、Pinia、常量与工具函数、Vue 页面、表单与列表、鉴权、上传和三端联调。页面布局、组件或交互改动同时使用 ruoyi-ui，涉及服务端改动再加载 ruoyi-backend。
 ---
 
 # 若依前端开发
 
-先读仓库根目录的 [公共约束](../../../AGENTS.md)。明确哪些端在使用目标功能，沿着页面、API、统一请求封装、后端 DTO 和 VO 核对一次完整的数据流。审查时指出实际偏差与影响，不直接改写代码。
+先读仓库根目录的 [公共约束](../../../AGENTS.md)。明确哪些端在使用目标功能，沿着页面、端内绑定、共享 API、请求封装、后端 DTO 和 VO 核对数据流。仅要求审查时列出实际偏差与影响。用户已要求整改时直接修改并验证。
+
+## 显式类型
+
+- 覆盖 `pc-web`、`mini`、`shared` 的自研源码、测试、构建脚本和手写声明。TypeScript 与 Vue 脚本中，`const`、`let`、解构、类字段、参数（含默认值）、函数和回调返回值均显式标注。模板内联回调也写参数和返回类型。无返回值用 `void`，异步用 `Promise<T>`。自研 JS、CJS 和 HTML 内联脚本用 JSDoc 标注。
+- 显式声明组件事件、响应式状态、Pinia 和请求泛型，如 `const loading: Ref<boolean> = ref<boolean>(false)`。类型可复用 `typeof`、`ReturnType` 和已有接口。禁止隐式或显式 `any`、关闭检查或用强制断言掩盖类型错误。外部未知值和异常用 `unknown`，先收窄再读取。
+- TypeScript 的 `for…of`、`for…in` 循环变量不能直接标注，给来源集合或对象明确类型，检查循环项和模板作用域的实际类型。不要手改第三方依赖、`mini/src/uni_modules` 或自动生成的声明来消除类型错误。
 
 ## 定位实现与复用
 
@@ -13,16 +19,28 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 | --- | --- |
 | PC Web | `pc-web/src` 下的 `views`、`components`、`api`、`types`、`utils/request.ts` 和 `store/modules`。沿用 Vue 3、TypeScript、Element Plus 和现有状态管理。 |
 | H5、微信小程序 | `mini/src` 下的 `pages`、`components`、`api`、`utils/request.ts`、`store` 和 `pages.json`。沿用 uni-app、TypeScript 及平台条件编译。 |
-| 三端共用 | [字段与显示工具](../../../shared/ui-fields.ts)、[筛选定义](../../../shared/table-filters.ts)、[错误处理](../../../shared/error-code.ts)。通过 `@shared` 引用，在维护处一次修改并核对各端消费者。 |
+| 三端共用 | 先查 [shared](../../../shared/) 中的同类模块。已有[字段与显示工具](../../../shared/ui-fields.ts)、[筛选定义](../../../shared/table-filters.ts)、[错误处理](../../../shared/error-code.ts) 等继续在原处维护。 |
 
-- 遵循现有目录、技术栈和组件库。严禁未经授权新增目录和架构层级、拆分组件、抽取 Hooks、Composables、Store 或 Utils。
-- 优先复用现有组件和方法。页面专属业务逻辑留在当前页面。只有存在实际复用需求时才考虑提取，不能为了减少行数拆分。不得顺带修改无关页面或公共组件。
+- Web 与 Mini 共用的契约和行为在现有 `shared` 目录维护一份，两端用 `@shared/*` 引用。共享模块内部用相对路径，纯类型使用 `import type` 或 `export type`。单端功能和页面专属逻辑留在使用处。未经授权不新增目录或架构层级、不拆分组件，不为减少行数抽象或改动无关模块。
+- 保留 [PC](../../../pc-web/package.json) 与 [Mini](../../../mini/package.json) 各自的 Vue、Pinia 版本和运行时。共享业务模块用纯 TypeScript，通过参数接收状态、请求与回调。禁止反向引用端内模块、直接引入 Vue、Pinia、Axios 或调用 DOM、`uni`、`wx`。
 - 涉及页面、组件或交互时同时遵循 [ruoyi-ui](../ruoyi-ui/SKILL.md)。变更 API 契约时与 [ruoyi-backend](../ruoyi-backend/SKILL.md) 对照，核对列表、详情、编辑、导出及移动端使用处。
 
-## 接口和状态
+## 共享模块与端内职责
 
-1. 在对应端的 `api` 中定义请求。PC [请求封装](../../../pc-web/src/utils/request.ts)的 `query` 与 `post` 都发 POST，查询用前者，写入用后者以保留防重与版本更新等待。移动端[请求封装](../../../mini/src/utils/request.ts)用 `request`、`requestPage`。普通业务按 DTO 传 JSON 对象，禁止在页面硬编码地址、绕开拦截器或用假数据代替业务接口。
-2. 对照[响应类型](../../../pc-web/src/types/api/common.ts)声明具体泛型。普通 `R<T>` 取 `data` 和 `msg`，无业务数据用 `R<void>`。分页 `PageRes<T>` 的列表在 `data`，`total`、`pages`、`pageNum`、`pageSize` 和 `message` 在顶层。二进制下载沿用下载封装，区分文件与 JSON 失败回执。
+| 共享位置 | 职责与边界 |
+| --- | --- |
+| [types](../../../shared/types/index.ts) | 按业务定义共用查询、表单、响应和嵌套字段类型，从现有入口导出。端内可重新导出共享类型，禁止重复声明。工作台的 `WorkRow`、`WorkForm` 只描述动态界面。 |
+| [api](../../../shared/api/) | 参照 [createUserApi](../../../shared/api/system/user.ts)，由工厂接收 [HttpClient](../../../shared/api/client.ts)，统一路径、参数白名单、请求选项和返回类型。[PC API](../../../pc-web/src/api/system/user.ts) 与 [Mini 工作台](../../../mini/src/api/system/work.ts) 用 `apiClient()` 绑定，`workApi` 映射共用方法。单端接口、文件读写及传输留在各端。 |
+| [hooks](../../../shared/hooks/) | `useDict` 允许 PC 注入计算属性，Mini 等待字典加载。`usePermission` 延迟读取当前用户。`useTableQuery` 只回写最新结果，关闭时取消旧请求的回写。`useVersion` 负责更新锁与在途写入，监听、弹窗和微信更新管理由端内处理。 |
+| [stores](../../../shared/stores/) | 复用[用户状态与动作](../../../shared/stores/user.ts)和[字典缓存](../../../shared/stores/dict.ts)的工厂。[PC](../../../pc-web/src/store/modules/user.ts) 和 [Mini](../../../mini/src/store/modules/user.ts) 各自 `defineStore`、创建响应式状态并注入请求、存储和平台回调。每个 Pinia 实例独立持有状态、缓存和在途请求，禁止模块级共享用户数据。 |
+| [constants](../../../shared/constants/) 与 [utils](../../../shared/utils/) | 复用外观、鉴权、分页、超时、上传限制和版本常量，以及校验、权限判断、筛选、分页和消息去重函数。平台提示、跳转和生命周期留在端内。 |
+
+换号、退出或刷新后，旧请求不得覆盖新资料、恢复已清空的字典或删除其他窗口的新令牌。同一字典的并发读取合并，强制刷新以新请求为准。保留 PC 路由守卫拉取资料、Mini 登录后先取资料再跳转的时序。
+
+## 接口契约与请求
+
+1. 普通业务按 DTO 传 JSON 对象，查询用 `http.query<PageRes<SysUser>>` 或 `http.query<R<T>>`，写入用 `http.post<R<T>>`，两者都发 POST。[PC 请求层](../../../pc-web/src/utils/request.ts)保留 Axios 拦截、写入防重与版本切换等待。[Mini 请求层](../../../mini/src/utils/request.ts)通过 `uni.request` 处理会话校验和失效跳转。按接口保留 `anonymous`、`silentError`、`repeatable` 和 `timeout` 语义。禁止在页面硬编码地址、绕开请求层或用假数据代替业务接口。
+2. 对照[共用响应](../../../shared/types/common.ts)写全泛型。普通 `R<T>` 取 `data` 和 `msg`，无业务数据用 `R<void>`。分页参数用 `BasePageDto`，`PageRes<T>` 的列表在 `data`，`total`、`pages`、`pageNum`、`pageSize` 和 `message` 在顶层。按真实条件声明可空字段，如[验证码开关](../../../shared/types/login.ts)和[上传签名](../../../shared/types/upload.ts)。二进制下载沿用下载封装，区分文件与 JSON 失败回执。
 3. 普通业务只认数字 `200` 成功，缺少 `code` 也不能判成功。细分业务码、服务端提示、认证失效、无权限、警告及网络异常交由统一机制处理。不要在页面重复弹错、重复跳转或为旧字段加兜底。
 4. 字符串雪花 ID 从路由、表单、树和勾选值到请求与回显始终为字符串，禁止用 `Number`、`parseInt`、一元加号或数值型绑定转换。地区代码保留原值且不得编辑。其他主键按接口实际类型处理。
 5. 新增、编辑分别按对应 DTO 显式挑选可提交字段，保留合法的 `0` 和 `false`。不得直接展开列表行或详情对象作为写入参数，不传内部权限范围、审计字段或通用 Map。区分缺省、清空和未修改，按契约传递版本号。
@@ -37,7 +55,7 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 - 导航和功能入口复用 [colorIcon](../../../shared/color-icons.ts)，字段名旁用 [fieldIcon](../../../shared/field-icons.ts) 的 `artwork`，未命中时沿用 Element Plus、uni-icons 或原 SVG。动作按钮保留 `currentColor`。保留文字标签，不靠图标推导业务字段。按业务含义区分重名图标，核对编辑、详情和变更记录。
 - 彩色图标从 `@fluentui/svg-icons` 显式导入。PC 和 H5 由 Vite 内联，微信由 [weixin-ui-assets](../../../mini/vite.config.ts) 在构建时生成本地 PNG。两端保持同一图标包版本和授权文件。变更资源时在浏览器验证解码，在微信产物核对引用、文件存在及包体积，防止路径残留 `?inline`。
 - PC 的 [FieldItem](../../../pc-web/src/components/FieldItem.vue) 封装 `el-form-item` 并透传属性，保留 `label`、`prop`、规则和输入绑定。帮助用 `hint`，只读字段或自定义标签用已注册的 `FieldLabel`。移动端用 [FieldLabel](../../../mini/src/components/FieldLabel.vue) 和 `uni-forms-item` 的 `#label`，传入 `form` 和真实的 `required`，只读场景直接渲染标签。
-- PC 外观沿用 `pc-web/index.html` 首屏判定与 `store/modules/settings.ts` 的 `useColorMode`。H5 和微信小程序使用 `mini/src/store/modules/config.ts` 与 `$appearance`。保留 `auto`、`light`、`dark`，仅在自动模式响应系统变化，避免重复订阅或另存一份偏好。
+- 外观模式、选项和校验复用[共享外观定义](../../../shared/constants/appearance.ts)。PC 沿用 `pc-web/index.html` 首屏判定与 `store/modules/settings.ts` 的 `useColorMode`。H5 和微信小程序使用 `mini/src/store/modules/config.ts` 与 `$appearance`。仅在自动模式响应系统变化，避免重复订阅或另存一份偏好。
 - 移动端复用 `page-meta` 和 [MobileNavigation](../../../mini/src/components/MobileNavigation.vue)，保留平台条件编译、胶囊避让、底栏安全区和跳转防重。微信网页容器用原生导航，H5 网页在自定义导航下显示。编辑页通过 [protectEditor](../../../mini/src/utils/common.ts) 在回显完成后记录初值，`before-back` 和 `modified` 共用离开判断与 `dirty`。保存成功后再解除保护。H5 键盘和焦点处理限定在当前可见页面。
 - 登录与注册复用各端 `LiquidMetal`。PC 与 H5 按需加载 `@paper-design/shaders` 和[共享参数](../../../shared/liquid-metal.ts)，不可见时暂停，离开时释放，无法渲染时回退静帧。微信使用预渲染 WebP 图集，避免把浏览器着色器打进小程序包。后台动效沿用 `pc-web/src/utils/theme.ts` 和移动端全局样式。
 
@@ -50,7 +68,7 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 - 编辑筛选只改草稿。移除一个已应用条件时保留其他未搜索输入，摘要用 `filterLabelOnly` 隐去长正文与敏感值。输入法组字、下拉和日期选值不触发外层提交。移动端快速回车要用最终输入值，不能依赖节流前的模型值。
 - 字段顺序、条件类型与参数名使用 `filterFields` 返回的配置。直接字段保留原名，扩展条件使用顶层 `filterXxx`，时间使用 `beginXxx` 和 `endXxx`。列表与导出共享筛选语义，分页参数只用于分页。禁止构造 `params[xxx]`、数据库列名或 SQL 操作符。
 - 字符串按业务定义模糊搜索，编号和其余普通值按等值查询，时间按区间、枚举按选值。排除 `delFlag`、`version`、`lockVersion`，不提供密码明文或散列匹配。重置保留角色、字典等上下文。查询可重置页码，禁止强制滚动回顶。
-- 复用字典、地区选择、金额输入、文件及图片组件。PC 上传队列在浏览器异步执行。三端使用 `/common/uploadToken` 返回的地址和表单字段，文件放最后，上传成功后再关联业务数据。Excel 导入走原业务接口，模板和导出按各自的下载接口处理。
+- 复用字典、地区选择、金额输入、文件及图片组件。三端通过 [getUploadToken](../../../shared/api/upload.ts) 请求 `/common/uploadToken`。公开图片的 `url` 为字符串，任务上传的 `url` 可为空，带 `uploadId` 的任务才使用 `probeUrl`。PC 上传队列在浏览器异步执行。按签名返回的地址和字段上传，文件放最后，成功后再关联业务数据。Excel 导入走原业务接口，模板和导出按各自的下载接口处理。
 
 ## 树形数据
 
@@ -63,7 +81,7 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 
 ## 日期与节假日
 
-- [共享日历](../../../shared/holiday.ts)的 `createHolidaySource` 通过 [PC](../../../pc-web/src/api/system/holiday.ts) 和[移动端](../../../mini/src/api/system/work.ts)的 `getHolidayCalendar(year)` 读取 `POST /system/holiday/detail`，请求体为 `{year}`。复用同年度在途请求、日缓存、相邻年度补读和重试。`POST /system/holiday/sync` 仅用于明确的同步操作，筛选与重试都不得触发同步。
+- [共享日历接口](../../../shared/api/system/holiday.ts)的 `getHolidayCalendar(year)` 以 `{year}` 读取 `POST /system/holiday/detail`。[PC](../../../pc-web/src/utils/holiday.ts) 和[移动端](../../../mini/src/pages/work/list.vue)向 [createHolidaySource](../../../shared/holiday.ts) 传入读取方法与 `shallowReactive`，复用同年度在途请求、日缓存、相邻年度补读和重试。[PC 同步接口](../../../pc-web/src/api/system/holiday.ts)仅用于明确的同步操作，筛选与重试都不得触发同步。
 - PC 复用 [HolidayDatePicker](../../../pc-web/src/components/HolidayDatePicker.vue)，区间输入框与挂载到页面外层的日历面板都要响应 Esc。移动端参照[工作台列表](../../../mini/src/pages/work/list.vue)，通过 `calendar-extras` 传递标记与区间信息。[日历组件](../../../mini/src/uni_modules/uni-datetime-picker/components/uni-datetime-picker/calendar.vue)旋屏时定位选中周，手选时不跳动，关闭和卸载清理监听及延迟任务。取消恢复打开时的值，清空移除首尾，选假期不发起列表搜索。
 - 整日区间含首尾，默认从 `00:00:00` 到 `23:59:59`，PC 可调整时间。使用 `dateKey` 保留本地公历日期，以 `rangeStats` 统计自然日。工作与休息只看 `dayType`，补班计入工作，普通周末和公告放假计入休息。`events` 可同日多项，不能据节名猜测放假。
 - 快捷假期按同名、同类型且日期连续的公告合并。跨年和闰日、同日多节、反向选择、取消与清空要验证。数据不足时只展示自然日与提示，读取失败支持重试，保留普通选日和统一鉴权处理。详见[日历业务文档](../../../doc/design/节假日日历业务计划和实施.md#三端日期选择器与节假日联动)。
@@ -71,6 +89,8 @@ description: 开发、修复或审查若依基座的 PC Web、H5、微信小程�
 ## 交付自检
 
 - 按改动验证成功、空结果、无权限、失败重试、重复提交、竞态及长编号精度。变更共用字段时比对各端请求与回显，确认原有业务流程仍可完成。
-- PC 在 `pc-web` 运行本地 `vue-tsc --noEmit` 和 `npm run build:prod`。移动端在 `mini` 运行 `npm run type-check`，按受影响平台运行 `npm run build:h5`、`npm run build:mp-weixin`。修改三端通用逻辑时覆盖三端。
+- 显式标注需单独检查，`strict` 仍允许推断。批量整改按语法树检查 TS、MTS、Vue 脚本及模板回调。两端应用的 `tsconfig.json` 未包含 `tests`，变更测试时单独做类型检查。
+- PC 在 `pc-web` 运行本地 `vue-tsc --noEmit` 和 `npm run build:prod`。移动端在 `mini` 运行 `npm run type-check`，按受影响平台运行 `npm run build:h5`、`npm run build:mp-weixin`。修改共享业务逻辑时完成两端类型检查和三端构建，并在 `pc-web` 用 Node 24 运行 `node --experimental-strip-types tests/shared.ts`，覆盖[写入字段、字典并发和会话切换](../../../pc-web/tests/shared.ts)。
+- 涉及跨端读写时，按 [PC](../../../pc-web/tests/system/support.ts)、[H5](../../../mini/tests/h5.mts) 和[联合回归](../../../pc-web/tests/joint.ts)脚本的环境说明在隔离服务上验证。检查正式产物中没有测试代理路径或隔离地址。
 - 按涉及功能核对字段文字、图标、必填校验和帮助焦点。树表覆盖折叠、筛选、虚拟滚动和移动端分页。修改主题或导航时检查首次跟随、手动选择后重进、恢复自动、窄屏和返回保护。小程序检查页面与组件注册、WXML、WXSS 和资源体积，核对条件编译结果。
-- 说明实际完成的类型检查、构建、浏览器联调和真机验证。构建成功不能代替真机验证，构建命令不包含上传发布。
+- 分别报告类型检查、共享测试、三端构建、浏览器联调、宿主 API 模拟、微信开发者工具和真机验证的实际结果与未覆盖项。构建命令不包含上传发布。

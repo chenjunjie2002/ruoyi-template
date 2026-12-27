@@ -13,7 +13,7 @@ description: 设计、实现、修复或评审若依 PC Web、H5 和微信小程
 - 从[共享材质](../../../shared/platinum.scss)取 `--glass-*`、`--admin-*`、`--prism-*`、`--btn-*` 和混入。PC 对照[主题变量](../../../pc-web/src/assets/styles/variables.module.scss)、[公共样式](../../../pc-web/src/assets/styles/ruoyi.scss)和[交互逻辑](../../../pc-web/src/utils/theme.ts)，移动端对照[全局样式](../../../mini/src/static/scss/global.scss)。禁止另建页面调色板、主题开关或复制纹理。
 - 遮罩用 `--modal-veil`，弹窗用 `--modal-surface`，下拉、菜单和提示用可读的高密度底色。防止上下文字重叠。增强对比度、减少透明度时使用实色。正文用 `--admin-font` 的系统界面字体与中文回退，编号、代码、日志按需使用 `--data-font`。检查中英文、数字和图标基线。
 - 只读 Tag 和计数复用 `tag`，环境标记用 `environment`，需要状态点时用 `status-dot`。状态按钮、单选项与 Tag 统一用 `statusTone`，正常、是、启用、成功用绿，异常、否、停用、失败用红，其他、未知、全部用灰。保留文字，选中后仍能识别语义色。只读标签不做按钮动效。
-- 首次跟随系统，手动选择后记住偏好，可恢复跟随。PC 默认悬浮侧栏、常显菜单层级和顶部面包屑工具区，保留三种导航与已存配置。H5、微信复用 `MobileNavigation` 的透明导航与安全区。微信避让系统胶囊，微信内嵌网页沿用原生导航。
+- 主题选择器复用[共享外观选项](../../../shared/constants/appearance.ts)的 `appearanceModes`。首次跟随系统，手动选择后记住偏好，可恢复跟随。系统监听和偏好存储沿用各端实现。PC 默认悬浮侧栏、常显菜单层级和顶部面包屑工具区，保留三种导航与已存配置。H5、微信复用 `MobileNavigation` 的透明导航与安全区。微信避让系统胶囊，微信内嵌网页沿用原生导航。
 - 操作的主次、危险和禁用在静止时就要可辨认，避免依赖悬停或仅用颜色表达。严禁自行编造界面文案、业务说明、统计或示例数据。
 
 ## 分层露珠
