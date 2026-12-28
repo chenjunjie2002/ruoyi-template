@@ -4,8 +4,8 @@ import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.constant.HttpStatus;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDept;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.exception.ServiceException;
 import lombok.experimental.UtilityClass;
 
@@ -57,7 +57,7 @@ public class SysDeptServiceImplFacility {
      * @throws ServiceException 上级部门不存在或已停用
      */
     public void checkParentActive(SysDept parent) {
-        if (parent == null || !UserConstants.DEPT_NORMAL.equals(parent.getStatus())) {
+        if (parent == null || !EnableStatus.NORMAL.getValue().equals(parent.getStatus())) {
             throw new ServiceException("部门停用，不允许新增");
         }
     }

@@ -364,7 +364,7 @@
 
   <insert id="linkObjects">
     <bind name="_list" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Collection must not be empty')" />
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     insert into sys_file_reference
       (id, sys_file_resource_id, business_type, business_id, del_flag, create_by, create_time, update_by, update_time, version)
     values
@@ -380,9 +380,9 @@
   </insert>
 
   <select id="selectReferences" resultType="com.ruoyi.common.core.domain.vo.FileReferenceVo">
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-    <bind name="avatar" value="@com.ruoyi.common.constant.FileConstants@AVATAR"/>
-    <bind name="notice" value="@com.ruoyi.common.constant.FileConstants@NOTICE"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+    <bind name="avatar" value="@com.ruoyi.common.enums.FileBusinessType@AVATAR.value"/>
+    <bind name="notice" value="@com.ruoyi.common.enums.FileBusinessType@NOTICE.value"/>
     select r.business_type as businessType, r.business_id as businessId, u.user_name as businessName
     from sys_file_reference r join sys_user u on u.id = r.business_id
     where r.sys_file_resource_id = #{fileId} and r.business_type = #{avatar}

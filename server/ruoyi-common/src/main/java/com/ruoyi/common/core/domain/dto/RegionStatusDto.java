@@ -1,6 +1,8 @@
 package com.ruoyi.common.core.domain.dto;
 
+import com.ruoyi.common.annotation.EnumCode;
 import com.ruoyi.common.constant.RegionConstants;
+import com.ruoyi.common.enums.EnableStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -28,7 +30,7 @@ public class RegionStatusDto {
      * @see com.ruoyi.common.enums.EnableStatus
      */
     @NotBlank(message = "状态不能为空")
-    @Pattern(regexp = RegionConstants.STATE, message = "地区状态无效")
+    @EnumCode(value = EnableStatus.class, message = "地区状态无效")
     private String status;
 
     /** 读取记录时的版本号，用于并发修改校验 */

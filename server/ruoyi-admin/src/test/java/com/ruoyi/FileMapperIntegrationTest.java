@@ -11,6 +11,10 @@ import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileItemVo;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
+import com.ruoyi.common.enums.DeleteFlag;
+import com.ruoyi.common.enums.FileBusinessType;
+import com.ruoyi.common.enums.FileScope;
+import com.ruoyi.common.enums.FileSource;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
 import com.ruoyi.framework.web.service.LocalFileStorage;
@@ -78,8 +82,8 @@ class FileMapperIntegrationTest {
     void register() {
         users.insert(owner);
         access.setUserId(owner.getId());
-        avatar = file("a.png", "png", AVATAR);
-        document = file("b.pdf", "pdf", RESOURCE);
+        avatar = file("a.png", "png", FileSource.AVATAR.getValue());
+        document = file("b.pdf", "pdf", FileSource.RESOURCE.getValue());
         references.register(List.of(avatar, document));
         assertThat(avatar.getId()).isNotBlank();
         assertThat(document.getId()).isNotBlank();
@@ -96,8 +100,8 @@ class FileMapperIntegrationTest {
         when(storage.getUploadHost()).thenReturn(host);
         when(storage.metadata(key)).thenReturn(new FilePagePojo.Entry(key, 32L, Instant.now(), MimeTypeUtils.IMAGE_PNG));
 
-        references.replace(AVATAR, owner.getId(), host + "/" + key);
-        references.replace(AVATAR, owner.getId(), host + "/" + key);
+        references.replace(FileBusinessType.AVATAR.getValue(), owner.getId(), host + "/" + key);
+        references.replace(FileBusinessType.AVATAR.getValue(), owner.getId(), host + "/" + key);
         verify(storage, times(2)).metadata(key);
         assertThat(files.lockObjects(bucket, List.of(key))).singleElement().satisfies((SysFileResource row) -> {
             assertThat(row.getFileName()).isEqualTo(AVATAR_NAME);
@@ -114,7 +118,7 @@ class FileMapperIntegrationTest {
         FileQueryDto query = new FileQueryDto().setUploadId("1".repeat(UPLOAD_ID_LENGTH))
                 .setUploadName(document.getFileName()).setUploadSize(document.getFileSize());
         String key = SysFileResourceServiceImplFacility.taskObjectKey(query, owner.getId());
-        SysFileResource sameName = file(document.getFileName(), document.getExtension(), RESOURCE).setObjectKey(key);
+        SysFileResource sameName = file(document.getFileName(), document.getExtension(), FileSource.RESOURCE.getValue()).setObjectKey(key);
         references.register(List.of(sameName));
         SysFileResource copy = files.selectById(sameName.getId());
         copy.setFileName("改名后.pdf");
@@ -130,7 +134,7 @@ class FileMapperIntegrationTest {
         copy.setTrashTime(LocalDateTime.now());
         assertThat(files.updateById(copy)).isOne();
         assertThat(files.selectFiles(query, access, query.toPage())).isEmpty();
-        query.setScope(TRASH);
+        query.setScope(FileScope.TRASH.getValue());
         assertThat(files.selectFiles(query, access, query.toPage())).singleElement()
                 .satisfies((FileItemVo item) -> assertThat(item.getFileId()).isEqualTo(copy.getId()));
         query.setUploadSize(null);
@@ -141,16 +145,16 @@ class FileMapperIntegrationTest {
     /** 验证登记、分页和回收操作遵守文件归属及版本约束。 */
     @Test
     void registrationPaginationAndTrashRespectOwnershipAndVersion() {
-        references.register(List.of(file("a.png", "png", AVATAR)));
+        references.register(List.of(file("a.png", "png", FileSource.AVATAR.getValue())));
         assertThat(files.lockObjects(bucket, List.of(avatar.getObjectKey()))).singleElement().satisfies((SysFileResource row) -> {
             assertThat(row.getId()).isEqualTo(avatar.getId());
             assertThat(row.getSysUserId()).isEqualTo(owner.getId());
-            assertThat(row.getDelFlag()).isEqualTo(Constants.NOT_DELETED);
+            assertThat(row.getDelFlag()).isEqualTo(DeleteFlag.ACTIVE.getValue());
             assertThat(row.getCreateBy()).isNotBlank();
             assertThat(row.getCreateTime()).isNotNull();
             assertThat(row.getVersion()).isZero();
         });
-        FileQueryDto query = new FileQueryDto().setScope(MINE).setSort("fileName").setOrder("asc");
+        FileQueryDto query = new FileQueryDto().setScope(FileScope.MINE.getValue()).setSort("fileName").setOrder("asc");
         query.setPageNum(2).setPageSize(1);
         Page<FileItemVo> page = query.toPage();
         assertThat(files.selectFiles(query, access, page)).singleElement().satisfies((FileItemVo row) -> {
@@ -170,7 +174,7 @@ class FileMapperIntegrationTest {
         before.setFileName("stale.pdf");
         assertThat(files.updateById(before)).isZero();
         assertThat(files.selectReadableFiles(ids, access)).isEmpty();
-        query.setScope(TRASH).setPageNum(1);
+        query.setScope(FileScope.TRASH.getValue()).setPageNum(1);
         assertThat(files.selectFiles(query, access, query.toPage())).singleElement().satisfies((FileItemVo row) -> {
             assertThat(row.getFileName()).isEqualTo(document.getFileName());
             assertThat(row.getTrashTime()).isNotNull();
@@ -189,7 +193,7 @@ class FileMapperIntegrationTest {
         List<String> ids = List.of(avatar.getId());
         FileAccessPojo visitor = new FileAccessPojo().setBucketName(bucket).setUserId(owner.getId() + "1")
                 .setReadUser(true).setScope(new DataScopePojo());
-        FileQueryDto query = new FileQueryDto().setScope(REFERENCED);
+        FileQueryDto query = new FileQueryDto().setScope(FileScope.REFERENCED.getValue());
         assertThat(files.selectReadableFiles(ids, visitor)).isEmpty();
         assertThat(files.selectFiles(query, visitor, query.toPage())).isEmpty();
         assertThat(links.selectReferences(avatar.getId(), visitor)).isEmpty();
@@ -201,16 +205,16 @@ class FileMapperIntegrationTest {
             assertThat(row.isManageable()).isFalse();
         });
         assertThat(links.selectReferences(avatar.getId(), visitor)).singleElement().satisfies((FileReferenceVo row) -> {
-            assertThat(row.getBusinessType()).isEqualTo(AVATAR);
+            assertThat(row.getBusinessType()).isEqualTo(FileBusinessType.AVATAR.getValue());
             assertThat(row.getBusinessId()).isEqualTo(owner.getId());
             assertThat(row.getBusinessName()).isEqualTo(owner.getUserName());
         });
 
-        references.release(AVATAR, List.of(owner.getId()));
-        references.release(AVATAR, List.of(owner.getId()));
+        references.release(FileBusinessType.AVATAR.getValue(), List.of(owner.getId()));
+        references.release(FileBusinessType.AVATAR.getValue(), List.of(owner.getId()));
         assertThat(links.selectById(reference.getId())).isNull();
         assertThat(files.selectReadableFiles(ids, visitor)).isEmpty();
-        query.setScope(UNUSED);
+        query.setScope(FileScope.UNUSED.getValue());
         assertThat(files.selectFiles(query, access, query.toPage())).hasSize(2);
         links.linkObjects(List.of(avatarReference()));
         links.linkObjects(List.of(avatarReference()));
@@ -243,6 +247,6 @@ class FileMapperIntegrationTest {
      */
     private SysFileReference avatarReference() {
         return new SysFileReference().setSysFileResourceId(avatar.getId())
-                .setBusinessType(AVATAR).setBusinessId(owner.getId());
+                .setBusinessType(FileBusinessType.AVATAR.getValue()).setBusinessId(owner.getId());
     }
 }

@@ -6,6 +6,7 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.OperLogConstants;
 import com.ruoyi.common.core.domain.entity.SysLogininfor;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
+import com.ruoyi.common.enums.LoginStatus;
 import com.ruoyi.common.utils.LogUtils;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -81,9 +82,9 @@ public class AsyncFactory {
                 logininfor.setMsg(message);
                 // 日志状态
                 if (StringUtils.equalsAny(status, Constants.LOGIN_SUCCESS, Constants.LOGOUT, Constants.REGISTER)) {
-                    logininfor.setStatus(Constants.SUCCESS);
+                    logininfor.setStatus(LoginStatus.SUCCESS.getValue());
                 } else if (Constants.LOGIN_FAIL.equals(status)) {
-                    logininfor.setStatus(Constants.FAIL);
+                    logininfor.setStatus(LoginStatus.FAILURE.getValue());
                 }
                 // 插入数据
                 SpringUtils.getBean(ISysLogininforService.class).insertLogininfor(logininfor);

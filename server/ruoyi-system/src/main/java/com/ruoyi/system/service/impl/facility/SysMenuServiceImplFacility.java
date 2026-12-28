@@ -12,6 +12,10 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysMenu;
+import com.ruoyi.common.enums.MenuCache;
+import com.ruoyi.common.enums.MenuFrame;
+import com.ruoyi.common.enums.MenuType;
+import com.ruoyi.common.enums.MenuVisibility;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import lombok.experimental.UtilityClass;
@@ -68,15 +72,15 @@ public class SysMenuServiceImplFacility {
      */
     public void prepareMenu(SysMenu menu, String previousType) {
         String type = menu.getMenuType();
-        boolean button = UserConstants.TYPE_BUTTON.equals(type);
-        boolean directory = UserConstants.TYPE_DIR.equals(type);
-        if (!button && !directory && !UserConstants.TYPE_MENU.equals(type)) {
+        boolean button = MenuType.BUTTON.getValue().equals(type);
+        boolean directory = MenuType.DIRECTORY.getValue().equals(type);
+        if (!button && !directory && !MenuType.MENU.getValue().equals(type)) {
             throw new ServiceException("请选择正确的菜单类型", HttpStatus.BAD_REQUEST);
         }
         if (!button && StrUtil.isBlank(menu.getPath())) {
             throw new ServiceException("路由地址不能为空", HttpStatus.BAD_REQUEST);
         }
-        if (UserConstants.TYPE_MENU.equals(type)) {
+        if (MenuType.MENU.getValue().equals(type)) {
             checkQuery(menu);
             return;
         }
@@ -86,13 +90,13 @@ public class SysMenuServiceImplFacility {
         menu.setComponent("");
         menu.setQuery("");
         menu.setRouteName("");
-        menu.setIsCache(UserConstants.CACHE_ENABLED);
+        menu.setIsCache(MenuCache.CACHE.getValue());
         if (directory) {
             menu.setPerms("");
         } else {
             menu.setPath("");
-            menu.setIsFrame(UserConstants.NO_FRAME);
-            menu.setVisible(UserConstants.MENU_VISIBLE);
+            menu.setIsFrame(MenuFrame.INTERNAL.getValue());
+            menu.setVisible(MenuVisibility.VISIBLE.getValue());
             menu.setIcon(UserConstants.MENU_DEFAULT_ICON);
         }
     }
@@ -110,7 +114,7 @@ public class SysMenuServiceImplFacility {
         if (existing != null && (create || !existing.getId().equals(menu.getId()))) {
             throw new ServiceException(action + "菜单'" + menu.getMenuName() + "'失败，菜单名称已存在");
         }
-        if (!UserConstants.TYPE_BUTTON.equals(menu.getMenuType()) && UserConstants.YES_FRAME.equals(menu.getIsFrame())
+        if (!MenuType.BUTTON.getValue().equals(menu.getMenuType()) && MenuFrame.EXTERNAL.getValue().equals(menu.getIsFrame())
                 && !StringUtils.ishttp(menu.getPath())) {
             throw new ServiceException(action + "菜单'" + menu.getMenuName() + "'失败，地址必须以http(s)://开头");
         }
@@ -162,10 +166,10 @@ public class SysMenuServiceImplFacility {
             if (!menu.getId().equals(child.getSysMenuId())) {
                 continue;
             }
-            if (UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+            if (MenuType.BUTTON.getValue().equals(menu.getMenuType())) {
                 throw new ServiceException("存在子菜单，不能改为按钮", HttpStatus.BAD_REQUEST);
             }
-            if (UserConstants.TYPE_MENU.equals(menu.getMenuType()) && !UserConstants.TYPE_BUTTON.equals(child.getMenuType())) {
+            if (MenuType.MENU.getValue().equals(menu.getMenuType()) && !MenuType.BUTTON.getValue().equals(child.getMenuType())) {
                 throw new ServiceException("请先移走下级目录和菜单", HttpStatus.BAD_REQUEST);
             }
         }
@@ -300,8 +304,8 @@ public class SysMenuServiceImplFacility {
             routerPath = innerLinkReplaceEach(routerPath);
         }
         // 非外链并且是一级目录（类型为目录）
-        if (UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType())
-                && UserConstants.NO_FRAME.equals(menu.getIsFrame())) {
+        if (UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && MenuType.DIRECTORY.getValue().equals(menu.getMenuType())
+                && MenuFrame.INTERNAL.getValue().equals(menu.getIsFrame())) {
             routerPath = "/" + menu.getPath();
         }
         // 非外链并且是一级目录（类型为菜单）
@@ -336,8 +340,8 @@ public class SysMenuServiceImplFacility {
      * @return 一级非外链的菜单节点返回 true
      */
     public boolean isMenuFrame(SysMenu menu) {
-        return UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_MENU.equals(menu.getMenuType())
-                && UserConstants.NO_FRAME.equals(menu.getIsFrame());
+        return UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && MenuType.MENU.getValue().equals(menu.getMenuType())
+                && MenuFrame.INTERNAL.getValue().equals(menu.getIsFrame());
     }
 
     /**
@@ -347,7 +351,7 @@ public class SysMenuServiceImplFacility {
      * @return 非顶层目录返回 true
      */
     private boolean isParentView(SysMenu menu) {
-        return !UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && UserConstants.TYPE_DIR.equals(menu.getMenuType());
+        return !UserConstants.MENU_ROOT_ID.equals(menu.getSysMenuId()) && MenuType.DIRECTORY.getValue().equals(menu.getMenuType());
     }
 
     /**
@@ -357,7 +361,7 @@ public class SysMenuServiceImplFacility {
      * @return 地址为网络链接且按非外链方式打开时返回 true
      */
     public boolean isInnerLink(SysMenu menu) {
-        return UserConstants.NO_FRAME.equals(menu.getIsFrame()) && StringUtils.ishttp(menu.getPath());
+        return MenuFrame.INTERNAL.getValue().equals(menu.getIsFrame()) && StringUtils.ishttp(menu.getPath());
     }
 
     /**

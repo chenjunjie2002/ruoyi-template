@@ -2,7 +2,6 @@ package com.ruoyi.framework.web.service;
 
 import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.constant.Constants;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
@@ -10,6 +9,8 @@ import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.common.core.page.PageRes;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.UserStatus;
 import com.ruoyi.framework.aspectj.DataScopeAspect;
 import com.ruoyi.system.service.ISysChangeLogService;
 import com.ruoyi.system.service.ISysMenuService;
@@ -54,7 +55,7 @@ public class SysPermissionService {
      */
     public boolean refreshPermissions(LoginUser loginUser) {
         SysUser current = userService.selectUserById(loginUser.getUserId());
-        if (current == null || !UserConstants.NORMAL.equals(current.getStatus())) {
+        if (current == null || !UserStatus.OK.getValue().equals(current.getStatus())) {
             return false;
         }
         loginUser.setUser(current);
@@ -92,7 +93,7 @@ public class SysPermissionService {
         }
         // 只过滤登录身份。用户授权表单仍可显示已分配但停用的角色。
         List<SysRole> roles = user.getRoles() == null ? new ArrayList<SysRole>() : new ArrayList<SysRole>(user.getRoles());
-        roles.removeIf((SysRole role) -> !UserConstants.ROLE_NORMAL.equals(role.getStatus()) || role.isAdmin());
+        roles.removeIf((SysRole role) -> !EnableStatus.NORMAL.getValue().equals(role.getStatus()) || role.isAdmin());
         user.setRoles(roles);
         return menuService.selectRolePermissions(roles);
     }

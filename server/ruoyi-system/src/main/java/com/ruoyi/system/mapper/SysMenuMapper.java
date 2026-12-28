@@ -2,10 +2,10 @@ package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.core.domain.pojo.SysMenuQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo;
+import com.ruoyi.common.enums.DeleteFlag;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Collection;
@@ -145,7 +145,7 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     default int deleteMenuById(String menuId) {
         return update(new SysMenu(), Wrappers.<SysMenu>lambdaUpdate()
                 .eq(SysMenu::getId, menuId)
-                .set(SysMenu::getDelFlag, Constants.DELETED)
+                .set(SysMenu::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysMenu::getVersion, 1));
     }
 

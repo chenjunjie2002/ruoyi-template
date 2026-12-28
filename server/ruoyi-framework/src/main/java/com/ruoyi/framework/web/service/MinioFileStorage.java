@@ -2,7 +2,6 @@ package com.ruoyi.framework.web.service;
 
 import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.constant.Constants;
-import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
@@ -20,6 +19,7 @@ import io.minio.http.Method;
 import io.minio.messages.Item;
 import jakarta.annotation.PreDestroy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -96,9 +96,9 @@ public class MinioFileStorage implements IFileStorage {
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
         PostPolicy policy = new PostPolicy(config.getBucket(), ZonedDateTime.now(ZoneOffset.UTC).plusSeconds(Constants.FILE_POLICY_SECONDS));
-        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS)
+        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.OK.value())
                 .field("key", key).field("Content-Type", contentType)
-                .field("success_action_status", String.valueOf(HttpStatus.SUCCESS));
+                .field("success_action_status", String.valueOf(HttpStatus.OK.value()));
         for (FileUploadVo.FormField field : form.getFields()) {
             policy.addEqualsCondition(field.getName(), field.getValue());
         }

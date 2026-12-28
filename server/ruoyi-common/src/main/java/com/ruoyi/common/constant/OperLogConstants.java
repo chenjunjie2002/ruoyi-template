@@ -3,15 +3,9 @@ package com.ruoyi.common.constant;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** 操作日志的来源、投递方式及调用链标识。 */
+/** 操作日志的投递方式、导出限制及调用链标识。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OperLogConstants {
-    /** 由控制器接收的请求节点 */
-    public static final String CONTROLLER = "CONTROLLER";
-    /** 由 OpenFeign 发起的远程调用节点 */
-    public static final String FEIGN = "FEIGN";
-    /** 由调度平台触发的任务节点 */
-    public static final String XXL_JOB = "XXL_JOB";
     /** 定时任务写入操作日志时使用的操作人名称 */
     public static final String JOB_OPERATOR = "XXL-JOB";
     /** 远程调用开始时传递的请求上下文标识 */

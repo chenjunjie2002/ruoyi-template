@@ -1,16 +1,23 @@
 package com.ruoyi;
 
+import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
+import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysLogininfor;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.vo.ServerInfoVo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.NoticeStatus;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysLogininforMapper;
 import com.ruoyi.system.mapper.SysOperLogMapper;
+import com.ruoyi.system.service.impl.SysDictDataServiceImpl;
 import com.ruoyi.system.service.impl.SysLogininforServiceImpl;
 import com.ruoyi.system.service.impl.SysOperLogServiceImpl;
 import com.ruoyi.system.service.impl.SysUserOnlineServiceImpl;
@@ -27,6 +34,24 @@ import static org.mockito.Mockito.*;
 
 /** 离线核对缓存列表、日志、在线用户和服务器监控的边界。 */
 class MonitoringServiceTest {
+    /**
+     * 字典管理修改字典数据时，入口、对象和操作各自使用对应的枚举及显示名称。
+     *
+     * @throws NoSuchMethodException 被审计的字典修改方法不存在
+     */
+    @Test
+    void separatesAuditSourceFromObjectType() throws NoSuchMethodException {
+        ChangeAudit audit = SysDictDataServiceImpl.class.getMethod("updateDictData", SysDictData.class)
+                .getAnnotation(ChangeAudit.class);
+        assertThat(audit.source()).isEqualTo(ChangeSource.DICT);
+        assertThat(audit.objectType()).isEqualTo(ChangeObjectType.DATA);
+        assertThat(audit.action()).isEqualTo(ChangeAction.UPDATE);
+        assertThat(ChangeLogConstants.SOURCES).containsEntry(audit.source().getValue(), audit.source().getLabel());
+        assertThat(ChangeLogConstants.OBJECTS).containsEntry(audit.objectType().getValue(), audit.objectType().getLabel());
+        assertThat(ChangeLogConstants.ACTIONS).containsEntry(audit.action().getValue(), audit.action().getLabel());
+        assertThat(ChangeLogConstants.NOTICE_STATUS).containsEntry(NoticeStatus.CLOSED.getValue(), NoticeStatus.CLOSED.getLabel());
+    }
+
     /** 查询和清理分组只接受完整前缀，取值不得借用别的分组。 */
     @Test
     void confinesKeyOperationsToListedGroups() {
@@ -72,15 +97,15 @@ class MonitoringServiceTest {
     @Test
     void changeHistoryEnforcesVisibilityAndMasking() {
         String payload = "[{\"password\":[\"old\",\"new\"]},{\"email\":[\"a\",\"b\"]}]";
-        List<SysChangeLogVo.FieldChange> masked = SysChangeLogServiceImplFacility.visibleFields(ChangeLogConstants.USER, payload, false);
+        List<SysChangeLogVo.FieldChange> masked = SysChangeLogServiceImplFacility.visibleFields(ChangeObjectType.USER.getValue(), payload, false);
         assertThat(masked).hasSize(1);
         assertThat(masked.getFirst().isMasked()).isTrue();
         assertThat(masked.getFirst().getAfterValue()).isEqualTo(ChangeLogConstants.MASK);
-        List<SysChangeLogVo.FieldChange> full = SysChangeLogServiceImplFacility.visibleFields(ChangeLogConstants.USER, payload, true);
+        List<SysChangeLogVo.FieldChange> full = SysChangeLogServiceImplFacility.visibleFields(ChangeObjectType.USER.getValue(), payload, true);
         assertThat(full).hasSize(1);
         assertThat(full.getFirst().getBeforeValue()).isEqualTo("a");
-        SysChangeLogQueryDto query = new SysChangeLogQueryDto().setObjectType(ChangeLogConstants.ROLE);
-        assertThatThrownBy(() -> SysChangeLogServiceImplFacility.checkQuery(query, Set.of(ChangeLogConstants.USER)))
+        SysChangeLogQueryDto query = new SysChangeLogQueryDto().setObjectType(ChangeObjectType.ROLE.getValue());
+        assertThatThrownBy(() -> SysChangeLogServiceImplFacility.checkQuery(query, Set.of(ChangeObjectType.USER.getValue())))
                 .isInstanceOf(ServiceException.class);
     }
 

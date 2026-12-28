@@ -2,7 +2,6 @@ package com.ruoyi;
 
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.constant.OperLogConstants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.R;
@@ -10,6 +9,9 @@ import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.LogSource;
 import com.ruoyi.framework.aspectj.LogAspect;
 import com.ruoyi.framework.security.context.PermissionContextHolder;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
@@ -190,7 +192,7 @@ class OperLogIntegrationTest {
             URI target = URI.create("http://127.0.0.1:" + request.getLocalPort());
             String trace = LogAspect.currentCall().traceId();
             assertThat(probe.invoke(target, "A", 3, "test", input.text()).getData()).isEqualTo(trace);
-            assertThat(probe.retain(target).getCode()).isEqualTo(R.FAIL);
+            assertThat(probe.retain(target).getCode()).isEqualTo(ErrorCodeEnums.FAIL.getValue());
             PermissionContextHolder.setContext("test:branch");
             CompletableFuture<String> c = branch.run(target, "C");
             CompletableFuture<String> d = branch.run(target, "D");
@@ -275,10 +277,10 @@ class OperLogIntegrationTest {
         assertThat(changes.selectViewerRoles(UserConstants.ADMIN_USER_ID)).isNotEmpty();
         assertThat(menus.selectRolePermissions(List.of(UserConstants.ADMIN_ROLE_ID))).isNotNull();
         assertThat(menus.selectRolePermissions(List.of())).isEmpty();
-        assertThat(changes.selectAuditObjects(ChangeLogConstants.USER, List.of(UserConstants.ADMIN_USER_ID)))
+        assertThat(changes.selectAuditObjects(ChangeObjectType.USER.getValue(), List.of(UserConstants.ADMIN_USER_ID)))
                 .isNotEmpty();
-        SysChangeLogQueryDto query = new SysChangeLogQueryDto().setObjectType(ChangeLogConstants.USER).setObjectId(id);
-        assertThat(changes.selectChanges(query, List.of(ChangeLogConstants.USER), List.of(id),
+        SysChangeLogQueryDto query = new SysChangeLogQueryDto().setObjectType(ChangeObjectType.USER.getValue()).setObjectId(id);
+        assertThat(changes.selectChanges(query, List.of(ChangeObjectType.USER.getValue()), List.of(id),
                 new DataScopePojo(), new DataScopePojo(), new DataScopePojo(), true, query.toPage())).isNotNull();
         assertThat(files.lockObjects("probe", List.of(id))).isNotNull();
         assertThat(files.lockOwnedFiles(List.of(id), new FileAccessPojo().setUserId(id))).isNotNull();
@@ -312,7 +314,7 @@ class OperLogIntegrationTest {
         String trace = response.getHeaders().getFirst(OperLogConstants.TRACE_HEADER);
         assertThat(trace).isNotBlank();
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getCode()).as(response.getBody().getMsg()).isEqualTo(R.SUCCESS);
+        assertThat(response.getBody().getCode()).as(response.getBody().getMsg()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
         assertThat(response.getBody().getData()).isEqualTo(trace);
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(logs.selectTrace(trace)).hasSize(5));
         Map<String, List<SysOperLog>> nodes = logs.selectTrace(trace).stream()
@@ -320,10 +322,10 @@ class OperLogIntegrationTest {
         SysOperLog root = nodes.get("调用入口").getFirst();
         SysOperLog a = logs.selectOperLogById(nodes.get("顺序调用").getFirst().getId());
         SysOperLog b = logs.selectOperLogById(nodes.get("保留调用").getFirst().getId());
-        assertThat(root.getLogSource()).isEqualTo(OperLogConstants.CONTROLLER);
+        assertThat(root.getLogSource()).isEqualTo(LogSource.CONTROLLER.getValue());
         assertThat(root.getPreviousSysOperLogId()).isNull();
         assertThat(root.getClearable()).isTrue();
-        assertThat(a.getLogSource()).isEqualTo(OperLogConstants.FEIGN);
+        assertThat(a.getLogSource()).isEqualTo(LogSource.FEIGN.getValue());
         assertThat(a.getPreviousSysOperLogId()).isEqualTo(root.getId());
         assertThat(a.getRequestBody()).isEqualTo(BODY);
         assertThat(a.getRequestHeaders()).contains("X-Probe", trace);
@@ -331,11 +333,11 @@ class OperLogIntegrationTest {
         assertThat(a.getResponseHeaders()).contains("recorded");
         assertThat(a.getJsonResult()).contains(trace);
         assertThat(a.getHttpStatus()).isEqualTo(200);
-        assertThat(a.getBusinessCode()).isEqualTo(R.SUCCESS);
+        assertThat(a.getBusinessCode()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
         assertThat(b.getPreviousSysOperLogId()).isEqualTo(a.getId());
         assertThat(b.getClearable()).isFalse();
         assertThat(b.getStatus()).isEqualTo(1);
-        assertThat(b.getBusinessCode()).isEqualTo(R.FAIL);
+        assertThat(b.getBusinessCode()).isEqualTo(ErrorCodeEnums.FAIL.getValue());
         assertThat(b.getErrorMsg()).isEqualTo("业务失败");
         assertThat(nodes.get("并行调用")).hasSize(2).allSatisfy((SysOperLog node) -> {
             assertThat(node.getPreviousSysOperLogId()).isEqualTo(b.getId());

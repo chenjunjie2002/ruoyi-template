@@ -1,7 +1,7 @@
 package com.ruoyi.common.core.page;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.enums.ErrorCodeEnums;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -50,7 +50,7 @@ public class PageRes<T> {
      */
     public static <T> PageRes<T> from(IPage<T> page) {
         return new PageRes<T>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(),
-                page.getRecords(), R.SUCCESS, "查询成功");
+                page.getRecords(), ErrorCodeEnums.SUCCESS.getValue(), "查询成功");
     }
 
     /**
@@ -64,6 +64,6 @@ public class PageRes<T> {
      */
     public static <S, T> PageRes<T> from(IPage<S> page, Function<? super S, T> converter) {
         return new PageRes<T>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(),
-                page.getRecords().stream().map(converter).toList(), R.SUCCESS, "查询成功");
+                page.getRecords().stream().map(converter).toList(), ErrorCodeEnums.SUCCESS.getValue(), "查询成功");
     }
 }

@@ -1,9 +1,9 @@
 package com.ruoyi.system.service.impl.facility;
 
 import cn.hutool.core.date.ChineseDate;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.HolidayEventType;
 import lombok.experimental.UtilityClass;
 
@@ -109,7 +109,7 @@ public class SysHolidayEventServiceImplFacility {
     public SysHolidayEvent event(String holidayId, int type, String name) {
         SysHolidayEvent row = new SysHolidayEvent().setSysHolidayId(holidayId).setEventType(type)
                 .setEventName(name.strip());
-        row.setDelFlag(Constants.NOT_DELETED);
+        row.setDelFlag(DeleteFlag.ACTIVE.getValue());
         return row;
     }
 }

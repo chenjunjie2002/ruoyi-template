@@ -418,8 +418,8 @@
 
   <!-- 同一公告年度的同步串行。包含已撤回的跨年日期，再次发布时保留原主键。 -->
   <select id="lockSchedule" resultMap="BaseResultMap">
-    <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-    <bind name="retired" value="@com.ruoyi.common.constant.Constants@DELETED"/>
+    <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+    <bind name="retired" value="@com.ruoyi.common.enums.DeleteFlag@DELETED.value"/>
     SELECT <include refid="Base_Column_List"/>
     FROM sys_holiday
     WHERE schedule_year = #{year,jdbcType=INTEGER}

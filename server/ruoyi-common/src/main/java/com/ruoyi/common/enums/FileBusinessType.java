@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,9 +9,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum FileBusinessType implements IEnums<String, String> {
     /** 用户头像（avatar） */
-    AVATAR("用户头像", FileConstants.AVATAR),
+    AVATAR("用户头像", "avatar"),
     /** 公告图片（notice） */
-    NOTICE("公告图片", FileConstants.NOTICE);
+    NOTICE("公告图片", "notice");
 
     /** 枚举项的中文显示名称 */
     private final String label;

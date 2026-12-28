@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,9 +9,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum ErrorCodeEnums implements IEnums<String, Integer> {
     /** 操作成功（200） */
-    SUCCESS("操作成功", HttpStatus.SUCCESS),
+    SUCCESS("操作成功", 200),
     /** 操作失败（500） */
-    FAIL("操作失败", HttpStatus.ERROR),
+    FAIL("操作失败", 500),
 
     // 六位业务码由三位模块号和三位顺序号组成。已发布的值不得改号、复用。
     /** 请求参数不正确（100001） */

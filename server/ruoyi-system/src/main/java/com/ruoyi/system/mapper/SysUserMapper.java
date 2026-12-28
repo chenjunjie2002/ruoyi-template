@@ -3,10 +3,10 @@ package com.ruoyi.system.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
+import com.ruoyi.common.enums.DeleteFlag;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Arrays;
@@ -126,7 +126,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     default int deleteUserById(String userId) {
         return update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
                 .eq(SysUser::getId, userId)
-                .set(SysUser::getDelFlag, Constants.DELETED)
+                .set(SysUser::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysUser::getVersion, 1));
     }
 
@@ -139,7 +139,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     default int deleteUserByIds(String[] userIds) {
         return update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
                 .in(SysUser::getId, Arrays.asList(userIds))
-                .set(SysUser::getDelFlag, Constants.DELETED)
+                .set(SysUser::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysUser::getVersion, 1));
     }
 

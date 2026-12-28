@@ -16,7 +16,6 @@ import com.aliyun.oss.model.PolicyConditions;
 import com.aliyun.oss.model.ResponseHeaderOverrides;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
-import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
@@ -24,6 +23,7 @@ import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.framework.config.properties.OssProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -104,7 +104,7 @@ public class OssFileStorage implements IFileStorage {
      */
     @Override
     public FileUploadVo signUpload(String key, String contentType, Long size, boolean probe) {
-        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS);
+        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.OK.value());
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         Date expires = Date.from(now.plusSeconds(Constants.FILE_POLICY_SECONDS));
         String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(now);

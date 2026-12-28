@@ -5,7 +5,7 @@
 <mapper namespace="com.ruoyi.system.mapper.SysMenuMapper">
 
     <select id="lockMenuType" resultType="String">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT menu_type FROM sys_menu WHERE id = #{menuId} AND del_flag = #{active} FOR UPDATE
     </select>
 
@@ -134,9 +134,9 @@
 	</select>
 
 	<select id="selectMenuTreeAll" resultMap="SysMenuResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-        <bind name="directory" value="@com.ruoyi.common.constant.UserConstants@TYPE_DIR"/>
-        <bind name="menu" value="@com.ruoyi.common.constant.UserConstants@TYPE_MENU"/>
+        <bind name="active" value="@com.ruoyi.common.enums.EnableStatus@NORMAL.value"/>
+        <bind name="directory" value="@com.ruoyi.common.enums.MenuType@DIRECTORY.value"/>
+        <bind name="menu" value="@com.ruoyi.common.enums.MenuType@MENU.value"/>
         select m.id, m.version, m.sys_menu_id, m.menu_name, m.path, m.component, m.`query`, m.route_name,
                m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type,
                m.icon, m.order_num, m.create_time
@@ -168,9 +168,9 @@
 	</select>
 
     <select id="selectMenuTreeByUserId" parameterType="String" resultMap="SysMenuResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-        <bind name="directory" value="@com.ruoyi.common.constant.UserConstants@TYPE_DIR"/>
-        <bind name="menu" value="@com.ruoyi.common.constant.UserConstants@TYPE_MENU"/>
+        <bind name="active" value="@com.ruoyi.common.enums.EnableStatus@NORMAL.value"/>
+        <bind name="directory" value="@com.ruoyi.common.enums.MenuType@DIRECTORY.value"/>
+        <bind name="menu" value="@com.ruoyi.common.enums.MenuType@MENU.value"/>
         select m.id, m.version, m.sys_menu_id, m.menu_name, m.path, m.component, m.`query`, m.route_name,
                m.visible, m.status, ifnull(m.perms,'') as perms, m.is_frame, m.is_cache, m.menu_type,
                m.icon, m.order_num, m.create_time
@@ -205,7 +205,7 @@
     </select>
 
 	<select id="selectMenuPermsByUserId" parameterType="String" resultType="String">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.EnableStatus@NORMAL.value"/>
         select distinct m.perms
         from sys_menu m
         where m.del_flag = '0' and m.status = #{active}
@@ -220,10 +220,11 @@
     </select>
 
     <select id="selectRolePermissions" resultType="com.ruoyi.common.core.domain.pojo.SysViewerPermissionPojo">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.EnableStatus@NORMAL.value"/>
+        <bind name="notDeleted" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT rm.sys_role_id AS roleId, m.perms
         FROM sys_role_menu rm INNER JOIN sys_menu m ON m.id = rm.sys_menu_id
-        WHERE rm.del_flag = #{active} AND m.del_flag = #{active} AND m.status = #{active} AND m.perms IS NOT NULL
+        WHERE rm.del_flag = #{notDeleted} AND m.del_flag = #{notDeleted} AND m.status = #{active} AND m.perms IS NOT NULL
         <choose>
             <when test="ids != null and !ids.isEmpty()">
                 AND rm.sys_role_id IN

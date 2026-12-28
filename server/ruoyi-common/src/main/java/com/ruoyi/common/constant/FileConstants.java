@@ -5,19 +5,9 @@ import lombok.NoArgsConstructor;
 
 import java.util.regex.Pattern;
 
-/** 文件资源的来源、可见范围和存储对象约束。 */
+/** 文件资源的权限、路径和存储对象约束。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FileConstants {
-    /** 文件资源中心的私有上传来源 */
-    public static final String RESOURCE = "resource";
-    /** 通用附件的上传来源 */
-    public static final String ATTACHMENT = "attachment";
-    /** 用户头像的上传来源和引用类型 */
-    public static final String AVATAR = "avatar";
-    /** 公告图片的上传来源和引用类型 */
-    public static final String NOTICE = "notice";
-    /** 上传接口接受的文件来源标识规则 */
-    public static final String SOURCE_PATTERN = RESOURCE + "|" + ATTACHMENT + "|" + AVATAR + "|" + NOTICE;
     /** 上传任务编号的十六进制字符数 */
     public static final int UPLOAD_ID_LENGTH = 32;
     /** 客户端上传任务编号的校验规则 */
@@ -33,16 +23,6 @@ public final class FileConstants {
             + ")([1-9][0-9]{0,18})/[a-f0-9]{32}(?:\\.([a-z0-9]{1,16})|/(" + FILE_NAME_PATTERN + "))");
     /** 从富文本图片标签提取 src 属性值的正则表达式 */
     public static final Pattern IMAGE_URL = Pattern.compile("(?i)<img\\b[^>]*?\\s+src\\s*=\\s*[\"']([^\"']+)[\"']");
-    /** 仅查询本人上传的正常文件 */
-    public static final String MINE = "mine";
-    /** 仅查询已被业务引用的正常文件 */
-    public static final String REFERENCED = "business";
-    /** 仅查询尚未被业务引用的正常文件 */
-    public static final String UNUSED = "unused";
-    /** 仅查询已移入回收站的文件 */
-    public static final String TRASH = "trash";
-    /** 文件列表允许提交的查询范围 */
-    public static final String SCOPE_PATTERN = "all|" + MINE + "|" + REFERENCED + "|" + UNUSED + "|" + TRASH;
     /** 查看文件资源列表的权限 */
     public static final String LIST = "system:file:list";
     /** 跨用户管理文件资源的权限 */

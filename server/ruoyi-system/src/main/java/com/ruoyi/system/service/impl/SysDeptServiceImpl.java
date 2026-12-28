@@ -16,6 +16,10 @@ import com.ruoyi.common.core.domain.vo.SysDeptDetailVo;
 import com.ruoyi.common.core.domain.vo.SysDeptParentVo;
 import com.ruoyi.common.core.domain.vo.SysRoleDeptTreeVo;
 import com.ruoyi.common.core.text.Convert;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -34,8 +38,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 维护部门层级、数据范围和部门选择树。
@@ -167,7 +169,8 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DEPT, action = CREATE, idField = SysDept.Fields.id)
+    @ChangeAudit(source = ChangeSource.DEPT, objectType = ChangeObjectType.DEPT, action = ChangeAction.CREATE,
+            idField = SysDept.Fields.id)
     public int insertDept(SysDept dept) {
         SysDept existing = deptMapper.checkDeptNameUnique(dept.getDeptName(), dept.getSysDeptId());
         SysDeptServiceImplFacility.checkNameUnique(dept, existing, true);
@@ -204,14 +207,15 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DEPT, action = UPDATE, idField = SysDept.Fields.id)
+    @ChangeAudit(source = ChangeSource.DEPT, objectType = ChangeObjectType.DEPT, action = ChangeAction.UPDATE,
+            idField = SysDept.Fields.id)
     public int updateDept(SysDept dept) {
         checkDepartments(dept.getId(), dept.getSysDeptId());
         SysDept existing = deptMapper.checkDeptNameUnique(dept.getDeptName(), dept.getSysDeptId());
         SysDeptServiceImplFacility.checkNameUnique(dept, existing, false);
         SysDept newParentDept = lockParent(dept.getSysDeptId());
         SysDeptServiceImplFacility.checkParent(dept, newParentDept);
-        if (UserConstants.DEPT_DISABLE.equals(dept.getStatus())) {
+        if (EnableStatus.DISABLED.getValue().equals(dept.getStatus())) {
             SysDeptServiceImplFacility.checkInactiveChildren(deptMapper.selectNormalChildrenDeptById(dept.getId()));
         }
         SysDept oldDept = deptMapper.selectDeptById(dept.getId());
@@ -227,7 +231,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         if (result != 1) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
-        if (UserConstants.DEPT_NORMAL.equals(dept.getStatus()) && StringUtils.isNotEmpty(dept.getAncestors())
+        if (EnableStatus.NORMAL.getValue().equals(dept.getStatus()) && StringUtils.isNotEmpty(dept.getAncestors())
                 && !UserConstants.KEEP_DEPT_ID.equals(dept.getAncestors())) {
             // 如果该部门是启用状态，则启用该部门的所有上级部门
             updateParentDeptStatusNormal(dept);
@@ -272,7 +276,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DEPT, action = SORT)
+    @ChangeAudit(source = ChangeSource.DEPT, objectType = ChangeObjectType.DEPT, action = ChangeAction.SORT)
     public void updateDeptSort(String[] deptIds, String[] orderNums, Integer[] versions) {
         List<SysDept> changes = SysDeptServiceImplFacility.sortChanges(deptIds, orderNums, versions);
         checkDepartments(deptIds);
@@ -289,7 +293,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DEPT, action = DELETE)
+    @ChangeAudit(source = ChangeSource.DEPT, objectType = ChangeObjectType.DEPT, action = ChangeAction.DELETE)
     public int deleteDeptById(String deptId) {
         SysDeptServiceImplFacility.checkNoChild(deptMapper.hasChildByDeptId(deptId));
         SysDeptServiceImplFacility.checkNoUser(deptMapper.checkDeptExistUser(deptId));

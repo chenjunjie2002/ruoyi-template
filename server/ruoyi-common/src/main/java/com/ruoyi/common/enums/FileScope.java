@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,13 +11,13 @@ public enum FileScope implements IEnums<String, String> {
     /** 全部（all） */
     ALL("全部", "all"),
     /** 我的（mine） */
-    MINE("我的", FileConstants.MINE),
+    MINE("我的", "mine"),
     /** 已引用（business） */
-    REFERENCED("已引用", FileConstants.REFERENCED),
+    REFERENCED("已引用", "business"),
     /** 未引用（unused） */
-    UNUSED("未引用", FileConstants.UNUSED),
+    UNUSED("未引用", "unused"),
     /** 回收站（trash） */
-    TRASH("回收站", FileConstants.TRASH);
+    TRASH("回收站", "trash");
 
     /** 枚举项的中文显示名称 */
     private final String label;

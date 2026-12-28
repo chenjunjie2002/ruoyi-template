@@ -1,6 +1,8 @@
 package com.ruoyi.common.core.domain.dto;
 
+import com.ruoyi.common.annotation.EnumCode;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.enums.UserSex;
 import com.ruoyi.common.xss.Xss;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -48,6 +50,6 @@ public class UpdateUserProfileDto {
      *
      * @see com.ruoyi.common.enums.UserSex
      */
-    @Pattern(regexp = UserConstants.SEX_PATTERN)
+    @EnumCode(value = UserSex.class, message = "用户性别无效")
     private String sex;
 }

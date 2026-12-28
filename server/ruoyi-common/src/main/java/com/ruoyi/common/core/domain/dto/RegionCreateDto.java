@@ -1,11 +1,12 @@
 package com.ruoyi.common.core.domain.dto;
 
+import com.ruoyi.common.annotation.EnumCode;
 import com.ruoyi.common.constant.RegionConstants;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.RegionLevel;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -67,8 +68,7 @@ public class RegionCreateDto {
      * @see com.ruoyi.common.enums.RegionLevel
      */
     @NotNull(message = "请选择行政级别")
-    @Min(value = RegionConstants.PROVINCE, message = "行政级别无效")
-    @Max(value = RegionConstants.COUNTY, message = "行政级别无效")
+    @EnumCode(value = RegionLevel.class, message = "行政级别无效")
     private Integer regionLevel;
 
     /** 显示顺序，值越小越靠前 */
@@ -82,7 +82,7 @@ public class RegionCreateDto {
      * @see com.ruoyi.common.enums.EnableStatus
      */
     @NotBlank(message = "状态不能为空")
-    @Pattern(regexp = RegionConstants.STATE, message = "地区状态无效")
+    @EnumCode(value = EnableStatus.class, message = "地区状态无效")
     private String status;
 
     /** 备注 */

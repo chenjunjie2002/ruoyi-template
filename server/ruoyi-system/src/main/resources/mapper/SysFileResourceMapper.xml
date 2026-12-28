@@ -529,7 +529,7 @@
   <!-- 已有对象保留展示名、所有者、回收状态和删除标志。重复扫描不能复活已清理的对象。 -->
   <insert id="registerObjects">
     <bind name="_list" value="@java.util.Objects@requireNonNull((list != null and !list.isEmpty) ? list : null, 'Collection must not be empty')" />
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     insert into sys_file_resource
       (id, bucket_name, object_key, file_name, extension, file_size, sys_user_id, source_key, upload_time,
        create_by, create_time, update_by, update_time, del_flag, version)
@@ -544,7 +544,7 @@
 
   <select id="lockObjects" resultMap="BaseResultMap">
     <bind name="_keys" value="@java.util.Objects@requireNonNull((keys != null and !keys.isEmpty) ? keys : null, 'Collection must not be empty')" />
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     select <include refid="Base_Column_List"/> from sys_file_resource
     where del_flag = #{normal} and bucket_name = #{bucket} and object_key in
     <foreach collection="keys" item="key" open="(" close=")" separator=",">#{key}</foreach>
@@ -553,7 +553,7 @@
 
   <select id="lockOwnedFiles" resultMap="BaseResultMap">
     <bind name="_ids" value="@java.util.Objects@requireNonNull((ids != null and !ids.isEmpty) ? ids : null, 'Collection must not be empty')" />
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     select <include refid="Base_Column_List"/> from sys_file_resource where bucket_name = #{access.bucketName} and del_flag = #{normal} and id in
     <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
     <if test="!access.manage">and sys_user_id = #{access.userId}</if>
@@ -562,9 +562,9 @@
 
   <!-- 业务权限只能读，不能用于重命名或清理。dataScope 来自 DataScopeAspect，使用服务端新建的查询对象。 -->
   <sql id="readable">
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-    <bind name="avatar" value="@com.ruoyi.common.constant.FileConstants@AVATAR"/>
-    <bind name="notice" value="@com.ruoyi.common.constant.FileConstants@NOTICE"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+    <bind name="avatar" value="@com.ruoyi.common.enums.FileBusinessType@AVATAR.value"/>
+    <bind name="notice" value="@com.ruoyi.common.enums.FileBusinessType@NOTICE.value"/>
     f.bucket_name = #{access.bucketName} and f.del_flag = #{normal}
     <if test="!access.manage">
       and (f.sys_user_id = #{access.userId}
@@ -605,7 +605,7 @@
   </sql>
 
   <select id="selectFiles" resultType="com.ruoyi.common.core.domain.vo.FileItemVo">
-    <bind name="normal" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+    <bind name="normal" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     select f.id as fileId, f.file_name as fileName, f.extension, f.file_size as fileSize,
            f.sys_user_id as ownerId, o.user_name as ownerName, f.source_key as sourceKey,
            f.upload_time as uploadTime, f.trash_time as trashTime, f.version,
@@ -615,12 +615,12 @@
     left join sys_user o on f.sys_user_id = o.id and o.del_flag = #{normal}
     where <include refid="readable"/>
     <choose>
-      <when test="query.scope == @com.ruoyi.common.constant.FileConstants@TRASH">and f.trash_time is not null</when>
+      <when test="query.scope == @com.ruoyi.common.enums.FileScope@TRASH.value">and f.trash_time is not null</when>
       <otherwise>and f.trash_time is null</otherwise>
     </choose>
-    <if test="query.scope == @com.ruoyi.common.constant.FileConstants@MINE">and f.sys_user_id = #{access.userId}</if>
-    <if test="query.scope == @com.ruoyi.common.constant.FileConstants@REFERENCED">and <include refid="referenceCount"/> &gt; 0</if>
-    <if test="query.scope == @com.ruoyi.common.constant.FileConstants@UNUSED">and <include refid="referenceCount"/> = 0</if>
+    <if test="query.scope == @com.ruoyi.common.enums.FileScope@MINE.value">and f.sys_user_id = #{access.userId}</if>
+    <if test="query.scope == @com.ruoyi.common.enums.FileScope@REFERENCED.value">and <include refid="referenceCount"/> &gt; 0</if>
+    <if test="query.scope == @com.ruoyi.common.enums.FileScope@UNUSED.value">and <include refid="referenceCount"/> = 0</if>
     <if test="query.referenceCount != null">and <include refid="referenceCount"/> = #{query.referenceCount}</if>
     <if test="access.uploadObjectKey != null">and f.object_key = #{access.uploadObjectKey}</if>
     <if test="query.fileId != null and query.fileId != ''">and locate(#{query.fileId}, f.id) &gt; 0</if>

@@ -4,11 +4,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.domain.pojo.SysDictDataQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysDictTypeQueryPojo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DictUtils;
@@ -29,8 +32,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /** 管理字典类型及可用字典项的缓存。 */
 @Service
@@ -89,7 +90,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         if (cached != null) {
             return cached;
         }
-        List<SysDictData> entries = dictDataMapper.selectEnabledByTypes(List.of(dictType), UserConstants.DICT_NORMAL);
+        List<SysDictData> entries = dictDataMapper.selectEnabledByTypes(List.of(dictType), EnableStatus.NORMAL.getValue());
         if (!entries.isEmpty()) {
             DictUtils.setDictCache(entries.getFirst().getDictType(), entries);
         }
@@ -125,7 +126,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      */
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    @ChangeAudit(source = DICT, action = DELETE)
+    @ChangeAudit(source = ChangeSource.DICT, objectType = ChangeObjectType.DICT, action = ChangeAction.DELETE)
     public void deleteDictTypeByIds(String[] dictIds) {
         List<String> ids = Arrays.stream(dictIds).distinct().sorted().toList();
         // 先锁定类型，防止与添加、移动字典数据并发时出现孤立引用。
@@ -146,7 +147,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     /** 按类型汇总全部启用的字典项并写入缓存。 */
     @Override
     public void loadingDictCache() {
-        SysDictDataQueryPojo query = new SysDictDataQueryPojo().setStatus(UserConstants.DICT_NORMAL);
+        SysDictDataQueryPojo query = new SysDictDataQueryPojo().setStatus(EnableStatus.NORMAL.getValue());
         Map<String, List<SysDictData>> dictData = dictDataMapper.selectDictDataList(query, null).stream()
                 .collect(Collectors.groupingBy(SysDictData::getDictType));
         dictData.forEach(DictUtils::setDictCache);
@@ -173,7 +174,8 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = DICT, action = CREATE, idField = SysDictType.Fields.id)
+    @ChangeAudit(source = ChangeSource.DICT, objectType = ChangeObjectType.DICT, action = ChangeAction.CREATE,
+            idField = SysDictType.Fields.id)
     public int insertDictType(SysDictType dict) {
         SysDictTypeServiceImplFacility.checkUnique(dict, selectDictTypeByType(dict.getDictType()), true);
         try {
@@ -195,7 +197,8 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
      */
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    @ChangeAudit(source = DICT, action = UPDATE, idField = SysDictType.Fields.id)
+    @ChangeAudit(source = ChangeSource.DICT, objectType = ChangeObjectType.DICT, action = ChangeAction.UPDATE,
+            idField = SysDictType.Fields.id)
     public int updateDictType(SysDictType dict) {
         SysDictType original = baseMapper.selectById(dict.getId());
         if (original == null || !original.getVersion().equals(dict.getVersion())) {
@@ -211,7 +214,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         }
         // 字典数据使用类型主键。改名只替换缓存键，关联数据无需重写。
         if (!original.getDictType().equals(dict.getDictType())) {
-            List<SysDictData> values = dictDataMapper.selectEnabledByTypes(List.of(dict.getDictType()), UserConstants.DICT_NORMAL);
+            List<SysDictData> values = dictDataMapper.selectEnabledByTypes(List.of(dict.getDictType()), EnableStatus.NORMAL.getValue());
             SpringUtils.afterCommit(() -> {
                 DictUtils.removeDictCache(original.getDictType());
                 DictUtils.setDictCache(dict.getDictType(), values);

@@ -1,5 +1,9 @@
 package com.ruoyi.common.annotation;
 
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -15,7 +19,7 @@ public @interface ChangeAudit {
      * @return 变更来源标识
      * @see com.ruoyi.common.enums.ChangeSource
      */
-    String source();
+    ChangeSource source();
 
     /**
      * 指定本次操作的审计动作。
@@ -23,7 +27,7 @@ public @interface ChangeAudit {
      * @return 新增、修改或授权等动作标识
      * @see com.ruoyi.common.enums.ChangeAction
      */
-    String action();
+    ChangeAction action();
 
     /**
      * 声明需随主记录一同比较的关联字段。
@@ -33,12 +37,12 @@ public @interface ChangeAudit {
     String[] relations() default {};
 
     /**
-     * 变更对象与入口不同时，单独指定被操作的对象类型。
+     * 指定实际变更的对象类型，例如角色授权操作变更的是用户。
      *
-     * @return 对象标识，留空时沿用来源
+     * @return 被变更的业务对象类型
      * @see com.ruoyi.common.enums.ChangeObjectType
      */
-    String objectType() default "";
+    ChangeObjectType objectType();
 
     /**
      * 定位包含主键、主键数组或业务对象的实参。

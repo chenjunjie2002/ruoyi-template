@@ -220,8 +220,8 @@ class ApiContractTest {
         assertThatThrownBy(() -> R.detail(null)).isInstanceOfSatisfying(ServiceException.class,
                 (ServiceException ex) -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.VERSION_CONFLICT.getValue()));
         assertThat(R.detail("record").getData()).isEqualTo("record");
-        assertThat(R.ok().getCode()).isEqualTo(R.SUCCESS);
-        assertThat(R.ok(List.of()).getCode()).isEqualTo(R.SUCCESS);
+        assertThat(R.ok().getCode()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
+        assertThat(R.ok(List.of()).getCode()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
     }
 
     /**
@@ -260,7 +260,7 @@ class ApiContractTest {
         assertThat(result.getPageSize()).isOne();
         assertThat(result.getPages()).isEqualTo(3);
         assertThat(result.getData()).hasSize(1);
-        assertThat(result.getCode()).isEqualTo(R.SUCCESS);
+        assertThat(result.getCode()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
         assertThat(result.getMessage()).isNotBlank();
         JsonNode body = new ObjectMapper().valueToTree(result);
         assertThat(body.has("rows") || body.has("msg")).isFalse();
@@ -293,7 +293,7 @@ class ApiContractTest {
         byte[] json = new ObjectMapper().writeValueAsBytes(new SysUserImportDto(file, true));
         assertThat(json.length).isLessThan(FileConstants.MAX_FILE_BODY_BYTES);
         mvc.perform(post(path).servletPath(path).contentType(MediaType.APPLICATION_JSON).content(json))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(R.SUCCESS));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(ErrorCodeEnums.SUCCESS.getValue()));
         verify(users).importData(argThat((SysUserImportDto dto) -> dto.isUpdateSupport() && Arrays.equals(dto.getFile(), file)));
 
         MockHttpInputMessage input = new MockHttpInputMessage(new NullInputStream(FileConstants.MAX_FILE_BODY_BYTES + 1));
@@ -320,7 +320,7 @@ class ApiContractTest {
                         .content("""
                                 {"userIds":["1234567890123456789","9876543210987654321"]}
                                 """))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(R.SUCCESS));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(ErrorCodeEnums.SUCCESS.getValue()));
         verify(users).deleteUserByIds(ids);
         mvc.perform(post("/system/user/remove").contentType(MediaType.APPLICATION_JSON).content("{\"userIds\":[]}"))
                 .andExpect(status().isBadRequest());

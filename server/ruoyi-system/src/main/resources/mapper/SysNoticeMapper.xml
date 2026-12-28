@@ -9,14 +9,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <select id="selectNoticeById" resultMap="NoticeResult">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT <include refid="Base_Column_List"/>, CONVERT(notice_content USING utf8mb4) AS notice_content
         FROM sys_notice
         WHERE del_flag = #{active} AND id = #{id}
     </select>
 
     <select id="selectNoticeList" resultMap="NoticeResult">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT <include refid="Base_Column_List"/>, CONVERT(notice_content USING utf8mb4) AS notice_content
         FROM sys_notice
         WHERE del_flag = #{active}

@@ -25,6 +25,8 @@ import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileSyncVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
 import com.ruoyi.common.core.page.PageRes;
+import com.ruoyi.common.enums.DeleteFlag;
+import com.ruoyi.common.enums.FileSource;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -169,7 +171,7 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
                 continue;
             }
             files.add(new SysFileResource().setBucketName(storage.getBucket())
-                    .setObjectKey(item.getKey()).setSysUserId(match.group(1)).setSourceKey(RESOURCE)
+                    .setObjectKey(item.getKey()).setSysUserId(match.group(1)).setSourceKey(FileSource.RESOURCE.getValue())
                     .setFileName(name).setExtension(ext).setFileSize(item.getSize())
                     .setUploadTime(LocalDateTime.ofInstant(item.getModified(), ZoneId.systemDefault())));
         }
@@ -279,7 +281,7 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
         int count = baseMapper.update(new SysFileResource(), Wrappers.<SysFileResource>lambdaUpdate()
                 .eq(SysFileResource::getId, fileId)
                 .eq(SysFileResource::getVersion, file.getVersion())
-                .set(SysFileResource::getDelFlag, Constants.DELETED)
+                .set(SysFileResource::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysFileResource::getVersion, 1));
         SysFileResourceServiceImplFacility.requireUpdated(count == 1);
         storage.delete(file.getObjectKey());
@@ -294,13 +296,13 @@ public class SysFileResourceServiceImpl extends ServiceImpl<SysFileResourceMappe
     @Override
     public FileUploadVo uploadToken(FileUploadDto fileUploadDto) {
         String source = fileUploadDto.getSourceKey();
-        boolean resource = RESOURCE.equals(source);
-        boolean avatar = AVATAR.equals(source);
+        boolean resource = FileSource.RESOURCE.getValue().equals(source);
+        boolean avatar = FileSource.AVATAR.getValue().equals(source);
         if (!SecurityUtils.isAdmin()) {
             if (resource) {
                 SysFileResourceServiceImplFacility.checkResourceUpload(SecurityUtils.hasPermi(UPLOAD), SecurityUtils.hasPermi(LIST));
             }
-            if (NOTICE.equals(source)) {
+            if (FileSource.NOTICE.getValue().equals(source)) {
                 SysFileResourceServiceImplFacility.checkNoticeUpload(SecurityUtils.hasPermi(NOTICE_ADD), SecurityUtils.hasPermi(NOTICE_EDIT));
             }
         }

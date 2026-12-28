@@ -1,8 +1,8 @@
 package com.ruoyi.system.service.impl.facility;
 
 import com.ruoyi.common.constant.CacheConstants;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysConfig;
+import com.ruoyi.common.enums.YesNo;
 import com.ruoyi.common.exception.ServiceException;
 import lombok.experimental.UtilityClass;
 
@@ -34,7 +34,7 @@ public class SysConfigServiceImplFacility {
      */
     public void checkRemovable(List<SysConfig> configs) {
         for (SysConfig config : configs) {
-            if (UserConstants.YES.equals(config.getConfigType())) {
+            if (YesNo.YES.getValue().equals(config.getConfigType())) {
                 throw new ServiceException("内置参数【" + config.getConfigKey() + "】不能删除 ");
             }
         }

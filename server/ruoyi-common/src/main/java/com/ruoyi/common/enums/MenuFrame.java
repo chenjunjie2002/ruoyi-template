@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,9 +9,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum MenuFrame implements IEnums<String, String> {
     /** 是（0） */
-    EXTERNAL("是", UserConstants.YES_FRAME),
+    EXTERNAL("是", "0"),
     /** 否（1） */
-    INTERNAL("否", UserConstants.NO_FRAME);
+    INTERNAL("否", "1");
 
     /** 枚举项的中文显示名称 */
     private final String label;

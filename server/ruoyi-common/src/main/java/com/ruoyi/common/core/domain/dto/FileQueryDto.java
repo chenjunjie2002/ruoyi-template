@@ -1,8 +1,11 @@
 package com.ruoyi.common.core.domain.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.ruoyi.common.annotation.EnumCode;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.common.enums.FileScope;
+import com.ruoyi.common.enums.FileSource;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -41,7 +44,7 @@ public class FileQueryDto extends BasePageDto {
      *
      * @see com.ruoyi.common.enums.FileScope
      */
-    @Pattern(regexp = FileConstants.SCOPE_PATTERN)
+    @EnumCode(value = FileScope.class, message = "文件查询范围无效")
     private String scope;
     /** 32 位小写十六进制任务编号，须与 uploadName、uploadSize 同时提供 */
     @Pattern(regexp = FileConstants.UPLOAD_ID_PATTERN)
@@ -76,7 +79,7 @@ public class FileQueryDto extends BasePageDto {
      *
      * @see com.ruoyi.common.enums.FileSource
      */
-    @Pattern(regexp = FileConstants.SOURCE_PATTERN)
+    @EnumCode(value = FileSource.class, message = "文件上传来源无效")
     private String sourceKey;
     /** 文件被业务记录引用的次数 */
     @PositiveOrZero

@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,7 +11,7 @@ public enum MenuCache implements IEnums<String, String> {
     /** 缓存（0） */
     CACHE("缓存", "0"),
     /** 不缓存（1） */
-    NO_CACHE("不缓存", UserConstants.NO_CACHE);
+    NO_CACHE("不缓存", "1");
 
     /** 枚举项的中文显示名称 */
     private final String label;

@@ -6,12 +6,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.dto.SysUserImportDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.enums.BusinessStatus;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.LogSource;
 import com.ruoyi.common.enums.OperatorType;
 import com.ruoyi.common.utils.ip.IpUtils;
 import com.ruoyi.framework.manager.factory.AsyncFactory;
@@ -278,7 +279,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
         String oldTrace = MDC.get(TRACE_ID);
         CallContext context = new CallContext(traceId(), null, null, null, JOB_OPERATOR, null, true);
         Method method = ((MethodSignature) point.getSignature()).getMethod();
-        SysOperLog entry = start(context, method, XXL_JOB, serviceName);
+        SysOperLog entry = start(context, method, LogSource.XXL_JOB.getValue(), serviceName);
         Description description = method.getAnnotation(Description.class);
         entry.setTitle(StrUtil.subPre(description == null ? job.value() : description.value(), TITLE_MAX_LENGTH));
         entry.setBusinessType(BusinessType.OTHER.getValue());
@@ -343,7 +344,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
             if (annotation == null) {
                 return true;
             }
-            SysOperLog entry = start(context, method.getMethod(), annotation, CONTROLLER, serviceName);
+            SysOperLog entry = start(context, method.getMethod(), annotation, LogSource.CONTROLLER.getValue(), serviceName);
             request.setAttribute(REQUEST_LOG, entry);
             setCall(context.enter(entry.getId()));
             entry.setOperUrl(request.getRequestURI());
@@ -408,7 +409,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                     JsonNode code = result.path("code");
                     if (code.canConvertToInt() || code.isTextual() && StrUtil.isNumeric(code.textValue())) {
                         entry.setBusinessCode(code.asInt());
-                        failed |= entry.getBusinessCode() != R.SUCCESS;
+                        failed |= !ErrorCodeEnums.SUCCESS.getValue().equals(entry.getBusinessCode());
                     }
                     if (failed && StrUtil.isBlank(entry.getErrorMsg())) {
                         entry.setErrorMsg(result.path("msg").asText(null));
@@ -521,7 +522,7 @@ public class LogAspect implements HandlerInterceptor, Capability, SmartInitializ
                 CallContext context = outer == null ? root(null) : outer;
                 SysOperLog previous = OUTBOUND.get();
                 String oldTrace = MDC.get(TRACE_ID);
-                SysOperLog entry = start(context, method, annotation, FEIGN, target.name());
+                SysOperLog entry = start(context, method, annotation, LogSource.FEIGN.getValue(), target.name());
                 OUTBOUND.set(entry);
                 setCall(context.enter(entry.getId()));
                 MDC.put(TRACE_ID, context.traceId());

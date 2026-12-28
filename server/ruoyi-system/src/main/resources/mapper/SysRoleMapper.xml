@@ -36,7 +36,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectRoleList" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         where r.del_flag = #{active}
 		<if test='query.roleId != null and query.roleId != "0"'>
 			AND r.id = #{query.roleId}
@@ -126,7 +126,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 
 	<select id="selectRolePermissionByUserId" parameterType="String" resultMap="SysRoleResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         <include refid="selectRoleVo"/>
         inner join sys_user_role ur on ur.sys_role_id = r.id and ur.del_flag = '0'
         where r.del_flag = #{active} and ur.sys_user_id = #{userId}
@@ -146,13 +146,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
 	<select id="selectRoleById" parameterType="String" resultMap="SysRoleResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         <include refid="selectRoleVo"/>
         where r.id = #{roleId} and r.del_flag = #{active}
     </select>
 
 	<select id="selectRolesByUserName" parameterType="String" resultMap="SysRoleResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         <include refid="selectRoleVo"/>
         where r.del_flag = #{active} and exists (
             select 1 from sys_user_role ur

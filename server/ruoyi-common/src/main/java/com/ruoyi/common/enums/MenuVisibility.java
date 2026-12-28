@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,9 +9,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum MenuVisibility implements IEnums<String, String> {
     /** 显示（0） */
-    VISIBLE("显示", UserConstants.MENU_VISIBLE),
+    VISIBLE("显示", "0"),
     /** 隐藏（1） */
-    HIDDEN("隐藏", UserConstants.MENU_HIDDEN);
+    HIDDEN("隐藏", "1");
 
     /** 枚举项的中文显示名称 */
     private final String label;

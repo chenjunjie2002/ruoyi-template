@@ -9,6 +9,7 @@ import com.ruoyi.common.core.domain.entity.SysRegion;
 import com.ruoyi.common.core.domain.vo.RegionDetailVo;
 import com.ruoyi.common.core.domain.vo.RegionListVo;
 import com.ruoyi.common.core.domain.vo.RegionOptionVo;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysRegionMapper;
@@ -22,14 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static com.ruoyi.common.constant.Constants.NOT_DELETED;
-
 /** 按行政区划代码维护地区层级和启停状态。 */
 @Service
 public class SysRegionServiceImpl extends ServiceImpl<SysRegionMapper, SysRegion> implements ISysRegionService{
     @Autowired
     private Validator validator;
-
 
     /**
      * 按主键批量更新地区，映射列的空值也会参与写入。
@@ -151,7 +149,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         SysRegionServiceImplFacility.checkParameters(validator, regionCreateDto);
         SysRegion region = SysRegionConverter.regionCreateDtoToSysRegion(regionCreateDto);
         SysRegionServiceImplFacility.checkCenter(region);
-        List<SysRegion> rows = baseMapper.lockRegionAndParent(region.getId(), region.getSysRegionId(), NOT_DELETED);
+        List<SysRegion> rows = baseMapper.lockRegionAndParent(region.getId(), region.getSysRegionId(), DeleteFlag.ACTIVE.getValue());
         SysRegionServiceImplFacility.validateHierarchy(region, rows, true);
         try {
             if (!save(region)) {
@@ -175,7 +173,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         SysRegionServiceImplFacility.checkCode(code);
         SysRegion patch = SysRegionConverter.regionEditDtoToSysRegion(regionEditDto).setId(code);
         SysRegionServiceImplFacility.checkCenter(patch);
-        List<SysRegion> rows = baseMapper.lockRegionAndParent(code, patch.getSysRegionId(), NOT_DELETED);
+        List<SysRegion> rows = baseMapper.lockRegionAndParent(code, patch.getSysRegionId(), DeleteFlag.ACTIVE.getValue());
         if (SysRegionServiceImplFacility.validateHierarchy(patch, rows, false)) {
             boolean conflict = lambdaQuery().eq(SysRegion::getSysRegionId, code)
                     .le(SysRegion::getRegionLevel, patch.getRegionLevel()).exists();

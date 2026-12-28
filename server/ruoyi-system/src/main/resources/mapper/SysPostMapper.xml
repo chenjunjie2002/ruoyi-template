@@ -10,7 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectPostList" resultMap="BaseResultMap">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT <include refid="Base_Column_List"/>
         FROM sys_post
         WHERE del_flag = #{active}
@@ -64,7 +64,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="lockForRemoval" resultMap="BaseResultMap">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT <include refid="Base_Column_List"/>
         FROM sys_post
         WHERE del_flag = #{active}
@@ -81,7 +81,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectPostListByUserId" resultType="String">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT p.id
         FROM sys_post p
         INNER JOIN sys_user_post up ON up.sys_post_id = p.id AND up.del_flag = #{active}
@@ -90,7 +90,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectPostsByUserName" resultMap="BaseResultMap">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT p.id, p.post_name, p.post_code
         FROM sys_post p
         INNER JOIN sys_user_post up ON up.sys_post_id = p.id AND up.del_flag = #{active}

@@ -35,7 +35,13 @@ import com.ruoyi.common.core.domain.pojo.SysUserQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysProfileVo;
 import com.ruoyi.common.core.domain.vo.SysUserAuthRoleVo;
 import com.ruoyi.common.core.page.PageRes;
+import com.ruoyi.common.enums.DataScopeType;
+import com.ruoyi.common.enums.DeleteFlag;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.MenuCache;
+import com.ruoyi.common.enums.MenuType;
+import com.ruoyi.common.enums.UserStatus;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysDictDataMapper;
 import com.ruoyi.system.mapper.SysDictTypeMapper;
@@ -162,22 +168,22 @@ class EngineeringIntegrationTest {
         assertThat(depts.selectDeptList(new SysDeptQueryPojo())).isNotEmpty();
         assertThat(menus.selectMenuList(new SysMenuQueryPojo(), admin.getId())).isNotEmpty();
         SysUser viewer = users.selectUserById("2");
-        SysRole role = new SysRole("2").setStatus(UserConstants.ROLE_NORMAL);
+        SysRole role = new SysRole("2").setStatus(EnableStatus.NORMAL.getValue());
         viewer.setRoles(List.of(role));
         login(viewer);
         filter.setScope(new DataScopePojo().setUnrestricted(true));
         assertThat(users.selectUserList(filter)).isEmpty();
-        role.setDataScope(Constants.Dept.DATA_SCOPE_SELF);
+        role.setDataScope(DataScopeType.SELF.getValue());
         assertThat(users.selectUserList(filter, new Page<SysUser>(1, 10)).getRecords())
                 .extracting(SysUser::getId).containsExactly(viewer.getId());
         assertThat(users.selectUserList(filter.setFilterUserId(admin.getId()))).isEmpty();
         assertThat(depts.selectDeptList(new SysDeptQueryPojo())).isEmpty();
-        role.setDataScope(Constants.Dept.DATA_SCOPE_DEPT);
+        role.setDataScope(DataScopeType.DEPT.getValue());
         assertThat(depts.selectDeptList(new SysDeptQueryPojo())).hasSize(1);
-        role.setDataScope(Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD);
+        role.setDataScope(DataScopeType.DEPT_AND_CHILD.getValue());
         viewer.setSysDeptId("100");
         assertThat(users.selectUserList(new SysUserQueryPojo())).hasSize(all.size());
-        role.setDataScope(Constants.Dept.DATA_SCOPE_CUSTOM);
+        role.setDataScope(DataScopeType.CUSTOM.getValue());
         assertThat(users.selectUserList(new SysUserQueryPojo())).isNotEmpty();
         assertThat(roles.selectRoleList(new SysRoleQueryPojo(), new Page<SysRole>(1, 10)).getTotal()).isPositive();
     }
@@ -259,7 +265,7 @@ class EngineeringIntegrationTest {
     void importingADeletedDepartmentRejectsOnlyTheAffectedAccount() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
         SysDept dept = new SysDept().setDeptName("待移除的导入部门").setSysDeptId("100").setOrderNum(1)
-                .setStatus(UserConstants.DEPT_NORMAL);
+                .setStatus(EnableStatus.NORMAL.getValue());
         depts.insertDept(dept);
         depts.deleteDeptById(dept.getId());
         List<SysUserImportPojo> rows = List.of(new SysUserImportPojo(dept.getId(), "deadDept", "无效部门", null, null, "男", "正常"),
@@ -279,12 +285,12 @@ class EngineeringIntegrationTest {
     void deletedOptionsCannotBeAssignedByStaleEditors(@Autowired ISysPostService posts) {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
         SysRole role = new SysRole().setRoleName("待删除角色").setRoleKey("deleted_role_it").setRoleSort(1)
-                .setMenuIds(new String[0]).setStatus(UserConstants.ROLE_NORMAL);
+                .setMenuIds(new String[0]).setStatus(EnableStatus.NORMAL.getValue());
         roles.insertRole(role);
         SysPost post = new SysPost().setPostName("待删除岗位").setPostCode("deleted_post_it").setPostSort(1)
-                .setStatus(UserConstants.NORMAL);
+                .setStatus(EnableStatus.NORMAL.getValue());
         posts.insertPost(post);
-        SysUser user = new SysUser().setUserName("stale_assignment_it").setNickName("旧表单").setStatus(UserConstants.NORMAL);
+        SysUser user = new SysUser().setUserName("stale_assignment_it").setNickName("旧表单").setStatus(UserStatus.OK.getValue());
         userMapper.insert(user);
         String[] chosen = {"2", role.getId()};
         roles.deleteRoleById(role.getId());
@@ -305,10 +311,10 @@ class EngineeringIntegrationTest {
     void staleDepartmentTreesRejectRemovedParentsAndCycles() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
         SysDept parent = new SysDept().setDeptName("上级回归").setSysDeptId("100").setOrderNum(1)
-                .setStatus(UserConstants.DEPT_NORMAL);
+                .setStatus(EnableStatus.NORMAL.getValue());
         depts.insertDept(parent);
         SysDept child = new SysDept().setDeptName("下级回归").setSysDeptId(parent.getId()).setOrderNum(1)
-                .setStatus(UserConstants.DEPT_NORMAL);
+                .setStatus(EnableStatus.NORMAL.getValue());
         depts.insertDept(child);
         SysDept row = depts.selectDeptById(parent.getId()).setSysDeptId(child.getId());
         assertThatThrownBy(() -> depts.updateDept(row)).isInstanceOf(ServiceException.class)
@@ -324,7 +330,7 @@ class EngineeringIntegrationTest {
     void profileEditsUseTheReadVersionAcrossSessions() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
         SysUser account = new SysUser().setUserName("profile_it").setNickName("原资料")
-                .setSysDeptId("105").setStatus(UserConstants.NORMAL);
+                .setSysDeptId("105").setStatus(UserStatus.OK.getValue());
         userMapper.insert(account);
         LoginUser desktop = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
         LoginUser mobile = new LoginUser(account.getId(), account.getSysDeptId(), users.selectUserById(account.getId()), Set.of());
@@ -347,24 +353,24 @@ class EngineeringIntegrationTest {
     @Test
     void changingMenuTypesClearsHiddenValuesAndProtectsTheTree() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        SysMenu page = new SysMenu().setMenuName("路由类型回归").setMenuType(UserConstants.TYPE_MENU)
+        SysMenu page = new SysMenu().setMenuName("路由类型回归").setMenuType(MenuType.MENU.getValue())
                 .setSysMenuId(UserConstants.MENU_ROOT_ID).setOrderNum(Integer.MAX_VALUE).setPath("it-page")
                 .setRouteName("ItPage").setComponent("system/post/index").setQuery("{}")
-                .setPerms("test:menu:list").setIsCache(UserConstants.NO_CACHE).setIcon("tree");
+                .setPerms("test:menu:list").setIsCache(MenuCache.NO_CACHE.getValue()).setIcon("tree");
         menus.insertMenu(page);
         // 提交使用独立对象，不让测试赋值改掉 MyBatis 当前事务缓存的查询结果。
         SysMenu invalid = new SysMenu().setId(page.getId()).setSysMenuId(page.getSysMenuId())
-                .setMenuType(UserConstants.TYPE_MENU).setMenuName(page.getMenuName()).setPath(page.getPath());
+                .setMenuType(MenuType.MENU.getValue()).setMenuName(page.getMenuName()).setPath(page.getPath());
         invalid.setVersion(menus.selectMenuById(page.getId()).getVersion());
         for (String query : List.of("tab=1", "[]", "null", "{} {}", "true")) {
             assertThatThrownBy(() -> menus.updateMenu(invalid.setQuery(query)))
                     .isInstanceOf(ServiceException.class).hasMessageContaining("JSON 对象");
         }
-        SysMenu subRoute = new SysMenu().setMenuName("菜单下的目录").setMenuType(UserConstants.TYPE_DIR)
+        SysMenu subRoute = new SysMenu().setMenuName("菜单下的目录").setMenuType(MenuType.DIRECTORY.getValue())
                 .setSysMenuId(page.getId()).setOrderNum(0).setPath("it-sub");
         assertThatThrownBy(() -> menus.insertMenu(subRoute)).isInstanceOf(ServiceException.class)
                 .hasMessageContaining("菜单下只能添加按钮");
-        SysMenu directory = menus.selectMenuById(page.getId()).setMenuType(UserConstants.TYPE_DIR);
+        SysMenu directory = menus.selectMenuById(page.getId()).setMenuType(MenuType.DIRECTORY.getValue());
         assertThat(directory.getQuery()).isEqualTo("{}");
         menus.updateMenu(directory);
         SysMenu saved = menus.selectMenuById(page.getId());
@@ -372,15 +378,15 @@ class EngineeringIntegrationTest {
         assertThat(saved.getRouteName()).isEmpty();
         assertThat(saved.getQuery()).isEmpty();
         assertThat(saved.getPerms()).isEmpty();
-        assertThat(saved.getIsCache()).isEqualTo(UserConstants.CACHE_ENABLED);
-        SysMenu child = new SysMenu().setMenuName("子节点").setMenuType(UserConstants.TYPE_DIR)
+        assertThat(saved.getIsCache()).isEqualTo(MenuCache.CACHE.getValue());
+        SysMenu child = new SysMenu().setMenuName("子节点").setMenuType(MenuType.DIRECTORY.getValue())
                 .setSysMenuId(page.getId()).setOrderNum(0).setPath("it-child");
         menus.insertMenu(child);
-        assertThatThrownBy(() -> menus.updateMenu(saved.setMenuType(UserConstants.TYPE_MENU)))
+        assertThatThrownBy(() -> menus.updateMenu(saved.setMenuType(MenuType.MENU.getValue())))
                 .isInstanceOf(ServiceException.class).hasMessageContaining("下级目录和菜单");
-        saved.setMenuType(UserConstants.TYPE_BUTTON).setPerms("test:menu:read");
+        saved.setMenuType(MenuType.BUTTON.getValue()).setPerms("test:menu:read");
         assertThatThrownBy(() -> menus.updateMenu(saved)).isInstanceOf(ServiceException.class).hasMessageContaining("存在子菜单");
-        assertThat(menus.selectMenuById(page.getId()).getMenuType()).isEqualTo(UserConstants.TYPE_DIR);
+        assertThat(menus.selectMenuById(page.getId()).getMenuType()).isEqualTo(MenuType.DIRECTORY.getValue());
         menus.deleteMenuById(child.getId());
         menus.updateMenu(saved);
         SysMenu button = menus.selectMenuById(page.getId());
@@ -427,7 +433,7 @@ class EngineeringIntegrationTest {
     @Test
     void menuListAndDetailExposeTheSameAuditFieldsAndAllowClearingRemarks() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        SysMenu menu = new SysMenu().setMenuName("菜单回归").setMenuType(UserConstants.TYPE_MENU)
+        SysMenu menu = new SysMenu().setMenuName("菜单回归").setMenuType(MenuType.MENU.getValue())
                 .setSysMenuId(UserConstants.MENU_ROOT_ID).setOrderNum(1);
         menu.setRemark("测试备注");
         assertThat(menuMapper.insertMenu(menu)).isOne();
@@ -449,10 +455,10 @@ class EngineeringIntegrationTest {
     @Test
     void renamingADictionaryTypePreservesLinksAndDeletedValuesCanBeReused() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        SysDictType type = new SysDictType().setDictType("it_before").setDictName("回归字典").setStatus(UserConstants.DICT_NORMAL);
+        SysDictType type = new SysDictType().setDictType("it_before").setDictName("回归字典").setStatus(EnableStatus.NORMAL.getValue());
         assertThat(dictTypes.insert(type)).isOne();
         SysDictData item = new SysDictData().setSysDictTypeId(type.getId()).setDictLabel("回归值")
-                .setDictValue("test").setStatus(UserConstants.DICT_NORMAL);
+                .setDictValue("test").setStatus(EnableStatus.NORMAL.getValue());
         assertThat(dictData.insert(item)).isOne();
         type.setDictType("it_after");
         assertThat(dictTypes.updateById(type)).isOne();
@@ -488,7 +494,7 @@ class EngineeringIntegrationTest {
     @Test
     void aStaleUserEditOrAssignmentCannotRestoreRevokedRoles() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        SysUser row = new SysUser().setUserName("role_version_it").setNickName("授权回归").setStatus(UserConstants.NORMAL);
+        SysUser row = new SysUser().setUserName("role_version_it").setNickName("授权回归").setStatus(UserStatus.OK.getValue());
         assertThat(userMapper.insert(row)).isOne();
         String id = row.getId();
         String[] ids = {id};
@@ -518,12 +524,12 @@ class EngineeringIntegrationTest {
     @Test
     void staleWriteIsRejectedAndSoftDeletedMembershipCanBeRestoredRepeatedly() {
         login(users.selectUserById(UserConstants.ADMIN_USER_ID));
-        SysUser row = new SysUser().setUserName("engineering_it").setNickName("隔离回归").setStatus(UserConstants.NORMAL);
+        SysUser row = new SysUser().setUserName("engineering_it").setNickName("隔离回归").setStatus(UserStatus.OK.getValue());
         assertThat(userMapper.insert(row)).isOne();
         SysUser before = userMapper.selectById(row.getId());
         assertThat(before.getVersion()).isZero();
         assertThat(before.getCreateBy()).isNotBlank();
-        SysUser patch = new SysUser(row.getId()).setStatus(UserConstants.USER_DISABLE);
+        SysUser patch = new SysUser(row.getId()).setStatus(UserStatus.DISABLE.getValue());
         patch.setVersion(before.getVersion());
         assertThat(userMapper.updateUserStatus(patch)).isOne();
         assertThat(userMapper.updateUserStatus(patch)).isZero();
@@ -542,6 +548,6 @@ class EngineeringIntegrationTest {
         assertThat(userMapper.deleteUserById(row.getId())).isOne();
         assertThat(userMapper.selectById(row.getId())).isNull();
         assertThat(jdbc.queryForObject("SELECT version FROM sys_user WHERE id = ? AND del_flag = ?",
-                Integer.class, row.getId(), Constants.DELETED)).isEqualTo(2);
+                Integer.class, row.getId(), DeleteFlag.DELETED.getValue())).isEqualTo(2);
     }
 }

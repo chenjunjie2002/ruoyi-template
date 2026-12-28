@@ -2,9 +2,9 @@ package com.ruoyi.system.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.pojo.SysDeptQueryPojo;
+import com.ruoyi.common.enums.DeleteFlag;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -138,7 +138,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
     default int deleteDeptById(String deptId) {
         return update(new SysDept(), Wrappers.<SysDept>lambdaUpdate()
                 .eq(SysDept::getId, deptId)
-                .set(SysDept::getDelFlag, Constants.DELETED)
+                .set(SysDept::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysDept::getVersion, 1));
     }
 

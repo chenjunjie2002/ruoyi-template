@@ -1,10 +1,10 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.HolidayEventType;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysHolidayEventMapper;
@@ -75,7 +75,7 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
         }
         List<SysHolidayEvent> existing = baseMapper.lockEvents(days.stream().map(SysHoliday::getId).toList(), CUSTOM.getValue());
         LinkedHashMap<EventKey, SysHolidayEvent> required = new LinkedHashMap<EventKey, SysHolidayEvent>();
-        List<SysHoliday> active = days.stream().filter((SysHoliday day) -> Constants.NOT_DELETED.equals(day.getDelFlag())).toList();
+        List<SysHoliday> active = days.stream().filter((SysHoliday day) -> DeleteFlag.ACTIVE.getValue().equals(day.getDelFlag())).toList();
         for (SysHoliday day : active) {
             // 跨年公告只保存调休，历法事件由实际日期所属年份维护。
             if (day.getHolidayDate().getYear() == day.getScheduleYear()) {
@@ -103,14 +103,14 @@ public class SysHolidayEventServiceImpl extends ServiceImpl<SysHolidayEventMappe
                 continue;
             }
             boolean needed = required.remove(new EventKey(old)) != null;
-            if (needed && Constants.DELETED.equals(old.getDelFlag())) {
+            if (needed && DeleteFlag.DELETED.getValue().equals(old.getDelFlag())) {
                 restore.add(old);
-            } else if (!needed && Constants.NOT_DELETED.equals(old.getDelFlag())) {
+            } else if (!needed && DeleteFlag.ACTIVE.getValue().equals(old.getDelFlag())) {
                 retire.add(old);
             }
         }
-        changeVisibility(retire, Constants.NOT_DELETED, Constants.DELETED);
-        changeVisibility(restore, Constants.DELETED, Constants.NOT_DELETED);
+        changeVisibility(retire, DeleteFlag.ACTIVE.getValue(), DeleteFlag.DELETED.getValue());
+        changeVisibility(restore, DeleteFlag.DELETED.getValue(), DeleteFlag.ACTIVE.getValue());
         if (!required.isEmpty() && baseMapper.batchInsertOrUpdate(List.copyOf(required.values())) != required.size()) {
             throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
         }

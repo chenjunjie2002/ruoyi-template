@@ -20,7 +20,6 @@ import com.qcloud.cos.model.ResponseHeaderOverrides;
 import com.qcloud.cos.region.Region;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
-import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileLinkVo;
 import com.ruoyi.common.core.domain.vo.FileUploadVo;
@@ -28,6 +27,7 @@ import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.framework.config.properties.StorageProperties;
 import jakarta.annotation.PreDestroy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -100,9 +100,9 @@ public class CosFileStorage implements IFileStorage {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         Instant expires = now.plusSeconds(Constants.FILE_POLICY_SECONDS);
         String keyTime = now.getEpochSecond() + ";" + expires.getEpochSecond();
-        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.SUCCESS)
+        FileUploadVo form = new FileUploadVo().setHost(getUploadHost()).setSuccessActionStatus(HttpStatus.OK.value())
                 .field("key", key).field("Content-Type", contentType)
-                .field("success_action_status", String.valueOf(HttpStatus.SUCCESS))
+                .field("success_action_status", String.valueOf(HttpStatus.OK.value()))
                 .field("x-cos-forbid-overwrite", "true")
                 .field("q-sign-algorithm", "sha1").field("q-ak", config.getSecretId()).field("q-key-time", keyTime);
         if (key.startsWith(FileConstants.RESOURCE_PREFIX)) form.field("acl", "private");

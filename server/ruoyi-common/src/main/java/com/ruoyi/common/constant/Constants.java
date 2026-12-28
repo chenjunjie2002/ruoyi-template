@@ -10,11 +10,6 @@ import java.util.Locale;
  * @author ruoyi
  */
 public class Constants {
-    /** 逻辑删除字段的有效记录标记 */
-    public static final String NOT_DELETED = "0";
-    /** 逻辑删除字段的已删除标记 */
-    public static final String DELETED = "1";
-
     /** 个人头像在存储空间中的对象键前缀 */
     public static final String FILE_AVATAR_PREFIX = "avatar/";
     /** 公告图片和通用附件的对象键前缀 */
@@ -59,16 +54,6 @@ public class Constants {
      * https请求
      */
     public static final String HTTPS = "https://";
-
-    /**
-     * 通用成功标识
-     */
-    public static final String SUCCESS = "0";
-
-    /**
-     * 通用失败标识
-     */
-    public static final String FAIL = "1";
 
     /**
      * 登录成功
@@ -173,36 +158,6 @@ public class Constants {
      * 自动识别json对象白名单配置（仅允许解析的包名，范围越小越安全）
      */
     public static final String[] JSON_WHITELIST_STR = {"com.ruoyi"};
-
-    /**
-     * 部门相关常量
-     */
-    public static class Dept {
-        /**
-         * 全部数据权限
-         */
-        public static final String DATA_SCOPE_ALL = "1";
-
-        /**
-         * 自定数据权限
-         */
-        public static final String DATA_SCOPE_CUSTOM = "2";
-
-        /**
-         * 部门数据权限
-         */
-        public static final String DATA_SCOPE_DEPT = "3";
-
-        /**
-         * 部门及以下数据权限
-         */
-        public static final String DATA_SCOPE_DEPT_AND_CHILD = "4";
-
-        /**
-         * 仅本人数据权限
-         */
-        public static final String DATA_SCOPE_SELF = "5";
-    }
 
     /** 算术验证码。 */
     public static final String CAPTCHA_MATH = "math";

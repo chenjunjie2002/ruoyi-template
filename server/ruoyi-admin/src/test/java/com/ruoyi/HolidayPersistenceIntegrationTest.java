@@ -1,9 +1,9 @@
 package com.ruoyi;
 
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.vo.HolidayCalendarVo;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysHolidayEventMapper;
 import com.ruoyi.system.mapper.SysHolidayMapper;
@@ -124,7 +124,7 @@ class HolidayPersistenceIntegrationTest {
     void generatedStatementsAndOptimisticLockUseTheSameRow() {
         SysHoliday row = new SysHoliday().setScheduleYear(YEAR).setHolidayDate(LocalDate.of(YEAR, 1, 1))
                 .setDayType(HOLIDAY.getValue()).setIsWeekend(false).setSyncedAt(LocalDateTime.now());
-        row.setDelFlag(Constants.NOT_DELETED);
+        row.setDelFlag(DeleteFlag.ACTIVE.getValue());
         assertThat(mapper.insertOnDuplicateUpdate(row)).isOne();
         row.setDayType(MAKEUP_WORKDAY.getValue());
         assertThat(mapper.batchInsertOrUpdate(List.of(row))).isPositive();
@@ -138,15 +138,15 @@ class HolidayPersistenceIntegrationTest {
         List<SysHolidayEvent> locked = eventMapper.lockEvents(List.of(row.getId()), CUSTOM.getValue());
         assertThat(locked).hasSize(1);
         SysHolidayEvent retired = new SysHolidayEvent();
-        retired.setDelFlag(Constants.DELETED);
-        assertThat(eventMapper.changeVisibility(locked, retired, Constants.NOT_DELETED)).isOne();
+        retired.setDelFlag(DeleteFlag.DELETED.getValue());
+        assertThat(eventMapper.changeVisibility(locked, retired, DeleteFlag.ACTIVE.getValue())).isOne();
         assertThat(eventMapper.selectById(event.getId())).isNull();
         SysHolidayEvent active = new SysHolidayEvent();
-        active.setDelFlag(Constants.NOT_DELETED);
-        assertThat(eventMapper.changeVisibility(locked, active, Constants.DELETED)).isZero();
+        active.setDelFlag(DeleteFlag.ACTIVE.getValue());
+        assertThat(eventMapper.changeVisibility(locked, active, DeleteFlag.DELETED.getValue())).isZero();
         List<SysHolidayEvent> current = eventMapper.lockEvents(List.of(row.getId()), CUSTOM.getValue());
         assertThat(current.getFirst().getVersion()).isOne();
-        assertThat(eventMapper.changeVisibility(current, active, Constants.DELETED)).isOne();
+        assertThat(eventMapper.changeVisibility(current, active, DeleteFlag.DELETED.getValue())).isOne();
         events.syncEvents(List.of(mapper.selectById(row.getId())), null);
         SysHolidayEvent announcement = eventMapper.selectById(event.getId());
         assertThat(announcement.getVersion()).isEqualTo(2);
@@ -193,7 +193,7 @@ class HolidayPersistenceIntegrationTest {
             assertThat(redis.getExpire(KEY)).isPositive();
             assertThat(holidays.getYear(YEAR)).isEqualTo(initial);
             assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND del_flag=?",
-                    Integer.class, YEAR, Constants.NOT_DELETED)).isEqualTo(367);
+                    Integer.class, YEAR, DeleteFlag.ACTIVE.getValue())).isEqualTo(367);
             String id = idOfCrossYearDate();
             assertThat(id).matches("[0-9]+");
 
@@ -235,7 +235,7 @@ class HolidayPersistenceIntegrationTest {
             assertThat(holidays.getYear(prior).getDays().getLast().getDayType()).isEqualTo(WEEKEND.getValue());
             assertThat(eventMapper.selectById(eventId)).isNull();
             assertThat(holidays.getYear(YEAR)).isEqualTo(revised);
-            assertThat(db.queryForObject("SELECT del_flag FROM sys_holiday WHERE id = ?", String.class, id)).isEqualTo(Constants.DELETED);
+            assertThat(db.queryForObject("SELECT del_flag FROM sys_holiday WHERE id = ?", String.class, id)).isEqualTo(DeleteFlag.DELETED.getValue());
             assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND holiday_date='2012-02-04' "
                     + "AND day_type=? AND version=2", Integer.class, YEAR, WEEKEND.getValue())).isOne();
             redis.delete(KEY);
@@ -251,7 +251,7 @@ class HolidayPersistenceIntegrationTest {
             assertThat(restored.getUpdateBy()).isNotBlank();
             assertThat(restored.getUpdateTime()).isAfterOrEqualTo(restored.getCreateTime());
             assertThat(db.queryForObject("SELECT COUNT(*) FROM sys_holiday WHERE schedule_year = ? AND version=3 AND del_flag=?",
-                    Integer.class, YEAR, Constants.NOT_DELETED)).isEqualTo(366);
+                    Integer.class, YEAR, DeleteFlag.ACTIVE.getValue())).isEqualTo(366);
         } finally {
             db.update("DELETE e FROM sys_holiday_event e JOIN sys_holiday h ON h.id=e.sys_holiday_id WHERE h.schedule_year IN (?,?)", prior, YEAR);
             db.update("DELETE FROM sys_holiday WHERE schedule_year IN (?,?)", prior, YEAR);
@@ -277,7 +277,7 @@ class HolidayPersistenceIntegrationTest {
      */
     private String makeupId() {
         return db.queryForObject("SELECT e.id FROM sys_holiday_event e JOIN sys_holiday h ON e.sys_holiday_id=h.id "
-                + "WHERE h.schedule_year=? AND e.event_type=? AND e.del_flag=?", String.class, YEAR, MAKEUP.getValue(), Constants.NOT_DELETED);
+                + "WHERE h.schedule_year=? AND e.event_type=? AND e.del_flag=?", String.class, YEAR, MAKEUP.getValue(), DeleteFlag.ACTIVE.getValue());
     }
 
     /**

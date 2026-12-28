@@ -4,7 +4,6 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.ruoyi.common.constant.OperLogConstants;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysConfigConverter;
 import com.ruoyi.common.core.domain.converter.SysDictDataConverter;
 import com.ruoyi.common.core.domain.converter.SysDictTypeConverter;
@@ -28,7 +27,12 @@ import com.ruoyi.common.core.domain.pojo.SysOperLogPartPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysUserImportPojo;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.LogSource;
+import com.ruoyi.common.enums.LoginStatus;
 import com.ruoyi.common.enums.OperatorType;
+import com.ruoyi.common.enums.UserStatus;
+import com.ruoyi.common.enums.YesNo;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.system.service.impl.facility.SysOperLogServiceImplFacility;
@@ -73,7 +77,7 @@ class ExcelContractTest {
         assertThat(user.getSysDeptId()).isEqualTo(ID);
         assertThat(user.getUserName()).isEqualTo("alex");
         assertThat(user.getPhonenumber()).isEqualTo(input.getPhonenumber());
-        assertThat(user.getStatus()).isEqualTo(UserConstants.NORMAL);
+        assertThat(user.getStatus()).isEqualTo(UserStatus.OK.getValue());
         assertThat(user.getPassword()).isNull();
 
         user.setId(ID);
@@ -97,17 +101,17 @@ class ExcelContractTest {
      */
     @Test
     void managementExportsHaveReadableBusinessValues() throws IOException {
-        SysConfig config = new SysConfig().setId(ID).setConfigType(UserConstants.YES);
+        SysConfig config = new SysConfig().setId(ID).setConfigType(YesNo.YES.getValue());
         assertThat(roundTrip(SysConfigConverter.sysConfigToSysConfigExportPojo(config)).getConfigType()).isEqualTo("是");
-        SysDictData data = new SysDictData().setId(ID).setIsDefault(UserConstants.YES);
+        SysDictData data = new SysDictData().setId(ID).setIsDefault(YesNo.YES.getValue());
         assertThat(roundTrip(SysDictDataConverter.sysDictDataToSysDictDataExportPojo(data)).getIsDefault()).isEqualTo("是");
-        SysDictType type = new SysDictType().setId(ID).setStatus(UserConstants.NORMAL);
+        SysDictType type = new SysDictType().setId(ID).setStatus(EnableStatus.NORMAL.getValue());
         assertThat(roundTrip(SysDictTypeConverter.sysDictTypeToSysDictTypeExportPojo(type)).getStatus()).isEqualTo("正常");
-        SysPost post = new SysPost().setId(ID).setStatus(UserConstants.USER_DISABLE);
+        SysPost post = new SysPost().setId(ID).setStatus(UserStatus.DISABLE.getValue());
         assertThat(roundTrip(SysPostConverter.sysPostToSysPostExportPojo(post)).getStatus()).isEqualTo("停用");
-        SysRole role = new SysRole().setId(ID).setStatus(UserConstants.ROLE_DISABLE);
+        SysRole role = new SysRole().setId(ID).setStatus(EnableStatus.DISABLED.getValue());
         assertThat(roundTrip(SysRoleConverter.sysRoleToSysRoleExportPojo(role)).getStatus()).isEqualTo("停用");
-        SysLogininfor log = new SysLogininfor().setId(ID).setStatus(com.ruoyi.common.constant.Constants.SUCCESS);
+        SysLogininfor log = new SysLogininfor().setId(ID).setStatus(LoginStatus.SUCCESS.getValue());
         assertThat(roundTrip(SysLogininforConverter.sysLogininforToSysLogininforExportPojo(log)).getStatus()).isEqualTo("成功");
     }
 
@@ -119,7 +123,7 @@ class ExcelContractTest {
         try (ExcelWriter writer = EasyExcel.write(out).build()) {
             WriteSheet summary = SysOperLogServiceImplFacility.summarySheet(0);
             SysOperLog entry = new SysOperLog().setId(ID).setBusinessType(BusinessType.EXPORT.getValue())
-                    .setOperatorType(OperatorType.MANAGE.getValue()).setLogSource(OperLogConstants.CONTROLLER);
+                    .setOperatorType(OperatorType.MANAGE.getValue()).setLogSource(LogSource.CONTROLLER.getValue());
             writer.write(List.of(SysOperLogConverter.sysOperLogToSysOperLogExportPojo(entry)), summary);
             AtomicLong index = new AtomicLong(OperLogConstants.SHEET_DATA_ROWS - 1);
             SysOperLogServiceImplFacility.writeParts(writer, index, ID, "请求体", content);

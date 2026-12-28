@@ -8,7 +8,6 @@ import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapp
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.annotation.DataScope;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysRoleConverter;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysRoleDept;
@@ -17,6 +16,10 @@ import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.entity.SysUserRole;
 import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysRoleDetailVo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -40,8 +43,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 管理角色、菜单授权、数据权限及用户分配。
@@ -130,7 +131,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         List<SysRole> perms = roleMapper.selectRolePermissionByUserId(userId);
         Set<String> permsSet = new HashSet<String>();
         for (SysRole perm : perms) {
-            if (UserConstants.ROLE_NORMAL.equals(perm.getStatus()) && !perm.isAdmin()) {
+            if (EnableStatus.NORMAL.getValue().equals(perm.getStatus()) && !perm.isAdmin()) {
                 permsSet.addAll(Arrays.asList(perm.getRoleKey().trim().split(",")));
             }
         }
@@ -225,7 +226,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = CREATE, idField = SysRole.Fields.id, relations = SysRole.Fields.menuIds)
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.ROLE, action = ChangeAction.CREATE,
+            idField = SysRole.Fields.id, relations = SysRole.Fields.menuIds)
     public int insertRole(SysRole role) {
         SysRoleServiceImplFacility.checkNameUnique(role, roleMapper.checkRoleNameUnique(role.getRoleName()), true);
         SysRoleServiceImplFacility.checkKeyUnique(role, roleMapper.checkRoleKeyUnique(role.getRoleKey()), true);
@@ -243,7 +245,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = UPDATE, idField = SysRole.Fields.id, relations = SysRole.Fields.menuIds)
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.ROLE, action = ChangeAction.UPDATE,
+            idField = SysRole.Fields.id, relations = SysRole.Fields.menuIds)
     public int updateRole(SysRole role) {
         SysRoleServiceImplFacility.checkAllowed(role.getId());
         checkRoleDataScope(role.getId());
@@ -265,7 +268,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = CHANGE_STATUS, idField = SysRole.Fields.id)
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.ROLE, action = ChangeAction.CHANGE_STATUS,
+            idField = SysRole.Fields.id)
     public int updateRoleStatus(SysRole role) {
         SysRoleServiceImplFacility.checkAllowed(role.getId());
         checkRoleDataScope(role.getId());
@@ -287,7 +291,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = SCOPE, idField = SysRole.Fields.id, relations = SysRole.Fields.deptIds)
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.ROLE, action = ChangeAction.SCOPE,
+            idField = SysRole.Fields.id, relations = SysRole.Fields.deptIds)
     public int authDataScope(SysRole role) {
         SysRoleServiceImplFacility.checkAllowed(role.getId());
         checkRoleDataScope(role.getId());
@@ -363,7 +368,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = DELETE, relations = {SysRole.Fields.menuIds, SysRole.Fields.deptIds})
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.ROLE, action = ChangeAction.DELETE,
+            relations = {SysRole.Fields.menuIds, SysRole.Fields.deptIds})
     public int deleteRoleById(String roleId) {
         checkRemovableRoles(roleId);
         // 删除角色与菜单关联
@@ -384,7 +390,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = DELETE, relations = {SysRole.Fields.menuIds, SysRole.Fields.deptIds})
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.ROLE, action = ChangeAction.DELETE,
+            relations = {SysRole.Fields.menuIds, SysRole.Fields.deptIds})
     public int deleteRoleByIds(String[] roleIds) {
         checkRemovableRoles(roleIds);
         // 删除角色与菜单关联
@@ -406,7 +413,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, idField = SysUserRole.Fields.sysUserId,
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.USER, action = ChangeAction.REVOKE,
+            idField = SysUserRole.Fields.sysUserId,
             relations = SysUser.Fields.roleIds)
     public int deleteAuthUser(SysUserRole userRole) {
         checkRoleAssignment(userRole.getSysRoleId());
@@ -427,7 +435,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.USER, action = ChangeAction.REVOKE,
+            relations = SysUser.Fields.roleIds, idArgument = 1)
     public int deleteAuthUsers(String roleId, String[] userIds) {
         checkRoleAssignment(roleId);
         updateUserVersions(userIds);
@@ -447,7 +456,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = ROLE, action = GRANT, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
+    @ChangeAudit(source = ChangeSource.ROLE, objectType = ChangeObjectType.USER, action = ChangeAction.GRANT,
+            relations = SysUser.Fields.roleIds, idArgument = 1)
     public int insertAuthUsers(String roleId, String[] userIds) {
         checkRoleAssignment(roleId);
         updateUserVersions(userIds);

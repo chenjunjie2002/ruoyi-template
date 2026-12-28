@@ -7,6 +7,7 @@ import com.ruoyi.common.core.domain.dto.SysHolidaySyncDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
+import com.ruoyi.common.enums.LogSource;
 import com.ruoyi.common.enums.OperatorType;
 import com.ruoyi.framework.aspectj.LogAspect;
 import com.ruoyi.framework.config.ThreadPoolConfig;
@@ -118,7 +119,7 @@ class OperLogContextTest {
         });
         assertThat(records).hasSize(3);
         SysOperLog root = records.getLast();
-        assertThat(root.getLogSource()).isEqualTo(OperLogConstants.XXL_JOB);
+        assertThat(root.getLogSource()).isEqualTo(LogSource.XXL_JOB.getValue());
         assertThat(root.getTraceId()).isNotBlank().isNotEqualTo(outer.traceId());
         assertThat(root.getParentSysOperLogId()).isNull();
         assertThat(root.getPreviousSysOperLogId()).isNull();
@@ -132,7 +133,7 @@ class OperLogContextTest {
             assertThat(item.getClearable()).isTrue();
         });
         assertThat(records.subList(0, 2)).allSatisfy((SysOperLog item) -> {
-            assertThat(item.getLogSource()).isEqualTo(OperLogConstants.FEIGN);
+            assertThat(item.getLogSource()).isEqualTo(LogSource.FEIGN.getValue());
             assertThat(item.getParentSysOperLogId()).isEqualTo(root.getId());
             assertThat(item.getRequestHeaders()).contains(root.getTraceId());
         });
@@ -165,7 +166,7 @@ class OperLogContextTest {
         aspect.preHandle(request, new MockHttpServletResponse(), handler);
         client.getYear(2026);
         SysOperLog manual = (SysOperLog) request.getAttribute(LogAspect.REQUEST_LOG);
-        assertThat(manual.getLogSource()).isEqualTo(OperLogConstants.CONTROLLER);
+        assertThat(manual.getLogSource()).isEqualTo(LogSource.CONTROLLER.getValue());
         assertThat(records.getLast().getParentSysOperLogId()).isEqualTo(manual.getId());
         assertThat(records.getLast().getOperatorType()).isEqualTo(OperatorType.MANAGE.getValue());
     }

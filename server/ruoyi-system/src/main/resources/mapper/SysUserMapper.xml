@@ -141,7 +141,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </sql>
 
     <select id="selectUserList" resultMap="SysUserResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
 		select u.id, u.version, u.sys_dept_id, u.user_type, u.nick_name, u.user_name, u.email, u.avatar, u.phonenumber, u.sex, u.status, u.del_flag, u.login_ip, u.login_date, u.create_by, u.create_time, u.update_time, u.update_by, u.pwd_update_date, u.remark, d.dept_name, d.leader from sys_user u
 		left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
 		where u.del_flag = #{active}
@@ -181,7 +181,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
 	<select id="selectAllocatedList" resultMap="SysUserResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         select u.id, u.version, u.sys_dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
         from sys_user u
         left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
@@ -211,7 +211,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
 	<select id="selectUnallocatedList" resultMap="SysUserResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         select u.id, u.version, u.sys_dept_id, u.user_name, u.nick_name, u.email, u.phonenumber, u.status, u.create_time
         from sys_user u
         left join sys_dept d on u.sys_dept_id = d.id and d.del_flag = '0'
@@ -239,13 +239,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
 	<select id="selectUserByUserName" parameterType="String" resultMap="SysUserResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
 	    <include refid="selectUserVo"/>
 		where u.user_name = #{userName} and u.del_flag = #{active}
 	</select>
 
 	<select id="selectUserById" parameterType="String" resultMap="SysUserResult">
-        <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
 		<include refid="selectUserVo"/>
 		where u.id = #{userId} and u.del_flag = #{active}
 	</select>
@@ -263,7 +263,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 
 	<insert id="insertUser" parameterType="SysUser">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         <bind name="keepDeptId" value="@com.ruoyi.common.constant.UserConstants@KEEP_DEPT_ID"/>
  		insert into sys_user(
             id,

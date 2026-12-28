@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.ChangeLogConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,23 +9,23 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum ChangeObjectType implements IEnums<String, String> {
     /** 用户（user） */
-    USER("用户", ChangeLogConstants.USER),
+    USER("用户", "user"),
     /** 角色（role） */
-    ROLE("角色", ChangeLogConstants.ROLE),
+    ROLE("角色", "role"),
     /** 菜单（menu） */
-    MENU("菜单", ChangeLogConstants.MENU),
+    MENU("菜单", "menu"),
     /** 部门（dept） */
-    DEPT("部门", ChangeLogConstants.DEPT),
+    DEPT("部门", "dept"),
     /** 岗位（post） */
-    POST("岗位", ChangeLogConstants.POST),
+    POST("岗位", "post"),
     /** 字典类型（dict） */
-    DICT("字典类型", ChangeLogConstants.DICT),
+    DICT("字典类型", "dict"),
     /** 字典数据（data） */
-    DATA("字典数据", ChangeLogConstants.DATA),
+    DATA("字典数据", "data"),
     /** 参数（config） */
-    CONFIG("参数", ChangeLogConstants.CONFIG),
+    CONFIG("参数", "config"),
     /** 公告（notice） */
-    NOTICE("公告", ChangeLogConstants.NOTICE);
+    NOTICE("公告", "notice");
 
     /** 枚举项的中文显示名称 */
     private final String label;

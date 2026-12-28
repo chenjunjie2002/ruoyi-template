@@ -10,6 +10,8 @@ import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.UserStatus;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.framework.web.service.SysLoginService;
@@ -89,10 +91,10 @@ class AccountServiceTest {
         ISysUserService users = mock(ISysUserService.class);
         ReflectionTestUtils.setField(service, "menuService", menus);
         ReflectionTestUtils.setField(service, "userService", users);
-        SysRole active = new SysRole("2").setStatus(UserConstants.ROLE_NORMAL);
-        SysUser user = new SysUser("7").setStatus(UserConstants.NORMAL).setSysDeptId("11").setRoles(List.of(
-                new SysRole(UserConstants.ADMIN_ROLE_ID).setStatus(UserConstants.ROLE_NORMAL),
-                active, new SysRole("4").setStatus(UserConstants.ROLE_DISABLE)));
+        SysRole active = new SysRole("2").setStatus(EnableStatus.NORMAL.getValue());
+        SysUser user = new SysUser("7").setStatus(UserStatus.OK.getValue()).setSysDeptId("11").setRoles(List.of(
+                new SysRole(UserConstants.ADMIN_ROLE_ID).setStatus(EnableStatus.NORMAL.getValue()),
+                active, new SysRole("4").setStatus(EnableStatus.DISABLED.getValue())));
         when(users.selectUserById("7")).thenReturn(user);
         when(menus.selectRolePermissions(List.of(active))).thenReturn(Set.of("system:role:list"));
         LoginUser login = new LoginUser("7", "old", user, Set.of());
@@ -100,7 +102,7 @@ class AccountServiceTest {
         assertThat(login.getPermissions()).containsExactly("system:role:list");
         assertThat(login.getDeptId()).isEqualTo("11");
         assertThat(user.getRoles()).containsExactly(active);
-        user.setStatus(UserConstants.USER_DISABLE);
+        user.setStatus(UserStatus.DISABLE.getValue());
         assertThat(service.refreshPermissions(login)).isFalse();
     }
 

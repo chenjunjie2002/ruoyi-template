@@ -4,12 +4,25 @@ import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.constant.RegionConstants;
 import com.ruoyi.common.core.domain.dto.FileQueryDto;
+import com.ruoyi.common.core.domain.dto.FileUploadDto;
+import com.ruoyi.common.core.domain.dto.RegionCreateDto;
+import com.ruoyi.common.core.domain.dto.RegionEditDto;
+import com.ruoyi.common.core.domain.dto.RegionStatusDto;
+import com.ruoyi.common.core.domain.dto.UpdateUserProfileDto;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.entity.SysRegion;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.FileScope;
+import com.ruoyi.common.enums.FileSource;
+import com.ruoyi.common.enums.RegionLevel;
+import com.ruoyi.common.enums.UserSex;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.service.impl.facility.SysFileReferenceServiceImplFacility;
 import com.ruoyi.system.service.impl.facility.SysFileResourceServiceImplFacility;
 import com.ruoyi.system.service.impl.facility.SysRegionServiceImplFacility;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -20,14 +33,41 @@ import static org.assertj.core.api.Assertions.*;
 
 /** 对地区层级、文件资源及引用规则做纯内存单元测试。 */
 class ResourceServiceTest {
+    /** 校验字符串编码和整数层级，选填字段可空，必填字段仍需提交。 */
+    @Test
+    void validatesEnumCodesWithoutConvertingFieldTypes() {
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+            for (FileScope scope : FileScope.values()) {
+                assertThat(validator.validateValue(FileQueryDto.class, FileQueryDto.Fields.scope, scope.getValue())).isEmpty();
+            }
+            for (FileSource source : FileSource.values()) {
+                assertThat(validator.validateValue(FileUploadDto.class, FileUploadDto.Fields.sourceKey, source.getValue())).isEmpty();
+            }
+            assertThat(validator.validateValue(FileQueryDto.class, FileQueryDto.Fields.sourceKey, null)).isEmpty();
+            assertThat(validator.validateValue(FileUploadDto.class, FileUploadDto.Fields.sourceKey, null)).isNotEmpty();
+            assertThat(validator.validateValue(FileQueryDto.class, FileQueryDto.Fields.scope, FileScope.MINE.getLabel())).isNotEmpty();
+            assertThat(validator.validateValue(FileUploadDto.class, FileUploadDto.Fields.sourceKey, FileScope.MINE.getValue())).isNotEmpty();
+            for (RegionLevel level : RegionLevel.values()) {
+                assertThat(validator.validateValue(RegionEditDto.class, RegionEditDto.Fields.regionLevel, level.getValue())).isEmpty();
+            }
+            assertThat(validator.validateValue(RegionCreateDto.class, RegionCreateDto.Fields.regionLevel, null)).isNotEmpty();
+            assertThat(validator.validateValue(RegionCreateDto.class, RegionCreateDto.Fields.regionLevel,
+                    RegionLevel.COUNTY.getValue() + 1)).isNotEmpty();
+            assertThat(validator.validateValue(RegionStatusDto.class, RegionStatusDto.Fields.status, EnableStatus.DISABLED.getValue())).isEmpty();
+            assertThat(validator.validateValue(RegionStatusDto.class, RegionStatusDto.Fields.status, UserSex.UNKNOWN.getValue())).isNotEmpty();
+            assertThat(validator.validateValue(UpdateUserProfileDto.class, UpdateUserProfileDto.Fields.sex, UserSex.UNKNOWN.getValue())).isEmpty();
+        }
+    }
+
     /** 允许省直管区县，停用的上级可回显旧记录，但不可新建下级。 */
     @Test
     void validatesRegionParentsAndStatus() {
-        SysRegion parent = new SysRegion().setId("110000").setRegionLevel(RegionConstants.PROVINCE)
-                .setSysRegionId(RegionConstants.ROOT).setStatus(RegionConstants.ENABLED);
-        SysRegion child = new SysRegion().setId("110101").setRegionLevel(RegionConstants.COUNTY).setSysRegionId(parent.getId());
+        SysRegion parent = new SysRegion().setId("110000").setRegionLevel(RegionLevel.PROVINCE.getValue())
+                .setSysRegionId(RegionConstants.ROOT).setStatus(EnableStatus.NORMAL.getValue());
+        SysRegion child = new SysRegion().setId("110101").setRegionLevel(RegionLevel.COUNTY.getValue()).setSysRegionId(parent.getId());
         assertThat(SysRegionServiceImplFacility.validateHierarchy(child, List.of(parent), true)).isFalse();
-        parent.setStatus(RegionConstants.DISABLED);
+        parent.setStatus(EnableStatus.DISABLED.getValue());
         assertThatThrownBy(() -> SysRegionServiceImplFacility.validateHierarchy(child, List.of(parent), true))
                 .hasMessageContaining("已停用");
         assertThat(SysRegionServiceImplFacility.validateHierarchy(child, List.of(parent, child), false)).isFalse();
@@ -54,7 +94,7 @@ class ResourceServiceTest {
         assertThat(key).matches(FileConstants.RESOURCE_OBJECT)
                 .isEqualTo(SysFileResourceServiceImplFacility.taskObjectKey(task, "23"))
                 .isNotEqualTo(SysFileResourceServiceImplFacility.taskObjectKey(task, "24"));
-        SysFileResource file = new SysFileResource().setSourceKey(FileConstants.RESOURCE).setObjectKey(key).setBucketName("test");
+        SysFileResource file = new SysFileResource().setSourceKey(FileSource.RESOURCE.getValue()).setObjectKey(key).setBucketName("test");
         SysFileResourceServiceImplFacility.verifyObject(file, true, "test");
         assertThatThrownBy(() -> SysFileResourceServiceImplFacility.verifyObject(file, true, "other"))
                 .isInstanceOf(ServiceException.class);
@@ -65,7 +105,7 @@ class ResourceServiceTest {
     void checksFileAccessAndPreview() {
         assertThatThrownBy(() -> SysFileResourceServiceImplFacility.checkAccess(2, 1, false)).hasMessageContaining("无权访问");
         assertThatThrownBy(() -> SysFileResourceServiceImplFacility.checkResourceUpload(true, false)).isInstanceOf(ServiceException.class);
-        assertThatThrownBy(() -> SysFileResourceServiceImplFacility.checkUpload(FileConstants.AVATAR, "x.jpg", "jpg"))
+        assertThatThrownBy(() -> SysFileResourceServiceImplFacility.checkUpload(FileSource.AVATAR.getValue(), "x.jpg", "jpg"))
                 .isInstanceOf(ServiceException.class);
         assertThat(SysFileResourceServiceImplFacility.previewType("jpg")).isEqualTo("image/jpeg");
         assertThatThrownBy(() -> SysFileResourceServiceImplFacility.previewType("zip")).isInstanceOf(ServiceException.class);
@@ -92,10 +132,10 @@ class ResourceServiceTest {
     /** 公告和头像引用图片的类型和大小均受限。 */
     @Test
     void validatesBusinessReferences() {
-        SysFileReferenceServiceImplFacility.checkImage(FileConstants.NOTICE, "image/jpeg", Constants.FILE_MAX_BYTES);
-        assertThatThrownBy(() -> SysFileReferenceServiceImplFacility.checkImage(FileConstants.AVATAR, "image/jpeg", 1L))
+        SysFileReferenceServiceImplFacility.checkImage(FileSource.NOTICE.getValue(), "image/jpeg", Constants.FILE_MAX_BYTES);
+        assertThatThrownBy(() -> SysFileReferenceServiceImplFacility.checkImage(FileSource.AVATAR.getValue(), "image/jpeg", 1L))
                 .hasMessageContaining("格式");
-        assertThatThrownBy(() -> SysFileReferenceServiceImplFacility.checkImage(FileConstants.NOTICE, "image/png", 0L))
+        assertThatThrownBy(() -> SysFileReferenceServiceImplFacility.checkImage(FileSource.NOTICE.getValue(), "image/png", 0L))
                 .hasMessageContaining("大小");
         assertThatThrownBy(() -> SysFileReferenceServiceImplFacility.requireReadable(List.of())).hasMessageContaining("无权查看");
     }

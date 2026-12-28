@@ -28,16 +28,6 @@ public class R<T> implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 成功
-     */
-    public static final int SUCCESS = ErrorCodeEnums.SUCCESS.getValue();
-
-    /**
-     * 失败
-     */
-    public static final int FAIL = ErrorCodeEnums.FAIL.getValue();
-
-    /**
      * 业务状态码，200 表示成功，其他值结合 msg 判断原因
      *
      * @see com.ruoyi.common.enums.ErrorCodeEnums
@@ -86,7 +76,7 @@ public class R<T> implements Serializable {
      * @return 业务码为 200 的成功响应
      */
     public static <T> R<T> ok() {
-        return restResult(null, SUCCESS, "操作成功");
+        return restResult(null, ErrorCodeEnums.SUCCESS.getValue(), ErrorCodeEnums.SUCCESS.getLabel());
     }
 
     /**
@@ -97,7 +87,7 @@ public class R<T> implements Serializable {
      * @return 业务码为 200 的成功响应
      */
     public static <T> R<T> ok(T data) {
-        return restResult(data, SUCCESS, "操作成功");
+        return restResult(data, ErrorCodeEnums.SUCCESS.getValue(), ErrorCodeEnums.SUCCESS.getLabel());
     }
 
     /**
@@ -109,7 +99,7 @@ public class R<T> implements Serializable {
      * @return 业务码为 200 的成功响应
      */
     public static <T> R<T> ok(T data, String msg) {
-        return restResult(data, SUCCESS, msg);
+        return restResult(data, ErrorCodeEnums.SUCCESS.getValue(), msg);
     }
 
     /**
@@ -119,7 +109,7 @@ public class R<T> implements Serializable {
      * @return 使用默认失败码的失败响应
      */
     public static <T> R<T> no() {
-        return restResult(null, FAIL, "操作失败");
+        return restResult(null, ErrorCodeEnums.FAIL.getValue(), ErrorCodeEnums.FAIL.getLabel());
     }
 
     /**
@@ -130,7 +120,7 @@ public class R<T> implements Serializable {
      * @return 使用默认失败码的失败响应
      */
     public static <T> R<T> no(String msg) {
-        return restResult(null, FAIL, msg);
+        return restResult(null, ErrorCodeEnums.FAIL.getValue(), msg);
     }
 
     /**
@@ -141,7 +131,7 @@ public class R<T> implements Serializable {
      * @return 使用默认失败码的失败响应
      */
     public static <T> R<T> no(T data) {
-        return restResult(data, FAIL, "操作失败");
+        return restResult(data, ErrorCodeEnums.FAIL.getValue(), ErrorCodeEnums.FAIL.getLabel());
     }
 
     /**
@@ -153,7 +143,7 @@ public class R<T> implements Serializable {
      * @return 使用默认失败码的失败响应
      */
     public static <T> R<T> no(T data, String msg) {
-        return restResult(data, FAIL, msg);
+        return restResult(data, ErrorCodeEnums.FAIL.getValue(), msg);
     }
 
     /**
@@ -204,6 +194,6 @@ public class R<T> implements Serializable {
      * @return 响应非空且业务码为 200 时返回 true
      */
     public static <T> Boolean isSuccess(R<T> ret) {
-        return R.SUCCESS == ret.getCode();
+        return ErrorCodeEnums.SUCCESS.getValue() == ret.getCode();
     }
 }

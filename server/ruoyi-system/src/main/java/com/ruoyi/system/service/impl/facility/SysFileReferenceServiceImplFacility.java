@@ -2,8 +2,9 @@ package com.ruoyi.system.service.impl.facility;
 
 import cn.hutool.core.util.StrUtil;
 import com.ruoyi.common.constant.Constants;
-import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
+import com.ruoyi.common.enums.FileBusinessType;
+import com.ruoyi.common.enums.FileSource;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
 import lombok.experimental.UtilityClass;
@@ -34,7 +35,7 @@ public class SysFileReferenceServiceImplFacility {
      * @throws ServiceException 头像地址无效
      */
     public void checkAvatar(String type, boolean missing) {
-        if (missing && FileConstants.AVATAR.equals(type)) {
+        if (missing && FileBusinessType.AVATAR.getValue().equals(type)) {
             throw new ServiceException("头像地址不正确");
         }
     }
@@ -62,7 +63,7 @@ public class SysFileReferenceServiceImplFacility {
      */
     public void checkImage(String sourceKey, String type, long size) {
         if (!StrUtil.startWithIgnoreCase(type, "image/")
-                || FileConstants.AVATAR.equals(sourceKey) && !MimeTypeUtils.IMAGE_PNG.equalsIgnoreCase(type)) {
+                || FileSource.AVATAR.getValue().equals(sourceKey) && !MimeTypeUtils.IMAGE_PNG.equalsIgnoreCase(type)) {
             throw new ServiceException("文件格式不正确");
         }
         if (size < 1 || size > Constants.FILE_MAX_BYTES) {

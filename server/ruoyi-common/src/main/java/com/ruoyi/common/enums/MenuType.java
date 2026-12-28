@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,11 +9,11 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum MenuType implements IEnums<String, String> {
     /** 目录（M） */
-    DIRECTORY("目录", UserConstants.TYPE_DIR),
+    DIRECTORY("目录", "M"),
     /** 菜单（C） */
-    MENU("菜单", UserConstants.TYPE_MENU),
+    MENU("菜单", "C"),
     /** 按钮（F） */
-    BUTTON("按钮", UserConstants.TYPE_BUTTON);
+    BUTTON("按钮", "F");
 
     /** 枚举项的中文显示名称 */
     private final String label;

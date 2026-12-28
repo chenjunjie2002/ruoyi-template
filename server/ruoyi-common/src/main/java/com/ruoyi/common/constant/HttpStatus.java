@@ -7,11 +7,6 @@ package com.ruoyi.common.constant;
  */
 public class HttpStatus {
     /**
-     * 操作成功
-     */
-    public static final int SUCCESS = 200;
-
-    /**
      * 对象创建成功
      */
     public static final int CREATED = 201;
@@ -67,11 +62,6 @@ public class HttpStatus {
      * 不支持的数据，媒体类型
      */
     public static final int UNSUPPORTED_TYPE = 415;
-
-    /**
-     * 系统内部错误
-     */
-    public static final int ERROR = 500;
 
     /**
      * 接口未实现

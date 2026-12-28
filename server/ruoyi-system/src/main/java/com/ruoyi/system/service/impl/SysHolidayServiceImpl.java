@@ -1,12 +1,12 @@
 package com.ruoyi.system.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.converter.SysHolidayConverter;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
 import com.ruoyi.common.core.domain.vo.HolidayCalendarVo;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.feign.HolidayFeign;
 import com.ruoyi.system.mapper.SysHolidayMapper;
@@ -62,7 +62,7 @@ public class SysHolidayServiceImpl extends ServiceImpl<SysHolidayMapper, SysHoli
                 baseMapper.ensureDays(SysHolidayConverter.localDays(year));
             }
             List<SysHoliday> locked = baseMapper.lockSchedule(year);
-            if (locked.stream().filter((SysHoliday day) -> Constants.NOT_DELETED.equals(day.getDelFlag())
+            if (locked.stream().filter((SysHoliday day) -> DeleteFlag.ACTIVE.getValue().equals(day.getDelFlag())
                     && day.getHolidayDate().getYear() == year).count() != length) {
                 throw new ServiceException(HOLIDAY_SYNC_CONFLICT);
             }

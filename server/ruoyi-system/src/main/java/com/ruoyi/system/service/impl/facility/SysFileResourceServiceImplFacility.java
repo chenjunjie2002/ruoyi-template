@@ -11,6 +11,7 @@ import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.dto.FileQueryDto;
 import com.ruoyi.common.core.domain.entity.SysFileResource;
+import com.ruoyi.common.enums.FileSource;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.file.FileUtils;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
@@ -34,8 +35,8 @@ public class SysFileResourceServiceImplFacility {
     public String uploadBase(String userId, String source, String uploadId, Long size, String fileName) {
         String id = uploadId == null ? IdUtil.fastSimpleUUID() : DigestUtil.sha256Hex(userId + "/" + source
                 + "/" + uploadId + "/" + size + "/" + fileName).substring(0, FileConstants.UPLOAD_ID_LENGTH);
-        String prefix = FileConstants.AVATAR.equals(source) ? Constants.FILE_AVATAR_PREFIX : Constants.FILE_UPLOAD_PREFIX;
-        return (FileConstants.RESOURCE.equals(source) ? FileConstants.RESOURCE_PREFIX : prefix) + userId + "/" + id;
+        String prefix = FileSource.AVATAR.getValue().equals(source) ? Constants.FILE_AVATAR_PREFIX : Constants.FILE_UPLOAD_PREFIX;
+        return (FileSource.RESOURCE.getValue().equals(source) ? FileConstants.RESOURCE_PREFIX : prefix) + userId + "/" + id;
     }
 
     /**
@@ -56,7 +57,7 @@ public class SysFileResourceServiceImplFacility {
         if (StrUtil.isBlank(id) || StrUtil.isBlank(name) || size == null) {
             throw new ServiceException("上传任务信息不完整", HttpStatus.BAD_REQUEST);
         }
-        return uploadBase(userId, FileConstants.RESOURCE, id, size, name) + "/" + name;
+        return uploadBase(userId, FileSource.RESOURCE.getValue(), id, size, name) + "/" + name;
     }
 
     /**
@@ -68,11 +69,11 @@ public class SysFileResourceServiceImplFacility {
      * @throws ServiceException 文件名或格式不符合要求
      */
     public void checkUpload(String source, String fileName, String ext) {
-        boolean avatar = FileConstants.AVATAR.equals(source);
+        boolean avatar = FileSource.AVATAR.getValue().equals(source);
         if (!ReUtil.isMatch(FileConstants.FILE_NAME_PATTERN, fileName)
                 || !ArrayUtil.contains(MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION, ext)
                 || avatar && !MimeTypeUtils.getExtension(MimeTypeUtils.IMAGE_PNG).equals(ext)
-                || FileConstants.NOTICE.equals(source) && !ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)) {
+                || FileSource.NOTICE.getValue().equals(source) && !ArrayUtil.contains(MimeTypeUtils.IMAGE_EXTENSION, ext)) {
             throw new ServiceException("文件名称或格式不正确");
         }
     }
@@ -124,7 +125,7 @@ public class SysFileResourceServiceImplFacility {
         if (!configured) {
             throw new ServiceException("文件存储配置不完整");
         }
-        boolean resource = FileConstants.RESOURCE.equals(file.getSourceKey());
+        boolean resource = FileSource.RESOURCE.getValue().equals(file.getSourceKey());
         if (!file.getBucketName().equals(bucket)
                 || !(resource ? FileConstants.RESOURCE_OBJECT : FileConstants.BUSINESS_OBJECT).matcher(file.getObjectKey()).matches()) {
             throw new ServiceException("该文件位于其他存储空间或路径无效");

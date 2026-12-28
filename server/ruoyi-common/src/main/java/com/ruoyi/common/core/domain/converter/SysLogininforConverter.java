@@ -1,12 +1,12 @@
 package com.ruoyi.common.core.domain.converter;
 
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.dto.SysLogininforExportDto;
 import com.ruoyi.common.core.domain.dto.SysLogininforListDto;
 import com.ruoyi.common.core.domain.entity.SysLogininfor;
 import com.ruoyi.common.core.domain.pojo.SysLogininforExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysLogininforQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysLogininforListVo;
+import com.ruoyi.common.enums.LoginStatus;
 import lombok.experimental.UtilityClass;
 
 /** 将登录日志筛选条件、列表项和导出行转换为各自的接口格式。 */
@@ -96,7 +96,8 @@ public class SysLogininforConverter {
         SysLogininforExportPojo row = new SysLogininforExportPojo();
         row.setInfoId(source.getId());
         row.setUserName(source.getUserName());
-        row.setStatus(Constants.SUCCESS.equals(source.getStatus()) ? "成功" : "失败");
+        row.setStatus(LoginStatus.SUCCESS.getValue().equals(source.getStatus())
+                ? LoginStatus.SUCCESS.getLabel() : LoginStatus.FAILURE.getLabel());
         row.setIpaddr(source.getIpaddr());
         row.setLoginLocation(source.getLoginLocation());
         row.setBrowser(source.getBrowser());

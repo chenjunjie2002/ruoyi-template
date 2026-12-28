@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,7 +9,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum YesNo implements IEnums<String, String> {
     /** 是（Y） */
-    YES("是", UserConstants.YES),
+    YES("是", "Y"),
     /** 否（N） */
     NO("否", "N");
 

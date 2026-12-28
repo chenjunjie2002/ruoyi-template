@@ -11,7 +11,6 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.annotation.DataScope;
-import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysPostConverter;
 import com.ruoyi.common.core.domain.converter.SysRoleConverter;
@@ -38,7 +37,11 @@ import com.ruoyi.common.core.domain.vo.SysUserDetailVo;
 import com.ruoyi.common.core.domain.vo.TestUserDetailVo;
 import com.ruoyi.common.core.domain.vo.TestUserListVo;
 import com.ruoyi.common.core.domain.vo.UpdateAvatarVo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.FileBusinessType;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.DateUtils;
@@ -75,8 +78,6 @@ import java.util.TreeSet;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.stream.Collectors;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 管理账号、个人资料、授权关系和用户导入。
@@ -335,7 +336,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = CREATE, idField = SysUser.Fields.id,
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.CREATE,
+            idField = SysUser.Fields.id,
             relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
     public int insertUser(SysUser user) {
         checkUserFields(user, true);
@@ -373,7 +375,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = UPDATE, idField = SysUser.Fields.id,
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.UPDATE,
+            idField = SysUser.Fields.id,
             relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds}, profile = true)
     public int updateUser(SysUser user) {
         SysUserServiceImplFacility.checkAllowed(user.getId());
@@ -408,7 +411,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = GRANT, relations = SysUser.Fields.roleIds)
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.GRANT,
+            relations = SysUser.Fields.roleIds)
     public void insertUserAuth(String userId, String[] roleIds, Integer version) {
         SysUserServiceImplFacility.checkAllowed(userId);
         checkUserDataScope(userId);
@@ -432,7 +436,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = CHANGE_STATUS, idField = SysUser.Fields.id)
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.CHANGE_STATUS,
+            idField = SysUser.Fields.id)
     public int updateUserStatus(SysUser user) {
         SysUserServiceImplFacility.checkAllowed(user.getId());
         checkUserDataScope(user.getId());
@@ -474,7 +479,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (userMapper.updateUserAvatar(user) == 0) {
             return false;
         }
-        fileReferences.replace(FileConstants.AVATAR, userId, avatar);
+        fileReferences.replace(FileBusinessType.AVATAR.getValue(), userId, avatar);
         return true;
     }
 
@@ -502,7 +507,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = RESET_PASSWORD, idField = SysUser.Fields.id)
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.RESET_PASSWORD,
+            idField = SysUser.Fields.id)
     public int resetPwd(SysUser user) {
         SysUserServiceImplFacility.checkAllowed(user.getId());
         checkUserDataScope(user.getId());
@@ -589,7 +595,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = DELETE, relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.DELETE,
+            relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
     public int deleteUserById(String userId) {
         SysUserServiceImplFacility.checkRemovable(SecurityUtils.getUserId(), userId);
         checkUserDataScope(userId);
@@ -599,7 +606,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         }
         userRoleMapper.deleteUserRoleByUserId(userId);
         userPostMapper.deleteUserPostByUserId(userId);
-        fileReferences.release(FileConstants.AVATAR, List.of(userId));
+        fileReferences.release(FileBusinessType.AVATAR.getValue(), List.of(userId));
         onlineService.invalidatePermissionsAfterCommit();
         return rows;
     }
@@ -612,7 +619,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = DELETE, relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.DELETE,
+            relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
     public int deleteUserByIds(String[] userIds) {
         SysUserServiceImplFacility.checkRemovable(SecurityUtils.getUserId(), userIds);
         checkUserDataScope(userIds);
@@ -622,7 +630,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         }
         userRoleMapper.deleteUserRole(userIds);
         userPostMapper.deleteUserPost(userIds);
-        fileReferences.release(FileConstants.AVATAR, List.of(userIds));
+        fileReferences.release(FileBusinessType.AVATAR.getValue(), List.of(userIds));
         onlineService.invalidatePermissionsAfterCommit();
         return rows;
     }
@@ -731,7 +739,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = USER, action = IMPORT, idField = SysUser.Fields.id, insertArgument = 1, batchArgument = 2)
+    @ChangeAudit(source = ChangeSource.USER, objectType = ChangeObjectType.USER, action = ChangeAction.IMPORT,
+            idField = SysUser.Fields.id, insertArgument = 1, batchArgument = 2)
     public int saveImportedUser(SysUser user, boolean insert, String eventId) {
         if (insert) {
             user.setId(IdWorker.getIdStr());

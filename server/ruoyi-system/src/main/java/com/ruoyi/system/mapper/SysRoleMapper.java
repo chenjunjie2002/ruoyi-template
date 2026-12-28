@@ -3,9 +3,9 @@ package com.ruoyi.system.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.pojo.SysRoleQueryPojo;
+import com.ruoyi.common.enums.DeleteFlag;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Arrays;
@@ -114,7 +114,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
     default int deleteRoleById(String roleId) {
         return update(new SysRole(), Wrappers.<SysRole>lambdaUpdate()
                 .eq(SysRole::getId, roleId)
-                .set(SysRole::getDelFlag, Constants.DELETED)
+                .set(SysRole::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysRole::getVersion, 1));
     }
 
@@ -127,7 +127,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
     default int deleteRoleByIds(String[] roleIds) {
         return update(new SysRole(), Wrappers.<SysRole>lambdaUpdate()
                 .in(SysRole::getId, Arrays.asList(roleIds))
-                .set(SysRole::getDelFlag, Constants.DELETED)
+                .set(SysRole::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysRole::getVersion, 1));
     }
 

@@ -16,6 +16,9 @@ import com.ruoyi.common.core.domain.entity.SysFileResource;
 import com.ruoyi.common.core.domain.pojo.FileAccessPojo;
 import com.ruoyi.common.core.domain.pojo.FilePagePojo;
 import com.ruoyi.common.core.domain.vo.FileReferenceVo;
+import com.ruoyi.common.enums.DeleteFlag;
+import com.ruoyi.common.enums.FileBusinessType;
+import com.ruoyi.common.enums.FileSource;
 import com.ruoyi.common.interf.IFileStorage;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.file.MimeTypeUtils;
@@ -158,7 +161,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         if (files.isEmpty()) {
             return;
         }
-        register(files, RESOURCE);
+        register(files, FileSource.RESOURCE.getValue());
     }
 
     /**
@@ -178,8 +181,8 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         List<SysFileResource> missing = files.stream().filter((SysFileResource f) -> !existing.contains(f.getObjectKey()))
                 .sorted(Comparator.comparing(SysFileResource::getObjectKey)).toList();
         // 已登记的公告图片可复用，重新提交头像时始终验证图片元数据。
-        if (AVATAR.equals(source) || NOTICE.equals(source)) {
-            (AVATAR.equals(source) ? files : missing).forEach(this::loadImageMetadata);
+        if (FileSource.AVATAR.getValue().equals(source) || FileSource.NOTICE.getValue().equals(source)) {
+            (FileSource.AVATAR.getValue().equals(source) ? files : missing).forEach(this::loadImageMetadata);
         }
         if (!missing.isEmpty()) {
             resourceMapper.registerObjects(missing);
@@ -219,7 +222,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         baseMapper.update(new SysFileReference(), Wrappers.<SysFileReference>lambdaUpdate()
                 .eq(SysFileReference::getBusinessType, businessType)
                 .in(SysFileReference::getBusinessId, businessIds)
-                .set(SysFileReference::getDelFlag, Constants.DELETED)
+                .set(SysFileReference::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysFileReference::getVersion, 1));
     }
 
@@ -237,7 +240,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
         String host = storage.getResourceHost() + "/";
         String uploadHost = storage.getUploadHost() + "/";
         Map<String, SysFileResource> files = new TreeMap<String, SysFileResource>();
-        List<String> urls = AVATAR.equals(type) ? List.of(content) : ReUtil.findAllGroup1(IMAGE_URL, content);
+        List<String> urls = FileBusinessType.AVATAR.getValue().equals(type) ? List.of(content) : ReUtil.findAllGroup1(IMAGE_URL, content);
         for (String url : urls) {
             String prefix = url.startsWith(host) ? host : uploadHost;
             if (!url.startsWith(prefix)) {
@@ -251,7 +254,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
             }
             String owner = match.group(2);
             boolean avatar = key.startsWith(Constants.FILE_AVATAR_PREFIX);
-            if (AVATAR.equals(type) && (!avatar || !owner.equals(id))) {
+            if (FileBusinessType.AVATAR.getValue().equals(type) && (!avatar || !owner.equals(id))) {
                 continue;
             }
             String name = match.group(4) != null ? match.group(4) : FileUtil.getName(key);
@@ -262,7 +265,7 @@ return baseMapper.insertOnDuplicateUpdateSelective(record);
             files.computeIfAbsent(key, (String ignored) -> new SysFileResource()
                     .setObjectKey(key).setFileName(avatar ? AVATAR_NAME : name)
                     .setExtension(extension).setSysUserId(owner)
-                    .setSourceKey(avatar ? AVATAR : NOTICE).setBucketName(storage.getBucket()));
+                    .setSourceKey(avatar ? FileSource.AVATAR.getValue() : FileSource.NOTICE.getValue()).setBucketName(storage.getBucket()));
         }
         SysFileReferenceServiceImplFacility.checkAvatar(type, files.isEmpty());
         if (files.isEmpty()) {

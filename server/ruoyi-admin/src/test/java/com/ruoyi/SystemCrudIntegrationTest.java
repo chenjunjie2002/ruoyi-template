@@ -20,6 +20,11 @@ import com.ruoyi.common.core.domain.pojo.SysOperLogExportPojo;
 import com.ruoyi.common.core.domain.pojo.SysOperLogQueryPojo;
 import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.LoginStatus;
+import com.ruoyi.common.enums.NoticeStatus;
+import com.ruoyi.common.enums.NoticeType;
+import com.ruoyi.common.enums.YesNo;
 import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.system.service.ISysLogininforService;
 import com.ruoyi.system.service.ISysNoticeReadService;
@@ -52,10 +57,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = RuoYiApplication.class, properties = "xxl.job.enabled=false")
 @Transactional
 class SystemCrudIntegrationTest {
-    /** 标识非内置参数的配置类型值。 */
-    private static final String CUSTOM_CONFIG = "N";
-    /** 公告对应的通知类型值。 */
-    private static final String ANNOUNCEMENT = "2";
     /** 获取模拟登录用户的服务。 */
     @Autowired private ISysUserService users;
     /** 系统参数维护服务。 */
@@ -91,7 +92,7 @@ class SystemCrudIntegrationTest {
     void deletedConfigKeysAndPostCodesCanBeReused() {
         for (int i = 0; i < 2; i++) {
             SysConfig config = new SysConfig().setConfigName("回归参数").setConfigKey("test.reuse")
-                    .setConfigValue("test").setConfigType(CUSTOM_CONFIG);
+                    .setConfigValue("test").setConfigType(YesNo.NO.getValue());
             configs.insertConfig(config);
             SysConfigQueryPojo query = new SysConfigQueryPojo().setConfigKey(config.getConfigKey());
             assertThat(configs.selectConfigList(query, new Page<SysConfig>(1, 10)).getTotal()).isOne();
@@ -99,7 +100,7 @@ class SystemCrudIntegrationTest {
             assertThat(configs.selectConfigList(query)).isEmpty();
 
             SysPost post = new SysPost().setPostCode("it_post").setPostName("回归岗位")
-                    .setPostSort(1).setStatus(UserConstants.NORMAL);
+                    .setPostSort(1).setStatus(EnableStatus.NORMAL.getValue());
             posts.insertPost(post);
             SysPostQueryPojo filter = new SysPostQueryPojo().setPostCode(post.getPostCode());
             assertThat(posts.selectPostList(filter, new Page<SysPost>(1, 10)).getTotal()).isOne();
@@ -113,8 +114,8 @@ class SystemCrudIntegrationTest {
     void repeatedReadsAreIdempotentAndFollowNoticeDeletion() {
         String userId = UserConstants.ADMIN_USER_ID;
         int unread = reads.selectUnreadCount(userId);
-        SysNotice notice = new SysNotice().setNoticeTitle("回归公告").setNoticeType(ANNOUNCEMENT)
-                .setNoticeContent("<p>隔离环境📣</p>").setStatus(UserConstants.NORMAL);
+        SysNotice notice = new SysNotice().setNoticeTitle("回归公告").setNoticeType(NoticeType.ANNOUNCEMENT.getValue())
+                .setNoticeContent("<p>隔离环境📣</p>").setStatus(NoticeStatus.NORMAL.getValue());
         notices.insertNotice(notice);
         String id = notice.getId();
         assertThat(notices.selectNoticeById(id).getNoticeContent()).isEqualTo(notice.getNoticeContent());
@@ -139,9 +140,9 @@ class SystemCrudIntegrationTest {
      */
     @Test
     void logExportsRespectSortOrderAndOnlyClearableRowsCanBeRemoved() throws IOException {
-        SysLogininfor login = new SysLogininfor().setUserName("log_it").setStatus(Constants.SUCCESS);
+        SysLogininfor login = new SysLogininfor().setUserName("log_it").setStatus(LoginStatus.SUCCESS.getValue());
         logins.insertLogininfor(login);
-        SysLogininforQueryPojo filter = new SysLogininforQueryPojo().setFilterInfoId(login.getId()).setStatus(Constants.SUCCESS);
+        SysLogininforQueryPojo filter = new SysLogininforQueryPojo().setFilterInfoId(login.getId()).setStatus(LoginStatus.SUCCESS.getValue());
         assertThat(logins.selectLogininforList(filter, new Page<SysLogininfor>(1, 10)).getTotal()).isOne();
         assertThat(logins.deleteLogininforByIds(new String[]{login.getId()})).isOne();
         assertThat(logins.selectLogininforList(filter)).isEmpty();

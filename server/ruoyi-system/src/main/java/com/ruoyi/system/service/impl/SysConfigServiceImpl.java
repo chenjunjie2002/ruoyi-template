@@ -6,11 +6,14 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
 import com.ruoyi.common.constant.CacheConstants;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysConfig;
 import com.ruoyi.common.core.domain.pojo.SysConfigQueryPojo;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.core.text.Convert;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
@@ -26,8 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 管理系统参数及其缓存。
@@ -121,7 +122,8 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = CONFIG, action = CREATE, idField = SysConfig.Fields.id)
+    @ChangeAudit(source = ChangeSource.CONFIG, objectType = ChangeObjectType.CONFIG, action = ChangeAction.CREATE,
+            idField = SysConfig.Fields.id)
     public int insertConfig(SysConfig config) {
         SysConfigServiceImplFacility.checkUnique(config, findByKey(config.getConfigKey()), true);
         int rows = baseMapper.insert(config);
@@ -141,7 +143,8 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = CONFIG, action = UPDATE, idField = SysConfig.Fields.id)
+    @ChangeAudit(source = ChangeSource.CONFIG, objectType = ChangeObjectType.CONFIG, action = ChangeAction.UPDATE,
+            idField = SysConfig.Fields.id)
     public int updateConfig(SysConfig config) {
         SysConfigServiceImplFacility.checkUnique(config, findByKey(config.getConfigKey()), false);
         SysConfig current = getById(config.getId());
@@ -177,7 +180,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = CONFIG, action = DELETE)
+    @ChangeAudit(source = ChangeSource.CONFIG, objectType = ChangeObjectType.CONFIG, action = ChangeAction.DELETE)
     public void deleteConfigByIds(String[] configIds) {
         if (configIds == null || configIds.length == 0 || Arrays.stream(configIds).anyMatch(StrUtil::isBlank)) {
             throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
@@ -187,7 +190,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
         SysConfigServiceImplFacility.checkRemovable(configs);
         int rows = baseMapper.update(new SysConfig(), Wrappers.<SysConfig>lambdaUpdate()
                 .in(SysConfig::getId, ids)
-                .set(SysConfig::getDelFlag, Constants.DELETED)
+                .set(SysConfig::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysConfig::getVersion, 1));
         if (rows != ids.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);

@@ -6,10 +6,13 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysUserPost;
 import com.ruoyi.common.core.domain.pojo.SysPostQueryPojo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysPostMapper;
@@ -22,8 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 管理岗位及用户的岗位选择信息。
@@ -109,7 +110,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = POST, action = DELETE)
+    @ChangeAudit(source = ChangeSource.POST, objectType = ChangeObjectType.POST, action = ChangeAction.DELETE)
     public int deletePostById(String postId) {
         return deletePostByIds(new String[]{postId});
     }
@@ -122,7 +123,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = POST, action = DELETE)
+    @ChangeAudit(source = ChangeSource.POST, objectType = ChangeObjectType.POST, action = ChangeAction.DELETE)
     public int deletePostByIds(String[] postIds) {
         if (postIds == null || postIds.length == 0 || Arrays.stream(postIds).anyMatch(StrUtil::isBlank)) {
             throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
@@ -137,7 +138,7 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
         SysPostServiceImplFacility.checkRemovable(posts, assigned);
         int rows = baseMapper.update(new SysPost(), Wrappers.<SysPost>lambdaUpdate()
                 .in(SysPost::getId, ids)
-                .set(SysPost::getDelFlag, Constants.DELETED)
+                .set(SysPost::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysPost::getVersion, 1));
         if (rows != ids.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
@@ -153,7 +154,8 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = POST, action = CREATE, idField = SysPost.Fields.id)
+    @ChangeAudit(source = ChangeSource.POST, objectType = ChangeObjectType.POST, action = ChangeAction.CREATE,
+            idField = SysPost.Fields.id)
     public int insertPost(SysPost post) {
         checkUnique(post, true);
         int rows = baseMapper.insert(post);
@@ -171,7 +173,8 @@ public class SysPostServiceImpl extends ServiceImpl<SysPostMapper, SysPost> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = POST, action = UPDATE, idField = SysPost.Fields.id)
+    @ChangeAudit(source = ChangeSource.POST, objectType = ChangeObjectType.POST, action = ChangeAction.UPDATE,
+            idField = SysPost.Fields.id)
     public int updatePost(SysPost post) {
         checkUnique(post, false);
         if (post.getVersion() == null || baseMapper.updateById(post) != 1) {

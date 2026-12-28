@@ -1,10 +1,10 @@
 package com.ruoyi.common.core.domain.converter;
 
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.domain.entity.SysHoliday;
 import com.ruoyi.common.core.domain.entity.SysHolidayEvent;
 import com.ruoyi.common.core.domain.pojo.HolidaySchedulePojo;
 import com.ruoyi.common.core.domain.vo.HolidayCalendarVo;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.HolidayDayType;
 import com.ruoyi.common.enums.HolidayEventType;
 import lombok.experimental.UtilityClass;
@@ -64,7 +64,7 @@ public class SysHolidayConverter {
         SysHoliday row = new SysHoliday().setScheduleYear(year).setHolidayDate(date).setDayType(type.getValue())
                 .setIsWeekend(isWeekend(date));
         row.setVersion(0);
-        row.setDelFlag(Constants.NOT_DELETED);
+        row.setDelFlag(DeleteFlag.ACTIVE.getValue());
         return row;
     }
 
@@ -89,9 +89,9 @@ public class SysHolidayConverter {
             SysHoliday current = schedule.get(old.getHolidayDate());
             if (current != null) {
                 current.setId(old.getId());
-            } else if (Constants.NOT_DELETED.equals(old.getDelFlag())) {
+            } else if (DeleteFlag.ACTIVE.getValue().equals(old.getDelFlag())) {
                 // 公告撤回上年十二月的安排，不改变原年度的记录。
-                old.setDelFlag(Constants.DELETED);
+                old.setDelFlag(DeleteFlag.DELETED.getValue());
                 schedule.put(old.getHolidayDate(), old);
             }
         }

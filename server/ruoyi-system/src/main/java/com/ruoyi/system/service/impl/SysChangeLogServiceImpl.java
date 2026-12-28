@@ -3,7 +3,6 @@ package com.ruoyi.system.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysChangeLog;
 import com.ruoyi.common.core.domain.entity.SysRole;
@@ -13,6 +12,8 @@ import com.ruoyi.common.core.domain.pojo.DataScopePojo;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
 import com.ruoyi.common.core.domain.vo.SysChangeOptionsVo;
 import com.ruoyi.common.core.page.PageRes;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.UserStatus;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.mapper.SysChangeLogMapper;
 import com.ruoyi.system.mapper.SysUserMapper;
@@ -123,7 +124,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
         SysUser user = new LambdaQueryChainWrapper<SysUser>(userMapper)
                 .select(SysUser::getId, SysUser::getSysDeptId)
                 .eq(SysUser::getId, SecurityUtils.getUserId())
-                .eq(SysUser::getStatus, UserConstants.NORMAL).one();
+                .eq(SysUser::getStatus, UserStatus.OK.getValue()).one();
         SysChangeLogServiceImplFacility.requireAccess(user != null);
         List<SysRole> roles = baseMapper.selectViewerRoles(user.getId());
         Set<String> permissions = menuService.selectRolePermissions(roles);
@@ -165,7 +166,7 @@ return baseMapper.insertOrUpdateWithBLOBs(record);
         boolean admin = viewer.getUser().isAdmin();
         Set<String> allowed = SysChangeLogServiceImplFacility.visibleObjects(viewer).keySet();
         SysChangeLogServiceImplFacility.checkQuery(changeLogQueryDto, allowed);
-        List<String> menuRoles = !admin && allowed.contains(MENU)
+        List<String> menuRoles = !admin && allowed.contains(ChangeObjectType.MENU.getValue())
                 ? viewer.getUser().getRoles().stream().filter((SysRole role) -> !role.isAdmin()).map(SysRole::getId).toList()
                 : null;
         IPage<SysChangeLogVo> page = changeLogQueryDto.toPage();

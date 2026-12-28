@@ -629,7 +629,7 @@
 
   <!-- 部门迁移会重写子部门祖级列表，启用部门也可能启用上级。 -->
   <select id="selectAffectedDeptIds" resultType="java.lang.String">
-    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     SELECT d.id FROM sys_dept d
     WHERE d.del_flag = #{active} AND (d.id = #{deptId} OR FIND_IN_SET(#{deptId}, d.ancestors)
           OR d.id = #{parentId} OR FIND_IN_SET(d.id, (
@@ -643,9 +643,9 @@
   </select>
 
   <select id="selectAuditObjects" resultType="java.util.LinkedHashMap">
-    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+    <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
     <choose>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@USER">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@USER.value">
         SELECT u.id AS objectId, u.user_name AS objectName, u.user_name AS userName,
                u.nick_name AS nickName, u.user_type AS userType, u.sys_dept_id AS sysDeptId,
                (SELECT d.dept_name FROM sys_dept d WHERE d.id = u.sys_dept_id AND d.del_flag = #{active}) AS deptName,
@@ -653,7 +653,7 @@
         FROM sys_user u WHERE u.del_flag = #{active} AND u.id IN <include refid="auditIds"/>
         ORDER BY u.id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@ROLE">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@ROLE.value">
         SELECT id AS objectId, role_name AS objectName, role_name AS roleName,
                role_key AS roleKey, role_sort AS roleSort, data_scope AS dataScope,
                menu_check_strictly AS menuCheckStrictly, dept_check_strictly AS deptCheckStrictly,
@@ -661,7 +661,7 @@
         FROM sys_role WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@MENU">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@MENU.value">
         SELECT id AS objectId, menu_name AS objectName, menu_name AS menuName,
                sys_menu_id AS parentId, order_num AS orderNum, path, component, `query` AS `query`,
                route_name AS routeName, is_frame AS isFrame, is_cache AS isCache,
@@ -669,26 +669,26 @@
         FROM sys_menu WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@DEPT">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@DEPT.value">
         SELECT id AS objectId, dept_name AS objectName, dept_name AS deptName,
                sys_dept_id AS parentId, ancestors, order_num AS orderNum, leader, phone, email,
                status
         FROM sys_dept WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@POST">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@POST.value">
         SELECT id AS objectId, post_name AS objectName, post_code AS postCode,
                post_name AS postName, post_sort AS postSort, status, remark
         FROM sys_post WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@DICT">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@DICT.value">
         SELECT id AS objectId, dict_name AS objectName, dict_name AS dictName,
                dict_type AS dictType, status, remark
         FROM sys_dict_type WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@DATA">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@DATA.value">
         SELECT id AS objectId, dict_label AS objectName, dict_sort AS dictSort,
                dict_label AS dictLabel, dict_value AS dictValue, (SELECT t.dict_type FROM sys_dict_type t WHERE t.id = sys_dict_data.sys_dict_type_id AND t.del_flag = #{active}) AS dictType,
                css_class AS cssClass, list_class AS listClass, is_default AS isDefault, status,
@@ -696,14 +696,14 @@
         FROM sys_dict_data WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@CONFIG">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@CONFIG.value">
         SELECT id AS objectId, config_name AS objectName, config_name AS configName,
                config_key AS configKey, config_value AS configValue, config_type AS configType,
                remark
         FROM sys_config WHERE del_flag = #{active} AND id IN <include refid="auditIds"/>
         ORDER BY id FOR UPDATE
       </when>
-      <when test="objectType == @com.ruoyi.common.constant.ChangeLogConstants@NOTICE">
+      <when test="objectType == @com.ruoyi.common.enums.ChangeObjectType@NOTICE.value">
         SELECT id AS objectId, notice_title AS objectName, notice_title AS noticeTitle,
                notice_type AS noticeType, CONVERT(notice_content USING utf8mb4) AS noticeContent,
                status, remark
@@ -745,8 +745,8 @@
 
   <!-- 实时核对所持角色与权限。一次取完涉及角色，避免逐个角色查询或依赖登录时的授权缓存。 -->
   <select id="selectViewerRoles" resultType="com.ruoyi.common.core.domain.entity.SysRole">
-    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    <bind name="roleNormal" value="@com.ruoyi.common.constant.UserConstants@ROLE_NORMAL"/>
+    <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+    <bind name="roleNormal" value="@com.ruoyi.common.enums.EnableStatus@NORMAL.value"/>
     SELECT r.id, r.data_scope AS dataScope, r.status
     FROM sys_user_role ur INNER JOIN sys_role r ON r.id = ur.sys_role_id
     WHERE ur.del_flag = #{active} AND ur.sys_user_id = #{userId} AND r.del_flag = #{active} AND r.status = #{roleNormal}
@@ -801,7 +801,7 @@
       AND JSON_CONTAINS_PATH(c.changes, 'one', CONCAT('$.', #{query.fieldKey}))
     </if>
     <choose>
-      <when test="query.objectType == @com.ruoyi.common.constant.ChangeLogConstants@ROLE and query.objectId != null">
+      <when test="query.objectType == @com.ruoyi.common.enums.ChangeObjectType@ROLE.value and query.objectId != null">
         AND ((c.object_type = #{roleKind} AND c.object_id = #{query.objectId}) OR c.sys_role_id = #{query.objectId})
       </when>
       <otherwise>
@@ -853,17 +853,17 @@
 
   <!-- 先裁剪对象再统计、分页。已删除对象的摘要不能通过按字段或编号检索推断历史。 -->
   <select id="selectChanges" resultType="com.ruoyi.common.core.domain.vo.SysChangeLogVo">
-    <bind name="active" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
-    <bind name="userKind" value="@com.ruoyi.common.constant.ChangeLogConstants@USER"/>
-    <bind name="roleKind" value="@com.ruoyi.common.constant.ChangeLogConstants@ROLE"/>
-    <bind name="menuKind" value="@com.ruoyi.common.constant.ChangeLogConstants@MENU"/>
-    <bind name="deptKind" value="@com.ruoyi.common.constant.ChangeLogConstants@DEPT"/>
-    <bind name="postKind" value="@com.ruoyi.common.constant.ChangeLogConstants@POST"/>
-    <bind name="dictKind" value="@com.ruoyi.common.constant.ChangeLogConstants@DICT"/>
-    <bind name="dataKind" value="@com.ruoyi.common.constant.ChangeLogConstants@DATA"/>
-    <bind name="configKind" value="@com.ruoyi.common.constant.ChangeLogConstants@CONFIG"/>
-    <bind name="noticeKind" value="@com.ruoyi.common.constant.ChangeLogConstants@NOTICE"/>
-    <bind name="deleteAction" value="@com.ruoyi.common.constant.ChangeLogConstants@DELETE"/>
+    <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+    <bind name="userKind" value="@com.ruoyi.common.enums.ChangeObjectType@USER.value"/>
+    <bind name="roleKind" value="@com.ruoyi.common.enums.ChangeObjectType@ROLE.value"/>
+    <bind name="menuKind" value="@com.ruoyi.common.enums.ChangeObjectType@MENU.value"/>
+    <bind name="deptKind" value="@com.ruoyi.common.enums.ChangeObjectType@DEPT.value"/>
+    <bind name="postKind" value="@com.ruoyi.common.enums.ChangeObjectType@POST.value"/>
+    <bind name="dictKind" value="@com.ruoyi.common.enums.ChangeObjectType@DICT.value"/>
+    <bind name="dataKind" value="@com.ruoyi.common.enums.ChangeObjectType@DATA.value"/>
+    <bind name="configKind" value="@com.ruoyi.common.enums.ChangeObjectType@CONFIG.value"/>
+    <bind name="noticeKind" value="@com.ruoyi.common.enums.ChangeObjectType@NOTICE.value"/>
+    <bind name="deleteAction" value="@com.ruoyi.common.enums.ChangeAction@DELETE.value"/>
     SELECT MAX(v.actor_name) AS actorName, MAX(v.create_time) AS createTime, MAX(v.action_key) AS actionKey,
            IF(v.summary_only = 0, v.event_id, NULL) AS eventId,
            IF(v.summary_only = 0, MAX(v.sys_user_id), NULL) AS actorId,

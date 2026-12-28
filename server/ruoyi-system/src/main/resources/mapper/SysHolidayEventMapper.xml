@@ -364,8 +364,8 @@
 
   <!-- 已撤回的同名事件可以复用原编号。自动同步不触碰自定义事件。 -->
   <select id="lockEvents" resultMap="BaseResultMap">
-    <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-    <bind name="retired" value="@com.ruoyi.common.constant.Constants@DELETED"/>
+    <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+    <bind name="retired" value="@com.ruoyi.common.enums.DeleteFlag@DELETED.value"/>
     <bind name="_holidayIds" value="@java.util.Objects@requireNonNull((holidayIds != null and !holidayIds.isEmpty) ? holidayIds : null, 'Collection must not be empty')" />
     SELECT <include refid="Base_Column_List"/>
     FROM sys_holiday_event

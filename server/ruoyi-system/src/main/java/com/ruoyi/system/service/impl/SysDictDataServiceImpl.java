@@ -3,10 +3,13 @@ package com.ruoyi.system.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.domain.pojo.SysDictDataQueryPojo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DictUtils;
@@ -26,8 +29,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /** 维护字典数据与所属类型的关联，同步更新选项缓存。 */
 @Service
@@ -88,7 +89,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      */
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    @ChangeAudit(source = DICT, objectType = DATA, action = DELETE)
+    @ChangeAudit(source = ChangeSource.DICT, objectType = ChangeObjectType.DATA, action = ChangeAction.DELETE)
     public void deleteDictDataByIds(String[] dictCodes) {
         List<String> ids = Arrays.stream(dictCodes).distinct().toList();
         List<SysDictData> records = baseMapper.selectByIdsWithType(ids);
@@ -112,7 +113,8 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      */
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    @ChangeAudit(source = DICT, objectType = DATA, action = CREATE, idField = SysDictData.Fields.id)
+    @ChangeAudit(source = ChangeSource.DICT, objectType = ChangeObjectType.DATA, action = ChangeAction.CREATE,
+            idField = SysDictData.Fields.id)
     public int insertDictData(SysDictData data) {
         SysDictType type = dictTypeMapper.lockByType(data.getDictType());
         SysDictDataServiceImplFacility.bindType(data, type);
@@ -136,7 +138,8 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      */
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    @ChangeAudit(source = DICT, objectType = DATA, action = UPDATE, idField = SysDictData.Fields.id)
+    @ChangeAudit(source = ChangeSource.DICT, objectType = ChangeObjectType.DATA, action = ChangeAction.UPDATE,
+            idField = SysDictData.Fields.id)
     public int updateDictData(SysDictData data) {
         SysDictData original = baseMapper.selectById(data.getId());
         if (original == null || !original.getVersion().equals(data.getVersion())) {
@@ -179,7 +182,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
      * @param types 待刷新的字典类型标识列表
      */
     private void refreshDictCache(List<String> types) {
-        Map<String, List<SysDictData>> entries = baseMapper.selectEnabledByTypes(types, UserConstants.DICT_NORMAL)
+        Map<String, List<SysDictData>> entries = baseMapper.selectEnabledByTypes(types, EnableStatus.NORMAL.getValue())
                 .stream().collect(Collectors.groupingBy(SysDictData::getDictType));
         SpringUtils.afterCommit(() -> types.forEach((String type) ->
                 DictUtils.setDictCache(type, entries.getOrDefault(type, List.of()))));

@@ -5,7 +5,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 <mapper namespace="com.ruoyi.system.mapper.SysConfigMapper">
 
     <select id="selectConfigList" resultMap="BaseResultMap">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT <include refid="Base_Column_List"/>
         FROM sys_config
         WHERE del_flag = #{active}
@@ -70,7 +70,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="lockForRemoval" resultMap="BaseResultMap">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT <include refid="Base_Column_List"/>
         FROM sys_config
         WHERE del_flag = #{active}

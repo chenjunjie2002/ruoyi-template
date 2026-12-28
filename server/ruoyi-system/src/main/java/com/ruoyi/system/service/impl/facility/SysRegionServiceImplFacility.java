@@ -3,7 +3,9 @@ package com.ruoyi.system.service.impl.facility;
 import cn.hutool.core.util.ReUtil;
 import com.ruoyi.common.core.domain.dto.RegionCreateDto;
 import com.ruoyi.common.core.domain.entity.SysRegion;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.RegionLevel;
 import com.ruoyi.common.exception.ServiceException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -98,8 +100,8 @@ public class SysRegionServiceImplFacility {
         // 停用路径仍可用于原有记录的回显、改名，不允许后续新增或迁入。
         if (parent != null && (current == null || !parent.getId().equals(current.getSysRegionId()))) {
             boolean activePath = ROOT.equals(parent.getSysRegionId()) || rows.stream()
-                    .anyMatch((SysRegion row) -> row.getId().equals(parent.getSysRegionId()) && ENABLED.equals(row.getStatus()));
-            if (!ENABLED.equals(parent.getStatus()) || !activePath) {
+                    .anyMatch((SysRegion row) -> row.getId().equals(parent.getSysRegionId()) && EnableStatus.NORMAL.getValue().equals(row.getStatus()));
+            if (!EnableStatus.NORMAL.getValue().equals(parent.getStatus()) || !activePath) {
                 throw new ServiceException(ErrorCodeEnums.REGION_PARENT_NOT_FOUND).setMessage("上级地区已停用，请重新选择");
             }
         }
@@ -126,7 +128,7 @@ public class SysRegionServiceImplFacility {
      * @throws ServiceException 上级缺失、自引用或行政级别不符合要求
      */
     private void checkParent(SysRegion region, SysRegion parent) {
-        if (region.getRegionLevel() == PROVINCE) {
+        if (RegionLevel.PROVINCE.getValue().equals(region.getRegionLevel())) {
             if (!ROOT.equals(region.getSysRegionId())) {
                 throw new ServiceException(ErrorCodeEnums.REGION_PROVINCE_HAS_PARENT);
             }

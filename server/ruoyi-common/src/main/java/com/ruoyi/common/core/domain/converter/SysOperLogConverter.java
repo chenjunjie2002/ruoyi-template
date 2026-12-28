@@ -1,6 +1,5 @@
 package com.ruoyi.common.core.domain.converter;
 
-import com.ruoyi.common.constant.OperLogConstants;
 import com.ruoyi.common.core.domain.dto.SysOperLogExportDto;
 import com.ruoyi.common.core.domain.dto.SysOperLogListDto;
 import com.ruoyi.common.core.domain.entity.SysOperLog;
@@ -11,9 +10,12 @@ import com.ruoyi.common.core.domain.vo.SysOperLogListVo;
 import com.ruoyi.common.core.domain.vo.SysOperLogTraceVo;
 import com.ruoyi.common.enums.BusinessStatus;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.enums.LogSource;
 import com.ruoyi.common.enums.OperatorType;
 import com.ruoyi.common.interf.IEnums;
 import lombok.experimental.UtilityClass;
+
+import java.io.Serializable;
 
 /** 转换操作日志筛选条件、列表摘要、完整报文及调用链节点。 */
 @UtilityClass
@@ -223,12 +225,7 @@ public class SysOperLogConverter {
         row.setTraceId(source.getTraceId());
         row.setParentOperId(source.getParentSysOperLogId());
         row.setPreviousOperId(source.getPreviousSysOperLogId());
-        row.setLogSource(switch (source.getLogSource()) {
-            case OperLogConstants.CONTROLLER -> "Controller";
-            case OperLogConstants.FEIGN -> "Feign";
-            case OperLogConstants.XXL_JOB -> "定时任务";
-            case null, default -> source.getLogSource();
-        });
+        row.setLogSource(label(LogSource.values(), source.getLogSource()));
         row.setServiceName(source.getServiceName());
         row.setHttpStatus(source.getHttpStatus());
         row.setBusinessCode(source.getBusinessCode());
@@ -249,14 +246,15 @@ public class SysOperLogConverter {
     }
 
     /**
-     * 按数值查找枚举的展示文本。
+     * 按业务编码查找枚举的展示文本。
      *
+     * @param <V> 枚举的编码类型
      * @param types 可选的枚举项
      * @param value 待转换的业务编码
-     * @return 匹配的名称，未知编码保留数值文本，空编码返回 null
+     * @return 匹配的名称，未知编码保留原始文本，空编码返回 null
      */
-    private String label(IEnums<String, Integer>[] types, Integer value) {
-        for (IEnums<String, Integer> type : types) {
+    private <V extends Serializable> String label(IEnums<String, V>[] types, V value) {
+        for (IEnums<String, V> type : types) {
             if (type.getValue().equals(value)) {
                 return type.getLabel();
             }

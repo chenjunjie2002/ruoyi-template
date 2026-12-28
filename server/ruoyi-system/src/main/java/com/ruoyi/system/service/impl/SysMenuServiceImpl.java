@@ -16,7 +16,14 @@ import com.ruoyi.common.core.domain.vo.MetaVo;
 import com.ruoyi.common.core.domain.vo.RouterVo;
 import com.ruoyi.common.core.domain.vo.SysMenuTreeVo;
 import com.ruoyi.common.core.domain.vo.SysRoleMenuTreeVo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.MenuCache;
+import com.ruoyi.common.enums.MenuType;
+import com.ruoyi.common.enums.MenuVisibility;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -33,8 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 管理菜单、按钮权限、授权树和用户路由。
@@ -115,7 +120,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         Map<String, Set<String>> grants = new HashMap<String, Set<String>>();
         for (SysRole role : roles) {
             role.setPermissions(new HashSet<String>());
-            if (UserConstants.ROLE_NORMAL.equals(role.getStatus()) && !role.isAdmin()) {
+            if (EnableStatus.NORMAL.getValue().equals(role.getStatus()) && !role.isAdmin()) {
                 grants.put(role.getId(), role.getPermissions());
             }
         }
@@ -181,15 +186,15 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 continue;
             }
             RouterVo router = new RouterVo();
-            router.setHidden(UserConstants.MENU_HIDDEN.equals(menu.getVisible()));
+            router.setHidden(MenuVisibility.HIDDEN.getValue().equals(menu.getVisible()));
             router.setName(SysMenuServiceImplFacility.getRouteName(menu));
             router.setPath(SysMenuServiceImplFacility.getRouterPath(menu));
             router.setComponent(SysMenuServiceImplFacility.getComponent(menu));
             router.setQuery(menu.getQuery());
-            router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), UserConstants.NO_CACHE.equals(menu.getIsCache()),
+            router.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), MenuCache.NO_CACHE.getValue().equals(menu.getIsCache()),
                     StringUtils.ishttp(menu.getPath()) ? menu.getPath() : null));
             List<SysMenu> cMenus = menu.getChildren();
-            if (UserConstants.TYPE_DIR.equals(menu.getMenuType()) && (StringUtils.isNotEmpty(cMenus) || UserConstants.TOOL_DIRECTORY.equals(menu.getPath()))) {
+            if (MenuType.DIRECTORY.getValue().equals(menu.getMenuType()) && (StringUtils.isNotEmpty(cMenus) || UserConstants.TOOL_DIRECTORY.equals(menu.getPath()))) {
                 List<RouterVo> children = buildMenus(cMenus);
                 if (children.isEmpty()) {
                     continue;
@@ -204,7 +209,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 children.setPath(menu.getPath());
                 children.setComponent(menu.getComponent());
                 children.setName(SysMenuServiceImplFacility.getRouteName(menu.getRouteName(), menu.getPath()));
-                children.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), UserConstants.NO_CACHE.equals(menu.getIsCache()),
+                children.setMeta(new MetaVo(menu.getMenuName(), menu.getIcon(), MenuCache.NO_CACHE.getValue().equals(menu.getIsCache()),
                     StringUtils.ishttp(menu.getPath()) ? menu.getPath() : null));
                 children.setQuery(menu.getQuery());
                 childrenList.add(children);
@@ -271,7 +276,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = MENU, action = CREATE, idField = SysMenu.Fields.id)
+    @ChangeAudit(source = ChangeSource.MENU, objectType = ChangeObjectType.MENU, action = ChangeAction.CREATE,
+            idField = SysMenu.Fields.id)
     public int insertMenu(SysMenu menu) {
         SysMenuServiceImplFacility.prepareMenu(menu, null);
         checkMenu(menu, true);
@@ -292,16 +298,16 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
             if (parentType == null) {
                 throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
             }
-            if (UserConstants.TYPE_BUTTON.equals(parentType)) {
+            if (MenuType.BUTTON.getValue().equals(parentType)) {
                 throw new ServiceException("按钮不能作为上级菜单", HttpStatus.BAD_REQUEST);
             }
-            if (UserConstants.TYPE_MENU.equals(parentType) && !UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+            if (MenuType.MENU.getValue().equals(parentType) && !MenuType.BUTTON.getValue().equals(menu.getMenuType())) {
                 throw new ServiceException("菜单下只能添加按钮", HttpStatus.BAD_REQUEST);
             }
         }
         SysMenu existing = menuMapper.checkMenuNameUnique(menu.getMenuName(), parentId);
         SysMenuServiceImplFacility.checkMenu(menu, existing, create);
-        if (!UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+        if (!MenuType.BUTTON.getValue().equals(menu.getMenuType())) {
             String route = SysMenuServiceImplFacility.routeName(menu);
             List<SysMenu> matching = menuMapper.selectMenusByPathOrRouteName(menu.getPath(), route);
             SysMenuServiceImplFacility.checkRouteConfigUnique(menu, matching, create);
@@ -316,7 +322,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = MENU, action = UPDATE, idField = SysMenu.Fields.id)
+    @ChangeAudit(source = ChangeSource.MENU, objectType = ChangeObjectType.MENU, action = ChangeAction.UPDATE,
+            idField = SysMenu.Fields.id)
     public int updateMenu(SysMenu menu) {
         String previousType = menuMapper.lockMenuType(menu.getId());
         if (previousType == null) {
@@ -342,7 +349,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = MENU, action = SORT)
+    @ChangeAudit(source = ChangeSource.MENU, objectType = ChangeObjectType.MENU, action = ChangeAction.SORT)
     public void updateMenuSort(String[] menuIds, String[] orderNums, Integer[] versions) {
         List<SysMenu> changes = SysMenuServiceImplFacility.sortChanges(menuIds, orderNums, versions);
         if (menuMapper.updateMenuSort(changes) != changes.size()) {
@@ -358,7 +365,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = MENU, action = DELETE)
+    @ChangeAudit(source = ChangeSource.MENU, objectType = ChangeObjectType.MENU, action = ChangeAction.DELETE)
     public int deleteMenuById(String menuId) {
         if (menuMapper.lockMenuType(menuId) == null) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);

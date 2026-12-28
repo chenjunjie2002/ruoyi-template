@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,9 +9,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum LoginStatus implements IEnums<String, String> {
     /** 成功（0） */
-    SUCCESS("成功", Constants.SUCCESS),
+    SUCCESS("成功", "0"),
     /** 失败（1） */
-    FAILURE("失败", Constants.FAIL);
+    FAILURE("失败", "1");
 
     /** 枚举项的中文显示名称 */
     private final String label;

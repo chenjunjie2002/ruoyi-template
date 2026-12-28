@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.enums.YesNo;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -105,7 +105,7 @@ public class SysDictData extends BaseEntity {
      * @return 默认标记为 Y 时返回 true
      */
     public boolean getDefault() {
-        return UserConstants.YES.equals(isDefault);
+        return YesNo.YES.getValue().equals(isDefault);
     }
 
     /** 字典编码对应的数据库列名 */

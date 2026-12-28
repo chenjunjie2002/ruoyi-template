@@ -6,8 +6,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 共享锁防止标记已读与公告删除交错，公告编号按固定顺序加锁。 -->
     <select id="lockPublishedNotices" resultType="String">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-        <bind name="enabled" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+        <bind name="enabled" value="@com.ruoyi.common.enums.NoticeStatus@NORMAL.value"/>
         SELECT id FROM sys_notice
         WHERE del_flag = #{active} AND status = #{enabled}
         <choose>
@@ -24,7 +24,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 唯一键为用户、公告。再次阅读保留首次时间，仅在记录曾被删除时恢复并递增版本。 -->
     <insert id="insertNoticeReadBatch">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         INSERT INTO sys_notice_read
             (id, sys_notice_id, sys_user_id, read_time, create_by, create_time, update_by, update_time)
         VALUES
@@ -40,8 +40,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </insert>
 
     <select id="selectUnreadCount" resultType="int">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-        <bind name="enabled" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+        <bind name="enabled" value="@com.ruoyi.common.enums.NoticeStatus@NORMAL.value"/>
         SELECT COUNT(*) FROM sys_notice n
         WHERE n.status = #{enabled} AND n.del_flag = #{active}
           AND NOT EXISTS (
@@ -61,8 +61,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <select id="selectNoticeListWithReadStatus" resultMap="NoticeStatus">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
-        <bind name="enabled" value="@com.ruoyi.common.constant.UserConstants@NORMAL"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
+        <bind name="enabled" value="@com.ruoyi.common.enums.NoticeStatus@NORMAL.value"/>
         SELECT n.id, n.notice_title, n.notice_type, n.status, n.create_by, n.create_time, r.id IS NOT NULL AS is_read
         FROM sys_notice n
         LEFT JOIN sys_notice_read r
@@ -83,7 +83,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <select id="selectReadUsersByNoticeId" resultMap="ReadUser">
-        <bind name="active" value="@com.ruoyi.common.constant.Constants@NOT_DELETED"/>
+        <bind name="active" value="@com.ruoyi.common.enums.DeleteFlag@ACTIVE.value"/>
         SELECT r.id AS read_id, u.id AS user_id, u.user_name, u.nick_name, u.phonenumber, r.read_time,
                (SELECT d.dept_name FROM sys_dept d WHERE d.id = u.sys_dept_id AND d.del_flag = #{active}) AS dept_name
         FROM sys_notice_read r

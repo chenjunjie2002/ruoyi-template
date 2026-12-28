@@ -1,6 +1,5 @@
 package com.ruoyi.common.enums;
 
-import com.ruoyi.common.constant.RegionConstants;
 import com.ruoyi.common.interf.IEnums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -10,11 +9,11 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum RegionLevel implements IEnums<String, Integer> {
     /** 省级（1） */
-    PROVINCE("省级", RegionConstants.PROVINCE),
+    PROVINCE("省级", 1),
     /** 市级（2） */
-    CITY("市级", RegionConstants.CITY),
+    CITY("市级", 2),
     /** 区县级（3） */
-    COUNTY("区县级", RegionConstants.COUNTY);
+    COUNTY("区县级", 3);
 
     /** 枚举项的中文显示名称 */
     private final String label;

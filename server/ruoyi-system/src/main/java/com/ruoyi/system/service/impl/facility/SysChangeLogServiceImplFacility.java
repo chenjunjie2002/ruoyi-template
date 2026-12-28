@@ -12,6 +12,7 @@ import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.domain.dto.SysChangeLogQueryDto;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.vo.SysChangeLogVo;
+import com.ruoyi.common.enums.ChangeObjectType;
 import com.ruoyi.common.exception.ServiceException;
 import lombok.experimental.UtilityClass;
 import static com.ruoyi.common.constant.ChangeLogConstants.*;
@@ -74,7 +75,7 @@ public class SysChangeLogServiceImplFacility {
                 boolean masked = !admin && SENSITIVE_FIELDS.contains(key);
                 String before = pair.getString(0);
                 String after = pair.getString(1);
-                String label = DEPT.equals(objectType) && SysDept.Fields.email.equals(key) ? DEPT_EMAIL_LABEL : FIELDS.get(key);
+                String label = ChangeObjectType.DEPT.getValue().equals(objectType) && SysDept.Fields.email.equals(key) ? DEPT_EMAIL_LABEL : FIELDS.get(key);
                 fields.add(new SysChangeLogVo.FieldChange(key, label,
                         masked && StrUtil.isNotEmpty(before) ? MASK : before,
                         masked && StrUtil.isNotEmpty(after) ? MASK : after, masked));

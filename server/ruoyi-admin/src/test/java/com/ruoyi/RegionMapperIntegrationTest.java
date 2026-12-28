@@ -1,13 +1,15 @@
 package com.ruoyi;
 
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.RegionConstants;
 import com.ruoyi.common.core.domain.dto.RegionCreateDto;
 import com.ruoyi.common.core.domain.dto.RegionEditDto;
 import com.ruoyi.common.core.domain.dto.RegionStatusDto;
 import com.ruoyi.common.core.domain.entity.SysRegion;
 import com.ruoyi.common.core.domain.vo.RegionDetailVo;
+import com.ruoyi.common.enums.DeleteFlag;
+import com.ruoyi.common.enums.EnableStatus;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.RegionLevel;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.mapper.SysRegionMapper;
 import com.ruoyi.system.service.ISysRegionService;
@@ -44,18 +46,18 @@ class RegionMapperIntegrationTest {
         String province = "999920";
         String city = "999921";
         service.addRegion(new RegionCreateDto().setRegionCode(province).setParentCode(RegionConstants.ROOT)
-                .setRegionName("上级测试省").setRegionLevel(RegionConstants.PROVINCE)
-                .setOrderNum(0).setStatus(RegionConstants.ENABLED));
+                .setRegionName("上级测试省").setRegionLevel(RegionLevel.PROVINCE.getValue())
+                .setOrderNum(0).setStatus(EnableStatus.NORMAL.getValue()));
         service.addRegion(new RegionCreateDto().setRegionCode(city).setParentCode(province)
-                .setRegionName("下级测试市").setRegionLevel(RegionConstants.CITY)
-                .setOrderNum(0).setStatus(RegionConstants.ENABLED));
-        service.changeStatus(new RegionStatusDto().setRegionCode(province).setStatus(RegionConstants.DISABLED).setVersion(0));
-        service.editRegion(new RegionEditDto().setRegionCode(city).setParentCode(province).setRegionLevel(RegionConstants.CITY)
+                .setRegionName("下级测试市").setRegionLevel(RegionLevel.CITY.getValue())
+                .setOrderNum(0).setStatus(EnableStatus.NORMAL.getValue()));
+        service.changeStatus(new RegionStatusDto().setRegionCode(province).setStatus(EnableStatus.DISABLED.getValue()).setVersion(0));
+        service.editRegion(new RegionEditDto().setRegionCode(city).setParentCode(province).setRegionLevel(RegionLevel.CITY.getValue())
                 .setRegionName("保留上级").setOrderNum(1).setVersion(0));
         assertThat(service.detail(city).getParentCode()).isEqualTo(province);
         RegionCreateDto county = new RegionCreateDto().setRegionCode("999922").setParentCode(city)
-                .setRegionName("下级测试县").setRegionLevel(RegionConstants.COUNTY)
-                .setOrderNum(0).setStatus(RegionConstants.ENABLED);
+                .setRegionName("下级测试县").setRegionLevel(RegionLevel.COUNTY.getValue())
+                .setOrderNum(0).setStatus(EnableStatus.NORMAL.getValue());
         for (String parent : List.of(city, province)) {
             assertThatThrownBy(() -> service.addRegion(county.setParentCode(parent)))
                     .isInstanceOf(ServiceException.class).hasMessageContaining("上级地区已停用");
@@ -70,11 +72,11 @@ class RegionMapperIntegrationTest {
         String province = "999900";
         String city = "999901";
         service.addRegion(new RegionCreateDto().setRegionCode(province).setParentCode(RegionConstants.ROOT)
-                .setRegionName("隔离测试省").setRegionLevel(RegionConstants.PROVINCE)
-                .setOrderNum(0).setStatus(RegionConstants.ENABLED));
+                .setRegionName("隔离测试省").setRegionLevel(RegionLevel.PROVINCE.getValue())
+                .setOrderNum(0).setStatus(EnableStatus.NORMAL.getValue()));
         service.addRegion(new RegionCreateDto().setRegionCode(city).setParentCode(province)
-                .setRegionName("隔离测试市").setRegionLevel(RegionConstants.CITY)
-                .setOrderNum(1).setStatus(RegionConstants.ENABLED));
+                .setRegionName("隔离测试市").setRegionLevel(RegionLevel.CITY.getValue())
+                .setOrderNum(1).setStatus(EnableStatus.NORMAL.getValue()));
         SysRegion original = regions.selectById(city);
         assertThat(original.getSysRegionId()).isEqualTo(province);
         assertThat(original.getCreateBy()).isNotBlank();
@@ -82,7 +84,7 @@ class RegionMapperIntegrationTest {
         assertThat(original.getVersion()).isZero();
 
         RegionEditDto edit = new RegionEditDto().setRegionCode(city).setParentCode(province)
-                .setRegionName("改名").setRegionLevel(RegionConstants.CITY)
+                .setRegionName("改名").setRegionLevel(RegionLevel.CITY.getValue())
                 .setOrderNum(2).setVersion(original.getVersion());
         service.editRegion(edit);
         RegionDetailVo updated = service.detail(city);
@@ -90,12 +92,12 @@ class RegionMapperIntegrationTest {
         assertThat(updated.getRegionName()).isEqualTo("改名");
         assertThat(updated.getVersion()).isOne();
 
-        RegionStatusDto status = new RegionStatusDto().setRegionCode(city).setStatus(RegionConstants.DISABLED)
+        RegionStatusDto status = new RegionStatusDto().setRegionCode(city).setStatus(EnableStatus.DISABLED.getValue())
                 .setVersion(updated.getVersion());
         service.changeStatus(status);
         SysRegion disabled = regions.selectById(city);
         assertThat(disabled.getVersion()).isEqualTo(2);
-        assertThat(disabled.getStatus()).isEqualTo(RegionConstants.DISABLED);
+        assertThat(disabled.getStatus()).isEqualTo(EnableStatus.DISABLED.getValue());
         assertThat(disabled.getCreateTime()).isEqualTo(original.getCreateTime());
         assertThat(disabled.getUpdateBy()).isNotBlank();
         assertThat(disabled.getUpdateTime()).isAfterOrEqualTo(original.getCreateTime());
@@ -103,7 +105,7 @@ class RegionMapperIntegrationTest {
                 (ServiceException ex) -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.REGION_VERSION_CONFLICT.getValue()));
         assertThat(regions.deleteById(city)).isOne();
         assertThat(regions.selectById(city)).isNull();
-        assertThat(regions.lockRegionAndParent(city, province, Constants.NOT_DELETED))
+        assertThat(regions.lockRegionAndParent(city, province, DeleteFlag.ACTIVE.getValue()))
                 .singleElement().satisfies((SysRegion row) -> assertThat(row.getId()).isEqualTo(province));
     }
 

@@ -1,7 +1,9 @@
 package com.ruoyi.common.core.domain.dto;
 
+import com.ruoyi.common.annotation.EnumCode;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
+import com.ruoyi.common.enums.FileSource;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -31,7 +33,7 @@ public class FileUploadDto {
      * @see com.ruoyi.common.enums.FileSource
      */
     @NotBlank
-    @Pattern(regexp = FileConstants.SOURCE_PATTERN)
+    @EnumCode(value = FileSource.class, message = "文件上传来源无效")
     private String sourceKey;
 
     /** 客户端上传任务编号，32 位小写十六进制字符串 */

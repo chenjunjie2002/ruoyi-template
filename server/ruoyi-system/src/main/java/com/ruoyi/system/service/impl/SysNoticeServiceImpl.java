@@ -5,11 +5,15 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ruoyi.common.annotation.ChangeAudit;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.pojo.SysNoticeQueryPojo;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.FileBusinessType;
 import com.ruoyi.common.enums.NoticeStatus;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -23,8 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
-
-import static com.ruoyi.common.constant.ChangeLogConstants.*;
 
 /**
  * 管理通知公告及正文图片引用，删除公告时清理已读记录。
@@ -78,13 +80,14 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = NOTICE, action = CREATE, idField = SysNotice.Fields.id)
+    @ChangeAudit(source = ChangeSource.NOTICE, objectType = ChangeObjectType.NOTICE, action = ChangeAction.CREATE,
+            idField = SysNotice.Fields.id)
     public int insertNotice(SysNotice notice) {
         int rows = baseMapper.insert(notice);
         if (rows != 1) {
             throw new ServiceException(ErrorCodeEnums.FAIL);
         }
-        fileReferences.replace(FileConstants.NOTICE, notice.getId(), notice.getNoticeContent());
+        fileReferences.replace(FileBusinessType.NOTICE.getValue(), notice.getId(), notice.getNoticeContent());
         return rows;
     }
 
@@ -96,13 +99,14 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = NOTICE, action = UPDATE, idField = SysNotice.Fields.id)
+    @ChangeAudit(source = ChangeSource.NOTICE, objectType = ChangeObjectType.NOTICE, action = ChangeAction.UPDATE,
+            idField = SysNotice.Fields.id)
     public int updateNotice(SysNotice notice) {
         if (notice.getVersion() == null || baseMapper.updateById(notice) != 1) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
         if (notice.getNoticeContent() != null) {
-            fileReferences.replace(FileConstants.NOTICE, notice.getId(), notice.getNoticeContent());
+            fileReferences.replace(FileBusinessType.NOTICE.getValue(), notice.getId(), notice.getNoticeContent());
         }
         return 1;
     }
@@ -115,7 +119,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = NOTICE, action = DELETE)
+    @ChangeAudit(source = ChangeSource.NOTICE, objectType = ChangeObjectType.NOTICE, action = ChangeAction.DELETE)
     public int deleteNoticeById(String noticeId) {
         return deleteNoticeByIds(new String[]{noticeId});
     }
@@ -128,7 +132,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ChangeAudit(source = NOTICE, action = DELETE)
+    @ChangeAudit(source = ChangeSource.NOTICE, objectType = ChangeObjectType.NOTICE, action = ChangeAction.DELETE)
     public int deleteNoticeByIds(String[] noticeIds) {
         if (noticeIds == null || noticeIds.length == 0 || Arrays.stream(noticeIds).anyMatch(StrUtil::isBlank)) {
             throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
@@ -136,13 +140,13 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
         List<String> ids = Arrays.stream(noticeIds).distinct().sorted().toList();
         int rows = baseMapper.update(new SysNotice(), Wrappers.<SysNotice>lambdaUpdate()
                 .in(SysNotice::getId, ids)
-                .set(SysNotice::getDelFlag, Constants.DELETED)
+                .set(SysNotice::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysNotice::getVersion, 1));
         if (rows != ids.size()) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
         }
         noticeReadService.deleteByNoticeIds(noticeIds);
-        fileReferences.release(FileConstants.NOTICE, ids);
+        fileReferences.release(FileBusinessType.NOTICE.getValue(), ids);
         return rows;
     }
 

@@ -11,9 +11,26 @@ import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.entity.SysPost;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.enums.BinaryFlag;
+import com.ruoyi.common.enums.ChangeAction;
+import com.ruoyi.common.enums.ChangeObjectType;
+import com.ruoyi.common.enums.ChangeSource;
+import com.ruoyi.common.enums.DataScopeType;
+import com.ruoyi.common.enums.EnableStatus;
+import com.ruoyi.common.enums.MenuCache;
+import com.ruoyi.common.enums.MenuFrame;
+import com.ruoyi.common.enums.MenuType;
+import com.ruoyi.common.enums.MenuVisibility;
+import com.ruoyi.common.enums.NoticeStatus;
+import com.ruoyi.common.enums.NoticeType;
+import com.ruoyi.common.enums.UserSex;
+import com.ruoyi.common.enums.UserType;
+import com.ruoyi.common.enums.YesNo;
+import com.ruoyi.common.interf.IEnums;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -25,26 +42,6 @@ public final class ChangeLogConstants {
 
     /** 在请求上下文中传递变更事件编号的属性名 */
     public static final String EVENT_ATTRIBUTE = ChangeLogConstants.class.getName() + ".eventId";
-    /** 用户管理的来源和用户对象标识 */
-    public static final String USER = "user";
-    /** 角色管理的来源和角色对象标识 */
-    public static final String ROLE = "role";
-    /** 菜单管理的来源和菜单对象标识 */
-    public static final String MENU = "menu";
-    /** 部门管理的来源和部门对象标识 */
-    public static final String DEPT = "dept";
-    /** 岗位管理的来源和岗位对象标识 */
-    public static final String POST = "post";
-    /** 字典管理的来源和字典类型对象标识 */
-    public static final String DICT = "dict";
-    /** 字典项对象标识，归属字典管理 */
-    public static final String DATA = "data";
-    /** 参数设置的来源和参数对象标识 */
-    public static final String CONFIG = "config";
-    /** 通知公告的来源和公告对象标识 */
-    public static final String NOTICE = "notice";
-    /** 批量保存显示顺序的动作标识 */
-    public static final String SORT = "sort";
     /** 查看部门变更记录所需的业务权限 */
     public static final String DEPT_QUERY = "system:dept:query";
     /** 识别密码、口令等敏感键名的正则表达式，忽略大小写 */
@@ -54,25 +51,7 @@ public final class ChangeLogConstants {
     /** 部门邮箱在变更明细中的显示名称 */
     public static final String DEPT_EMAIL_LABEL = "邮箱";
     /** 公告状态码与显示名称的对应关系 */
-    public static final Map<String, String> NOTICE_STATUS = Map.of("0", "正常", "1", "关闭");
-    /** 新增记录的动作标识 */
-    public static final String CREATE = "create";
-    /** 修改记录的动作标识 */
-    public static final String UPDATE = "update";
-    /** 删除记录的动作标识 */
-    public static final String DELETE = "delete";
-    /** 启用或停用记录的动作标识 */
-    public static final String CHANGE_STATUS = "status";
-    /** 重置密码的动作标识，仅记录操作，不保存密码 */
-    public static final String RESET_PASSWORD = "resetPassword";
-    /** 分配权限的动作标识 */
-    public static final String GRANT = "grant";
-    /** 撤销授权的动作标识 */
-    public static final String REVOKE = "revoke";
-    /** 调整角色数据范围的动作标识 */
-    public static final String SCOPE = "scope";
-    /** 批量导入的动作标识 */
-    public static final String IMPORT = "import";
+    public static final Map<String, String> NOTICE_STATUS = labels(NoticeStatus.values());
     /** 查看用户变更记录所需的业务权限 */
     public static final String USER_QUERY = "system:user:query";
     /** 查看角色变更记录所需的业务权限 */
@@ -81,63 +60,57 @@ public final class ChangeLogConstants {
     public static final String DELETED_DETAIL = "monitor:changelog:deleted";
 
     /** 业务对象类型与显示名称的映射 */
-    public static final Map<String, String> OBJECTS = Map.ofEntries(
-            Map.entry(USER, "用户"),
-            Map.entry(ROLE, "角色"),
-            Map.entry(MENU, "菜单"),
-            Map.entry(DEPT, "部门"),
-            Map.entry(POST, "岗位"),
-            Map.entry(DICT, "字典类型"),
-            Map.entry(DATA, "字典数据"),
-            Map.entry(CONFIG, "参数"),
-            Map.entry(NOTICE, "公告"));
+    public static final Map<String, String> OBJECTS = labels(ChangeObjectType.values());
     /** 发起功能标识与显示名称的映射 */
-    public static final Map<String, String> SOURCES = Map.ofEntries(
-            Map.entry(USER, "用户管理"),
-            Map.entry(ROLE, "角色管理"),
-            Map.entry(MENU, "菜单管理"),
-            Map.entry(DEPT, "部门管理"),
-            Map.entry(POST, "岗位管理"),
-            Map.entry(DICT, "字典管理"),
-            Map.entry(CONFIG, "参数设置"),
-            Map.entry(NOTICE, "通知公告"));
+    public static final Map<String, String> SOURCES = labels(ChangeSource.values());
     /** 各对象类型对应的业务查询权限 */
     public static final Map<String, String> QUERY_PERMISSIONS = Map.ofEntries(
-            Map.entry(USER, USER_QUERY),
-            Map.entry(ROLE, ROLE_QUERY),
-            Map.entry(MENU, "system:menu:query"),
-            Map.entry(DEPT, DEPT_QUERY),
-            Map.entry(POST, "system:post:query"),
-            Map.entry(DICT, "system:dict:query"),
-            Map.entry(DATA, "system:dict:query"),
-            Map.entry(CONFIG, "system:config:query"),
-            Map.entry(NOTICE, "system:notice:query"));
+            Map.entry(ChangeObjectType.USER.getValue(), USER_QUERY),
+            Map.entry(ChangeObjectType.ROLE.getValue(), ROLE_QUERY),
+            Map.entry(ChangeObjectType.MENU.getValue(), "system:menu:query"),
+            Map.entry(ChangeObjectType.DEPT.getValue(), DEPT_QUERY),
+            Map.entry(ChangeObjectType.POST.getValue(), "system:post:query"),
+            Map.entry(ChangeObjectType.DICT.getValue(), "system:dict:query"),
+            Map.entry(ChangeObjectType.DATA.getValue(), "system:dict:query"),
+            Map.entry(ChangeObjectType.CONFIG.getValue(), "system:config:query"),
+            Map.entry(ChangeObjectType.NOTICE.getValue(), "system:notice:query"));
     /** 变更动作标识与显示名称的映射 */
-    public static final Map<String, String> ACTIONS = Map.ofEntries(
-            Map.entry(CREATE, "新增"), Map.entry(UPDATE, "修改"), Map.entry(DELETE, "删除"),
-            Map.entry(CHANGE_STATUS, "状态修改"), Map.entry(RESET_PASSWORD, "重置密码"),
-            Map.entry(GRANT, "授权"), Map.entry(REVOKE, "取消授权"), Map.entry(SCOPE, "数据权限"),
-            Map.entry(IMPORT, "导入"), Map.entry(SORT, "保存排序"));
+    public static final Map<String, String> ACTIONS = labels(ChangeAction.values());
+
+    /** 关联选择字段同时接受数据库标志和布尔文本。 */
+    private static final Map<String, String> CHECK_LABELS = Map.of(
+            BinaryFlag.YES.getValue(), BinaryFlag.YES.getLabel(), Boolean.TRUE.toString(), BinaryFlag.YES.getLabel(),
+            BinaryFlag.NO.getValue(), BinaryFlag.NO.getLabel(), Boolean.FALSE.toString(), BinaryFlag.NO.getLabel());
 
     /** 业务代码与当时的中文含义一同保留，调用方始终能读取原始代码。 */
     public static final Map<String, Map<String, String>> VALUE_LABELS = Map.ofEntries(
-            Map.entry(SysMenu.Fields.menuType, Map.of("M", "目录", "C", "菜单", "F", "按钮")),
-            Map.entry(SysMenu.Fields.visible, Map.of("0", "显示", "1", "隐藏")),
-            Map.entry(SysMenu.Fields.isFrame, Map.of("0", "是", "1", "否")),
-            Map.entry(SysMenu.Fields.isCache, Map.of("0", "缓存", "1", "不缓存")),
-            Map.entry(SysUser.Fields.userType, Map.of("00", "系统用户")),
-            Map.entry(SysUser.Fields.sex, Map.of("0", "男", "1", "女", "2", "未知")),
-            Map.entry(SysUser.Fields.status, Map.of(UserConstants.NORMAL, "正常", UserConstants.USER_DISABLE, "停用")),
-            Map.entry(SysRole.Fields.menuCheckStrictly, Map.of("1", "是", "0", "否", "true", "是", "false", "否")),
-            Map.entry(SysRole.Fields.deptCheckStrictly, Map.of("1", "是", "0", "否", "true", "是", "false", "否")),
-            Map.entry(SysDictData.Fields.isDefault, Map.of("Y", "是", "N", "否")),
-            Map.entry(SysConfig.Fields.configType, Map.of("Y", "是", "N", "否")),
-            Map.entry(SysNotice.Fields.noticeType, Map.of("1", "通知", "2", "公告")),
-            Map.entry(SysRole.Fields.dataScope, Map.of(Constants.Dept.DATA_SCOPE_ALL, "全部数据权限",
-                    Constants.Dept.DATA_SCOPE_CUSTOM, "自定数据权限",
-                    Constants.Dept.DATA_SCOPE_DEPT, "本部门数据权限",
-                    Constants.Dept.DATA_SCOPE_DEPT_AND_CHILD, "本部门及以下数据权限",
-                    Constants.Dept.DATA_SCOPE_SELF, "仅本人数据权限")));
+            Map.entry(SysMenu.Fields.menuType, labels(MenuType.values())),
+            Map.entry(SysMenu.Fields.visible, labels(MenuVisibility.values())),
+            Map.entry(SysMenu.Fields.isFrame, labels(MenuFrame.values())),
+            Map.entry(SysMenu.Fields.isCache, labels(MenuCache.values())),
+            Map.entry(SysUser.Fields.userType, labels(UserType.values())),
+            Map.entry(SysUser.Fields.sex, labels(UserSex.values())),
+            Map.entry(SysUser.Fields.status, labels(EnableStatus.values())),
+            Map.entry(SysRole.Fields.menuCheckStrictly, CHECK_LABELS),
+            Map.entry(SysRole.Fields.deptCheckStrictly, CHECK_LABELS),
+            Map.entry(SysDictData.Fields.isDefault, labels(YesNo.values())),
+            Map.entry(SysConfig.Fields.configType, labels(YesNo.values())),
+            Map.entry(SysNotice.Fields.noticeType, labels(NoticeType.values())),
+            Map.entry(SysRole.Fields.dataScope, labels(DataScopeType.values())));
+
+    /**
+     * 根据枚举生成只读索引，审计和导出使用同一份编码与显示名称。
+     *
+     * @param options 可选的枚举项
+     * @return 按业务编码索引的显示名称
+     */
+    private static Map<String, String> labels(IEnums<String, String>[] options) {
+        Map<String, String> result = new HashMap<String, String>();
+        for (IEnums<String, String> option : options) {
+            result.put(option.getValue(), option.getLabel());
+        }
+        return Map.copyOf(result);
+    }
 
     /**
      * 将已登记字段的代码转换为审计和导出共用的显示文本。

@@ -4,7 +4,10 @@ import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.*;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.FileBusinessType;
+import com.ruoyi.common.enums.MenuType;
 import com.ruoyi.common.enums.NoticeStatus;
+import com.ruoyi.common.enums.YesNo;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.mapper.*;
@@ -104,8 +107,8 @@ class ManagementServiceTest {
     /** 节点不得挂入自己的子树，筛选后缺失的父节点不影响树形展示。 */
     @Test
     void rejectsHierarchyCyclesAndRebuildsFilteredTree() {
-        SysMenu root = new SysMenu().setId("10").setSysMenuId("9").setMenuType(UserConstants.TYPE_DIR);
-        SysMenu page = new SysMenu().setId("11").setSysMenuId("10").setMenuType(UserConstants.TYPE_MENU);
+        SysMenu root = new SysMenu().setId("10").setSysMenuId("9").setMenuType(MenuType.DIRECTORY.getValue());
+        SysMenu page = new SysMenu().setId("11").setSysMenuId("10").setMenuType(MenuType.MENU.getValue());
         List<SysMenu> rows = List.of(page, root);
         assertThat(new SysMenuServiceImpl().buildMenuTree(rows)).containsExactly(root);
         assertThat(root.getChildren()).containsExactly(page);
@@ -120,7 +123,7 @@ class ManagementServiceTest {
     /** 目录与菜单须拒绝无效路由参数和缺失版本的排序提交。 */
     @Test
     void validatesRoutesAndVersionedSorts() {
-        SysMenu menu = new SysMenu().setPath("example").setMenuType(UserConstants.TYPE_MENU).setQuery("[]");
+        SysMenu menu = new SysMenu().setPath("example").setMenuType(MenuType.MENU.getValue()).setQuery("[]");
         assertThatThrownBy(() -> SysMenuServiceImplFacility.prepareMenu(menu, null)).hasMessageContaining("JSON");
         SysMenuServiceImplFacility.prepareMenu(menu.setQuery("{}"), null);
         String[] ids = {"9007199254740999"};
@@ -161,7 +164,7 @@ class ManagementServiceTest {
     /** 参数键重复或包含内置参数时拒绝提交。 */
     @Test
     void protectsBuiltInParameters() {
-        SysConfig config = new SysConfig().setId("15").setConfigKey(UserConstants.INIT_PASSWORD).setConfigType(UserConstants.YES);
+        SysConfig config = new SysConfig().setId("15").setConfigKey(UserConstants.INIT_PASSWORD).setConfigType(YesNo.YES.getValue());
         SysConfigServiceImplFacility.checkUnique(config, config, false);
         assertThatThrownBy(() -> SysConfigServiceImplFacility.checkUnique(config, config, true)).hasMessageContaining("键名");
         assertThatThrownBy(() -> SysConfigServiceImplFacility.checkRemovable(List.of(config))).hasMessageContaining("内置参数");
@@ -199,7 +202,7 @@ class ManagementServiceTest {
         assertThatThrownBy(() -> notices.updateNotice(row)).hasMessage(ErrorCodeEnums.VERSION_CONFLICT.getLabel());
         verifyNoInteractions(files);
         assertThat(notices.updateNotice(row)).isOne();
-        verify(files).replace(FileConstants.NOTICE, "8", "正文");
+        verify(files).replace(FileBusinessType.NOTICE.getValue(), "8", "正文");
         SysNoticeReadServiceImpl reads = new SysNoticeReadServiceImpl();
         SysNoticeReadMapper readMapper = mock(SysNoticeReadMapper.class);
         ReflectionTestUtils.setField(reads, "baseMapper", readMapper);

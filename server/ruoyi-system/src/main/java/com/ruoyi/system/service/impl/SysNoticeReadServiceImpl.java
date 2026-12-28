@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.converter.SysNoticeConverter;
 import com.ruoyi.common.core.domain.entity.SysNotice;
@@ -13,6 +12,7 @@ import com.ruoyi.common.core.domain.entity.SysNoticeRead;
 import com.ruoyi.common.core.domain.pojo.SysNoticeReadQueryPojo;
 import com.ruoyi.common.core.domain.vo.SysNoticeReadUserVo;
 import com.ruoyi.common.core.domain.vo.SysNoticeTopVo;
+import com.ruoyi.common.enums.DeleteFlag;
 import com.ruoyi.common.enums.ErrorCodeEnums;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -113,7 +113,7 @@ public class SysNoticeReadServiceImpl extends ServiceImpl<SysNoticeReadMapper, S
         }
         baseMapper.update(new SysNoticeRead(), Wrappers.<SysNoticeRead>lambdaUpdate()
                 .in(SysNoticeRead::getSysNoticeId, Arrays.asList(noticeIds))
-                .set(SysNoticeRead::getDelFlag, Constants.DELETED)
+                .set(SysNoticeRead::getDelFlag, DeleteFlag.DELETED.getValue())
                 .setIncrBy(SysNoticeRead::getVersion, 1));
     }
 
