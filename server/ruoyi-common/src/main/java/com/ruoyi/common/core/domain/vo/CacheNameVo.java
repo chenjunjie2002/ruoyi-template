@@ -13,8 +13,18 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class CacheNameVo {
-    /** 缓存分组的键名前缀，保留末尾的冒号 */
+    /**
+     * 缓存分组的键名前缀，保留末尾的冒号
+     *
+     * @required
+     * @NotNull
+     */
     private String cacheName;
-    /** 缓存分组的业务用途 */
+    /**
+     * 缓存分组的业务用途
+     *
+     * @required
+     * @NotNull
+     */
     private String remark;
 }

@@ -16,13 +16,32 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysMenuTreeVo {
-    /** 树节点编号 */
+    /**
+     * 树节点编号
+     *
+     * @required
+     * @NotNull
+     */
     private String id;
-    /** 节点显示名称 */
+    /**
+     * 节点显示名称
+     *
+     * @required
+     * @NotNull
+     */
     private String label;
-    /** 是否禁止选择此节点 */
+    /**
+     * 是否禁止选择此节点
+     *
+     * @required
+     * @NotNull
+     */
     private boolean disabled;
-    /** 子节点列表，叶节点省略此字段 */
+    /**
+     * 子节点列表，叶节点省略此字段
+     *
+     * @NotNull
+     */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<SysMenuTreeVo> children;
 }

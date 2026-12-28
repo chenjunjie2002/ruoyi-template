@@ -13,20 +13,60 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysUserOnlineListVo {
-    /** 在线会话编号，强制退出时使用 */
+    /**
+     * 在线会话编号，强制退出时使用
+     *
+     * @required
+     * @NotNull
+     */
     private String tokenId;
-    /** 部门名称 */
+    /**
+     * 部门名称
+     *
+     * @required
+     * @Nullable
+     */
     private String deptName;
-    /** 用户登录账号 */
+    /**
+     * 用户登录账号
+     *
+     * @required
+     * @NotNull
+     */
     private String userName;
-    /** 登录 IP 地址 */
+    /**
+     * 登录 IP 地址
+     *
+     * @required
+     * @NotNull
+     */
     private String ipaddr;
-    /** 登录地点 */
+    /**
+     * 登录地点
+     *
+     * @required
+     * @NotNull
+     */
     private String loginLocation;
-    /** 浏览器名称及版本 */
+    /**
+     * 浏览器名称及版本
+     *
+     * @required
+     * @NotNull
+     */
     private String browser;
-    /** 客户端操作系统 */
+    /**
+     * 客户端操作系统
+     *
+     * @required
+     * @NotNull
+     */
     private String os;
-    /** 会话登录或续期时间，Unix 毫秒时间戳 */
+    /**
+     * 会话登录或续期时间，Unix 毫秒时间戳
+     *
+     * @required
+     * @NotNull
+     */
     private Long loginTime;
 }

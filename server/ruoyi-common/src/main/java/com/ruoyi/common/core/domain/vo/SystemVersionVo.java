@@ -13,6 +13,11 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SystemVersionVo {
-    /** 后端版本标识，优先使用构建时间的毫秒时间戳，缺失时使用配置版本 */
+    /**
+     * 后端版本标识，优先使用构建时间的毫秒时间戳，缺失时使用配置版本
+     *
+     * @required
+     * @NotNull
+     */
     private String serverVersion;
 }

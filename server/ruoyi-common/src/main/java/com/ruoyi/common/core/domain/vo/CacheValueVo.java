@@ -13,10 +13,25 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class CacheValueVo {
-    /** 展示用分组名，已移除末尾的冒号 */
+    /**
+     * 展示用分组名，已移除末尾的冒号
+     *
+     * @required
+     * @NotNull
+     */
     private String cacheName;
-    /** 展示用键名，已去掉分组前缀 */
+    /**
+     * 展示用键名，已去掉分组前缀
+     *
+     * @required
+     * @NotNull
+     */
     private String cacheKey;
-    /** 缓存中的字符串值，键已失效时为空 */
+    /**
+     * 缓存中的字符串值，键已失效时为空
+     *
+     * @required
+     * @Nullable
+     */
     private String cacheValue;
 }

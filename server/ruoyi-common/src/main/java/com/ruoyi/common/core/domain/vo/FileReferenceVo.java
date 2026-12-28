@@ -16,11 +16,23 @@ public class FileReferenceVo {
     /**
      * 引用文件的业务类型
      *
+     * @required
+     * @NotNull
      * @see com.ruoyi.common.enums.FileBusinessType
      */
     private String businessType;
-    /** 引用文件的业务记录编号 */
+    /**
+     * 引用文件的业务记录编号
+     *
+     * @required
+     * @NotNull
+     */
     private String businessId;
-    /** 引用文件的业务记录名称 */
+    /**
+     * 引用文件的业务记录名称
+     *
+     * @required
+     * @NotNull
+     */
     private String businessName;
 }

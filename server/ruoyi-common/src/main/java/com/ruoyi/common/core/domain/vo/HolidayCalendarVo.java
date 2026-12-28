@@ -15,11 +15,26 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldNameConstants
 public class HolidayCalendarVo {
-    /** 本次查询的公历年份 */
+    /**
+     * 本次查询的公历年份
+     *
+     * @required
+     * @NotNull
+     */
     private Integer year;
-    /** 按日期升序排列的全年日历 */
+    /**
+     * 按日期升序排列的全年日历
+     *
+     * @required
+     * @NotNull
+     */
     private List<Day> days;
-    /** 最近一次同步公告的北京时间，采用 ISO 本地日期时间格式，未同步时为空 */
+    /**
+     * 最近一次同步公告的北京时间，采用 ISO 本地日期时间格式，未同步时为空
+     *
+     * @required
+     * @Nullable
+     */
     private String syncedAt;
 
     /** 一个公历日的出勤类型和事件。 */
@@ -29,17 +44,34 @@ public class HolidayCalendarVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class Day {
-        /** 公历日期（yyyy-MM-dd） */
+        /**
+         * 公历日期（yyyy-MM-dd）
+         *
+         * @required
+         * @NotNull
+         */
         private String date;
         /**
          * 当日的工作或休息安排
          *
+         * @required
+         * @NotNull
          * @see com.ruoyi.common.enums.HolidayDayType
          */
         private Integer dayType;
-        /** 是否为周六或周日，工作与休息以 dayType 为准 */
+        /**
+         * 是否为周六或周日，工作与休息以 dayType 为准
+         *
+         * @required
+         * @NotNull
+         */
         private Boolean weekend;
-        /** 当日节假日、节气等事件，同日可有多项 */
+        /**
+         * 当日节假日、节气等事件，同日可有多项
+         *
+         * @required
+         * @NotNull
+         */
         private List<Event> events;
     }
 
@@ -53,10 +85,17 @@ public class HolidayCalendarVo {
         /**
          * 日历事件类型
          *
+         * @required
+         * @NotNull
          * @see com.ruoyi.common.enums.HolidayEventType
          */
         private Integer type;
-        /** 节日、节气或调休事件名称 */
+        /**
+         * 节日、节气或调休事件名称
+         *
+         * @required
+         * @NotNull
+         */
         private String name;
     }
 }

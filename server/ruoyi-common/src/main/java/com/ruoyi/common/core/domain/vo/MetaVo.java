@@ -17,16 +17,36 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class MetaVo {
-    /** 侧边栏和面包屑中的标题 */
+    /**
+     * 侧边栏和面包屑中的标题
+     *
+     * @required
+     * @NotNull
+     */
     private String title;
 
-    /** 菜单图标标识 */
+    /**
+     * 菜单图标标识
+     *
+     * @required
+     * @Nullable
+     */
     private String icon;
 
-    /** 为 true 时禁用页面缓存 */
+    /**
+     * 为 true 时禁用页面缓存
+     *
+     * @required
+     * @NotNull
+     */
     private boolean noCache;
 
-    /** 内链访问地址，以 http:// 或 https:// 开头 */
+    /**
+     * 内链访问地址，以 http:// 或 https:// 开头
+     *
+     * @required
+     * @Nullable
+     */
     private String link;
 
     /**

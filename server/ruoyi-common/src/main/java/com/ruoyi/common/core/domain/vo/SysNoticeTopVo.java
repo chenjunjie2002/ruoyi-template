@@ -17,9 +17,19 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysNoticeTopVo {
-    /** 最新的正常公告摘要，按创建时间倒序，最多 5 条 */
+    /**
+     * 最新的正常公告摘要，按创建时间倒序，最多 5 条
+     *
+     * @required
+     * @NotNull
+     */
     private List<NoticeVo> notices;
-    /** 本次返回的公告中当前用户未读的条数 */
+    /**
+     * 本次返回的公告中当前用户未读的条数
+     *
+     * @required
+     * @NotNull
+     */
     private long unreadCount;
 
     /** 带当前用户已读标记的公告摘要。 */
@@ -29,28 +39,57 @@ public class SysNoticeTopVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class NoticeVo {
-        /** 通知公告编号 */
+        /**
+         * 通知公告编号
+         *
+         * @required
+         * @NotNull
+         */
         private String noticeId;
-        /** 通知公告标题 */
+        /**
+         * 通知公告标题
+         *
+         * @required
+         * @NotNull
+         */
         private String noticeTitle;
         /**
          * 公告类型
          *
+         * @required
+         * @NotNull
          * @see com.ruoyi.common.enums.NoticeType
          */
         private String noticeType;
         /**
          * 公告状态
          *
+         * @required
+         * @NotNull
          * @see com.ruoyi.common.enums.NoticeStatus
          */
         private String status;
-        /** 创建人账号 */
+        /**
+         * 创建人账号
+         *
+         * @required
+         * @NotNull
+         */
         private String createBy;
-        /** 创建时间 */
+        /**
+         * 创建时间
+         *
+         * @required
+         * @NotNull
+         */
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime createTime;
-        /** 当前用户是否已读 */
+        /**
+         * 当前用户是否已读
+         *
+         * @required
+         * @NotNull
+         */
         private Boolean isRead;
     }
 }

@@ -22,23 +22,55 @@ import java.util.function.Function;
 @Accessors(chain = true)
 @FieldNameConstants
 public class PageRes<T> {
-    /** 当前页码 */
+    /**
+     * 当前页码
+     *
+     * @required
+     * @NotNull
+     */
     private long pageNum;
-    /** 每页条数 */
+    /**
+     * 每页条数
+     *
+     * @required
+     * @NotNull
+     */
     private long pageSize;
-    /** 总记录数 */
+    /**
+     * 总记录数
+     *
+     * @required
+     * @NotNull
+     */
     private long total;
-    /** 总页数 */
+    /**
+     * 总页数
+     *
+     * @required
+     * @NotNull
+     */
     private long pages;
-    /** 当前页的记录列表，未命中时为空列表 */
+    /**
+     * 当前页的记录列表，未命中时为空列表
+     *
+     * @required
+     * @NotNull
+     */
     private List<T> data;
     /**
      * 业务状态码，200 表示查询成功
      *
+     * @required
+     * @NotNull
      * @see com.ruoyi.common.enums.ErrorCodeEnums
      */
     private Integer code;
-    /** 分页查询提示信息 */
+    /**
+     * 分页查询提示信息
+     *
+     * @required
+     * @NotNull
+     */
     private String message;
 
     /**

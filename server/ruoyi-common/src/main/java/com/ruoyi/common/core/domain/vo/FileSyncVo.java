@@ -13,8 +13,18 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class FileSyncVo {
-    /** 当前存储服务是否已配置 */
+    /**
+     * 当前存储服务是否已配置
+     *
+     * @required
+     * @NotNull
+     */
     private boolean configured;
-    /** 获取下一批文件的游标，为空表示没有下一批 */
+    /**
+     * 获取下一批文件的游标，为空表示没有下一批
+     *
+     * @required
+     * @Nullable
+     */
     private String continuationToken;
 }

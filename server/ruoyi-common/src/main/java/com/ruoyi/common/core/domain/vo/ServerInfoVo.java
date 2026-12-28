@@ -18,15 +18,40 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldNameConstants
 public class ServerInfoVo {
-    /** 处理器采样指标 */
+    /**
+     * 处理器采样指标
+     *
+     * @required
+     * @NotNull
+     */
     private Cpu cpu;
-    /** 物理内存用量 */
+    /**
+     * 物理内存用量
+     *
+     * @required
+     * @NotNull
+     */
     private Mem mem;
-    /** 当前 Java 虚拟机运行指标 */
+    /**
+     * 当前 Java 虚拟机运行指标
+     *
+     * @required
+     * @NotNull
+     */
     private Jvm jvm;
-    /** 服务器主机信息 */
+    /**
+     * 服务器主机信息
+     *
+     * @required
+     * @NotNull
+     */
     private Sys sys;
-    /** 已挂载的文件系统及空间用量 */
+    /**
+     * 已挂载的文件系统及空间用量
+     *
+     * @required
+     * @NotNull
+     */
     private List<SysFile> sysFiles;
 
     /** 处理器采样数据。 */
@@ -36,17 +61,47 @@ public class ServerInfoVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class Cpu {
-        /** 逻辑处理器数量 */
+        /**
+         * 逻辑处理器数量
+         *
+         * @required
+         * @NotNull
+         */
         private int cpuNum;
-        /** 采样区间内 CPU 总时钟增量的 100 倍 */
+        /**
+         * 采样区间内 CPU 总时钟增量的 100 倍
+         *
+         * @required
+         * @NotNull
+         */
         private double total;
-        /** 系统态 CPU 使用率（%） */
+        /**
+         * 系统态 CPU 使用率（%）
+         *
+         * @required
+         * @NotNull
+         */
         private double sys;
-        /** 用户态 CPU 使用率（%） */
+        /**
+         * 用户态 CPU 使用率（%）
+         *
+         * @required
+         * @NotNull
+         */
         private double used;
-        /** CPU 等待 I/O 的时间占比（%） */
+        /**
+         * CPU 等待 I/O 的时间占比（%）
+         *
+         * @required
+         * @NotNull
+         */
         private double wait;
-        /** CPU 空闲时间占比（%） */
+        /**
+         * CPU 空闲时间占比（%）
+         *
+         * @required
+         * @NotNull
+         */
         private double free;
 
         /**
@@ -102,11 +157,26 @@ public class ServerInfoVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class Mem {
-        /** 物理内存总量（GiB） */
+        /**
+         * 物理内存总量（GiB）
+         *
+         * @required
+         * @NotNull
+         */
         private double total;
-        /** 已用物理内存（GiB） */
+        /**
+         * 已用物理内存（GiB）
+         *
+         * @required
+         * @NotNull
+         */
         private double used;
-        /** 可用物理内存（GiB） */
+        /**
+         * 可用物理内存（GiB）
+         *
+         * @required
+         * @NotNull
+         */
         private double free;
 
         /**
@@ -139,6 +209,8 @@ public class ServerInfoVo {
         /**
          * 计算物理内存使用率。
          *
+         * @required
+         * @NotNull
          * @return 物理内存使用率（%）
          */
         public double getUsage() {
@@ -153,15 +225,40 @@ public class ServerInfoVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class Jvm {
-        /** JVM 已分配内存（MiB） */
+        /**
+         * JVM 已分配内存（MiB）
+         *
+         * @required
+         * @NotNull
+         */
         private double total;
-        /** JVM 最大可用内存（MiB） */
+        /**
+         * JVM 最大可用内存（MiB）
+         *
+         * @required
+         * @NotNull
+         */
         private double max;
-        /** JVM 已分配内存中的空闲量（MiB） */
+        /**
+         * JVM 已分配内存中的空闲量（MiB）
+         *
+         * @required
+         * @NotNull
+         */
         private double free;
-        /** Java 运行时版本 */
+        /**
+         * Java 运行时版本
+         *
+         * @required
+         * @NotNull
+         */
         private String version;
-        /** Java 安装目录 */
+        /**
+         * Java 安装目录
+         *
+         * @required
+         * @NotNull
+         */
         private String home;
 
         /**
@@ -194,6 +291,8 @@ public class ServerInfoVo {
         /**
          * 计算JVM 已用内存。
          *
+         * @required
+         * @NotNull
          * @return JVM 已用内存（MiB）
          */
         public double getUsed() {
@@ -203,6 +302,8 @@ public class ServerInfoVo {
         /**
          * 计算JVM 已分配内存的使用率。
          *
+         * @required
+         * @NotNull
          * @return JVM 已分配内存的使用率（%）
          */
         public double getUsage() {
@@ -212,6 +313,8 @@ public class ServerInfoVo {
         /**
          * 获取Java 虚拟机名称。
          *
+         * @required
+         * @NotNull
          * @return Java 虚拟机名称
          */
         public String getName() {
@@ -221,6 +324,8 @@ public class ServerInfoVo {
         /**
          * 获取JVM 启动时间。
          *
+         * @required
+         * @NotNull
          * @return JVM 启动时间（yyyy-MM-dd HH:mm:ss）
          */
         public String getStartTime() {
@@ -230,6 +335,8 @@ public class ServerInfoVo {
         /**
          * 计算JVM 从启动至今的运行时长。
          *
+         * @required
+         * @NotNull
          * @return JVM 从启动至今的运行时长
          */
         public String getRunTime() {
@@ -239,6 +346,8 @@ public class ServerInfoVo {
         /**
          * 获取JVM 启动参数的文本表示。
          *
+         * @required
+         * @NotNull
          * @return JVM 启动参数的文本表示
          */
         public String getInputArgs() {
@@ -253,15 +362,40 @@ public class ServerInfoVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class Sys {
-        /** 服务器主机名 */
+        /**
+         * 服务器主机名
+         *
+         * @required
+         * @NotNull
+         */
         private String computerName;
-        /** 服务器 IP 地址 */
+        /**
+         * 服务器 IP 地址
+         *
+         * @required
+         * @NotNull
+         */
         private String computerIp;
-        /** 应用工作目录 */
+        /**
+         * 应用工作目录
+         *
+         * @required
+         * @NotNull
+         */
         private String userDir;
-        /** 操作系统名称 */
+        /**
+         * 操作系统名称
+         *
+         * @required
+         * @NotNull
+         */
         private String osName;
-        /** 操作系统架构 */
+        /**
+         * 操作系统架构
+         *
+         * @required
+         * @NotNull
+         */
         private String osArch;
     }
 
@@ -272,19 +406,54 @@ public class ServerInfoVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class SysFile {
-        /** 文件系统挂载目录 */
+        /**
+         * 文件系统挂载目录
+         *
+         * @required
+         * @NotNull
+         */
         private String dirName;
-        /** 文件系统格式 */
+        /**
+         * 文件系统格式
+         *
+         * @required
+         * @NotNull
+         */
         private String sysTypeName;
-        /** 文件系统描述 */
+        /**
+         * 文件系统描述
+         *
+         * @required
+         * @NotNull
+         */
         private String typeName;
-        /** 文件系统总容量，含单位 */
+        /**
+         * 文件系统总容量，含单位
+         *
+         * @required
+         * @NotNull
+         */
         private String total;
-        /** 可用空间，含单位 */
+        /**
+         * 可用空间，含单位
+         *
+         * @required
+         * @NotNull
+         */
         private String free;
-        /** 已用空间，含单位 */
+        /**
+         * 已用空间，含单位
+         *
+         * @required
+         * @NotNull
+         */
         private String used;
-        /** 已用空间百分比 */
+        /**
+         * 已用空间百分比
+         *
+         * @required
+         * @NotNull
+         */
         private double usage;
     }
 }

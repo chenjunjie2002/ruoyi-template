@@ -30,14 +30,26 @@ public class R<T> implements Serializable {
     /**
      * 业务状态码，200 表示成功，其他值结合 msg 判断原因
      *
+     * @required
+     * @NotNull
      * @see com.ruoyi.common.enums.ErrorCodeEnums
      */
     private int code;
 
-    /** 操作结果提示或失败原因 */
+    /**
+     * 操作结果提示或失败原因
+     *
+     * @required
+     * @NotNull
+     */
     private String msg;
 
-    /** 业务数据，无需返回数据时为空 */
+    /**
+     * 业务数据，无回显的成功响应保留此字段，值为 {@code null}
+     *
+     * @required
+     * @Nullable
+     */
     private T data;
 
     /**

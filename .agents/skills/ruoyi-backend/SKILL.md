@@ -25,10 +25,27 @@ description: 开发、重构、排查或审查若依基座的 Java 后端与测�
 /**
  * 公告状态
  *
+ * @required
+ * @NotNull
  * @see com.ruoyi.common.enums.NoticeStatus
  */
 private String status;
 ```
+
+### 响应字段的必有性与空值
+
+对控制器成功响应的 `R<T>`、`PageRes<T>`、VO、嵌套对象及仅由 getter 输出的属性，逐个检查 JSON 中的键和值。每个标签在 Javadoc 中单独写一行，保留枚举的 `@see`。项目通过 [Apifox 配置](../../../.apifox-helper.properties) 读取这些标签。不要为生成文档给 VO 增加校验注解，也不要据此推断请求 DTO 的必填性。
+
+| 成功响应中的实际行为 | Javadoc 标签 | 示例 |
+| --- | --- | --- |
+| 键必有，值不能为 `null` | `@required` 和 `@NotNull` | `SysLoginVo.token`、空页也返回数组的 `PageRes.data` |
+| 键必有，值允许为 `null` | `@required` 和 `@Nullable` | `R.data`、新增表单的 `SysUserDetailVo.user` |
+| 键可能省略，出现时值不能为 `null` | 仅 `@NotNull` | 空列表会被省略的 `SysMenuTreeVo.children` |
+| 键可能省略，出现时也允许为 `null` | 仅 `@Nullable` | 按实际分支标注，说明省略或返回 `null` 的条件 |
+
+- `@required` 只描述键是否必有。`@NotNull` 与 `@Nullable` 二选一，空字符串、空数组、`0` 和 `false` 均不等于 `null`。共享模型按所有合法返回分支判断，单个接口更严格的保证写在该方法的 `@return` 中。
+- 同时核对 Jackson 配置、类和字段上的 `@JsonInclude`、实际查询投影、关联查询、转换器与默认值。按 `@JsonProperty` 的输出名称核对，跳过 `@JsonIgnore`、静态字段和非 JSON 响应。字段已有同名 getter 时只标一处。
+- 若 IDEA 报「错误标签」，在项目检查配置的 `JavadocDeclaration` 中将 `required`、`NotNull`、`Nullable` 加入自定义标签列表，无需加 `@`，保留其他 Javadoc 检查。项目的 `.idea` 目录不随 Git 分发。
 
 ## 结构与生成
 
@@ -86,6 +103,7 @@ private String status;
 
 ## 交付自检
 
+- 用实际序列化结果核对键是否存在和是否为 `null`，覆盖空页、缺失关联、按条件省略等分支。在 Apifox 中分别核对「必需」和「允许为 null」。使用 JDK 标准 doclet 时以 `-tag required:fm:Required -tag NotNull:fm:NotNull -tag Nullable:fm:Nullable` 注册自定义标签。
 - 逐项核对本次新增和修改的声明，确认 Javadoc 与签名、校验规则、实际返回及前端 TSDoc 一致，`@see` 能解析到正确枚举。批量改动用语法树检查遗漏，按需用 IDEA 或 JDK 文档检查验证引用。替换手写方法时验证既有调用和序列化结果。
 - 同时检查 `src/main/java` 和 `src/test/java` 的显式类型。批量整改用 Java 语法树复查变量、Lambda 和泛型构造，编译通过仍可能存在类型推断。
 - 对照差异检查包路径、生成方法和 XML、DTO/VO 归属、可写字段、鉴权和事务边界。Mapper 变更做静态契约校验，动态 SQL 按分支只渲染验证。

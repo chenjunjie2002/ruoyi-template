@@ -16,9 +16,19 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleDeptTreeVo {
-    /** 角色已选的部门编号列表 */
+    /**
+     * 角色已选的部门编号列表
+     *
+     * @required
+     * @NotNull
+     */
     private List<String> checkedKeys;
-    /** 可选部门树 */
+    /**
+     * 可选部门树
+     *
+     * @required
+     * @NotNull
+     */
     private List<DeptVo> depts;
 
     /** 角色数据权限树中的部门节点。 */
@@ -28,13 +38,32 @@ public class SysRoleDeptTreeVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class DeptVo {
-        /** 树节点编号 */
+        /**
+         * 树节点编号
+         *
+         * @required
+         * @NotNull
+         */
         private String id;
-        /** 节点显示名称 */
+        /**
+         * 节点显示名称
+         *
+         * @required
+         * @Nullable
+         */
         private String label;
-        /** 是否禁止选择此节点 */
+        /**
+         * 是否禁止选择此节点
+         *
+         * @required
+         * @NotNull
+         */
         private boolean disabled;
-        /** 子节点列表，叶节点省略此字段 */
+        /**
+         * 子节点列表，叶节点省略此字段
+         *
+         * @NotNull
+         */
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
         private List<DeptVo> children;
     }

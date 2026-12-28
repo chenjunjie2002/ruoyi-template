@@ -20,32 +20,76 @@ import java.util.List;
 @FieldNameConstants
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SysChangeLogVo {
-    /** 变更事件编号，用于展开明细，受限删除记录不返回此字段 */
+    /**
+     * 变更事件编号，用于展开明细，受限删除记录不返回此字段
+     *
+     * @NotNull
+     */
     private String eventId;
-    /** 操作人用户编号 */
+    /**
+     * 操作人用户编号
+     *
+     * @NotNull
+     */
     private String actorId;
-    /** 操作人账号 */
+    /**
+     * 操作人账号
+     *
+     * @required
+     * @NotNull
+     */
     private String actorName;
-    /** 变更发生时间 */
+    /**
+     * 变更发生时间
+     *
+     * @required
+     * @NotNull
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
-    /** 发起功能名称 */
+    /**
+     * 发起功能名称
+     *
+     * @NotNull
+     */
     private String sourceName;
-    /** 变更动作名称 */
+    /**
+     * 变更动作名称
+     *
+     * @required
+     * @NotNull
+     */
     private String actionName;
     /**
      * 发生变更的业务对象类型，取自变更选项 objects
      *
+     * @NotNull
      * @see com.ruoyi.common.enums.ChangeObjectType
      */
     private String objectType;
-    /** 发生变更的业务记录编号 */
+    /**
+     * 发生变更的业务记录编号
+     *
+     * @NotNull
+     */
     private String objectId;
-    /** 变更发生时的业务记录名称 */
+    /**
+     * 变更发生时的业务记录名称
+     *
+     * @NotNull
+     */
     private String objectName;
-    /** 事件中可见的去重业务记录数 */
+    /**
+     * 事件中可见的去重业务记录数
+     *
+     * @NotNull
+     */
     private Long recordCount;
-    /** 字段变更明细，按事件编号展开时返回 */
+    /**
+     * 字段变更明细，按事件编号展开时返回
+     *
+     * @NotNull
+     */
     private List<FieldChange> fields;
 
     /**
@@ -73,15 +117,40 @@ public class SysChangeLogVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class FieldChange {
-        /** 业务字段标识 */
+        /**
+         * 业务字段标识
+         *
+         * @required
+         * @NotNull
+         */
         private String key;
-        /** 变更字段的显示名称 */
+        /**
+         * 变更字段的显示名称
+         *
+         * @required
+         * @NotNull
+         */
         private String label;
-        /** 变更前的显示值，可为空 */
+        /**
+         * 变更前的显示值，可为空
+         *
+         * @required
+         * @Nullable
+         */
         private String beforeValue;
-        /** 变更后的显示值，可为空 */
+        /**
+         * 变更后的显示值，可为空
+         *
+         * @required
+         * @Nullable
+         */
         private String afterValue;
-        /** 前后值是否经过脱敏 */
+        /**
+         * 前后值是否经过脱敏
+         *
+         * @required
+         * @NotNull
+         */
         private boolean masked;
     }
 }

@@ -13,10 +13,25 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class TestUserDetailVo {
-    /** 演示用户的整数编号 */
+    /**
+     * 演示用户的整数编号
+     *
+     * @required
+     * @NotNull
+     */
     private Integer userId;
-    /** 演示用户名 */
+    /**
+     * 演示用户名
+     *
+     * @required
+     * @Nullable
+     */
     private String username;
-    /** 手机号码 */
+    /**
+     * 手机号码
+     *
+     * @required
+     * @Nullable
+     */
     private String mobile;
 }

@@ -13,6 +13,11 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class UpdateAvatarVo {
-    /** 保存成功后的头像访问地址 */
+    /**
+     * 保存成功后的头像访问地址
+     *
+     * @required
+     * @NotNull
+     */
     private String url;
 }

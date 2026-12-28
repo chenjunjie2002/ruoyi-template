@@ -15,34 +15,91 @@ import lombok.experimental.FieldNameConstants;
 @Accessors(chain = true)
 @FieldNameConstants
 public class FileItemVo {
-    /** 文件资源编号 */
+    /**
+     * 文件资源编号
+     *
+     * @required
+     * @NotNull
+     */
     private String fileId;
-    /** 文件名称，含扩展名 */
+    /**
+     * 文件名称，含扩展名
+     *
+     * @required
+     * @NotNull
+     */
     private String fileName;
-    /** 文件扩展名，不含点号 */
+    /**
+     * 文件扩展名，不含点号
+     *
+     * @required
+     * @NotNull
+     */
     private String extension;
-    /** 文件大小（字节） */
+    /**
+     * 文件大小（字节）
+     *
+     * @required
+     * @Nullable
+     */
     private Long fileSize;
-    /** 上传人用户编号 */
+    /**
+     * 上传人用户编号
+     *
+     * @required
+     * @NotNull
+     */
     private String ownerId;
-    /** 上传人账号 */
+    /**
+     * 上传人账号
+     *
+     * @required
+     * @Nullable
+     */
     private String ownerName;
     /**
      * 文件上传来源
      *
+     * @required
+     * @NotNull
      * @see com.ruoyi.common.enums.FileSource
      */
     private String sourceKey;
-    /** 文件被业务记录引用的次数 */
+    /**
+     * 文件被业务记录引用的次数
+     *
+     * @required
+     * @NotNull
+     */
     private int referenceCount;
-    /** 文件上传时间 */
+    /**
+     * 文件上传时间
+     *
+     * @required
+     * @Nullable
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime uploadTime;
-    /** 移入回收站的时间，正常文件为空 */
+    /**
+     * 移入回收站的时间，正常文件为空
+     *
+     * @required
+     * @Nullable
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime trashTime;
-    /** 记录版本号，修改时原样提交 */
+    /**
+     * 记录版本号，修改时原样提交
+     *
+     * @required
+     * @NotNull
+     */
     private int version;
-    /** 当前账号是否有权管理此文件 */
+    /**
+     * 当前账号是否有权管理此文件
+     *
+     * @required
+     * @NotNull
+     */
     private boolean manageable;
 }

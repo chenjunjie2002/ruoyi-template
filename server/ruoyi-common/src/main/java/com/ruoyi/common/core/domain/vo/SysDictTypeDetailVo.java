@@ -16,30 +16,77 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysDictTypeDetailVo {
-    /** 记录版本号，修改时原样提交 */
+    /**
+     * 记录版本号，修改时原样提交
+     *
+     * @required
+     * @NotNull
+     */
     private Integer version;
-    /** 字典类型编号 */
+    /**
+     * 字典类型编号
+     *
+     * @required
+     * @NotNull
+     */
     private String dictId;
-    /** 字典名称 */
+    /**
+     * 字典名称
+     *
+     * @required
+     * @Nullable
+     */
     private String dictName;
-    /** 字典类型标识，例如 sys_user_sex */
+    /**
+     * 字典类型标识，例如 sys_user_sex
+     *
+     * @required
+     * @Nullable
+     */
     private String dictType;
     /**
      * 字典类型状态
      *
+     * @required
+     * @Nullable
      * @see com.ruoyi.common.enums.EnableStatus
      */
     private String status;
-    /** 创建人账号 */
+    /**
+     * 创建人账号
+     *
+     * @required
+     * @NotNull
+     */
     private String createBy;
-    /** 创建时间 */
+    /**
+     * 创建时间
+     *
+     * @required
+     * @NotNull
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
-    /** 最后修改人账号 */
+    /**
+     * 最后修改人账号
+     *
+     * @required
+     * @NotNull
+     */
     private String updateBy;
-    /** 最后修改时间 */
+    /**
+     * 最后修改时间
+     *
+     * @required
+     * @NotNull
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
-    /** 备注 */
+    /**
+     * 备注
+     *
+     * @required
+     * @Nullable
+     */
     private String remark;
 }

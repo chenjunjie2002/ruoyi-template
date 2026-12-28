@@ -16,35 +16,84 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysRoleAllocatedUserListVo {
-    /** 用户编号 */
+    /**
+     * 用户编号
+     *
+     * @required
+     * @NotNull
+     */
     private String userId;
-    /** 部门编号 */
+    /**
+     * 部门编号
+     *
+     * @required
+     * @Nullable
+     */
     private String deptId;
-    /** 用户登录账号 */
+    /**
+     * 用户登录账号
+     *
+     * @required
+     * @NotNull
+     */
     private String userName;
-    /** 用户昵称 */
+    /**
+     * 用户昵称
+     *
+     * @required
+     * @NotNull
+     */
     private String nickName;
-    /** 邮箱地址 */
+    /**
+     * 邮箱地址
+     *
+     * @required
+     * @Nullable
+     */
     private String email;
-    /** 手机号码 */
+    /**
+     * 手机号码
+     *
+     * @required
+     * @Nullable
+     */
     private String phonenumber;
     /**
      * 用户性别
      *
+     * @required
+     * @Nullable
      * @see com.ruoyi.common.enums.UserSex
      */
     private String sex;
-    /** 头像访问地址 */
+    /**
+     * 头像访问地址
+     *
+     * @required
+     * @Nullable
+     */
     private String avatar;
     /**
      * 账号状态
      *
+     * @required
+     * @Nullable
      * @see com.ruoyi.common.enums.UserStatus
      */
     private String status;
-    /** 是否为内置管理员账号 */
+    /**
+     * 是否为内置管理员账号
+     *
+     * @required
+     * @NotNull
+     */
     private boolean admin;
-    /** 创建时间 */
+    /**
+     * 创建时间
+     *
+     * @required
+     * @NotNull
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 }

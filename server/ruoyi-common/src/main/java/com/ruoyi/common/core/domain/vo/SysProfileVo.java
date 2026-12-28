@@ -17,11 +17,26 @@ import java.util.Date;
 @Accessors(chain = true)
 @FieldNameConstants
 public class SysProfileVo {
-    /** 用户资料 */
+    /**
+     * 用户资料
+     *
+     * @required
+     * @NotNull
+     */
     private UserVo user;
-    /** 用户关联的角色名称汇总 */
+    /**
+     * 用户关联的角色名称汇总
+     *
+     * @required
+     * @NotNull
+     */
     private String roleGroup;
-    /** 用户关联的岗位名称汇总 */
+    /**
+     * 用户关联的岗位名称汇总
+     *
+     * @required
+     * @NotNull
+     */
     private String postGroup;
 
     /** 用户基本资料。 */
@@ -31,63 +46,159 @@ public class SysProfileVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class UserVo {
-        /** 记录版本号，修改时原样提交 */
+        /**
+         * 记录版本号，修改时原样提交
+         *
+         * @required
+         * @NotNull
+         */
         private Integer version;
-        /** 用户编号 */
+        /**
+         * 用户编号
+         *
+         * @required
+         * @NotNull
+         */
         private String userId;
-        /** 部门编号 */
+        /**
+         * 部门编号
+         *
+         * @required
+         * @Nullable
+         */
         private String deptId;
-        /** 用户登录账号 */
+        /**
+         * 用户登录账号
+         *
+         * @required
+         * @NotNull
+         */
         private String userName;
-        /** 用户昵称 */
+        /**
+         * 用户昵称
+         *
+         * @required
+         * @NotNull
+         */
         private String nickName;
         /**
          * 用户类型
          *
+         * @required
+         * @Nullable
          * @see com.ruoyi.common.enums.UserType
          */
         private String userType;
-        /** 邮箱地址 */
+        /**
+         * 邮箱地址
+         *
+         * @required
+         * @Nullable
+         */
         private String email;
-        /** 手机号码 */
+        /**
+         * 手机号码
+         *
+         * @required
+         * @Nullable
+         */
         private String phonenumber;
         /**
          * 用户性别
          *
+         * @required
+         * @Nullable
          * @see com.ruoyi.common.enums.UserSex
          */
         private String sex;
-        /** 头像访问地址 */
+        /**
+         * 头像访问地址
+         *
+         * @required
+         * @Nullable
+         */
         private String avatar;
         /**
          * 账号状态
          *
+         * @required
+         * @Nullable
          * @see com.ruoyi.common.enums.UserStatus
          */
         private String status;
-        /** 是否为内置管理员账号 */
+        /**
+         * 是否为内置管理员账号
+         *
+         * @required
+         * @NotNull
+         */
         private boolean admin;
-        /** 最近一次登录的 IP 地址 */
+        /**
+         * 最近一次登录的 IP 地址
+         *
+         * @required
+         * @Nullable
+         */
         private String loginIp;
-        /** 最近一次登录时间 */
+        /**
+         * 最近一次登录时间
+         *
+         * @required
+         * @Nullable
+         */
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private Date loginDate;
-        /** 最近一次修改密码的时间 */
+        /**
+         * 最近一次修改密码的时间
+         *
+         * @required
+         * @Nullable
+         */
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private Date pwdUpdateDate;
-        /** 创建人账号 */
+        /**
+         * 创建人账号
+         *
+         * @required
+         * @NotNull
+         */
         private String createBy;
-        /** 创建时间 */
+        /**
+         * 创建时间
+         *
+         * @required
+         * @NotNull
+         */
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime createTime;
-        /** 最后修改人账号 */
+        /**
+         * 最后修改人账号
+         *
+         * @required
+         * @NotNull
+         */
         private String updateBy;
-        /** 最后修改时间 */
+        /**
+         * 最后修改时间
+         *
+         * @required
+         * @NotNull
+         */
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime updateTime;
-        /** 备注 */
+        /**
+         * 备注
+         *
+         * @required
+         * @Nullable
+         */
         private String remark;
-        /** 所属部门信息 */
+        /**
+         * 所属部门信息
+         *
+         * @required
+         * @Nullable
+         */
         private DeptVo dept;
     }
 
@@ -98,21 +209,53 @@ public class SysProfileVo {
     @Accessors(chain = true)
     @FieldNameConstants
     public static class DeptVo {
-        /** 部门编号 */
+        /**
+         * 部门编号
+         *
+         * @required
+         * @NotNull
+         */
         private String deptId;
-        /** 上级部门编号，根节点的上级为 0 */
+        /**
+         * 上级部门编号，根节点的上级为 0
+         *
+         * @required
+         * @Nullable
+         */
         private String parentId;
-        /** 从根到上级的部门编号，以逗号分隔 */
+        /**
+         * 从根到上级的部门编号，以逗号分隔
+         *
+         * @required
+         * @Nullable
+         */
         private String ancestors;
-        /** 部门名称 */
+        /**
+         * 部门名称
+         *
+         * @required
+         * @Nullable
+         */
         private String deptName;
-        /** 部门负责人 */
+        /**
+         * 部门负责人
+         *
+         * @required
+         * @Nullable
+         */
         private String leader;
-        /** 显示顺序，值越小越靠前 */
+        /**
+         * 显示顺序，值越小越靠前
+         *
+         * @required
+         * @Nullable
+         */
         private Integer orderNum;
         /**
          * 部门状态
          *
+         * @required
+         * @Nullable
          * @see com.ruoyi.common.enums.EnableStatus
          */
         private String status;
