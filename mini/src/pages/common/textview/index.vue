@@ -25,9 +25,28 @@ const navigationTitle: Ref<string> = ref<string>('浏览文本')
 const content: Ref<string | undefined> = ref<string | undefined>('')
 const {visible: showTop, scroll}: ReturnType<typeof pageTop> = pageTop()
 onPageScroll(scroll)
+/**
+ * 微信端读取详情参数时还原标题与正文，H5 路由已解码。
+ *
+ * @param value - 帮助页传入的参数
+ * @returns 供界面展示的内容，错误转义保留原文
+ */
+function textValue(value: string = ''): string {
+  // #ifdef MP-WEIXIN
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+  // #endif
+  // #ifdef H5
+  return value
+  // #endif
+}
+
 onLoad((options: {title?: string; content?: string} = {}): void => {
-  content.value = options.content
-  navigationTitle.value = options.title || navigationTitle.value
+  content.value = textValue(options.content)
+  navigationTitle.value = textValue(options.title) || navigationTitle.value
   uni.setNavigationBarTitle({title: navigationTitle.value})
 })
 </script>

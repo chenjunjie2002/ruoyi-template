@@ -1,7 +1,9 @@
 <template>
   <div v-loading="loading" class="embedded-page">
     <iframe
-        :src="url"
+        :src="src"
+        :title="title"
+        @load="loading = false"
         frameborder="no"
         style="width: 100%; height: 100%"
         scrolling="auto"/>
@@ -9,11 +11,14 @@
 </template>
 
 <script setup lang="ts">
-import type {Ref, ComputedRef} from 'vue'
+import type {Ref} from 'vue'
 const props: {
   /** 内嵌页面地址。 */
   readonly src: string
+  /** 供屏幕阅读器识别内嵌页面的标题。 */
+  readonly title: string
 } = defineProps({
+  title: {type: String, required: true},
   src: {
     type: String,
     required: true
@@ -21,13 +26,7 @@ const props: {
 })
 
 const loading: Ref<boolean> = ref<boolean>(true)
-const url: ComputedRef<string> = computed<string>((): string => props.src)
-
-onMounted((): void => {
-  setTimeout((): void => {
-    loading.value = false
-  }, 300)
-})
+watch((): string => props.src, (): void => { loading.value = true })
 </script>
 
 <style scoped>

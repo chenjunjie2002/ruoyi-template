@@ -87,10 +87,13 @@ function choose(): void {
  */
 async function submit(): Promise<void> {
   if (busy.value || !ready.value) return
+  const owner: string = user.token
   busy.value = true
   try {
     const file: string = await cropper.value!.cropImage()
+    if (!owner || owner !== user.token) return
     const {data}: R<{ url: string }> = await uploadAvatar(file)
+    if (owner !== user.token) return
     user.setAvatar(data.url)
     guard.finish()
     modal.msgSuccess('修改成功')

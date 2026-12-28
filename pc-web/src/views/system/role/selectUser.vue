@@ -33,7 +33,7 @@ import modal from '@/plugins/modal'
 import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 
-const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const {loading, failure, keywords, loadTable, cancelQuery}: ReturnType<typeof useTableQuery> = useTableQuery()
 import {authUserSelectAll, unallocatedUserList} from "@/api/system/role"
 import type {SysUser, AuthUserQueryParams} from '@/types/api/system/user'
 
@@ -70,7 +70,14 @@ const queryParams: AuthUserQueryParams = reactive<AuthUserQueryParams>({
   phonenumber: undefined
 })
 
-// 显示弹框
+watch(visible, (shown: boolean): void => {
+  if (shown) return
+  cancelQuery()
+  userList.value = []
+  total.value = 0
+  selected.value = []
+})
+
 /** 清除上次选择并按目标角色加载尚未授权的用户。 */
 function show(): void {
   selected.value = []

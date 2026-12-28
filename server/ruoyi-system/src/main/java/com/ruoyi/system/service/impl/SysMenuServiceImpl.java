@@ -21,9 +21,9 @@ import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.mapper.SysMenuMapper;
-import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.mapper.SysRoleMenuMapper;
 import com.ruoyi.system.service.ISysMenuService;
+import com.ruoyi.system.service.ISysRoleService;
 import com.ruoyi.system.service.ISysUserOnlineService;
 import com.ruoyi.system.service.impl.facility.SysMenuServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +47,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     private SysMenuMapper menuMapper;
 
     @Autowired
-    private SysRoleMapper roleMapper;
+    private ISysRoleService roleService;
 
     @Autowired
     private SysRoleMenuMapper roleMenuMapper;
@@ -154,10 +154,15 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      *
      * @param roleId 角色编号
      * @return 应勾选的菜单编号列表
+     * @throws ServiceException 角色不可见或已删除
      */
     @Override
     public List<String> selectMenuListByRoleId(String roleId) {
-        SysRole role = roleMapper.selectRoleById(roleId);
+        roleService.checkRoleDataScope(roleId);
+        SysRole role = roleService.selectRoleById(roleId);
+        if (role == null) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         return menuMapper.selectMenuListByRoleId(roleId, role.getMenuCheckStrictly());
     }
 

@@ -1,5 +1,5 @@
 <template>
-  <i-frame v-model:src="url"></i-frame>
+  <i-frame :src="url" title="系统接口"/>
 </template>
 
 <script setup lang="ts">

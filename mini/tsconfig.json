@@ -19,6 +19,8 @@
     ],
     "paths": {
       "vite": ["./node_modules/vite"],
+      "@e965/xlsx": ["./node_modules/@e965/xlsx"],
+      "fflate": ["./node_modules/fflate"],
       "@/*": [
         "./src/*"
       ],

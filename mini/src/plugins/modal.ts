@@ -66,7 +66,7 @@ function notify(title: string, type: MessageType = 'info', duration: number = ER
  */
 export function ask(content: string, title: string = '系统提示', showCancel: boolean = true, confirmText: string = '确定', cancelText: string = '取消'): Promise<boolean> {
     if (prompt.value) return Promise.resolve(false)
-    const danger: boolean = /删除|清空|停用|移除|注销|放弃修改/.test(content)
+    const danger: boolean = /删除|清空|强退|取消授权|彻底删除|停用|移除|注销|放弃修改/.test(content)
     return new Promise<boolean>((resolve: (value: boolean) => void): void => {
         prompt.value = {title, content, danger, showCancel, confirmText, cancelText, resolve}
     })

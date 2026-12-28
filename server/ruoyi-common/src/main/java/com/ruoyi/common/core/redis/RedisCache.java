@@ -3,6 +3,8 @@ package com.ruoyi.common.core.redis;
 import com.ruoyi.common.core.domain.vo.CacheInfoVo;
 import com.ruoyi.common.core.domain.vo.CacheNameVo;
 import com.ruoyi.common.core.domain.vo.CacheValueVo;
+import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.exception.ServiceException;
 import cn.hutool.core.util.StrUtil;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisCallback;
@@ -352,8 +354,10 @@ public class RedisCache {
      *
      * @param cacheName 缓存键前缀
      * @return 按键名字典序排列的完整键名
+     * @throws ServiceException 分组不在缓存管理列表中
      */
     public Set<String> cacheKeys(String cacheName) {
+        checkCacheName(cacheName);
         return new TreeSet<String>(keys(cacheName + "*"));
     }
 
@@ -363,19 +367,53 @@ public class RedisCache {
      * @param cacheName 缓存键前缀
      * @param cacheKey 包含前缀的完整键名
      * @return 分组、组内键名及缓存原文
+     * @throws ServiceException 分组不可管理或键不属于该分组
      */
     public CacheValueVo cacheValue(String cacheName, String cacheKey) {
+        checkCacheName(cacheName);
+        if (!StrUtil.startWith(cacheKey, cacheName)) {
+            throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
+        }
         return new CacheValueVo().setCacheName(StrUtil.removeSuffix(cacheName, ":"))
                 .setCacheKey(StrUtil.removePrefix(cacheKey, cacheName))
                 .setCacheValue(stringRedisTemplate.opsForValue().get(cacheKey));
     }
 
     /**
+     * 只允许选择管理页面已列出的完整分组，避免客户端传入通配符。
+     *
+     * @param cacheName 缓存分组前缀
+     * @throws ServiceException 分组不在缓存管理列表中
+     */
+    private void checkCacheName(String cacheName) {
+        if (cacheNames().stream().noneMatch((CacheNameVo group) -> group.getCacheName().equals(cacheName))) {
+            throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
+        }
+    }
+
+    /**
+     * 清理缓存管理列表中指定的单个键。
+     *
+     * @param cacheKey 带有分组前缀的完整缓存键
+     * @throws ServiceException 键不属于任何可管理分组
+     */
+    public void clearCacheKey(String cacheKey) {
+        if (cacheNames().stream().noneMatch((CacheNameVo group) -> StrUtil.startWith(cacheKey, group.getCacheName()))) {
+            throw new ServiceException(ErrorCodeEnums.INVALID_ARGUMENT);
+        }
+        deleteObject(cacheKey);
+    }
+
+    /**
      * 删除所有匹配指定前缀的缓存键。
      *
      * @param cacheName 缓存键前缀，空字符串会匹配当前库全部键
+     * @throws ServiceException 非空分组不在缓存管理列表中
      */
     public void clearCacheName(String cacheName) {
+        if (!"".equals(cacheName)) {
+            checkCacheName(cacheName);
+        }
         Collection<String> cacheKeys = keys(cacheName + "*");
         if (!cacheKeys.isEmpty()) {
             deleteObject(cacheKeys);

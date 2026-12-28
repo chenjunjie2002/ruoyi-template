@@ -26,8 +26,8 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handelConfirm">确 定</el-button>
-          <el-button @click="onClose">取 消</el-button>
+          <async-button kind="cancel" @click="onClose"/>
+          <async-button kind="confirm" @click="handelConfirm"/>
         </div>
       </template>
     </el-dialog>
@@ -37,6 +37,8 @@
 import type {FormInstance, FormRules} from 'element-plus'
 import type {Ref} from 'vue'
 import type {FieldOption} from '@/utils/generator/config'
+import {isNumberStr} from '@/utils/index'
+import {requiredInput} from '@/utils/validate'
 
 /** 新增树选项时的表单输入。 */
 type OptionInput = {
@@ -70,17 +72,12 @@ const formData: Ref<OptionInput> = ref<OptionInput>({
 })
 /** 新增树节点的字段校验规则。 */
 const rules: FormRules<OptionInput> = {
-  label: [
-    {
-      required: true,
-      message: '请输入选项名',
-      trigger: 'blur'
-    }
-  ],
+  label: [requiredInput('选项名')],
   value: [
+    requiredInput('选项值'),
     {
-      required: true,
-      message: '请输入选项值',
+      validator: (_rule: unknown, value: string): boolean => dataType.value !== 'number' || isNumberStr(value),
+      message: '请输入有效数字，长编号或前导零请使用字符串',
       trigger: 'blur'
     }
   ]
@@ -102,6 +99,8 @@ const treeNodeForm: Ref<FormInstance | undefined> = ref<FormInstance>()
 
 /** 打开新增弹窗时清空上次的节点标签和值。 */
 function onOpen(): void {
+  dataType.value = 'string'
+  treeNodeForm.value?.clearValidate()
   formData.value = {
     label: '',
     value: ''

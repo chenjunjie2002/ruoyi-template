@@ -129,6 +129,8 @@ interface TableQuery {
      * @returns 本轮查询的结果或失败原因已处理
      */
     loadTable: <T>(params: object, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void) => Promise<void>
+    /** 关闭查询弹窗时作废在途响应并清除加载状态。 */
+    cancelQuery: () => void
 }
 
 /**
@@ -142,6 +144,7 @@ export function useTableQuery(): TableQuery {
     const keywords: ShallowRef<Record<string, unknown>> = shallowRef<Record<string, unknown>>({})
     const query: SharedQuery = useSharedQuery({loading, failure})
 
+    // 仅将最新成功查询对应的筛选值应用于结果高亮。
     function loadTable<T>(params: object, fetchRows: () => Promise<T>, render: (result: T) => void, clear: () => void): Promise<void> {
         const applied: Record<string, unknown> = {...params}
         for (const [key, value] of Object.entries(applied)) {
@@ -153,5 +156,5 @@ export function useTableQuery(): TableQuery {
         }, clear)
     }
 
-    return {loading, failure, keywords, loadTable}
+    return {loading, failure, keywords, loadTable, cancelQuery: query.cancel}
 }

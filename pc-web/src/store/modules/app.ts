@@ -15,9 +15,9 @@ import type {UploadFileResult, UploadSource, UploadTask} from '@/types/api/commo
 export {uploadSources, uploadStatuses} from '@shared/table-filters'
 /** 单个上传文件的大小上限，单位为字节。 */
 export const uploadLimit: number = MAX_UPLOAD_BYTES
-/** 上传队列接受的文件扩展名，使用不带点的小写形式。 */
-export const allowedExtensions: string[] = ['bmp', 'gif', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-    'txt', 'rar', 'zip', 'gz', 'bz2', 'mp4', 'avi', 'rmvb', 'pdf']
+import {isUploading, validateFile} from '@shared/utils/files'
+export {allowedExtensions, isUploading, uploadPercent, uploadTimeLeft} from '@shared/utils/files'
+export {fileSizeLabel} from '@shared/ui-fields'
 /** 浏览器上传队列可并行执行的最大任务数。 */
 const concurrency: number = 3
 /** 从最后更新起保留上传记录的时长，单位为毫秒。 */
@@ -26,42 +26,6 @@ const keepTime: number = 90 * 24 * 60 * 60 * 1000
 const namespace: string = ['ruoyi-uploads', import.meta.env.BASE_URL, import.meta.env.VITE_APP_BASE_API, import.meta.env.VITE_APP_TITLE].join(':')
 /** 当前标签页的上传会话标识，用于识别其他页面仍在执行的任务。 */
 const session: string = bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
-
-/**
- * 判断上传任务是否仍在队列中。
- *
- * @param task - 上传任务
- * @returns 等待上传或正在上传时为 true
- */
-export function isUploading(task: UploadTask): boolean {
-    return task.status === 'waiting' || task.status === 'uploading'
-}
-
-/**
- * 计算文件上传进度，等待存储确认时最多显示 99%。
- *
- * @param task - 上传任务
- * @returns 整数百分比，已完成时为 100
- */
-export function uploadPercent(task: UploadTask): number {
-    return task.status === 'done' ? 100 : Math.min(99, Math.floor(100 * task.loaded / task.size))
-}
-
-import {fileSizeLabel} from '@shared/ui-fields'
-export {fileSizeLabel}
-
-/**
- * 根据传输速度估算剩余时间。
- *
- * @param task - 上传任务
- * @returns 剩余时间、等待确认提示或占位符
- */
-export function uploadTimeLeft(task: UploadTask): string {
-    if (task.status !== 'uploading' || !task.speed) return '—'
-    if (task.loaded === task.size) return '等待确认'
-    const seconds: number = Math.ceil((task.size - task.loaded) / task.speed)
-    return seconds < 60 ? seconds + ' 秒' : Math.floor(seconds / 60) + ' 分 ' + seconds % 60 + ' 秒'
-}
 
 /** 当前标签页持有的上传任务运行状态，不持久化原文件和回调。 */
 interface UploadJob {
@@ -155,19 +119,7 @@ async function digest(file: File): Promise<string> {
     return bytesToHex(crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)) : sha256(new Uint8Array(buffer)))
 }
 
-/**
- * 校验文件的字节数、文件名和允许的扩展名，不符合时抛出错误。
- *
- * @param file - 待入队文件
- */
-function validateFile(file: File): void {
-    if (!file.size) throw new Error('不能上传空文件')
-    if (file.size > uploadLimit) throw new Error('文件大小不能超过 10 MB')
-    if (file.name.length > 255 || /[\/\\:*?"<>|\x00-\x1f]/.test(file.name)) throw new Error('文件名不正确')
-    if (!file.name.includes('.') || !allowedExtensions.includes(file.name.split('.').pop()!.toLowerCase())) {
-        throw new Error('文件格式不正确')
-    }
-}
+
 
 
 /** 侧栏展开、动画及可见性状态。 */

@@ -116,6 +116,7 @@ const rules: Record<keyof typeof profileRules, {rules: UniFormRule[]}> = {
  * @returns 个人资料及选项回显任务
  */
 async function getUser(): Promise<void> {
+  if (loading.value) return
   loading.value = true
   failed.value = false
   try {

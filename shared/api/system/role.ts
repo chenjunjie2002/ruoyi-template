@@ -1,5 +1,5 @@
 import type {HttpClient} from '../client'
-import type {R, PageRes, RoleQueryParams, SysRole} from '../../types'
+import type {AuthUserSelectParams, SysUserRole, RoleDeptTreeResult, AuthUserQueryParams, SysUser, R, PageRes, RoleQueryParams, SysRole} from '../../types'
 
 /** 角色的跨端调用接口。 */
 export interface RoleApi {
@@ -43,6 +43,72 @@ export interface RoleApi {
      * @returns 角色删除结果，data 为空
      */
     delRole(roleId: string | string[]): Promise<R<void>>
+    /**
+     * 设置角色数据权限。 `POST /system/role/dataScope`
+     * 更新数据范围和部门树联动设置，并替换已关联部门。
+     *
+     * @param data - 角色编号、版本号、数据范围及部门编号列表
+     * @returns 数据权限保存结果，data 为空
+     */
+    dataScope(data: SysRole): Promise<R<void>>
+    /**
+     * 启用或停用角色。 `POST /system/role/changeStatus`
+     * 按版本更新指定角色的状态。
+     *
+     * @param roleId - 角色编号
+     * @param status - 目标状态，0 启用，1 停用
+     * @param version - 列表或详情中的角色版本号
+     * @returns 角色状态更新结果，data 为空
+     */
+    changeRoleStatus(roleId: string, status: string, version: number): Promise<R<void>>
+    /**
+     * 分页查询已授权用户。 `POST /system/role/authUser/allocatedList`
+     * 查询当前数据范围内已经拥有指定角色的用户。
+     *
+     * @param filters - 角色编号、用户筛选条件和分页参数
+     * @returns 已授权用户及分页信息
+     */
+    allocatedUserList(filters: AuthUserQueryParams): Promise<PageRes<SysUser>>
+    /**
+     * 分页查询待授权用户。 `POST /system/role/authUser/unallocatedList`
+     * 查询当前数据范围内尚未拥有指定角色的用户。
+     *
+     * @param filters - 角色编号、用户筛选条件和分页参数
+     * @returns 可选择的用户及分页信息
+     */
+    unallocatedUserList(filters: AuthUserQueryParams): Promise<PageRes<SysUser>>
+    /**
+     * 取消单个用户的角色授权。 `POST /system/role/authUser/cancel`
+     * 解除指定用户与角色之间的关联，保留用户的其他角色。
+     *
+     * @param data - 角色编号和用户编号
+     * @returns 取消授权结果，data 为空
+     */
+    authUserCancel(data: SysUserRole): Promise<R<void>>
+    /**
+     * 批量取消用户角色授权。 `POST /system/role/authUser/cancelAll`
+     * 只解除提交的用户与指定角色之间的关联。
+     *
+     * @param data - 角色编号及待取消授权的用户编号列表
+     * @returns 批量取消授权结果，data 为空
+     */
+    authUserCancelAll(data: AuthUserSelectParams): Promise<R<void>>
+    /**
+     * 批量授权用户。 `POST /system/role/authUser/selectAll`
+     * 为选中的用户追加指定角色，保留已有的其他角色。
+     *
+     * @param data - 角色编号及待授权的用户编号列表
+     * @returns 批量授权结果，data 为空
+     */
+    authUserSelectAll(data: AuthUserSelectParams): Promise<R<void>>
+    /**
+     * 查询角色数据权限部门树。 `POST /system/role/deptTree`
+     * 按角色加载部门选项，并回显已选部门。
+     *
+     * @param roleId - 角色编号
+     * @returns 部门树和已选部门编号
+     */
+    deptTreeSelect(roleId: string): Promise<R<RoleDeptTreeResult>>
 }
 
 /**
@@ -90,6 +156,44 @@ export function createRoleApi(http: HttpClient): RoleApi {
         // 删除角色
         delRole(roleId: string | string[]): Promise<R<void>> {
             return http.post<R<void>>('/system/role/remove', {roleIds: Array.isArray(roleId) ? roleId : [roleId]})
+        },
+
+        dataScope(data: SysRole): Promise<R<void>> {
+            const {version, roleId, dataScope, deptCheckStrictly, deptIds}: typeof data = data
+            return http.post<R<void>>('/system/role/dataScope', {version, roleId, dataScope, deptCheckStrictly, deptIds})
+        },
+
+        changeRoleStatus(roleId: string, status: string, version: number): Promise<R<void>> {
+            const data: { roleId: string; status: string; version: number } = {
+                roleId,
+                status,
+                version
+            }
+            return http.post<R<void>>('/system/role/changeStatus', data)
+        },
+
+        allocatedUserList(filters: AuthUserQueryParams): Promise<PageRes<SysUser>> {
+            return http.query<PageRes<SysUser>>('/system/role/authUser/allocatedList', filters)
+        },
+
+        unallocatedUserList(filters: AuthUserQueryParams): Promise<PageRes<SysUser>> {
+            return http.query<PageRes<SysUser>>('/system/role/authUser/unallocatedList', filters)
+        },
+
+        authUserCancel(data: SysUserRole): Promise<R<void>> {
+            return http.post<R<void>>('/system/role/authUser/cancel', data)
+        },
+
+        authUserCancelAll(data: AuthUserSelectParams): Promise<R<void>> {
+            return http.post<R<void>>('/system/role/authUser/cancelAll', data)
+        },
+
+        authUserSelectAll(data: AuthUserSelectParams): Promise<R<void>> {
+            return http.post<R<void>>('/system/role/authUser/selectAll', data)
+        },
+
+        deptTreeSelect(roleId: string): Promise<R<RoleDeptTreeResult>> {
+            return http.query<R<RoleDeptTreeResult>>('/system/role/deptTree', {roleId})
         }
     }
 }

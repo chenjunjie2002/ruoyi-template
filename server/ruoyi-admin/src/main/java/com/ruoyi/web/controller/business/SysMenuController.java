@@ -84,11 +84,12 @@ public class SysMenuController {
 
     /**
      * 查询角色菜单授权树
-     * 在可见菜单树中回显指定角色已选的菜单。需要登录。
+     * 在可见菜单树中回显数据范围内角色已选的菜单。需要 system:role:query 权限。
      *
      * @param request 待配置的角色编号
      * @return 菜单树及已选菜单编号
      */
+    @PreAuthorize("@ss.hasPermi('system:role:query')")
     @PostMapping("/roleMenuTreeselect")
     public R<SysRoleMenuTreeVo> roleMenuTreeselect(@Valid @RequestBody SysRoleMenuTreeDto request) {
         return R.ok(menuService.roleTree(request.getRoleId(), SecurityUtils.getUserId()));

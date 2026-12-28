@@ -385,9 +385,10 @@ async function getFiles(keepSelection: boolean = false): Promise<void> {
     const result: PageRes<FileResource> = await listFiles({...applied.value, scope: scope.value, pageNum: page.value, pageSize: limit.value,
       sort: sortBy.value.key, order: sortBy.value.order})
     if (revision !== requestId) return
-    if (!result.data.length && result.total && page.value > 1) {
-      page.value = Math.ceil(result.total / limit.value)
-      return getFiles()
+    const lastPage: number = Math.max(1, Math.ceil(result.total / limit.value))
+    if (!result.data.length && page.value > lastPage) {
+      page.value = lastPage
+      if (result.total) return getFiles()
     }
     // 目录读取可能晚于用户勾选。只保留本页可见的文件，并使用刚返回的权限和引用状态。
     selection.value = keepSelection ? result.data.filter((file: FileResource): boolean => checked.value.has(file.fileId)) : []

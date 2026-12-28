@@ -20,6 +20,10 @@
           <view class="module-icon"><image class="module-glyph" :src="item.icon" mode="aspectFit" aria-hidden="true"/></view>
           <text>{{ item.title }}</text>
         </view>
+        <button class="list-cell lock-action" :disabled="locking" :loading="locking" @click="lock">
+          <view class="module-icon"><image class="module-glyph" :src="colorIcon('locked')" mode="aspectFit" aria-hidden="true"/></view>
+          <text>锁定屏幕</text>
+        </button>
       </view>
     </view>
     <page-feedback/>
@@ -35,10 +39,15 @@ import {environment} from '@/utils/common'
 // #ifdef MP-WEIXIN
 import {onShow} from '@dcloudio/uni-app'
 // #endif
+import {ref, type Ref} from 'vue'
+import {setScreenLock} from '@/utils/auth'
+import {lockPage} from '@/permission'
+import modal from '@/plugins/modal'
 import {useUserStore} from '@/store'
 import tab from '@/plugins/tab'
 
 const user: ReturnType<typeof useUserStore> = useUserStore()
+const locking: Ref<boolean> = ref<boolean>(false)
 /** 个人中心的功能入口及跳转地址。 */
 const items: { title: string; icon: string; path: string }[] = [
   {title: '编辑资料', icon: colorIcon('compose'), path: 'info/edit'},
@@ -49,12 +58,30 @@ const items: { title: string; icon: string; path: string }[] = [
 ]
 
 /**
- * 打开个人中心下指定的功能页面。
+ * 从个人中心打开选中页面。
  *
- * @param path - 相对于个人中心的页面路径
+ * @param path - 个人中心下的相对路径
  */
 function open(path: string): void {
+  if (locking.value) return
   tab.navigateTo('/pages/mine/' + path)
+}
+
+/**
+ * 先保存锁屏标识，再清空页面栈，防止返回键直接进入个人资料。
+ *
+ * @returns 锁屏导航结束
+ */
+async function lock(): Promise<void> {
+  if (locking.value) return
+  locking.value = true
+  try {
+    if (setScreenLock(user.token, true)) await tab.reLaunch(lockPage)
+  } catch {
+    modal.msgError('锁屏未完成，请重试')
+  } finally {
+    locking.value = false
+  }
 }
 // #ifdef MP-WEIXIN
 onShow((): Promise<unknown> => uni.hideTabBar({animation: false}))
@@ -85,6 +112,15 @@ onShow((): Promise<unknown> => uni.hideTabBar({animation: false}))
   box-shadow: var(--glass-shadow);
   border-radius: 50%;
 }
+
+.lock-action {
+  width: 100%;
+  justify-content: flex-start;
+  background: transparent;
+  line-height: 1.5;
+  border-radius: 0;
+}
+.lock-action::after { border: 0; }
 
 .profile-info {
   flex: 1;

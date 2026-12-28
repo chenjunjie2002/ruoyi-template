@@ -25,7 +25,7 @@ export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
             sharedAssets({mobile: false, version})
         ],
         resolve: {
-            dedupe: ['@fluentui/svg-icons'],
+            dedupe: ['@fluentui/svg-icons', '@e965/xlsx', 'fflate'],
             // https://cn.vitejs.dev/config/#resolve-alias
             alias: {
                 // 设置路径

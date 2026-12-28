@@ -7,7 +7,7 @@ import type {JsonRow, JsonResult, TestUser} from './system/support.ts'
 import assert from 'node:assert/strict'
 import {testEmail, testPhone} from '../../shared/tests/fixtures.ts'
 import {assertBusinessCode} from '../../shared/tests/assertions.ts'
-import {accept, action, active, api, closeModal, confirmBox, generatedPassword, input, login, Resource, run, tag} from './system/support.ts'
+import {accept, action, active, api, checkPasswordNotice, closeModal, confirmBox, generatedPassword, input, login, Resource, run, tag} from './system/support.ts'
 import {controls, launch, required} from '../../mini/tests/h5-browser.mts'
 import type {BrowserSession, Controls} from '../../mini/tests/h5-browser.mts'
 import type {Detail, Workspace} from '../../mini/tests/h5-work.mts'
@@ -258,12 +258,10 @@ async function profiles(pc: Page, mobile: Page, password: string): Promise<void>
   const reload: Locator = action(panel, 'refresh')
   const detail: string = '/system/user/profile/detail'
   const edit: string = '/system/user/profile/edit'
-  await Promise.all([login(pc, tag, password), h.login(tag, password)])
-  await pc.getByRole('dialog', {name: '安全提示'}).getByText('取消').click()
+  await Promise.all([checkPasswordNotice(pc, (): Promise<void> => login(pc, tag, password)), h.login(tag, password)])
   await h.tab('我的')
-  const primary: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(pc, detail, (): Promise<Response | null> => pc.goto(new URL('/user/profile', pc.url()).href))
-  const warning: Locator = pc.getByRole('dialog', {name: '安全提示'})
-  await warning.getByText('取消').click()
+  const primary: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(pc, detail,
+    (): Promise<void> => checkPasswordNotice(pc, (): Promise<Response | null> => pc.goto(new URL('/user/profile', pc.url()).href)))
   const secondary: Response = await h.response(detail, (): Promise<void> => h.text('编辑资料').click())
   const version: number = primary.data.user.version
   const secondaryResult: JsonResult<{user: TestUser}> = await secondary.json()
@@ -304,8 +302,8 @@ async function profiles(pc: Page, mobile: Page, password: string): Promise<void>
   await mobile.waitForFunction((value: string): boolean => document.querySelector<HTMLInputElement>('#field-nickName input')?.value === value, draft + '新')
   await h.fill('nickName', remote + '新')
   await h.response(edit, (): Promise<void> => h.click('.mobile-panel .primary'))
-  const last: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(pc, detail, (): Promise<Response | null> => pc.reload())
-  await warning.getByText('取消').click()
+  const last: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(pc, detail,
+    (): Promise<void> => checkPasswordNotice(pc, (): Promise<Response | null> => pc.reload()))
   assert.equal(last.data.user.nickName, remote + '新')
   assert.equal(last.data.user.version, version + 4)
   assert.equal((await pc.locator('.avatar-wrapper').innerText()).trim(), remote + '新')

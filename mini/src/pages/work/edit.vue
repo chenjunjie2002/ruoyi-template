@@ -15,8 +15,12 @@
       </button>
       <template v-else>
         <uni-segmented-control style-type="text" active-color="var(--mac-blue)" v-if="type === 'role'" :current="activeTab"
-                               :values="['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
-        <uni-forms v-show="!activeTab" :model="form" label-position="top">
+                               :values="scopeMode ? ['数据范围', '部门权限'] : ['基本信息', '菜单权限']" @clickItem="activeTab = $event.currentIndex"/>
+        <view v-if="scopeMode && !activeTab">
+          <field-label label="数据范围" required form/>
+          <uni-data-select v-model="scope" :localdata="scopes" :clear="false" :disabled="saving"/>
+        </view>
+        <uni-forms v-show="!scopeMode && !activeTab" :model="form" label-position="top">
           <uni-forms-item v-for="item in visibleFields" :id="'field-' + item.key" :key="item.key" :name="item.key"
                           :class="{'is-invalid': !!fieldErrors[item.key]}"
                           :label="item.label" :required="!!item.required" :error-message="fieldErrors[item.key]">
@@ -51,7 +55,15 @@
               <view id="noticeEditor" class="notice-editor"></view>
               <!-- #endif -->
               <!-- #ifndef H5 -->
-              <editor id="noticeEditor" class="notice-editor" :class="{'is-focused': editorFocused}"
+              <button class="image-button mobile-action" :class="buttonActions.upload.tone" :loading="uploading"
+                      :disabled="saving || uploading" @click="chooseNoticeImage">
+                <uni-icons :type="buttonActions.upload.mobileIcon" color="var(--action-tone)" size="18"/>上传图片
+              </button>
+              <scroll-view class="format-bar" scroll-x :show-scrollbar="false">
+                <button v-for="item in formats" :key="item[1]" :disabled="saving || uploading"
+                        class="mobile-action" @tap="formatNotice(item[0], item[2])">{{ item[1] }}</button>
+              </scroll-view>
+              <editor :read-only="saving || uploading" id="noticeEditor" class="notice-editor" :class="{'is-focused': editorFocused}"
                       @focus="editorFocused = true" @blur="editorFocused = false"
                       @ready="initEditor" @input="form.noticeContent = $event.detail.html"/>
               <!-- #endif -->
@@ -63,9 +75,14 @@
                            :clearable="!item.readonly"/>
           </uni-forms-item>
         </uni-forms>
-        <view v-if="activeTab" class="permissions">
+        <view v-if="activeTab && scopeMode && scope !== customScope" class="page-state">自定数据权限时可选择部门</view>
+        <view v-else-if="activeTab" class="permissions">
+          <label class="work-tools-row linkage">
+            <switch :checked="linked()" :disabled="saving" @change="setLinked(!linked())"/>
+            父子联动
+          </label>
           <uni-easyinput v-if="menuNodes.length" v-model="menuSearch" name="permissionSearch" class="permission-search" prefix-icon="search"
-                         confirm-type="search" placeholder="查找菜单权限" aria-label="查找菜单权限"/>
+                         confirm-type="search" :placeholder="scopeMode ? '查找部门权限' : '查找菜单权限'" aria-label="查找权限"/>
           <view v-if="!menuSearch.trim() && menuNodes.length" class="selection-actions">
             <button v-for="command in selectionButtons" :key="command.key" class="mobile-action"
                     :class="command.tone" @click="selectMenus(command.key)">
@@ -96,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-import {defaultListClass, listClassOptions} from '@shared/table-filters'
+import {filterFields, type FilterField, defaultListClass, listClassOptions} from '@shared/table-filters'
 import {asTextOption} from '@shared/stores/dict'
 import type {R} from '@/utils/request'
 import type {DictOption} from '@/store/modules/dict'
@@ -108,17 +125,20 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {pageTop, loadFailure, locateField, protectEditor} from '@/utils/common'
 import {isMenuQuery, menuPayload, menuQueryMessage, pageSelection, sortOrderConstraint, validSortOrder} from '@shared/ui-fields'
+import {getInfo} from '@/api/login'
+import type {SysRole, RoleDeptTreeResult} from '@shared/types'
+import {adminRoleId, adminUserId} from '@shared/ui-fields'
 import {buttonActions, statusTone} from '@shared/button-actions'
 import {
-  accountLength, emailRule, fieldError, lengthRule, mobileRule, passwordLength, requiredText, type FormRule
+  accountLength, emailRule, fieldError, passwordPolicy, lengthRule, mobileRule, passwordLength, requiredText, type FormRule
 } from '@shared/utils/form'
 import {computed, nextTick, ref, shallowRef, type Ref, type ComputedRef, type ShallowRef} from 'vue'
 import {onLoad} from '@dcloudio/uni-app'
 // #ifdef H5
 import Quill, {type Range} from 'quill'
-import 'quill/dist/quill.core.css'
-import {uploadFile} from '@/api/common'
+import 'quill/dist/quill.snow.css'
 // #endif
+import {uploadFile} from '@/api/common'
 import {
   imageMimeTypes,
   menuSwitch,
@@ -130,7 +150,7 @@ import {
 } from '@/utils/constant'
 import type {Menu, TreeOption, UserDetail, WorkForm, WorkRow, Department} from '@/api/system/work'
 import type {EditablePage, WorkPageConfig} from '@/utils/constant'
-import {getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
+import {getConfigKey, role, getDeptParents, getDeptTree, getMenuTree, getRoleMenuTree, workApi} from '@/api/system/work'
 import {useDict} from '@/utils/dict'
 import useDictStore from '@/store/modules/dict'
 import auth from '@/plugins/auth'
@@ -228,9 +248,16 @@ const menuNodes: ComputedRef<MenuNode[]> = computed<MenuNode[]>((): MenuNode[] =
 const menuSearch: Ref<string> = ref<string>('')
 const selectedMenus: Ref<Set<string>> = ref<Set<string>>(new Set<string>())
 const activeTab: Ref<number> = ref<number>(0)
+const scopeMode: Ref<boolean> = ref<boolean>(false)
+const scope: Ref<SysRole['dataScope']> = ref<SysRole['dataScope']>()
+/** 自定义部门范围。 @see [数据范围选项](../../../../shared/table-filters.ts) */
+const customScope: SysRole['dataScope'] = '2'
+const scopes: FilterField['options'] = filterFields('role').find((field: FilterField): boolean => field.kind === 'dataScope')?.options ?? []
+const initialParent: Ref<string> = ref<string>('')
+const passwordRule: Ref<string> = ref<string>('')
 const editorGuard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON.stringify([
   {...form.value, postIds: form.value.postIds?.slice().sort(), roleIds: form.value.roleIds?.slice().sort()},
-  [...selectedMenus.value].sort()
+  [...selectedMenus.value].sort(), scope.value
 ]), (): boolean => saving.value || uploading.value)
 const page: ComputedRef<WorkPageConfig> = computed<WorkPageConfig>((): WorkPageConfig => workPages[type.value])
 
@@ -331,6 +358,7 @@ const fields: Record<EditablePage, FormField[]> = {
 }
 
 const visibleFields: ComputedRef<FormField[]> = computed<FormField[]>((): FormField[] => fields[type.value].filter(({key}: FormField): boolean => {
+  if (scopeMode.value) return false
   if (key === 'password') return !id.value
   if (type.value !== 'menu') return true
   const kind: string | undefined = form.value.menuType
@@ -418,11 +446,16 @@ async function loadOptions(data?: UserDetail): Promise<void> {
     }))
     if (form.value.parentId === rootId) choices.parentId.unshift({text: '主类目', value: rootId})
   }
-  if (type.value === 'role') {
+  if (scopeMode.value) {
+    const {data: tree}: R<RoleDeptTreeResult> = await role.deptTreeSelect(id.value)
+    menuTree.value = tree.depts
+    selectedMenus.value = new Set<string>(tree.checkedKeys)
+    setLinked(linked())
+  } else if (type.value === 'role') {
     const {data: tree}: R<TreeOption[]> | R<{ menus: TreeOption[]; checkedKeys: string[] }> = id.value ? await getRoleMenuTree(id.value) : await getMenuTree()
     menuTree.value = Array.isArray(tree) ? tree : tree.menus
     const selected: Set<string> = new Set<string>(Array.isArray(tree) ? [] : tree.checkedKeys)
-    if (form.value.menuCheckStrictly) {
+    if (linked()) {
       for (const node of menuNodes.value) {
         if (selected.has(node.value)) node.parentIds.forEach((parent: string): Set<string> => selected.add(parent))
       }
@@ -491,6 +524,32 @@ function selectOptions(key: string, action: Selection): void {
 }
 
 /**
+ * 读取当前授权树的联动开关。
+ *
+ * @returns 勾选节点时是否同步父子节点
+ */
+function linked(): boolean {
+  return (scopeMode.value ? form.value.deptCheckStrictly : form.value.menuCheckStrictly) === true
+}
+
+/**
+ * 开启联动时只补齐已选节点的祖先，保留单独选择的父项。
+ *
+ * @param value - 是否启用父子联动
+ */
+function setLinked(value: boolean): void {
+  form.value[scopeMode.value ? 'deptCheckStrictly' : 'menuCheckStrictly'] = value
+  if (!value) return
+  const enabled: Set<string> = new Set<string>(menuNodes.value.filter((item: MenuNode): boolean => !item.disabled)
+      .map((item: MenuNode): string => item.value))
+  for (const item of menuNodes.value) {
+    if (selectedMenus.value.has(item.value)) {
+      for (const parent of item.parentIds) if (enabled.has(parent)) selectedMenus.value.add(parent)
+    }
+  }
+}
+
+/**
  * 在未搜索时批量选择可用菜单，并按联动规则补齐父级。
  *
  * @param action - 批量选择操作
@@ -500,7 +559,7 @@ function selectMenus(action: Selection): void {
   const nodes: MenuNode[] = menuNodes.value.filter((node: MenuNode): boolean => !node.disabled)
   const keys: string[] = nodes.map((node: MenuNode): string => node.value)
   const selected: Set<string> = new Set<string>(pageSelection([...selectedMenus.value], keys, action))
-  if (form.value.menuCheckStrictly) {
+  if (linked()) {
     const enabled: Set<string> = new Set<string>(keys)
     for (const node of menuNodes.value) {
       if (selected.has(node.value)) node.parentIds.forEach((id: string): void => { if (enabled.has(id)) selected.add(id) })
@@ -529,12 +588,12 @@ function setAssignment(key: string, id: string, flag: string): void {
  * @param node - 待切换的菜单节点
  */
 function toggleMenu(node: MenuNode): void {
-  if (node.disabled) return
+  if (node.disabled || saving.value) return
   const selected: Set<string> = selectedMenus.value
   const checked: boolean = !selected.has(node.value)
   if (checked) selected.add(node.value)
   else selected.delete(node.value)
-  if (!form.value.menuCheckStrictly) return
+  if (!linked()) return
   for (const child of menuNodes.value) {
     if (child.disabled || !child.parentIds.includes(node.value)) continue
     if (checked) selected.add(child.value)
@@ -587,14 +646,28 @@ async function loadForm(): Promise<void> {
       values.roleIds = data.roleIds ?? []
       values.postIds = data.postIds ?? []
     }
+    if (key === 'user' && !id.value) {
+      passwordRule.value = (await getInfo()).data.pwdChrtype
+      values.password = await getConfigKey('sys.user.initPassword').then((result: R<string>): string => result.data).catch((): string => '')
+    }
+    if (initialParent.value) values.parentId = initialParent.value
     if (type.value === 'data') values.dictType = record.dictType || dictType.value
     if (type.value === 'role') {
+      if (scopeMode.value) {
+        const current: unknown = record.dataScope
+        if (!validScope(current)) throw new Error('数据范围无效')
+        scope.value = current
+      }
       values.menuCheckStrictly = record.menuCheckStrictly !== false
       values.deptCheckStrictly = record.deptCheckStrictly !== false
     }
     if (key === 'menu' && id.value) originalMenu = {...values}
     form.value = values
     await loadOptions(data)
+    if (initialParent.value && key === 'menu') {
+      const parent: Choice | undefined = loadedOptions.value.parentId.find((choice: Choice): boolean => choice.value === initialParent.value)
+      if (parent?.menuType === menuType.page) values.menuType = menuType.button
+    }
     // #ifdef H5
     if (type.value === 'notice') {
       loading.value = false
@@ -602,7 +675,16 @@ async function loadForm(): Promise<void> {
       const root: HTMLElement | null = document.getElementById('noticeEditor')
       if (!root) return
       editor = new Quill(root, {
-        modules: {toolbar: false, uploader: {mimetypes: imageMimeTypes, handler: insertImages}}
+        theme: 'snow',
+        modules: {
+          toolbar: [
+            ['bold', 'italic', 'underline', 'strike', 'clean'],
+            [{header: [1, 2, 3, 4, 5, 6, false]}, {size: ['small', false, 'large', 'huge']}],
+            [{list: 'ordered'}, {list: 'bullet'}, {indent: '-1'}, {indent: '+1'}, {align: []}],
+            ['blockquote', 'code-block', {color: []}, {background: []}, 'link', 'video']
+          ],
+          uploader: {mimetypes: imageMimeTypes, handler: insertImages}
+        }
       })
       const content: ReturnType<typeof editor.clipboard.convert> = editor.clipboard.convert({html: values.noticeContent})
       editor.setContents(content, 'silent')
@@ -699,6 +781,56 @@ async function uploadInlineImages(): Promise<boolean> {
 // #endif
 
 // #ifndef H5
+/** 微信原生编辑器支持的常用排版操作。 */
+const formats: [string, string, string?][] = [
+  ['bold', '粗体'], ['italic', '斜体'], ['underline', '下划线'], ['strike', '删除线'], ['header', '标题', '2'],
+  ['list', '编号', 'ordered'], ['list', '项目符号', 'bullet'], ['align', '居中', 'center'],
+  ['indent', '缩进', '+1'], ['indent', '减少缩进', '-1'], ['clear', '清除格式']
+]
+
+/**
+ * 应用格式到编辑器选区。
+ *
+ * @param name - 微信编辑器的格式名称
+ * @param value - 样式枚举，开关型格式由编辑器自行切换
+ */
+function formatNotice(name: string, value: string = ''): void {
+  if (saving.value || uploading.value) return
+  uni.createSelectorQuery().select('#noticeEditor').context((node: UniApp.NodeInfo | UniApp.NodeInfo[]): void => {
+    if (Array.isArray(node) || !node.context || !('format' in node.context)) return
+    if (name === 'clear') node.context.removeFormat({})
+    else node.context.format(name, value)
+  }).exec()
+}
+
+/**
+ * 微信编辑器按签名上传图片，插入公开地址，取消选图时保留原稿。
+ *
+ * @returns 选择、上传和插入图片的任务
+ */
+async function chooseNoticeImage(): Promise<void> {
+  if (saving.value || uploading.value) return
+  uploading.value = true
+  try {
+    const image: UniApp.ChooseImageSuccessCallbackResult = await uni.chooseImage({count: 1})
+    const path: string = typeof image.tempFilePaths === 'string' ? image.tempFilePaths : image.tempFilePaths[0]
+    const extension: string | undefined = path.match(/\.(png|jpe?g|gif|bmp)$/i)?.[1]
+    if (!extension) throw new Error(imageUploadError)
+    const {url}: Awaited<ReturnType<typeof uploadFile>> = await uploadFile(path, 'notice.' + extension, false)
+    await new Promise<void>((resolve: () => void, reject: (reason: unknown) => void): void => {
+      uni.createSelectorQuery().select('#noticeEditor').context((node: UniApp.NodeInfo | UniApp.NodeInfo[]): void => {
+        if (Array.isArray(node) || !node.context || !('insertImage' in node.context)) return reject(new Error(imageUploadError))
+        node.context.insertImage({src: url, success: resolve, fail: reject})
+      }).exec()
+    })
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error && 'errMsg' in error && String(error.errMsg).includes('cancel')) return
+    if (!isNotified(error)) modal.msgError(imageUploadError)
+  } finally {
+    uploading.value = false
+  }
+}
+
 /** 将已有的公告内容回填到移动端富文本编辑器。 */
 function initEditor(): void {
   if (!form.value.noticeContent) return
@@ -731,7 +863,7 @@ const fieldErrors: ComputedRef<Record<string, string>> = computed<Record<string,
     if (!submitted.value && !touched.value.has(key)) continue
     const value: string = String(form.value[key] ?? '')
     const rules: FormRule[] = item.required ? [requiredText(item.label)] : []
-    if (key === 'password') rules.push(lengthRule(item.label, passwordLength))
+    if (key === 'password') rules.push(lengthRule(item.label, passwordLength), passwordPolicy(passwordRule.value))
     if (key === 'phonenumber') rules.push(mobileRule)
     if (key === 'email') rules.push(emailRule)
     const message: string = fieldError(value, rules)
@@ -771,7 +903,11 @@ async function submit(): Promise<void> {
       data.noticeContent = form.value.noticeContent
     }
     // #endif
-    if (id.value) {
+    if (scopeMode.value) {
+      if (!validScope(scope.value) || typeof data.version !== 'number') throw new Error(missingVersionError)
+      await role.dataScope({roleId: id.value, version: data.version, dataScope: scope.value,
+        deptCheckStrictly: linked(), deptIds: scope.value === customScope ? [...selectedMenus.value] : []})
+    } else if (id.value) {
       if (data.version === undefined) throw new Error(missingVersionError)
       await api.update({...data, version: data.version})
     } else {
@@ -806,10 +942,24 @@ function back(): Promise<unknown> {
   return tab.navigateBack('/pages/work/index')
 }
 
+/**
+ * 校验角色详情中的数据范围。
+ *
+ * @param value - 接口返回的权限编码
+ * @returns 是否为共享数据范围选项
+ */
+function validScope(value: unknown): value is NonNullable<SysRole['dataScope']> {
+  return scopes.some((item: FilterField['options'][number]): boolean => item.value === value)
+}
+
 /** 工作台编辑页面的路由参数。 */
 interface EditParams {
   /** 待编辑的业务类型。 */
   type?: EditablePage
+  /** 新建下级节点时的上级编号。 */
+  parentId?: string
+  /** 是否打开角色数据权限页。 */
+  scope?: string
   /** 记录编号，新建时可省略。 */
   id?: string
   /** 字典数据编辑所属的字典标识。 */
@@ -820,6 +970,12 @@ onLoad((params: EditParams = {}): void => {
   const key: EditablePage | undefined = params.type
   if (!key || !Object.prototype.hasOwnProperty.call(fields, key)) return
   if (params.id && !/^[1-9]\d*$/.test(params.id)) return
+  if (key === 'role' && params.id === adminRoleId || key === 'user' && params.id === adminUserId) return
+  if (params.scope && (params.scope !== '1' || key !== 'role' || !params.id)) return
+  scopeMode.value = params.scope === '1'
+  if (!params.id && (key === 'menu' || key === 'dept') && params.parentId && /^[1-9]\d*$/.test(params.parentId)) {
+    initialParent.value = params.parentId
+  }
   if (key === 'data' && !params.dictType) return
   const permission: string = workPages[key].permission
   if (!auth.hasPermi(permission + ':list')) return
@@ -830,7 +986,7 @@ onLoad((params: EditParams = {}): void => {
   type.value = key
   id.value = params.id || ''
   dictType.value = params.dictType || ''
-  navigationTitle.value = (id.value ? '修改' : '新增') + page.value.name.replace('管理', '')
+  navigationTitle.value = scopeMode.value ? '数据权限' : (id.value ? '修改' : '新增') + page.value.name.replace('管理', '')
   uni.setNavigationBarTitle({title: navigationTitle.value})
   loadForm()
 })
@@ -840,6 +996,7 @@ onPageScroll(scroll)
 </script>
 
 <style scoped>
+.linkage { min-height: 44px; margin-bottom: 10px; }
 .edit-page {
   max-width: 700px;
   margin: 14px auto;
@@ -895,6 +1052,69 @@ onPageScroll(scroll)
 }
 
 /* #ifdef H5 */
+/* Quill 动态插入原生按钮。使用属性选择器避免 uni-app 把 button 编译成 uni-button。 */
+#field-noticeContent :deep(.ql-toolbar) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  margin: 4px 0;
+  background: var(--glass-inset);
+}
+
+#field-noticeContent :deep(.ql-toolbar .ql-formats) { display: contents; }
+
+#field-noticeContent :deep(.ql-toolbar [type="button"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#field-noticeContent :deep(.ql-toolbar [type="button"] svg) { width: 20px; height: 20px; }
+#field-noticeContent :deep(.ql-picker) { height: 44px; color: var(--admin-fg); }
+#field-noticeContent :deep(.ql-picker-label) { display: flex; align-items: center; justify-content: center; }
+#field-noticeContent :deep(.ql-picker-label svg) { width: 20px; height: 20px; }
+#field-noticeContent :deep(.ql-icon-picker), #field-noticeContent :deep(.ql-color-picker) { width: 44px; }
+#field-noticeContent :deep(.ql-color-picker .ql-picker-options) { left: 50%; transform: translateX(-50%); }
+#field-noticeContent :deep(.ql-picker-options), #field-noticeContent :deep(.ql-tooltip) {
+  background: var(--admin-surface);
+  color: var(--admin-fg);
+  border-radius: 10px;
+  border-color: var(--glass-line);
+}
+
+#field-noticeContent :deep(.ql-stroke:not(.ql-color-label)) { stroke: var(--admin-fg); }
+#field-noticeContent :deep(.ql-fill:not(.ql-color-label)) { fill: var(--admin-fg); }
+#field-noticeContent :deep(.ql-active .ql-stroke) { stroke: var(--mac-blue); }
+#field-noticeContent :deep(.ql-active .ql-fill) { fill: var(--mac-blue); }
+#field-noticeContent :deep(.ql-toolbar [type="button"].ql-active) { background: var(--control-pressed); }
+
+#field-noticeContent :deep(.ql-tooltip) { max-width: 100%; white-space: normal; }
+#field-noticeContent :deep(.ql-header [data-value])::before { content: '标题 ' attr(data-value); }
+#field-noticeContent :deep(.ql-header .ql-picker-label:not([data-value]))::before,
+#field-noticeContent :deep(.ql-header .ql-picker-item:not([data-value]))::before { content: '正文'; }
+#field-noticeContent :deep(.ql-size .ql-picker-label:not([data-value]))::before,
+#field-noticeContent :deep(.ql-size .ql-picker-item:not([data-value]))::before { content: '标准'; }
+#field-noticeContent :deep(.ql-size [data-value="small"])::before { content: '小号'; }
+#field-noticeContent :deep(.ql-size [data-value="large"])::before { content: '大号'; }
+#field-noticeContent :deep(.ql-size [data-value="huge"])::before { content: '特大'; }
+#field-noticeContent :deep(.ql-tooltip[data-mode="link"])::before { content: '链接地址'; }
+#field-noticeContent :deep(.ql-tooltip[data-mode="video"])::before { content: '视频地址'; }
+#field-noticeContent :deep(.ql-tooltip .ql-action)::after { content: '编辑'; }
+#field-noticeContent :deep(.ql-tooltip.ql-editing .ql-action)::after { content: '保存'; }
+#field-noticeContent :deep(.ql-tooltip .ql-remove)::before { content: '移除'; }
+#field-noticeContent :deep(.ql-tooltip input) { color: var(--admin-fg); background: var(--glass-inset); }
+
 .notice-editor :deep(img) {
   max-width: 100%;
   height: auto;
@@ -906,6 +1126,14 @@ onPageScroll(scroll)
   font-size: 15px;
   line-height: 1.6;
 }
+
+.format-bar {
+  width: 100%;
+  white-space: nowrap;
+  margin: 6px 0;
+
+}
+.format-bar .mobile-action { display: inline-flex; margin: 0 6px 0 0; }
 
 .permission-search {
   display: block;

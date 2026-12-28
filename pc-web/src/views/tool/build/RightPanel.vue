@@ -57,9 +57,9 @@
           </el-form-item>
           <el-form-item v-if="activeData.align !== undefined" label="垂直排列">
             <el-radio-group v-model="activeData.align">
-              <el-radio-button label="top"/>
-              <el-radio-button label="middle"/>
-              <el-radio-button label="bottom"/>
+              <el-radio-button value="top">top</el-radio-button>
+              <el-radio-button value="middle">middle</el-radio-button>
+              <el-radio-button value="bottom">bottom</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item v-if="activeData.labelWidth !== undefined" label="标签宽度">
@@ -69,16 +69,16 @@
             <el-input v-model="activeData.style.width" placeholder="请输入组件宽度" clearable/>
           </el-form-item>
           <el-form-item v-if="activeData.vModel !== undefined" label="默认值">
-            <el-input :value="setDefaultValue(activeData.defaultValue)" placeholder="请输入默认值"
-                      @input="onDefaultValueInput"/>
+            <el-input :model-value="setDefaultValue(activeData.defaultValue)" placeholder="请输入默认值"
+                      @update:model-value="onDefaultValueInput"/>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-checkbox-group'" label="至少应选">
-            <el-input-number :value="activeData.min" :min="0" placeholder="至少应选"
-                             @input="activeData.min = $event ?? undefined"/>
+            <el-input-number :model-value="activeData.min" :min="0" placeholder="至少应选"
+                             @update:model-value="activeData.min = $event ?? undefined"/>
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-checkbox-group'" label="最多可选">
-            <el-input-number :value="activeData.max" :min="0" placeholder="最多可选"
-                             @input="activeData.max = $event ?? undefined"/>
+            <el-input-number :model-value="activeData.max" :min="0" placeholder="最多可选"
+                             @update:model-value="activeData.max = $event ?? undefined"/>
           </el-form-item>
           <el-form-item v-if="activeData.prepend !== undefined" label="前缀">
             <el-input v-model="activeData.prepend" placeholder="请输入前缀"/>
@@ -127,10 +127,10 @@
           </el-form-item>
           <el-form-item v-if="activeData.tag === 'el-input-number'" label="按钮位置">
             <el-radio-group v-model="activeData['controls-position']">
-              <el-radio-button label="">
+              <el-radio-button value="">
                 默认
               </el-radio-button>
-              <el-radio-button label="right">
+              <el-radio-button value="right">
                 右侧
               </el-radio-button>
             </el-radio-group>
@@ -149,12 +149,12 @@
             <el-input v-model="activeData['inactive-text']" placeholder="请输入关闭提示"/>
           </el-form-item>
           <el-form-item v-if="activeData['active-value'] !== undefined" label="开启值">
-            <el-input :value="setDefaultValue(activeData['active-value'])" placeholder="请输入开启值"
-                      @input="onSwitchValueInput($event, 'active-value')"/>
+            <el-input :model-value="setDefaultValue(activeData['active-value'])" placeholder="请输入开启值"
+                      @update:model-value="onSwitchValueInput($event, 'active-value')"/>
           </el-form-item>
           <el-form-item v-if="activeData['inactive-value'] !== undefined" label="关闭值">
-            <el-input :value="setDefaultValue(activeData['inactive-value'])" placeholder="请输入关闭值"
-                      @input="onSwitchValueInput($event, 'inactive-value')"/>
+            <el-input :model-value="setDefaultValue(activeData['inactive-value'])" placeholder="请输入关闭值"
+                      @update:model-value="onSwitchValueInput($event, 'inactive-value')"/>
           </el-form-item>
           <el-form-item v-if="activeData.type !== undefined && 'el-date-picker' === activeData.tag" label="时间类型">
             <el-select v-model="activeData.type" placeholder="请选择时间类型" :style="{ width: '100%' }"
@@ -192,13 +192,13 @@
           </el-form-item>
           <el-form-item v-if="activeData['list-type'] !== undefined" label="列表类型">
             <el-radio-group v-model="activeData['list-type']" size="small">
-              <el-radio-button label="text">
+              <el-radio-button value="text">
                 text
               </el-radio-button>
-              <el-radio-button label="picture">
+              <el-radio-button value="picture">
                 picture
               </el-radio-button>
-              <el-radio-button label="picture-card">
+              <el-radio-button value="picture-card">
                 picture-card
               </el-radio-button>
             </el-radio-group>
@@ -214,7 +214,7 @@
             <el-input v-model="activeData['picker-options'].selectableRange" placeholder="请输入时间段"/>
           </el-form-item>
           <el-form-item v-if="activeData.format !== undefined" label="时间格式">
-            <el-input :value="activeData.format" placeholder="请输入时间格式" @input="setTimeValue($event)"/>
+            <el-input :model-value="activeData.format" placeholder="请输入时间格式" @update:model-value="setTimeValue($event)"/>
           </el-form-item>
           <template v-if="['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag ?? '') > -1">
             <el-divider>选项</el-divider>
@@ -226,8 +226,8 @@
                     <i class="el-icon-s-operation"/>
                   </div>
                   <el-input v-model="element.label" placeholder="选项名" size="small"/>
-                  <el-input placeholder="选项值" size="small" :value="element.value"
-                            @input="setOptionValue(element, $event)"/>
+                  <el-input placeholder="选项值" size="small" :model-value="element.value"
+                            @update:model-value="setOptionValue(element, $event)"/>
                   <button type="button" class="close-btn select-line-icon" aria-label="删除选项" @click="activeData.options?.splice(index, 1)">
                     <el-icon>
                       <Remove/>
@@ -249,10 +249,10 @@
             <el-divider>选项</el-divider>
             <el-form-item label="数据类型">
               <el-radio-group v-model="activeData.dataType" size="small">
-                <el-radio-button label="dynamic">
+                <el-radio-button value="dynamic">
                   动态数据
                 </el-radio-button>
-                <el-radio-button label="static">
+                <el-radio-button value="static">
                   静态数据
                 </el-radio-button>
               </el-radio-group>
@@ -283,10 +283,10 @@
 
           <el-form-item v-if="activeData.optionType !== undefined" label="选项样式">
             <el-radio-group v-model="activeData.optionType">
-              <el-radio-button label="default">
+              <el-radio-button value="default">
                 默认
               </el-radio-button>
-              <el-radio-button label="button">
+              <el-radio-button value="button">
                 按钮
               </el-radio-button>
             </el-radio-group>
@@ -347,13 +347,13 @@
               activeData.border ||
               activeData.tag === 'el-color-picker')" label="选项尺寸">
             <el-radio-group v-model="activeData.size">
-              <el-radio-button label="large">
+              <el-radio-button value="large">
                 较大
               </el-radio-button>
-              <el-radio-button label="default">
+              <el-radio-button value="default">
                 默认
               </el-radio-button>
-              <el-radio-button label="small">
+              <el-radio-button value="small">
                 较小
               </el-radio-button>
             </el-radio-group>
@@ -491,16 +491,16 @@
           </el-form-item>
           <el-form-item label="表单尺寸">
             <el-radio-group v-model="formConf.size">
-              <el-radio-button label="large" value="较大"/>
-              <el-radio-button label="default" value="默认"/>
-              <el-radio-button label="small" value="较小"/>
+              <el-radio-button value="large">较大</el-radio-button>
+              <el-radio-button value="default">默认</el-radio-button>
+              <el-radio-button value="small">较小</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="标签对齐">
             <el-radio-group v-model="formConf.labelPosition">
-              <el-radio-button label="left" value="左对齐"/>
-              <el-radio-button label="right" value="右对齐"/>
-              <el-radio-button label="top" value="顶部对齐"/>
+              <el-radio-button value="left">左对齐</el-radio-button>
+              <el-radio-button value="right">右对齐</el-radio-button>
+              <el-radio-button value="top">顶部对齐</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="标签宽度">
@@ -869,7 +869,7 @@ function addNode(data: FieldOption): void {
 }
 
 /**
- * 更新选项值，将数字形式的输入转换为数值。
+ * 更新选项值，超长编号和前导零保留原文。
  *
  * @param item - 待编辑的选项
  * @param val - 输入框中的原始值
@@ -888,13 +888,7 @@ function setDefaultValue(val: FieldValue | undefined): string {
   if (Array.isArray(val)) {
     return val.join(',')
   }
-  if (['string', 'number'].indexOf(typeof val) > -1) {
-    return String(val)
-  }
-  if (typeof val === 'boolean') {
-    return `${val}`
-  }
-  return String(val)
+  return val == null ? '' : String(val)
 }
 
 /**
@@ -905,7 +899,7 @@ function setDefaultValue(val: FieldValue | undefined): string {
 function onDefaultValueInput(str: string): void {
   if (Array.isArray(props.activeData.defaultValue)) {
     // 数组
-    props.activeData.defaultValue = str.split(',').map((val: string): number | string => (isNumberStr(val) ? +val : val))
+    props.activeData.defaultValue = str ? str.split(',').map((val: string): number | string => (isNumberStr(val) ? +val : val)) : []
   } else if (['true', 'false'].indexOf(str) > -1) {
     // 布尔
     props.activeData.defaultValue = str === 'true'

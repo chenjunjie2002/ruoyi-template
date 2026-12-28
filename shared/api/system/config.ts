@@ -43,6 +43,21 @@ export interface ConfigApi {
      * @returns 参数删除结果，data 为空
      */
     delConfig(configId: string | string[]): Promise<R<void>>
+    /**
+     * 按键名读取参数值。 `POST /system/config/configKey`
+     * 优先读取缓存，未命中时查询系统配置。
+     *
+     * @param configKey - 参数键名
+     * @returns 参数值，未找到时返回空字符串
+     */
+    getConfigKey(configKey: string): Promise<R<string>>
+    /**
+     * 刷新系统参数缓存。 `POST /system/config/refreshCache`
+     * 清除已有参数缓存并从数据库重新加载。
+     *
+     * @returns 参数缓存刷新结果，data 为空
+     */
+    refreshCache(): Promise<R<void>>
 }
 
 /**
@@ -78,6 +93,14 @@ export function createConfigApi(http: HttpClient): ConfigApi {
         // 删除参数配置
         delConfig(configId: string | string[]): Promise<R<void>> {
             return http.post<R<void>>('/system/config/remove', {configIds: Array.isArray(configId) ? configId : [configId]})
+        },
+
+        getConfigKey(configKey: string): Promise<R<string>> {
+            return http.query<R<string>>('/system/config/configKey', {configKey})
+        },
+
+        refreshCache(): Promise<R<void>> {
+            return http.post<R<void>>('/system/config/refreshCache')
         }
     }
 }

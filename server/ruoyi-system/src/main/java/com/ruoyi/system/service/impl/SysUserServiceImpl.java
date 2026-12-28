@@ -281,21 +281,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     /**
-     * 校验指定用户是否在当前操作人的数据范围内，管理员免检。
-     *
-     * @param userId 待操作的用户编号
-     */
-    @Override
-    public void checkUserDataScope(String userId) {
-        checkUsers(userId);
-    }
-
-    /**
      * 将目标用户去重后批量校验数据权限，管理员免检。
      *
      * @param userIds 待操作的用户编号
+     * @throws ServiceException 任一目标用户不可见
      */
-    private void checkUsers(String... userIds) {
+    @Override
+    public void checkUserDataScope(String... userIds) {
         if (SecurityUtils.isAdmin() || ArrayUtil.isEmpty(userIds)) {
             return;
         }
@@ -412,11 +404,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * @param userId 待授权的用户编号
      * @param roleIds 完整角色编号数组，空数组表示撤销全部角色
      * @param version 用户原版本号
+     * @throws ServiceException 操作内置管理员、越权授权或用户版本冲突
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = USER, action = GRANT, relations = SysUser.Fields.roleIds)
     public void insertUserAuth(String userId, String[] roleIds, Integer version) {
+        SysUserServiceImplFacility.checkAllowed(userId);
         checkUserDataScope(userId);
         roleService.checkRoleAssignment(roleIds);
         if (userMapper.update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
@@ -621,7 +615,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @ChangeAudit(source = USER, action = DELETE, relations = {SysUser.Fields.roleIds, SysUser.Fields.postIds})
     public int deleteUserByIds(String[] userIds) {
         SysUserServiceImplFacility.checkRemovable(SecurityUtils.getUserId(), userIds);
-        checkUsers(userIds);
+        checkUserDataScope(userIds);
         int rows = userMapper.deleteUserByIds(userIds);
         if (rows != userIds.length) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);

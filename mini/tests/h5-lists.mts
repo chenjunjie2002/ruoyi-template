@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert'
 import type {PageRes} from '../src/utils/request.ts'
 import type {Page, Route, Locator, Request, Response} from 'playwright-core'
+import {act} from './h5-management.mts'
 import {controls, type Controls} from './h5-browser.mts'
 
 export async function verifyFilters(page: Page): Promise<void> {
@@ -247,7 +248,13 @@ export async function verifyOperationLog(page: Page, actor: string): Promise<voi
     const index: number = recent.data.findIndex((row: Log): string | undefined => row.changeEventId)
     assert(index >= 0)
     const id: string | undefined = recent.data[index].changeEventId
-    const linked: Response = await response(changes, (): Promise<void> => records.nth(index).locator('[aria-label*="变更"]').click())
+    await response('/monitor/operlog/trace', (): Promise<void> => act(records.nth(index), '调用拓扑'))
+    await show('.trace-row .key').waitFor()
+    await click('.trace-row .key')
+    await show('.trace-row .code').waitFor()
+    await response(list, back)
+    await loaded()
+    const linked: Response = await response(changes, (): Promise<void> => act(records.nth(index), '变更日志'))
     assert.equal(linked.request().postDataJSON().operationId, id)
     await loaded()
     assert.equal(operation(), id)

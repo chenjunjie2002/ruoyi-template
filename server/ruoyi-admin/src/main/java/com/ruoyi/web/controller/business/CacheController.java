@@ -111,7 +111,7 @@ public class CacheController {
     @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
     @PostMapping("/clearCacheKey")
     public R<Void> clearCacheKey(@Valid @RequestBody CacheClearKeyDto request) {
-        redisCache.deleteObject(request.getCacheKey());
+        redisCache.clearCacheKey(request.getCacheKey());
         return R.ok();
     }
 

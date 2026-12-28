@@ -47,6 +47,8 @@ export const menuSwitch: { readonly yes: '0'; readonly no: '1' } = {yes: '0', no
  * @see [EnableStatus.value](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/EnableStatus.java)
  */
 export const normalStatus: '0' = '0'
+/** 用户与角色停用状态，参见 [EnableStatus](../server/ruoyi-common/src/main/java/com/ruoyi/common/enums/EnableStatus.java)。 */
+export const disabledStatus: '1' = '1'
 /** 菜单和部门树根层的父级编号。 */
 export const rootId: '0' = '0'
 /** 内置管理员的用户编号，保留字符串形式。 */

@@ -118,7 +118,7 @@ const props: Readonly<{visible: boolean, row: SysDictType}> = defineProps({
 const emit: (event: 'update:visible', value: boolean) => void = defineEmits(['update:visible'])
 
 const activeTab: Ref<string> = ref<string>("data")
-const {loading, failure, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const {loading, failure, loadTable, cancelQuery}: ReturnType<typeof useTableQuery> = useTableQuery()
 /** 拼接字典预览数据时每次读取的最大条数。 */
 const previewPageSize: number = 100
 const dataList: Ref<SysDictData[]> = ref<SysDictData[]>([])
@@ -131,6 +131,7 @@ watch((): boolean => props.visible, (val: boolean): void => {
     activeTab.value = "data"
     loadData()
   } else {
+    cancelQuery()
     dataList.value = []
   }
 })

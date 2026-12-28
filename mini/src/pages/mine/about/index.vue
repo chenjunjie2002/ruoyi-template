@@ -9,7 +9,7 @@
       <view class="menu-list">
         <view class="list-cell">
           <image class="logo" :src="appInfo.logo" mode="aspectFit"/>
-          <text>若依移动端</text>
+          <text>{{ appInfo.name }}</text>
         </view>
         <view class="list-cell">
           <text>版本信息</text>

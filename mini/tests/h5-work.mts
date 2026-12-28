@@ -209,6 +209,12 @@ export function workspace(page: Page, id: string, password: string): Workspace {
         } else if (key === 'notice') {
             await page.locator('#field-noticeType .checklist-box:visible').first().click()
             await show('#noticeEditor .ql-editor').fill('公告正文 ' + id)
+            const strong: Locator = show('#field-noticeContent .ql-toolbar .ql-bold')
+            assert(await strong.evaluate((button: Element): boolean => button.clientHeight >= 44 &&
+                (button.querySelector('svg')?.getBoundingClientRect().width ?? 0) > 0))
+            await show('#noticeEditor .ql-editor').press('Control+a')
+            await strong.click()
+            await show('#noticeEditor strong').filter({hasText: id}).waitFor()
             await chooseImage('.image-button')
             await show('#noticeEditor .ql-editor img').waitFor()
         }
@@ -461,10 +467,30 @@ export function workspace(page: Page, id: string, password: string): Workspace {
 
     async function exercise(key: Key): Promise<void> {
         const list: Response = await open(key)
+        if (key === 'menu' || key === 'dept') {
+            await click('.list-toolbar uni-button:has-text("全部折叠")')
+            await show('.branch-toggle[aria-expanded="false"]').waitFor()
+            await click('.list-toolbar uni-button:has-text("全部展开")')
+            await show('.branch-toggle[aria-expanded="true"]').waitFor()
+            await checkWidth()
+        }
         if (key === 'menu') await verifyMenuParents((await list.json()).data)
         await search(key, id + 'none')
         await reset(key)
         await add(key)
+        if (key === 'menu' || key === 'dept') {
+            await click('.list-toolbar uni-button:has-text("排序")')
+            const order: Locator = record().locator('.work-tools-row input:visible')
+            const value: string = await order.inputValue() === '1' ? '2' : '1'
+            await order.fill(value)
+            await click('.list-toolbar uni-button:has-text("保存排序")')
+            const [updated]: [Response, Response] = await Promise.all([
+                response(path(key, 'updateSort'), confirm),
+                page.waitForResponse((r: Response): boolean => r.url().endsWith(path(key, 'list')))
+            ])
+            assert.deepEqual(updated.request().postDataJSON().orderNums, [value])
+            await loaded()
+        }
         await edit(key)
         if (key === 'menu') await switchMenuTypes()
         if (key === 'dict') await exercise('data')

@@ -2,7 +2,7 @@
   <div class="auth-page">
     <liquid-metal/>
     <div class="auth-content">
-      <el-form ref="registerRef" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form"
+      <el-form ref="registerRef" :disabled="loading" :model="registerForm" :rules="registerRules" label-position="top" class="auth-form"
                @keydown.enter="onEnter" @submit.prevent>
         <header class="auth-header">
           <h1 class="auth-title"><img :src="logo" alt=""/>{{ title }}</h1>
@@ -63,13 +63,16 @@
             </template>
           </el-input>
           <div class="auth-captcha">
-            <button type="button" aria-label="验证码" @click="getCode">
+            <button type="button" aria-label="刷新验证码" :disabled="loading || configLoading" @click="getCode">
               <img :src="codeUrl" alt="" class="auth-captcha-image"/>
             </button>
           </div>
         </el-form-item>
         <el-form-item style="width:100%;">
-          <async-button kind="confirm" :loading="loading" size="large" style="width:100%;" @click.prevent="handleRegister">
+          <async-button v-if="configFailed" kind="refresh" size="large" style="width:100%;" :action="getCode">
+            重新加载验证码配置
+          </async-button>
+          <async-button v-else kind="confirm" :disabled="configLoading" :loading="loading" size="large" style="width:100%;" @click.prevent="handleRegister">
             <span v-if="!loading">注 册</span>
             <span v-else>注 册 中...</span>
           </async-button>
@@ -133,7 +136,9 @@ const registerRules: FormRules = {
 
 const codeUrl: Ref<string> = ref<string>("")
 const loading: Ref<boolean> = ref<boolean>(false)
-const captchaEnabled: Ref<boolean> = ref<boolean>(true)
+const captchaEnabled: Ref<boolean> = ref<boolean>(false)
+const configLoading: Ref<boolean> = ref<boolean>(false)
+const configFailed: Ref<boolean> = ref<boolean>(false)
 
 /**
  * 回车符合提交条件时注册，跳过输入法组字过程。
@@ -150,7 +155,7 @@ function onEnter(event: KeyboardEvent): void {
  * @returns 注册请求及后续页面处理任务
  */
 async function handleRegister(): Promise<void> {
-  if (loading.value) return
+  if (loading.value || configLoading.value || configFailed.value) return
   loading.value = true
   try {
     if (!await validForm(registerRef.value)) return
@@ -168,15 +173,27 @@ async function handleRegister(): Promise<void> {
   }
 }
 
-/** 读取注册验证码开关，启用时填充验证码图片及请求标识。 */
-function getCode(): void {
-  getCodeImg().then(({data}: R<CaptchaInfoResult>): void => {
+/**
+ * 读取注册验证码配置，清除上次答案并同步请求标识。
+ *
+ * @returns 配置加载结束，失败时允许重试
+ */
+async function getCode(): Promise<void> {
+  if (configLoading.value) return
+  configLoading.value = true
+  configFailed.value = false
+  try {
+    const {data}: R<CaptchaInfoResult> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
-    if (data.captchaEnabled) {
-      codeUrl.value = "data:image/gif;base64," + data.img
-      registerForm.value.uuid = data.uuid
-    }
-  })
+    registerForm.value.code = ''
+    registerForm.value.uuid = data.captchaEnabled ? data.uuid : ''
+    codeUrl.value = data.captchaEnabled ? "data:image/gif;base64," + data.img : ''
+  } catch {
+    // 请求层已提示错误，保留其余表单内容。
+    configFailed.value = true
+  } finally {
+    configLoading.value = false
+  }
 }
 
 getCode()

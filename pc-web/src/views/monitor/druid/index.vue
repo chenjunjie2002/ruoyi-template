@@ -1,6 +1,6 @@
 <template>
   <div>
-    <i-frame v-model:src="url"></i-frame>
+    <i-frame :src="url" title="数据源监控"/>
   </div>
 </template>
 

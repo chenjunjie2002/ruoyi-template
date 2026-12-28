@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import {connectionError} from '@shared/error-code'
+import {connectionError, isNotified} from '@shared/error-code'
 import {colorIcon} from '@shared/color-icons'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {appearanceModes} from '@/store/modules/config'
@@ -58,15 +58,17 @@ function cleanCache(): void {
  * @returns 注销和登录页跳转任务
  */
 async function handleLogout(): Promise<void> {
-  if (loggingOut.value || !(await showConfirm('确定注销并退出系统吗？')).confirm) return
+  if (loggingOut.value) return
   loggingOut.value = true
+  const user: ReturnType<typeof useUserStore> = useUserStore()
   try {
-    await useUserStore().logOut()
+    if (!(await showConfirm('确定注销并退出系统吗？')).confirm) return
+    await user.logOut()
   } catch (error: unknown) {
-    modal.msg(error instanceof Error ? error.message : connectionError)
+    if (!isNotified(error)) modal.msgError(error instanceof Error ? error.message : connectionError)
   } finally {
     loggingOut.value = false
-    tab.reLaunch('/pages/login')
+    if (!user.token) await tab.reLaunch('/pages/login')
   }
 }
 </script>

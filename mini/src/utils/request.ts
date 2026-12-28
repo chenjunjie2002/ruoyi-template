@@ -1,5 +1,6 @@
 import {sessionChangedMessage} from '@shared/stores/user'
-import {REQUEST_TIMEOUT} from '@shared/constants/request'
+import {strFromU8} from 'fflate'
+import {REQUEST_TIMEOUT, UPLOAD_TIMEOUT} from '@shared/constants/request'
 import type {ApiResponse, HttpClient, RequestOptions as CommonOptions} from '@shared/api/client'
 import type {R} from '@shared/types/common'
 export type {R, BasePageDto, PageRes} from '@shared/types/common'
@@ -84,12 +85,13 @@ export function apiClient(): HttpClient {
 }
 
 /**
- * 发送 POST 请求，前后核对会话，认证失效时清理会话并打开登录页。
+ * 发送带会话校验的 POST 请求，二进制响应交给下载方法识别。
  *
- * @param options - 接口路径、请求体、超时以及登录和提示选项
- * @returns HTTP 和业务码均成功的 JSON 响应体
+ * @param options - 请求参数
+ * @param binary - 是否按字节读取
+ * @returns 通过会话归属检查的响应
  */
-async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> {
+async function transport(options: RequestOptions, binary: boolean): Promise<UniApp.RequestSuccessCallbackResult> {
     const owner: string = session.token
     checkSession(owner)
     const token: string = options.anonymous ? '' : owner
@@ -103,7 +105,8 @@ async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> 
             timeout: options.timeout ?? REQUEST_TIMEOUT,
             data: options.data ?? {},
             header,
-            dataType: 'json'
+            dataType: binary ? 'text' : 'json',
+            responseType: binary ? 'arraybuffer' : 'text'
         })
     } catch (error: unknown) {
         checkSession(owner)
@@ -112,6 +115,19 @@ async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> 
         throw Object.assign(new Error(message), {notified: !options.silentError})
     }
     checkSession(owner)
+    return response
+}
+
+/**
+ * 校验普通和下载接口返回的业务响应并处理认证失效。
+ *
+ * @typeParam T - 业务回执类型
+ * @param response - 传输层响应
+ * @param options - 匿名与提示选项
+ * @returns 成功的普通或分页响应
+ */
+function checkResponse<T extends ApiResponse>(response: UniApp.RequestSuccessCallbackResult, options: RequestOptions): T {
+    const token: string = options.anonymous ? '' : session.token
     const data: T = response.data as T
     const code: number = response.statusCode === 200 ? data?.code : response.statusCode
     if (code === SUCCESS_CODE) return data
@@ -128,4 +144,42 @@ async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> 
     const notified: boolean = !options.silentError || code === UNAUTHORIZED_CODE
     if (notified) toast(message)
     throw Object.assign(new Error(message), {code, notified})
+}
+
+/**
+ * 发送 POST 请求并校验业务码。
+ *
+ * @typeParam T - 普通或分页响应类型
+ * @param options - 请求参数
+ * @returns 校验成功的响应
+ */
+async function send<T extends ApiResponse>(options: RequestOptions): Promise<T> {
+    return checkResponse<T>(await transport(options, false), options)
+}
+
+/**
+ * 下载 Excel。只放行带 ZIP 文件头的工作簿，JSON 错误按普通接口处理。
+ *
+ * @param url - 业务导出或模板路径
+ * @param data - 不含分页参数的筛选条件
+ * @returns XLSX 文件字节
+ */
+export function requestSheet(url: string, data: object): Promise<ArrayBuffer> {
+    return guardRequest<ArrayBuffer>(async (): Promise<ArrayBuffer> => {
+        const options: RequestOptions = {url, data, timeout: UPLOAD_TIMEOUT}
+        const response: UniApp.RequestSuccessCallbackResult = await transport(options, true)
+        if (response.data instanceof ArrayBuffer) {
+            const bytes: Uint8Array = new Uint8Array(response.data)
+            if (response.statusCode === SUCCESS_CODE && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4) {
+                return response.data
+            }
+            try {
+                response.data = JSON.parse(strFromU8(bytes))
+            } catch {
+                response.data = {}
+            }
+        }
+        checkResponse(response, options)
+        throw new Error('未收到有效的 Excel 文件')
+    })
 }

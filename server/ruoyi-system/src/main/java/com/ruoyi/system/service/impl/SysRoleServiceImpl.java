@@ -30,8 +30,11 @@ import com.ruoyi.system.mapper.SysUserMapper;
 import com.ruoyi.system.mapper.SysUserRoleMapper;
 import com.ruoyi.system.service.ISysRoleService;
 import com.ruoyi.system.service.ISysUserOnlineService;
+import com.ruoyi.system.service.ISysUserService;
 import com.ruoyi.system.service.impl.facility.SysRoleServiceImplFacility;
+import com.ruoyi.system.service.impl.facility.SysUserServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +61,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
     @Autowired
     private SysUserMapper userMapper;
+
+    /** 用户管理同样依赖角色授权校验，延迟获取用户服务以复用批量数据范围检查。 */
+    @Lazy
+    @Autowired
+    private ISysUserService userService;
 
     @Autowired
     private SysRoleDeptMapper roleDeptMapper;
@@ -184,12 +192,14 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * 校验角色数据权限并锁定全部角色，避免授权时引用已删除的角色。
      *
      * @param roleIds 待分配的角色编号
+     * @throws ServiceException 指定了内置角色、不可见或已删除的角色
      */
     @Override
     public void checkRoleAssignment(String... roleIds) {
         if (ArrayUtil.isEmpty(roleIds)) {
             return;
         }
+        SysRoleServiceImplFacility.checkAllowed(roleIds);
         checkRoleDataScope(roleIds);
         if (roleMapper.lockReferences(Arrays.asList(roleIds)).size() != roleIds.length) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
@@ -392,12 +402,14 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      *
      * @param userRole 待移除的用户与角色关联
      * @return 取消成功时返回 1
+     * @throws ServiceException 角色或用户不可操作，或授权已失效
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, idField = SysUserRole.Fields.sysUserId,
             relations = SysUser.Fields.roleIds)
     public int deleteAuthUser(SysUserRole userRole) {
+        checkRoleAssignment(userRole.getSysRoleId());
         updateUserVersions(userRole.getSysUserId());
         if (userRoleMapper.deleteUserRoleInfo(userRole) != 1) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
@@ -411,11 +423,13 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * @param roleId 待取消的角色编号
      * @param userIds 用户编号数组
      * @return 实际移除的用户与角色关联数
+     * @throws ServiceException 角色或用户不可操作，或部分授权已失效
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ChangeAudit(source = ROLE, action = REVOKE, objectType = USER, relations = SysUser.Fields.roleIds, idArgument = 1)
     public int deleteAuthUsers(String roleId, String[] userIds) {
+        checkRoleAssignment(roleId);
         updateUserVersions(userIds);
         int rows = userRoleMapper.deleteUserRoleInfos(roleId, userIds);
         if (rows != userIds.length) {
@@ -452,9 +466,12 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
      * 角色页增减单个角色时同步递增用户版本，阻止旧表单覆盖完整的授权集合，提交后使权限缓存失效。
      *
      * @param userIds 本次授权发生变化的用户编号
+     * @throws ServiceException 目标包含内置管理员、不可见或已删除的用户
      */
     private void updateUserVersions(String... userIds) {
-        if (ArrayUtil.isEmpty(userIds) || userMapper.update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
+        SysUserServiceImplFacility.checkAllowed(userIds);
+        userService.checkUserDataScope(userIds);
+        if (userMapper.update(new SysUser(), Wrappers.<SysUser>lambdaUpdate()
                 .in(SysUser::getId, Arrays.asList(userIds))
                 .setIncrBy(SysUser::getVersion, 1)) != userIds.length) {
             throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);

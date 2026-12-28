@@ -34,7 +34,7 @@ export type EditablePage = 'user' | 'role' | 'menu' | 'dept' | 'post' | 'dict' |
  *
  * @see {@link workPages}
  */
-export type WorkPage = EditablePage | 'operlog' | 'logininfor' | 'changes'
+export type WorkPage = EditablePage | 'operlog' | 'logininfor' | 'changes' | 'online' | 'read' | 'allocated' | 'unallocated'
 
 /** 匹配后台菜单、校验权限及读取记录编号所需的页面配置。 */
 export interface WorkPageConfig {
@@ -73,6 +73,10 @@ export const workPages: Record<WorkPage, WorkPageConfig> = {
         permission: 'system:notice',
         id: 'noticeId'
     },
+    online: {name: '在线用户', icon: 'staff', component: 'monitor/online/index', permission: 'monitor:online', id: 'tokenId'},
+    read: {name: '阅读用户', permission: 'system:notice', id: 'readId'},
+    allocated: {name: '已授权用户', permission: 'system:role', id: 'userId'},
+    unallocated: {name: '待授权用户', permission: 'system:role', id: 'userId'},
     changes: {
         name: '变更日志',
         icon: 'calendar',
@@ -105,3 +109,25 @@ export const changePermissions: string[] = [...new Set<string>(changePages.map((
 export {menuSwitch, menuType, normalStatus, rootId, yesNo} from '@shared/ui-fields'
 /** 移动端可选图片的 MIME 类型。 */
 export const imageMimeTypes: string[] = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/bmp']
+
+/** 仅允许后端菜单指向这些已注册的端内工具。 */
+export const workTools: Record<string, {
+    /** 后台菜单配置的 Vue 组件。 */
+    component: string
+    /** 入口所需权限。 */
+    permission: string
+    /** 工作台下的固定相对路由。 */
+    path: string
+    /** 备用图标。 */
+    icon: string
+}> = {
+    druid: {component: 'monitor/druid/index', permission: 'monitor:druid:list', path: 'druid', icon: 'link'},
+    swagger: {component: 'tool/swagger/index', permission: 'tool:swagger:list', path: 'swagger', icon: 'link'},
+    region: {component: 'system/region', permission: 'system:region:list', path: 'region', icon: 'location'},
+    calendar: {component: 'tool/calendar', permission: 'tool:calendar:list', path: 'calendar', icon: 'calendar'},
+    files: {component: 'tool/files', permission: 'system:file:list', path: 'files', icon: 'folder-add'},
+    uploads: {component: 'tool/uploads', permission: 'system:upload:list', path: 'uploads', icon: 'upload'},
+    cacheList: {component: 'monitor/cache/list', permission: 'monitor:cache:list', path: 'monitor?type=cacheList', icon: 'list'},
+    cache: {component: 'monitor/cache/index', permission: 'monitor:cache:list', path: 'monitor?type=cache', icon: 'settings'},
+    server: {component: 'monitor/server/index', permission: 'monitor:server:list', path: 'monitor?type=server', icon: 'cloud'}
+}

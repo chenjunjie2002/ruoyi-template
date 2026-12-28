@@ -5,7 +5,11 @@
   </page-meta>
   <!-- #endif -->
   <mobile-navigation title="修改密码" back :before-back="guard.leave" :modified="guard.dirty.value">
-    <view class="mobile-panel" :inert="submitting || undefined">
+    <view v-if="loading" class="page-state">加载中</view>
+    <button v-else-if="failed" class="page-retry mobile-action" :class="buttonActions.refresh.tone" @click="loadPolicy">
+      <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>重新加载
+    </button>
+    <view v-show="!loading && !failed" class="mobile-panel" :inert="submitting || undefined">
       <uni-forms ref="form" :model="user" label-position="top">
         <uni-forms-item id="field-oldPassword" required name="oldPassword" label="旧密码">
           <template #label><field-label label="旧密码" required form/></template>
@@ -22,7 +26,7 @@
           <uni-easyinput :disabled="submitting" type="password" v-model="user.confirmPassword" @blur="user.confirmPassword = $event.detail.value"
                          placeholder="请确认新密码"/>
         </uni-forms-item>
-        <button class="primary" :loading="submitting" :disabled="submitting" @click="submit">提交</button>
+        <button class="primary" :loading="submitting" :disabled="loading || failed || submitting" @click="submit">提交</button>
       </uni-forms>
     </view>
     <page-feedback/>
@@ -36,9 +40,12 @@ import MobileNavigation from '@/components/MobileNavigation.vue'
 import {protectEditor, locateField} from '@/utils/common'
 import PageFeedback from '@/components/PageFeedback.vue'
 import {updateUserPwd} from "@/api/system/user"
+import {getInfo, type LoginInfo} from '@/api/login'
+import type {R} from '@/utils/request'
+import {buttonActions} from '@shared/button-actions'
 import {nextTick, reactive, ref, type Ref} from "vue"
 import {onReady} from "@dcloudio/uni-app"
-import {newPasswordLength, passwordMismatch, requiredRule, samePassword} from '@shared/utils/form'
+import {newPasswordLength, passwordMismatch, passwordPolicy, requiredRule, samePassword} from '@shared/utils/form'
 import {uniRules, type UniFormRule} from '@/utils/validate'
 
 import tab from '@/plugins/tab'
@@ -71,6 +78,8 @@ const form: Ref<{
   setRules(rules: object): void
 }>()
 const submitting: Ref<boolean> = ref<boolean>(false)
+const loading: Ref<boolean> = ref<boolean>(true)
+const failed: Ref<boolean> = ref<boolean>(false)
 const user: { oldPassword: string; newPassword: string; confirmPassword: string } = reactive<{ oldPassword: string; newPassword: string; confirmPassword: string }>({
   oldPassword: '',
   newPassword: '',
@@ -80,7 +89,7 @@ const guard: ReturnType<typeof protectEditor> = protectEditor((): string => JSON
   user.oldPassword || '', user.newPassword || '', user.confirmPassword || ''
 ]), (): boolean => submitting.value)
 guard.begin()
-/** 密码修改使用共享长度和一致性规则，当前密码只检查必填。 */
+/** 新密码在页面就绪后追加当前用户适用的字符策略。 */
 const rules: Record<keyof typeof user, {rules: UniFormRule[]}> = {
   oldPassword: {rules: uniRules([requiredRule('旧密码')])},
   newPassword: {rules: uniRules([requiredRule('新密码'), newPasswordLength])},
@@ -92,9 +101,26 @@ const rules: Record<keyof typeof user, {rules: UniFormRule[]}> = {
   }
 }
 
-onReady((): void => {
-  form.value!.setRules(rules)
-})
+/**
+ * 读取当前会话适用的密码策略，加载失败保留重试入口。
+ *
+ * @returns 当前策略和表单校验规则加载完成
+ */
+async function loadPolicy(): Promise<void> {
+  loading.value = true
+  failed.value = false
+  try {
+    const {data}: R<LoginInfo> = await getInfo()
+    rules.newPassword.rules = uniRules([requiredRule('新密码'), newPasswordLength, passwordPolicy(data.pwdChrtype)])
+    form.value?.setRules(rules)
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onReady(loadPolicy)
 
 /**
  * 校验旧密码、新密码和确认项后提交密码变更。
@@ -102,7 +128,7 @@ onReady((): void => {
  * @returns 密码修改任务
  */
 async function submit(): Promise<void> {
-  if (submitting.value) return
+  if (loading.value || failed.value || submitting.value) return
   submitting.value = true
   try {
     await nextTick()

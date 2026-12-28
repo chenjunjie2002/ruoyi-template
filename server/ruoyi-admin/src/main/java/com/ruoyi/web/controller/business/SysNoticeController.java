@@ -63,7 +63,7 @@ public class SysNoticeController {
 
     /**
      * 获取通知公告详情
-     * 读取正文，记录已读状态需另行调用 markRead。需要登录。
+     * 登录可读正常公告，已关闭的公告限具备公告查询、列表或修改权限的用户查看。记录已读状态需另行调用 markRead。
      *
      * @param request 公告编号
      * @return 公告详情及版本号

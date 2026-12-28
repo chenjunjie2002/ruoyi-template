@@ -50,6 +50,21 @@ export interface OperlogApi {
      * @returns 发起功能、变更动作、字段和对象类型选项
      */
     changeOptions(): Promise<R<ChangeOptions>>
+    /**
+     * 查询调用链。 `POST /monitor/operlog/trace`
+     * 用 parentOperId 连接父子调用，用 previousOperId 确定先后顺序。
+     *
+     * @param traceId - 调用链标识
+     * @returns 调用链节点列表
+     */
+    getTrace(traceId: string): Promise<R<SysOperLog[]>>
+    /**
+     * 清理全部可删除的操作日志。 `POST /monitor/operlog/clean`
+     * 清除所有允许清理的记录，保留受保护的日志。
+     *
+     * @returns data 为实际删除的记录数
+     */
+    cleanOperlog(): Promise<R<number>>
 }
 
 /**
@@ -81,6 +96,14 @@ export function createOperlogApi(http: HttpClient): OperlogApi {
 
         changeOptions(): Promise<R<ChangeOptions>> {
             return http.query<R<ChangeOptions>>('/monitor/operlog/changes/options')
+        },
+
+        getTrace(traceId: string): Promise<R<SysOperLog[]>> {
+            return http.query<R<SysOperLog[]>>('/monitor/operlog/trace', {traceId})
+        },
+
+        cleanOperlog(): Promise<R<number>> {
+            return http.post<R<number>>('/monitor/operlog/clean')
         }
     }
 }

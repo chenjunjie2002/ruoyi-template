@@ -43,7 +43,7 @@ const tableColumns: TableColumn[] = [
 const queryRef: TemplateRef<FilterControls> = useTemplateRef<FilterControls>('queryRef')
 
 const visible: Ref<boolean> = ref<boolean>(false)
-const {loading, failure, keywords, loadTable}: ReturnType<typeof useTableQuery> = useTableQuery()
+const {loading, failure, keywords, loadTable, cancelQuery}: ReturnType<typeof useTableQuery> = useTableQuery()
 const noticeTitle: Ref<string> = ref<string>("")
 const total: Ref<number> = ref<number>(0)
 const userList: Ref<NoticeReadUser[]> = ref<NoticeReadUser[]>([])
@@ -95,8 +95,9 @@ function resetQuery(): void {
   handleQuery()
 }
 
-/** 关闭阅读明细时清空用户列表、总数和筛选表单。 */
+/** 关闭阅读明细时作废未完成的查询，清空用户列表、总数和筛选表单。 */
 function handleClose(): void {
+  cancelQuery()
   userList.value = []
   total.value = 0
   queryRef.value?.resetFields()

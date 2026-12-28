@@ -17,7 +17,7 @@
           <text>{{ workPages[changeSource].name }}</text>
           <text v-if="recordId">#{{ recordId }}</text>
         </view>
-        <view class="search-line" :class="{ 'calendar-open': calendarOpen }">
+        <view v-if="showSearch" class="search-line" :class="{ 'calendar-open': calendarOpen }">
           <view class="query-grid">
             <view v-for="field in visibleFilters" :key="field.key" :id="'field-' + field.key"
                   class="query-field" :class="{ 'query-date': field.end, 'is-focused': calendarOpen === field.key,
@@ -63,16 +63,53 @@
             </button>
           </view>
         </view>
+        <view v-if="membership" class="log-tabs">
+          <button :class="{selected: type === 'allocated'}" @click="switchMembers('allocated')">已授权用户</button>
+          <button :class="{selected: type === 'unallocated'}" @click="switchMembers('unallocated')">待授权用户</button>
+        </view>
+        <view v-if="sortFields.length" class="work-tools-row">
+          <button v-for="field in sortFields" :key="field.key" class="mobile-action" :class="buttonActions.sort.tone"
+                  :disabled="loading" @click="sortLog(field.key)">
+            {{ field.label }} {{ sortKey === field.key ? ascending ? '↑' : '↓' : '↕' }}
+          </button>
+        </view>
         <view class="list-toolbar">
           <button v-if="canAdd" class="mobile-action action-add" :class="buttonActions.add.tone" @click="edit()">
             <uni-icons :type="buttonActions.add.mobileIcon" size="18" color="var(--action-tone)"/>新增
           </button>
+          <button v-if="branchKeys.length" class="mobile-action" :class="buttonActions.expand.tone" :disabled="busy || loading"
+                  @click="toggleBranches()">
+            <uni-icons :type="buttonActions.expand.mobileIcon" size="18" color="var(--action-tone)"/>
+            {{ folded.size ? '全部展开' : '全部折叠' }}
+          </button>
+          <button v-for="command in tools" :key="command.key" class="mobile-action" :class="command.tone"
+                  :disabled="busy || loading" @click="runTool(command.key)">
+            <uni-icons :type="command.mobileIcon" size="18" color="var(--action-tone)"/>{{ command.label }}
+          </button>
           <button v-if="canViewChanges" class="mobile-action" :class="buttonActions.changes.tone" @click="openChanges()">
             <uni-icons :type="buttonActions.changes.mobileIcon" size="18" color="var(--action-tone)"/>变更日志
+          </button>
+          <button v-if="selectable && selected.length" class="mobile-action" :class="selectionAction.tone"
+                  :disabled="busy || loading" @click="commitSelection(selected)">
+            <uni-icons :type="selectionAction.mobileIcon" size="18" color="var(--action-tone)"/>{{ selectionAction.label }} ({{ selected.length }})
+          </button>
+          <button class="mobile-action" :class="buttonActions.filter.tone" :aria-expanded="showSearch"
+                  @click="showSearch = !showSearch">
+            <uni-icons :type="buttonActions.filter.mobileIcon" size="18" color="var(--action-tone)"/>
+            {{ showSearch ? '隐藏筛选' : '显示筛选' }}{{ !showSearch && appliedFilters.length ? ' ' + appliedFilters.length : '' }}
+          </button>
+          <button class="mobile-action" :class="buttonActions.refresh.tone" :disabled="loading || busy" @click="loadRows">
+            <uni-icons :type="buttonActions.refresh.mobileIcon" size="18" color="var(--action-tone)"/>刷新
           </button>
           <button class="mobile-action column-button" :class="buttonActions.columns.tone" :aria-expanded="showColumns" @click="toggleColumns">
             <uni-icons :type="buttonActions.columns.mobileIcon" size="18" color="var(--action-tone)"/>显隐列
           </button>
+        </view>
+        <view v-if="selectable && (available.length || selected.length)" class="work-tools-row">
+          <button class="mobile-action" @click="selectRows('all')">全选本页</button>
+          <button class="mobile-action" @click="selectRows('invert')">反选本页</button>
+          <button class="mobile-action" @click="selectRows('clear')">清空本页</button>
+          <button v-if="selected.length" class="mobile-action" @click="selected = []">取消全部</button>
         </view>
         <view v-if="showColumns" class="column-settings">
           <view class="column-settings-header">
@@ -113,30 +150,47 @@
           <view v-for="(row, index) in rows" :key="row.rowKey" class="record" :class="{expanded: expanded === row.rowKey, 'tree-record': row.branch}"
                 :style="row.branch ? {'--tree-depth': row.branch.lines.length} : null">
             <tree-guides v-if="row.branch && !loading" :branch="row.branch" :active="expanded === row.rowKey" dot/>
-            <button class="summary" :aria-expanded="expanded === row.rowKey" @click="toggle(row)">
-              <view class="record-info">
-                <view class="record-heading">
-                  <text class="record-title">
-                    <text v-for="(part, i) in parts(row, primary)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
-                  </text>
-                  <text v-if="type === 'changes' && visibleKeys.actionName" class="record-status audit-action"
-                        :class="row.actionTone">{{ row.actionName }}</text>
-                  <text v-else-if="status" class="record-status"
-                        :class="statusTone(valueOf(row, status))">{{ valueOf(row, status) }}
-                  </text>
+            <label v-if="selectable && available.includes(row.rowKey)" class="work-tools-row select-row">
+              <checkbox-group @change="selectRows('invert', [row.rowKey])">
+                <checkbox :value="row.rowKey" :checked="selected.includes(row.rowKey)" :disabled="busy"/>
+              </checkbox-group>
+              <text>选择 {{ row[primary.key] }}</text>
+            </label>
+            <view v-if="sorting" class="work-tools-row">
+              <field-label label="显示排序" form required/>
+              <uni-easyinput type="number" :disabled="busy" :model-value="orders[row.rowKey]?.value ?? String(row.orderNum)"
+                             @update:model-value="updateOrder(row, $event)" @blur="updateOrder(row, $event.detail.value)"/>
+            </view>
+            <view class="summary-line">
+              <button v-if="row.hasChildren" class="branch-toggle" :disabled="loading || busy" :aria-expanded="row.branch?.open"
+                      :aria-label="(row.branch?.open ? '折叠' : '展开') + row[primary.key]" @click="toggleBranches(row.rowKey)">
+                <uni-icons :type="row.branch?.open ? 'down' : 'right'" size="18" color="var(--admin-muted)"/>
+              </button>
+              <button class="summary" :aria-expanded="expanded === row.rowKey" @click="toggle(row)">
+                <view class="record-info">
+                  <view class="record-heading">
+                    <text class="record-title">
+                      <text v-for="(part, i) in parts(row, primary)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
+                    </text>
+                    <text v-if="type === 'changes' && visibleKeys.actionName" class="record-status audit-action"
+                          :class="row.actionTone">{{ row.actionName }}</text>
+                    <text v-else-if="status" class="record-status"
+                          :class="statusTone(valueOf(row, status))">{{ valueOf(row, status) }}
+                    </text>
+                  </view>
+                  <view v-if="type === 'changes'" class="record-description">
+                    <text v-if="visibleKeys.objectName && row.objectName">{{ row.objectName }}</text>
+                    <text v-if="visibleKeys.createTime">{{ row.createTime }}</text>
+                  </view>
+                  <view v-else class="record-description">
+                    <text v-for="column in summary" :key="column.key">
+                      <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
+                    </text>
+                  </view>
                 </view>
-                <view v-if="type === 'changes'" class="record-description">
-                  <text v-if="visibleKeys.objectName && row.objectName">{{ row.objectName }}</text>
-                  <text v-if="visibleKeys.createTime">{{ row.createTime }}</text>
-                </view>
-                <view v-else class="record-description">
-                  <text v-for="column in summary" :key="column.key">
-                    <text v-for="(part, i) in parts(row, column)" :key="i" :class="{'search-hit': i % 2}">{{ part }}</text>
-                  </text>
-                </view>
-              </view>
-              <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row.rowKey ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
-            </button>
+                <uni-icons v-if="type !== 'changes' || row.eventId" :type="expanded === row.rowKey ? 'up' : 'down'" size="17" color="var(--admin-muted)"/>
+              </button>
+            </view>
             <view v-if="expanded === row.rowKey" class="detail">
               <view v-if="detailLoading" class="page-state">加载中</view>
               <view v-else-if="detailFailed === 'forbidden'" class="page-state">{{ forbiddenMessage }}</view>
@@ -175,17 +229,22 @@
                 <view v-else class="page-state">暂无数据</view>
               </view>
             </view>
-            <view v-if="rowButtons[index].visible.length" class="record-actions">
+            <view v-if="rowButtons[index].visible.length || canToggle(row)" class="record-actions" :class="{'with-status': canToggle(row)}">
+              <button v-if="canToggle(row)" class="mobile-action" :disabled="busy || loading"
+                      :class="row.status === normalStatus ? buttonActions.remove.tone : buttonActions.add.tone" @click="toggleStatus(row)">
+                <uni-icons :type="row.status === normalStatus ? 'closeempty' : 'checkmarkempty'" size="18" color="var(--action-tone)"/>
+                {{ row.status === normalStatus ? '停用' : '启用' }}
+              </button>
               <button v-for="item in rowButtons[index].visible" :key="item.key" class="mobile-action"
                       :class="item.tone" :aria-label="item.label" :aria-expanded="expandedState(row, item.key)"
-                      :disabled="item.key === 'remove' && removing" @click="runRowAction(row, item.key)">
+                      :disabled="busy || loading || removing" @click="runRowAction(row, item.key)">
                 <uni-icons :type="item.mobileIcon" size="18" color="var(--action-tone)"/>
                 <text class="button-label">{{ item.label }}</text>
               </button>
             </view>
             <view v-if="menuId === row.rowKey && rowButtons[index].menu.length" class="record-menu">
               <button v-for="item in rowButtons[index].menu" :key="item.key" class="mobile-action"
-                      :class="item.tone" @click="runRowAction(row, item.key)">
+                      :disabled="busy || loading" :class="item.tone" @click="runRowAction(row, item.key)">
                 <uni-icons :type="item.mobileIcon" size="18" color="var(--action-tone)"/>{{ item.label }}
               </button>
             </view>
@@ -211,7 +270,7 @@ import {useTableQuery, type TableQuery} from '@shared/hooks/useTableQuery'
 import {activeFilter, quickFilters as sortedQuickFilters, radioFilter, type QueryFailure} from '@shared/utils/query'
 import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {loadAvailablePage, localPage, type LocalPage} from '@shared/utils/pagination'
-import {listedTreeRows, type TreeRow} from '@shared/tree-branches'
+import {listedTreeRows, treeRows, type TreeRow} from '@shared/tree-branches'
 import FieldLabel from '@/components/FieldLabel.vue'
 import MobileNavigation from '@/components/MobileNavigation.vue'
 import {locateField, pageTop, formatPhone, parseTime, showConfirm} from '@/utils/common'
@@ -219,15 +278,21 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {onPageScroll} from '@dcloudio/uni-app'
 import {formatLogJson, textParts, adminUserId, adminRoleId, rootId} from '@shared/ui-fields'
 import {type ButtonAction, buttonActions, rowActionOrder, statusTone} from '@shared/button-actions'
-import {computed, nextTick, ref, shallowReactive, type Ref, type ComputedRef} from 'vue'
-import {createHolidaySource, dateKey} from '@shared/holiday'
+import {computed, nextTick, ref, type Ref, type ComputedRef} from 'vue'
+import {useWorkCalendar, type WorkCalendar} from '@/utils/workCalendar'
 import {onLoad, onPullDownRefresh, onResize, onShow} from '@dcloudio/uni-app'
 import {type FilterField, clearFilters, filterFields, filterLabelOnly, filterValue, invalidInteger, operLogSources, operLogClearable, updateFilter} from '@shared/table-filters'
 import {useUserStore} from '@/store'
 import type {DictOption} from '@/store/modules/dict'
-import type {ChangeField, ChangeOptions, Filters, PageQuery, WorkRow, Department, ChangeRow, Menu} from '@/api/system/work'
+import type {ChangeField, ChangeOptions, Filters, PageQuery, WorkRow, Department, TreeOption, ChangeRow, Menu} from '@/api/system/work'
 import type {PageRes, R} from '@/utils/request'
-import {getHolidayCalendar, workApi} from '@/api/system/work'
+import useDictStore from '@/store/modules/dict'
+import {refreshCache} from '@/api/system/dict/type'
+import {userApi} from '@/api/system/user'
+import {pageSelection, validSortOrder, disabledStatus} from '@shared/ui-fields'
+import {isNotified} from '@shared/error-code'
+import {downloadSheet, importUsers, sheetPaths} from '@/api/system/sheet'
+import {batchDelete, getDeptTree, role, operlog, logininfor, online, updateMenuSort, updateDeptSort, refreshConfig, workApi} from '@/api/system/work'
 import {type EditablePage, type WorkPage, type WorkPageConfig, changePages, changePermissions, logPages, menuType, normalStatus, workPages, yesNo} from '@/utils/constant'
 import {useDict} from '@/utils/dict'
 import {forbiddenMessage, copyError} from '@shared/error-code'
@@ -246,6 +311,8 @@ const pageSize: number = DEFAULT_PAGINATION.pageSize
 interface ListRow extends WorkRow {
   /** 列表渲染使用的稳定行键。 */
   rowKey: string
+  /** 是否可控制下级菜单或部门的显示。 */
+  hasChildren?: boolean
   /** 可展开查看明细的变更事件编号。 */
   eventId?: string
   /** 事件内涉及的记录数。 */
@@ -325,91 +392,7 @@ const more: Ref<boolean> = ref<boolean>(false)
 const showColumns: Ref<boolean> = ref<boolean>(false)
 const hiddenColumns: Ref<string[]> = ref<string[]>([])
 const windowWidth: Ref<number> = ref<number>(uni.getWindowInfo().windowWidth)
-const holiday: ReturnType<typeof createHolidaySource> = createHolidaySource(getHolidayCalendar, shallowReactive)
-const calendarOpen: Ref<string> = ref<string>('')
-const calendarMonth: Ref<string> = ref<string>(dateKey(new Date()).slice(0, 7))
-const previewDates: Ref<string[]> = ref<string[]>([])
-const inspectedDate: Ref<string> = ref<string>('')
-/** 日历数据尚未加载时的空状态。 */
-const emptyCalendar: {failed: number[]} = {failed: []}
-/** 自然日上展示的日历标记。 */
-type CalendarMark = {
-  /** 日期标记类别。 */
-  kind: string;
-  /** 日历格子显示的短标记。 */
-  mark: string;
-  /** 日期提示标题。 */
-  caption: string;
-  /** 节日及调休说明。 */
-  description: string
-}
-/** 区间选择器的节假日数据及加载失败信息。 */
-type CalendarExtras = typeof emptyCalendar | (ReturnType<typeof holiday.pickerInfo> & {
-  /** 按日期键索引的日历提示。 */
-  marks: Record<string, CalendarMark>
-})
-const calendarExtras: ComputedRef<CalendarExtras> = computed<CalendarExtras>((): CalendarExtras => {
-  if (!calendarOpen.value) return emptyCalendar
-  const [start = '', end = '']: typeof previewDates.value = previewDates.value
-  const month: string = calendarMonth.value
-  const year: number = Number(month.slice(0, 4))
-  const info: ReturnType<typeof holiday.pickerInfo> = holiday.pickerInfo(year, start, end || start, inspectedDate.value)
-  // 微信只向视图传当月标记，不把整年数据放入 setData。
-  const marks: Record<string, CalendarMark> = {}
-  for (const day of holiday.calendars.get(year)?.days ?? []) {
-    if (!day.date.startsWith(month)) continue
-    const {kind, mark, caption, description}: ReturnType<typeof holiday.calendarDay> = holiday.calendarDay(day.date)
-    if (kind) marks[day.date] = {kind, mark, caption, description}
-  }
-  // 单日已展示完整日期；跨日保留焦点日期，便于区分首尾的休班安排。
-  const detail: string = start && (!end || end === start) ? holiday.calendarDay(start).description : info.detail
-  return {...info, marks, detail}
-})
-
-/**
- * 加载当前日期筛选项的区间和日历面板数据。
- *
- * @param field - 正在编辑的日期区间筛选项
- */
-function showCalendar(field: {key: string; range: string[]}): void {
-  calendarOpen.value = field.key
-  previewDates.value = field.range
-  const [start = '', end = '']: typeof field.range = field.range
-  inspectedDate.value = end
-  calendarMonth.value = (start || dateKey(new Date())).slice(0, 7)
-  const [year, month]: number[] = calendarMonth.value.split('-').map(Number)
-  holiday.loadPanelDates(new Date(year, month - 1, 1))
-  if (start && end) void holiday.loadRange(start, end)
-}
-
-/**
- * 更新当前显示月份并补加载相邻日期的节假日信息。
- *
- * @param event - 日历面板发出的 year 和 month
- */
-function calendarMonthChanged({year, month}: {year: number; month: number}): void {
-  calendarMonth.value = dateKey(new Date(year, month - 1, 1)).slice(0, 7)
-  holiday.loadPanelDates(new Date(year, month - 1, 1))
-}
-
-/**
- * 预览点选日期与起止区间，暂不提交筛选。
- *
- * @param event - 包含 range 和 fulldate 的选日事件
- */
-function previewRange({range, fulldate}: {range: {before: string; after: string}; fulldate: string}): void {
-  const {before, after}: typeof range = range
-  inspectedDate.value = fulldate
-  previewDates.value = after ? [before, after].sort() : [before]
-  if (after) void holiday.loadRange(previewDates.value[0], previewDates.value[1])
-}
-
-/** 按当前显示月份重试加载缺失年度的日历数据。 */
-function retryCalendar(): void {
-  const [year, month]: number[] = calendarMonth.value.split('-').map(Number)
-  for (const failed of calendarExtras.value.failed) void holiday.loadHolidays(failed, true)
-  holiday.loadPanelDates(new Date(year, month - 1, 1))
-}
+const {calendarOpen, calendarExtras, emptyCalendar, showCalendar, calendarMonthChanged, previewRange, retryCalendar}: WorkCalendar = useWorkCalendar()
 const parents: Map<string, string> = new Map<string, string>()
 onResize(({size}: Page.ResizeOption): void => { if (size) windowWidth.value = size.windowWidth })
 const current: Ref<number> = ref<number>(FIRST_PAGE)
@@ -512,7 +495,11 @@ async function loadDetail(row: ListRow, number: number = FIRST_PAGE): Promise<vo
   detailPage.value = number
   detail.value = undefined
   const key: WorkPage = type.value
-  if (key === 'logininfor' || key === 'operlog') return
+  if (key === 'logininfor' || key === 'online' || key === 'read' || key === 'allocated' || key === 'unallocated') return
+  if (key === 'operlog') {
+    return detailQuery.load<WorkRow>(async (): Promise<WorkRow> => (await operlog.getOperlog(row.rowKey)).data,
+      (record: WorkRow): void => { detail.value = record })
+  }
   if (key !== 'changes') {
     return detailQuery.load<WorkRow | undefined>(
       async (): Promise<WorkRow | undefined> => key === 'user'
@@ -551,6 +538,8 @@ const menuLabels: Record<string, string> = {[menuType.directory]: '目录', [men
 // 保留首列作为记录标题，从用户选中的字段中生成窄屏摘要和详情。
 /** 由字段键、标签和可选字典标识组成的列定义。 */
 type ColumnSpec = [key: string, label: string, dict?: string]
+const memberColumns: ColumnSpec[] = [['userName', '登录名称'], ['nickName', '用户昵称'], ['phonenumber', '手机号码'],
+  ['email', '邮箱'], ['status', '状态', 'sys_normal_disable'], ['createTime', '创建时间'], ['userId', '用户编号']]
 /** 各工作台列表的字段键、标题与关联字典。 */
 const fields: Record<WorkPage, ColumnSpec[]> = {
   user: [
@@ -591,6 +580,12 @@ const fields: Record<WorkPage, ColumnSpec[]> = {
     ['noticeTitle', '公告标题'], ['noticeType', '公告类型', 'sys_notice_type'], ['createBy', '操作人员'],
     ['status', '状态', 'sys_notice_status'], ['createTime', '创建时间']
   ],
+  online: [['userName', '登录名称'], ['deptName', '部门名称'], ['loginTime', '登录时间'], ['tokenId', '会话编号'],
+    ['ipaddr', '登录地址'], ['loginLocation', '登录地点'], ['os', '操作系统'], ['browser', '浏览器']],
+  read: [['userName', '登录名称'], ['nickName', '用户昵称'], ['readTime', '阅读时间'], ['deptName', '部门名称'],
+    ['phonenumber', '手机号码'], ['userId', '用户编号'], ['readId', '已读编号']],
+  allocated: memberColumns,
+  unallocated: memberColumns,
   changes: [
     ['actorName', '操作人员'], ['actionName', '变更动作'], ['objectName', '记录名称'],
     ['sourceName', '发起功能'], ['objectLabel', '对象类型'], ['objectId', '记录编号'],
@@ -601,7 +596,10 @@ const fields: Record<WorkPage, ColumnSpec[]> = {
     ['businessType', '操作类型', 'sys_oper_type'], ['operIp', '操作地址'], ['operLocation', '操作地点'],
     ['requestMethod', '请求方式'], ['operUrl', '请求地址'], ['method', '操作方法'],
     ['status', '操作状态', 'sys_common_status'], ['costTime', '消耗时间'], ['traceId', 'Trace ID'],
-    ['logSource', '日志来源'], ['clearable', '清除类型'], ['errorMsg', '错误消息']
+    ['logSource', '日志来源'], ['clearable', '清除类型'], ['errorMsg', '错误消息'], ['operId', '操作编号'],
+    ['serviceName', '服务名称'], ['httpStatus', 'HTTP 状态码'], ['businessCode', '业务码'], ['parentOperId', '父日志编号'],
+    ['previousOperId', '前序日志编号'], ['requestHeaders', '请求头'], ['operParam', '请求参数'], ['requestBody', '请求体'],
+    ['responseHeaders', '响应头'], ['jsonResult', '返回参数']
   ],
   logininfor: [
     ['userName', '用户名称'], ['ipaddr', '登录地址'], ['loginTime', '登录时间'],
@@ -631,14 +629,38 @@ const detailColumns: ComputedRef<ListColumn[]> = computed<ListColumn[]>((): List
       && !['actorName', 'actionName', 'objectName', 'createTime'].includes(key))
 })
 const columnKey: ComputedRef<string> = computed<string>((): string => 'ruoyi:columns:' + user.id + ':work-' + type.value)
-const definitions: ComputedRef<FilterField[]> = computed<FilterField[]>((): FilterField[] => authorized.value
-    ? filterFields(type.value).filter((field: FilterField): boolean => !Object.prototype.hasOwnProperty.call(context.value, field.key)) : [])
+const relationId: Ref<string> = ref<string>('')
+const membership: ComputedRef<boolean> = computed<boolean>((): boolean => type.value === 'allocated' || type.value === 'unallocated')
+const departmentOptions: Ref<DictOption[]> = ref<DictOption[]>([])
+const definitions: ComputedRef<FilterField[]> = computed<FilterField[]>((): FilterField[] => {
+  if (!authorized.value) return []
+  const fields: FilterField[] = filterFields(type.value === 'allocated' || type.value === 'unallocated' ? 'user' : type.value)
+    .filter((field: FilterField): boolean => !Object.prototype.hasOwnProperty.call(context.value, field.key))
+  if (type.value === 'user' && departmentOptions.value.length) {
+    fields.push({key: 'departmentTree', label: '部门及下级', kind: 'departmentTree', quick: -1,
+      param: 'deptId', end: '', options: departmentOptions.value})
+  }
+  return fields
+})
+
+/** 用户列表同时保留按部门编号精确查找和选中整棵部门子树两种条件。 */
+async function loadDepartments(): Promise<void> {
+  try {
+    const {data}: R<TreeOption[]> = await getDeptTree()
+    departmentOptions.value = treeRows<TreeOption>(data, (node: TreeOption): string => node.id,
+      (node: TreeOption): TreeOption[] | undefined => node.children).map(({node, parents}: TreeRow<TreeOption>): DictOption =>
+        ({value: node.id, text: '　'.repeat(parents.length) + node.label}))
+  } catch {
+    // 请求层提示错误，保留用户列表及按编号精确查找。
+    departmentOptions.value = []
+  }
+}
 const filters: ComputedRef<SearchField[]> = computed<SearchField[]>((): SearchField[] => definitions.value.map((field: FilterField): SearchField => {
   const {kind, end}: typeof field = field
   const from: string = kind === 'dictTypes' ? dictType.value : filterValue(draft.value, field)
   const to: string = end ? filterValue(draft.value, field, true) : ''
   const options: DictOption[] = dictionaries.value[kind] ?? field.options
-  const radio: boolean = radioFilter(kind, options.length)
+  const radio: boolean = kind !== 'departmentTree' && radioFilter(kind, options.length)
   return {
     ...field, value: from, range: end && from && to ? [from.slice(0, 10), to.slice(0, 10)] : [],
     active: activeFilter(draft.value, field), radio, invalid: invalidInteger(draft.value, field),
@@ -693,6 +715,240 @@ const canEdit: ComputedRef<boolean> = computed<boolean>((): boolean => 'update' 
   page.value.permission + ':edit', page.value.permission + ':query'
 ]))
 const canRemove: ComputedRef<boolean> = computed<boolean>((): boolean => auth.hasPermi(page.value.permission + ':remove'))
+
+const busy: Ref<boolean> = ref<boolean>(false)
+const selected: Ref<string[]> = ref<string[]>([])
+const sorting: Ref<boolean> = ref<boolean>(false)
+/** 保存首次编辑时的版本，翻页和刷新后仍使用该版本进行并发检查。 */
+type OrderDraft = {
+  /** 用户填写的排序值。 */
+  value: string
+  /** 首次编辑时的排序值。 */
+  original: string
+  /** 服务端返回的记录版本。 */
+  version?: number
+}
+const orders: Ref<Record<string, OrderDraft>> = ref<Record<string, OrderDraft>>({})
+
+/**
+ * 跨页保存已修改的排序，恢复原值时自动取消修改。
+ *
+ * @param row - 当前菜单或部门
+ * @param value - 输入的显示排序
+ */
+function updateOrder(row: ListRow, value: string): void {
+  if (!sorting.value || busy.value) return
+  const draft: OrderDraft = orders.value[row.rowKey] ?? {original: String(row.orderNum), version: row.version, value}
+  if (value === draft.original) delete orders.value[row.rowKey]
+  else orders.value[row.rowKey] = {...draft, value}
+}
+
+const showSearch: Ref<boolean> = ref<boolean>(true)
+const sortKey: Ref<string> = ref<string>('')
+const ascending: Ref<boolean> = ref<boolean>(false)
+const sortFields: ComputedRef<ListColumn[]> = computed<ListColumn[]>((): ListColumn[] => {
+  const keys: string[] = type.value === 'operlog' ? ['operName', 'operTime', 'costTime']
+      : type.value === 'logininfor' ? ['userName', 'loginTime'] : []
+  return allColumns.value.filter((item: ListColumn): boolean => keys.includes(item.key))
+})
+const selectable: ComputedRef<boolean> = computed<boolean>((): boolean => membership.value
+  ? auth.hasPermi('system:role:edit') && relationId.value !== adminRoleId
+  : !!batchDelete[type.value] && canRemove.value)
+const available: ComputedRef<string[]> = computed<string[]>((): string[] => rows.value
+  .filter((row: ListRow): boolean => selectable.value && (membership.value ? row.rowKey !== adminUserId : allowRemove(row)))
+  .map((row: ListRow): string => row.rowKey))
+const selectionAction: ComputedRef<typeof buttonActions.batchRemove> = computed<typeof buttonActions.batchRemove>(
+  (): typeof buttonActions.batchRemove => type.value === 'allocated' ? buttonActions.revoke :
+    type.value === 'unallocated' ? buttonActions.assignUser : buttonActions.batchRemove)
+const tools: ComputedRef<RowButton[]> = computed<RowButton[]>((): RowButton[] => {
+  const keys: ButtonAction[] = []
+  const permission: string = page.value.permission
+  if (type.value === 'user' && auth.hasPermi('system:user:import')) keys.push('import', 'download')
+  if (sheetPaths[type.value] && auth.hasPermi(permission + ':export')) keys.push('export')
+  if (['menu', 'dept'].includes(type.value) && auth.hasPermi(permission + ':edit')) {
+    if (sorting.value) keys.push('saveOrder', 'cancel')
+    else keys.push('sort')
+  }
+  if (['dict', 'config'].includes(type.value) && canRemove.value) keys.push('refresh')
+  if (['operlog', 'logininfor'].includes(type.value) && canRemove.value) keys.push('clear')
+  return keys.map((key: ButtonAction): RowButton => ({
+    key, ...buttonActions[key], label: key === 'refresh' ? '刷新缓存' : key === 'download' ? '下载模板' : buttonActions[key].label
+  }))
+})
+
+/**
+ * 组合列表和导出共同使用的条件，关联编号只从入口传入。
+ *
+ * @returns 不带分页的查询条件
+ */
+function queryFields(): Filters {
+  const query: Filters = {...applied.value, ...context.value}
+  if (type.value === 'data') query.dictType = dictType.value
+  if (type.value === 'read') query.noticeId = relationId.value
+  if (membership.value) query.roleId = relationId.value
+  if (sortKey.value && sortFields.value.some((item: ListColumn): boolean => item.key === sortKey.value)) {
+    query.orderByColumn = sortKey.value
+    query.isAsc = ascending.value ? 'ascending' : 'descending'
+  }
+  return query
+}
+
+/**
+ * 切换已授权、待授权用户，清空原列表的选择和筛选。
+ *
+ * @param key - 目标授权列表
+ */
+function switchMembers(key: 'allocated' | 'unallocated'): void {
+  if (!membership.value || busy.value || loading.value || key === type.value) return
+  clearRows()
+  selectPage(key)
+  resetSearch()
+}
+
+/**
+ * 仅按当前日志允许的列排序。
+ *
+ * @param key - 日志列名
+ */
+function sortLog(key: string): void {
+  if (loading.value || !sortFields.value.some((field: ListColumn): boolean => field.key === key)) return
+  ascending.value = sortKey.value !== key || !ascending.value
+  sortKey.value = key
+  changePage({current: FIRST_PAGE})
+}
+
+/**
+ * 按当前页可选项更新勾选，保留其他页的选择。
+ *
+ * @param action - 全选、反选或清空
+ * @param ids - 本次操作涉及的当前页编号
+ */
+function selectRows(action: 'all' | 'invert' | 'clear', ids: string[] = available.value): void {
+  if (busy.value || loading.value) return
+  selected.value = pageSelection(selected.value, ids.filter((id: string): boolean => available.value.includes(id)), action)
+}
+
+/**
+ * 经确认执行一次写入，失败时保留选择供重试。
+ *
+ * @param prompt - 风险说明和对象
+ * @param send - 已确定的写入方法和参数
+ * @returns 确认、写入及列表刷新任务
+ */
+async function execute(prompt: string, send: () => Promise<R<void | number>>): Promise<void> {
+  if (busy.value || loading.value || removing.value) return
+  busy.value = true
+  try {
+    if (!(await showConfirm(prompt)).confirm) return
+    const result: R<void | number> = await send()
+    if (type.value === 'dict' || type.value === 'data') useDictStore().cleanDict()
+    selected.value = []
+    orders.value = {}
+    sorting.value = false
+    modal.msgSuccess(typeof result.data === 'number' ? '已处理 ' + result.data + ' 条记录' : '操作成功')
+    await loadRows()
+  } catch (error: unknown) {
+    if (!isNotified(error)) modal.msgError('操作失败，请重试')
+  } finally {
+    busy.value = false
+  }
+}
+
+/**
+ * 批量操作只提交勾选编号。授权操作固定当前角色，撤销单个用户使用对应单条接口。
+ *
+ * @param ids - 本次确认的用户或记录编号
+ * @returns 操作及刷新任务
+ */
+async function commitSelection(ids: string[]): Promise<void> {
+  if (!selectable.value || !ids.length) return
+  const keys: string[] = [...new Set<string>(ids)]
+  if (keys.some((id: string): boolean => !selected.value.includes(id) && !available.value.includes(id))) return
+  const message: string = '确认' + selectionAction.value.label + ' ' + keys.length + ' 条记录？'
+  const roleId: string = relationId.value
+  if (type.value === 'allocated') return execute(message, (): Promise<R<void>> => keys.length === 1
+    ? role.authUserCancel({roleId, userId: keys[0]}) : role.authUserCancelAll({roleId, userIds: keys}))
+  if (type.value === 'unallocated') return execute(message, (): Promise<R<void>> => role.authUserSelectAll({roleId, userIds: keys}))
+  const removeMany: typeof batchDelete[WorkPage] = batchDelete[type.value]
+  if (removeMany) await execute(message, (): Promise<R<void | number>> => removeMany(keys))
+}
+
+/**
+ * 只有具备编辑权限的非内置用户和角色能直接启停。
+ *
+ * @param row - 列表记录
+ * @returns 是否可切换
+ */
+function canToggle(row: ListRow): boolean {
+  return (type.value === 'user' || type.value === 'role') && !protectedRecord(row) && typeof row.version === 'number'
+      && auth.hasPermi(page.value.permission + ':edit')
+}
+
+/**
+ * 保持原状态到服务端确认，版本冲突不会改变列表显示。
+ *
+ * @param row - 已读取版本的记录
+ * @returns 状态变更和刷新任务
+ */
+async function toggleStatus(row: ListRow): Promise<void> {
+  if (!canToggle(row) || typeof row.version !== 'number') return
+  const version: number = row.version
+  const change: typeof userApi.changeUserStatus = type.value === 'user' ? userApi.changeUserStatus : role.changeRoleStatus
+  const disable: boolean = row.status === normalStatus
+  await execute('确认' + (disable ? '停用' : '启用') + '“' + row[primary.value.key] + '”？',
+    (): Promise<R<void>> => change(row.rowKey, disable ? disabledStatus : normalStatus, version))
+}
+
+/**
+ * 执行工具栏命令，排序仅提交本次编辑中有改动且版本完整的记录。
+ *
+ * @param key - 当前工具栏实际展示的动作
+ * @returns 文件、缓存、清理或排序任务
+ */
+async function runTool(key: ButtonAction): Promise<void> {
+  if (busy.value || loading.value || !tools.value.some((item: RowButton): boolean => item.key === key)) return
+  if (key === 'sort' || key === 'cancel') {
+    orders.value = {}
+    sorting.value = key === 'sort'
+    return
+  }
+  if (key === 'saveOrder') {
+    const ids: string[] = []
+    const orderNums: string[] = []
+    const versions: number[] = []
+    for (const [id, {value, version}] of Object.entries(orders.value)) {
+      if (!validSortOrder(value) || typeof version !== 'number') {
+        modal.msgWarning('请检查显示排序和记录版本')
+        return
+      }
+      ids.push(id)
+      orderNums.push(value)
+      versions.push(version)
+    }
+    if (!ids.length) {
+      modal.msgWarning('尚未修改排序')
+      return
+    }
+    return execute('确认保存 ' + ids.length + ' 项排序？', (): Promise<R<void>> => type.value === 'menu'
+      ? updateMenuSort({menuIds: ids, orderNums, versions}) : updateDeptSort({deptIds: ids, orderNums, versions}))
+  }
+  if (key === 'refresh') return execute('确认刷新' + page.value.name + '缓存？', type.value === 'dict' ? refreshCache : refreshConfig)
+  if (key === 'clear') return type.value === 'logininfor'
+    ? execute('确认清空全部登录日志？此操作不受筛选条件限制。', logininfor.cleanLogininfor)
+    : execute('确认清空全部可清理的操作日志？此操作不受筛选条件限制。', operlog.cleanOperlog)
+  busy.value = true
+  try {
+    if (key === 'import') {
+      if (await importUsers()) await loadRows()
+    } else {
+      await downloadSheet(type.value, key === 'download', queryFields())
+    }
+  } catch (error: unknown) {
+    if (!isNotified(error)) modal.msgError(error instanceof Error ? error.message : '文件处理失败')
+  } finally {
+    busy.value = false
+  }
+}
 
 const keywords: ComputedRef<Record<string, string>> = computed<Record<string, string>>((): Record<string, string> => Object.fromEntries(definitions.value
     .filter((field: FilterField): boolean => field.kind === 'text')
@@ -754,6 +1010,8 @@ function valueOf(row: WorkRow, column: Column): unknown {
   if (column.key === 'logSource') return operLogSources[value as keyof typeof operLogSources] || '-'
   if (column.key === 'menuType') return menuLabels[String(value)] || '-'
   if (value == null || value === '') return '-'
+  if (type.value === 'online' && column.key === 'loginTime' && typeof value === 'number') return parseTime(value)
+  if (['operParam', 'jsonResult', 'requestBody', 'requestHeaders', 'responseHeaders'].includes(column.key)) return formatLogJson(String(value))
   if (column.key === 'phonenumber') return formatPhone(value)
   if (column.key === 'createTime') return parseTime(String(value)) || value
   if (!column.dict) return value
@@ -768,6 +1026,7 @@ function valueOf(row: WorkRow, column: Column): unknown {
 function selectPage(key: string): void {
   if (!canOpen(key)) return
   if (key === 'data' && !dictType.value) return
+  if (['allocated', 'unallocated', 'read'].includes(key) && !relationId.value) return
   type.value = key
   authorized.value = true
   const saved: string[] | undefined = uni.getStorageSync<string[] | undefined>(columnKey.value)
@@ -785,6 +1044,9 @@ function selectPage(key: string): void {
  */
 function switchLog(key: WorkPage): void {
   if (type.value === key || loading.value) return
+  if (busy.value) return
+  sortKey.value = ''
+  selected.value = []
   clearRows()
   selectPage(key)
   resetSearch()
@@ -792,6 +1054,52 @@ function switchLog(key: WorkPage): void {
 
 /** 变更日志分页数据和筛选选项。 */
 type ChangeResult = [PageRes<ChangeRow>, ChangeOptions]
+const branchKeys: Ref<string[]> = ref<string[]>([])
+const folded: Ref<Set<string>> = ref<Set<string>>(new Set<string>())
+let hierarchy: TreeRow<Department | Menu>[] = []
+
+/**
+ * 使用部门或菜单的业务编号，不依赖页码和行位置。
+ *
+ * @param node - 当前树节点
+ * @returns 节点编号
+ */
+function branchKey(node: Department | Menu): string {
+  return 'menuId' in node ? node.menuId : node.deptId
+}
+
+/** 先过滤祖先已折叠的节点，再分页，避免跨页树出现孤立子节点。 */
+function showBranches(): void {
+  const visible: TreeRow<Department | Menu>[] = hierarchy.filter((item: TreeRow<Department | Menu>): boolean =>
+    !item.parents.some((id: string): boolean => folded.value.has(id)))
+  const slice: LocalPage<TreeRow<Department | Menu>> = localPage<TreeRow<Department | Menu>>(visible, current.value, pageSize)
+  total.value = slice.total
+  current.value = slice.pageNum
+  rows.value = slice.data.map(({node, lines, open}: TreeRow<Department | Menu>): ListRow => {
+    const rowKey: string = branchKey(node)
+    return {...node, rowKey, parentName: parents.get(node.parentId), hasChildren: open,
+      branch: {lines, open: open && !folded.value.has(rowKey)}}
+  })
+}
+
+/**
+ * 展开或折叠菜单和部门，保留其他分支的状态和排序草稿。
+ *
+ * @param key - 单个分支编号，省略时切换全部
+ */
+function toggleBranches(key?: string): void {
+  if (busy.value || loading.value) return
+  expanded.value = undefined
+  menuId.value = undefined
+  detailQuery.cancel()
+  if (!key) {
+    folded.value = new Set<string>(folded.value.size ? [] : branchKeys.value)
+    current.value = FIRST_PAGE
+  } else if (folded.value.has(key)) folded.value.delete(key)
+  else folded.value.add(key)
+  showBranches()
+}
+
 /** 扁平化树节点与配套字典。 */
 type TreeResult = [TreeRow<Department | Menu>[], Record<string, DictOption[]>]
 /** 普通分页记录与配套字典。 */
@@ -799,6 +1107,8 @@ type ListResult = [PageRes<WorkRow>, Record<string, DictOption[]>]
 
 /** 同时清空当前列表及记录总数。 */
 function clearRows(): void {
+  hierarchy = []
+  branchKeys.value = []
   rows.value = []
   total.value = 0
 }
@@ -815,8 +1125,7 @@ async function loadRows(): Promise<void> {
   detailQuery.cancel()
   detail.value = undefined
   const key: WorkPage = type.value
-  const query: Filters = {...applied.value, ...context.value}
-  if (key === 'data') query.dictType = dictType.value
+  const query: Filters = queryFields()
   const pageQuery: PageQuery = {...query, pageNum: current.value, pageSize}
   if (key === 'changes') {
     return listQuery.load<ChangeResult>((): Promise<ChangeResult> => Promise.all([
@@ -856,12 +1165,10 @@ async function loadRows(): Promise<void> {
         if ('menuId' in node) parents.set(node.menuId, node.menuName)
         else parents.set(node.deptId, node.deptName)
       }
-      const slice: LocalPage<TreeRow<Department | Menu>> = localPage<TreeRow<Department | Menu>>(matches, current.value, pageSize)
-      total.value = slice.total
-      current.value = slice.pageNum
-      rows.value = slice.data.map(({node, lines, open}: TreeRow<Department | Menu>): ListRow => ({
-        ...node, rowKey: 'menuId' in node ? node.menuId : node.deptId, parentName: parents.get(node.parentId), branch: {lines, open}
-      }))
+      hierarchy = matches
+      branchKeys.value = matches.filter((row: TreeRow<Department | Menu>): boolean => row.open)
+        .map((row: TreeRow<Department | Menu>): string => branchKey(row.node))
+      showBranches()
     }, clearRows)
   }
   return listQuery.load<ListResult>((): Promise<ListResult> => Promise.all([
@@ -869,6 +1176,11 @@ async function loadRows(): Promise<void> {
   ]), ([result, labels]: ListResult): void => {
     dictionaries.value = labels
     rows.value = result.data.map((row: WorkRow): ListRow => ({...row, rowKey: String(row[page.value.id])}))
+    if (relationId.value && (key === 'user' || key === 'notice')) {
+      const target: ListRow | undefined = rows.value.find((item: ListRow): boolean => item.rowKey === relationId.value)
+      if (target && canQuery.value) void toggle(target)
+      relationId.value = ''
+    }
     current.value = result.total ? result.pageNum : FIRST_PAGE
     total.value = result.total
   }, clearRows)
@@ -880,7 +1192,7 @@ async function loadRows(): Promise<void> {
  * @param event - 分页组件提供的 current 目标页码
  */
 function changePage({current: number}: {current: number}): void {
-  if (loading.value) return
+  if (loading.value || busy.value) return
   // #ifdef H5
   // 切换日志或清除联动编号时同步路由，刷新和浏览器前进不会恢复上一个页签。
   if (!changeSource.value && logPages.includes(type.value)) {
@@ -926,13 +1238,15 @@ function confirmSearch(): void {
 
 /** 检查筛选条件并从首页重新加载已应用的查询结果。 */
 function search(): void {
-  if (loading.value) return
+  if (loading.value || busy.value) return
   const invalid: SearchField | undefined = filters.value.find((field: SearchField): boolean => field.invalid)
   if (invalid) {
     more.value = true
     void locateField(invalid.key)
     return
   }
+  selected.value = []
+  folded.value.clear()
   applied.value = {...draft.value}
   more.value = false
   changePage({current: FIRST_PAGE})
@@ -945,6 +1259,8 @@ function search(): void {
  */
 function removeApplied(field: FilterField): void {
   if (loading.value) return
+  selected.value = []
+  folded.value.clear()
   if (matchesDraft(field)) clearFilters(draft.value, [field])
   clearFilters(applied.value, [field])
   changePage({current: FIRST_PAGE})
@@ -1005,7 +1321,21 @@ const rowButtons: ComputedRef<RowActions[]> = computed<RowActions[]>((): RowActi
   if (type.value === 'changes') {
     if (row.eventId) keys.push('detail')
   } else {
-    if (canQuery.value) keys.push('detail')
+    if (canQuery.value || membership.value || type.value === 'read') keys.push('detail')
+    if (type.value === 'notice') keys.push('readers')
+    if (type.value === 'online' && auth.hasPermi('monitor:online:forceLogout')) keys.push('logout')
+    if (type.value === 'logininfor' && row.userName && auth.hasPermi('monitor:logininfor:unlock')) keys.push('unlock')
+    if (type.value === 'operlog' && canQuery.value && row.traceId) keys.push('topology')
+    if (type.value === 'user' && !protectedRecord(row)) {
+      if (auth.hasPermi('system:user:resetPwd')) keys.push('password')
+      if (canEdit.value) keys.push('assignRole')
+    }
+    if (type.value === 'role' && !protectedRecord(row)) {
+      if (canEdit.value) keys.push('scope')
+      if (auth.hasPermi('system:role:edit')) keys.push('assignUser')
+    }
+    if (canAdd.value && (type.value === 'dept' || type.value === 'menu' && row.menuType !== menuType.button)) keys.push('add')
+    if (membership.value && available.value.includes(row.rowKey)) keys.push(type.value === 'allocated' ? 'revoke' : 'assignUser')
     if (canEdit.value && !protectedRecord(row)) keys.push('edit')
     if (type.value === 'dict' && canOpen('data')) keys.push('dictData')
     if (type.value === 'operlog' && row.changeEventId && canOpen('changes')) keys.push('changes')
@@ -1050,6 +1380,15 @@ function runRowAction(row: ListRow, key: ButtonAction): void | Promise<void> | P
   if (key === 'history') return openChanges(row)
   if (key === 'changes') return tab.navigateTo('/pages/work/list?type=changes&operationId=' + row.changeEventId)
   if (key === 'remove') return remove(row)
+  if (key === 'add') return tab.navigateTo('/pages/work/edit?type=' + type.value + '&parentId=' + id)
+  if (key === 'readers') return tab.navigateTo('/pages/work/list?type=read&id=' + id)
+  if (key === 'assignUser' && type.value === 'role') return tab.navigateTo('/pages/work/list?type=allocated&id=' + id)
+  if (key === 'assignUser' || key === 'revoke') return commitSelection([id])
+  if (key === 'scope') return tab.navigateTo('/pages/work/edit?type=role&scope=1&id=' + id)
+  if (key === 'assignRole' || key === 'password') return tab.navigateTo('/pages/work/access?type=' + key + '&id=' + id)
+  if (key === 'topology') return tab.navigateTo('/pages/work/monitor?type=trace&id=' + encodeURIComponent(String(row.traceId)))
+  if (key === 'unlock') return execute('确认解锁账号“' + row.userName + '”？', (): Promise<R<void>> => logininfor.unlockLogininfor(String(row.userName)))
+  if (key === 'logout') return execute('确认强退用户“' + row.userName + '”的本次会话？', (): Promise<R<void>> => online.forceLogout(id))
 }
 
 /**
@@ -1066,18 +1405,10 @@ function toggle(row: ListRow): Promise<void> | undefined {
   detailQuery.cancel()
   detail.value = undefined
   if (expanded.value === undefined) return
-  if (type.value === 'changes' || ('get' in api.value && canQuery.value)) {
+  if (type.value === 'changes' || (('get' in api.value || type.value === 'operlog') && canQuery.value)) {
     return loadDetail(row)
   }
-  if (type.value === 'operlog' && String(row.status) !== normalStatus
-      && visibleKeys.value.errorMsg && row.errorMsg === undefined && canQuery.value) {
-    // 列表只返回摘要，展开失败记录时仅把错误消息同步到页面。
-    workApi.operlog.detail(id).then((result: R<{ errorMsg?: string }>): void => {
-      row.errorMsg = result.data?.errorMsg || null
-    }).catch((): void => {
-      row.errorMsg = undefined
-    })
-  }
+
 }
 
 /**
@@ -1111,7 +1442,7 @@ function edit(row?: ListRow): void {
 function allowRemove(row: ListRow): boolean {
   if (!('remove' in api.value) || !canRemove.value || protectedRecord(row)) return false
   if (type.value === 'dept' && row.parentId === rootId) return false
-  if (type.value === 'operlog' && !row.clearable) return false
+  if (type.value === 'operlog' && row.clearable !== true) return false
   if (type.value === 'user' && row.userId === user.id) return false
   return type.value !== 'config' || row.configType !== yesNo.yes
 }
@@ -1129,10 +1460,12 @@ async function remove(row: ListRow): Promise<void> {
   if (!result.confirm) return
   removing.value = true
   try {
-    await api.value.remove(row.rowKey)
+    const result: R<void | number> = await api.value.remove(row.rowKey)
+    if (type.value === 'dict' || type.value === 'data') useDictStore().cleanDict()
+    selected.value = selected.value.filter((id: string): boolean => id !== row.rowKey)
     if (rows.value.length === 1 && current.value > FIRST_PAGE) current.value--
     await loadRows()
-    modal.msgSuccess('删除成功')
+    modal.msgSuccess(typeof result.data === 'number' ? '已删除 ' + result.data + ' 条记录' : '删除成功')
   } catch {
     if (expanded.value !== row.rowKey && rows.value.includes(row)) toggle(row)
   } finally {
@@ -1157,6 +1490,11 @@ interface ListParams {
 onLoad((options: ListParams = {}): void => {
   standalone.value = getCurrentPages().length === 1
   dictType.value = options.dictType || ''
+  if (options.id && /^[1-9]\d{0,19}$/.test(options.id)) relationId.value = options.id
+  if (relationId.value && (options.type === 'notice' || options.type === 'user')) {
+    draft.value = options.type === 'user' ? {filterUserId: relationId.value} : {filterNoticeId: relationId.value}
+    applied.value = {...draft.value}
+  }
   if (options.type === 'changes' && options.source && changePages.includes(options.source)) {
     changeSource.value = options.source
     if (options.id && /^[0-9]+$/.test(options.id)) recordId.value = options.id
@@ -1166,6 +1504,7 @@ onLoad((options: ListParams = {}): void => {
     applied.value = {...draft.value}
   }
   if (options.type) selectPage(options.type)
+  if (authorized.value && type.value === 'user') void loadDepartments()
 })
 onShow(loadRows)
 onPullDownRefresh((): Promise<void> => loadRows().finally((): void => uni.stopPullDownRefresh()))
@@ -1661,4 +2000,17 @@ button::after {
 .audit-after text:first-child {
   color: var(--mac-blue);
 }
+
+.summary-line { display: flex; align-items: center; }
+.summary-line .summary { flex: 1; min-width: 0; }
+.branch-toggle { width: 44px; height: 44px; padding: 0; margin: 0; line-height: 44px; background: transparent; }
+.branch-toggle::after { border: 0; }
+.list-toolbar { flex-wrap: wrap; }
+@media (max-width: 385px) {
+  .record-actions .mobile-action { flex-basis: 60px; }
+  .record-actions.with-status .mobile-action { flex-basis: 28%; }
+}
+.select-row { padding: 0 12px; min-height: 44px; color: var(--admin-muted); overflow-wrap: anywhere; }
+.select-row text { flex: 1; min-width: 0; }
+.work-tools-row .mobile-action { margin: 0; }
 </style>

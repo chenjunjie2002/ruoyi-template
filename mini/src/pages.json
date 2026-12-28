@@ -6,6 +6,7 @@
         "navigationBarTitleText": "登录"
       }
     },
+    {"path": "pages/lock", "style": {"navigationBarTitleText": "锁屏", "disableSwipeBack": true}},
     {
       "path": "pages/register",
       "style": {
@@ -101,7 +102,13 @@
       "style": {
         "navigationBarTitleText": "浏览文本"
       }
-    }
+    },
+    {"path": "pages/work/region", "style": {"navigationBarTitleText": "地区管理"}},
+    {"path": "pages/work/calendar", "style": {"navigationBarTitleText": "节假日日历"}},
+    {"path": "pages/work/files", "style": {"navigationBarTitleText": "文件资源中心"}},
+    {"path": "pages/work/uploads", "style": {"navigationBarTitleText": "上传任务"}},
+    {"path": "pages/work/monitor", "style": {"navigationBarTitleText": "系统监控"}},
+    {"path": "pages/work/access", "style": {"navigationBarTitleText": "授权管理"}}
   ],
   "tabBar": {
     "color": "#545454",

@@ -1,5 +1,5 @@
 import type {HttpClient} from '../client'
-import type {R, TreeSelect, MenuQueryParams, SysMenu, Menu, RoleMenuTreeselectResult} from '../../types'
+import type {MenuSortParams, R, TreeSelect, MenuQueryParams, SysMenu, Menu, RoleMenuTreeselectResult} from '../../types'
 
 /** 菜单和授权树的跨端调用接口。 */
 export interface MenuApi {
@@ -58,6 +58,14 @@ export interface MenuApi {
      * @returns 菜单删除结果，data 为空
      */
     delMenu(menuId: string): Promise<R<void>>
+    /**
+     * 批量调整菜单顺序。 `POST /system/menu/updateSort`
+     * 菜单编号、顺序和版本按数组下标对应，任一记录冲突时整批回滚。
+     *
+     * @param data - 等长的菜单编号、显示顺序和版本号数组
+     * @returns 排序保存结果，data 为空
+     */
+    updateMenuSort(data: MenuSortParams): Promise<R<void>>
 }
 
 /**
@@ -115,6 +123,10 @@ export function createMenuApi(http: HttpClient): MenuApi {
         // 删除菜单
         delMenu(menuId: string): Promise<R<void>> {
             return http.post<R<void>>('/system/menu/remove', {menuId})
+        },
+
+        updateMenuSort(data: MenuSortParams): Promise<R<void>> {
+            return http.post<R<void>>('/system/menu/updateSort', data)
         }
     }
 }

@@ -123,9 +123,10 @@ public interface ISysUserService extends IService<SysUser> {
     /**
      * 校验指定用户是否在当前操作人的数据范围内，管理员免检。
      *
-     * @param userId 待操作的用户编号
+     * @param userIds 待操作的用户编号，任一用户不可见时拒绝整批操作
+     * @throws com.ruoyi.common.exception.ServiceException 用户不在可见范围内
      */
-    public void checkUserDataScope(String userId);
+    public void checkUserDataScope(String... userIds);
 
     /**
      * 校验用户资料后生成编号并新增用户，同步建立岗位和角色关联。

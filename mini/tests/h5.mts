@@ -15,6 +15,8 @@ import {controls, launch, required, type Controls, type BrowserSession} from './
 import {verifyAccount, verifyPublic} from './h5-account.mts'
 import {verifyFilters, verifyLayout, verifyLogs, verifyOperationLog} from './h5-lists.mts'
 import {workspace, type Workspace} from './h5-work.mts'
+import {verifyRegion, verifyCalendar} from './h5-region.mts'
+import {verifyAccess, verifyLock, verifyRegister, verifyTools} from './h5-management.mts'
 import {verifySharedSession, verifyVersion} from './h5-session.mts'
 
 const user: string = required('H5_TEST_USER')
@@ -31,6 +33,7 @@ const run: (key: string) => boolean = (key: string): boolean => !selected.length
 try {
     console.log('开始 H5 验证', id)
     if (run('public')) await verifyPublic(page)
+    if (run('register')) await verifyRegister(page, tempPassword)
     if (run('login')) {
         const {fill, field, response, click}: Controls = controls(page)
         await page.route('**/qa-api/getInfo', (route: Route): Promise<void> => route.fulfill({
@@ -64,7 +67,16 @@ try {
     }
     await tab('工作台')
     await show('.work-entry').waitFor()
-    assert.equal(await page.locator('.work-entry:visible').count(), 9)
+    // 日志三项合并成一个入口，定时任务外链和隐藏菜单不会出现在移动工作台。
+    const menuTitles: string[] = await page.locator('.work-entry:visible').allInnerTexts()
+    assert.deepEqual(menuTitles.map((item: string): string => item.trim()).sort(), [
+        '用户管理', '角色管理', '菜单管理', '部门管理', '岗位管理', '字典管理', '参数设置', '通知公告',
+        '日志管理', '在线用户', '缓存列表', '地区管理', '文件资源中心', '上传任务', '节假日日历'
+    ].sort())
+    if (run('lock')) await verifyLock(page, password)
+    if (run('tools')) await verifyTools(page)
+    if (run('region')) await verifyRegion(page)
+    if (run('calendar')) await verifyCalendar(page)
     if (run('filters')) await verifyFilters(page)
     if (run('layout')) await verifyLayout(page)
     const work: Workspace = workspace(page, id, tempPassword)
@@ -74,10 +86,11 @@ try {
     for (const key of resources) {
         if (run(key)) await work.exercise(key)
     }
-    const usedAccount: boolean = run('account') || run('session')
+    const usedAccount: boolean = run('account') || run('session') || run('access')
     if (usedAccount) {
         await work.exercise('role')
         await work.exercise('user')
+        if (run('access')) await verifyAccess(app, page, work, id, tempPassword)
         const account: Page = await app.open(375, 760)
         try {
             if (run('account')) await verifyAccount(account, id, tempPassword, app.open)
@@ -113,7 +126,7 @@ try {
     if (!selected.length) {
         const manifest: string = readFileSync(new URL('../src/pages.json', import.meta.url), 'utf8')
         const {pages}: {pages: {path: string}[]} = JSON.parse(manifest.replace(/^\s*\/\/.*$/gm, ''))
-        const enabled: string[] = pages.map((item: { path: string }): string => item.path).filter((path: string): boolean => path !== 'pages/register')
+        const enabled: string[] = pages.map((item: { path: string }): string => item.path)
         assert.deepEqual([...app.routes].sort(), enabled.sort())
     }
     console.log('通过', app.routes.size, '个路由', app.paths.size, '个接口')

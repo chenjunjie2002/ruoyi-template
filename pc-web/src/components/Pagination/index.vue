@@ -18,6 +18,7 @@
 import type {WritableComputedRef} from 'vue'
 import {useMediaQuery} from '@vueuse/core'
 import {scrollTo} from '@/utils/scroll-to'
+import {FIRST_PAGE} from '@shared/constants/pagination'
 
 const compact: ReturnType<typeof useMediaQuery> = useMediaQuery('(max-width: 991px)')
 /** 分页器的页码、每页条数与布局设置。 */
@@ -112,10 +113,9 @@ const pageSize: WritableComputedRef<number> = computed<number>({
  * @param val - 新选择的每页条数
  */
 function handleSizeChange(val: number): void {
-  if (currentPage.value * val > props.total) {
-    currentPage.value = 1
-  }
-  emit('pagination', {page: currentPage.value, limit: val})
+  const page: number = currentPage.value > Math.ceil(props.total / val) ? FIRST_PAGE : currentPage.value
+  if (currentPage.value !== page) currentPage.value = page
+  emit('pagination', {page, limit: val})
   if (props.autoScroll) {
     scrollTo(0, 800)
   }

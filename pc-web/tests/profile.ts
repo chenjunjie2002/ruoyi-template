@@ -5,7 +5,7 @@ import type {JsonRow, JsonResult, TestUser} from './system/support.ts'
 import assert from 'node:assert/strict'
 import {generatedPassword, testEmail, testPhone} from '../../shared/tests/fixtures.ts'
 import {assertBusinessCode} from '../../shared/tests/assertions.ts'
-import {accept, action, api, confirmBox, findRow, hasRoute, input, login, modal, run, tag} from './system/support.ts'
+import {accept, action, api, checkPasswordNotice, confirmBox, findRow, hasRoute, input, login, modal, run, tag} from './system/support.ts'
 
 await run(async (page: Page): Promise<void> => {
   const origin: string = new URL(page.url()).origin
@@ -37,8 +37,7 @@ await run(async (page: Page): Promise<void> => {
       await page.locator('.tags-view-item[data-path="/system/post"]').waitFor()
     }
     await page.context().clearCookies()
-    await login(page, tag, initial)
-    await page.getByRole('dialog', {name:'安全提示'}).getByText('取消').click()
+    await checkPasswordNotice(page, (): Promise<void> => login(page, tag, initial))
     assert.equal(await page.locator('.tags-view-item[data-path="/system/post"]').count(),0,'其他账号不能继承管理员页签')
     await header.click()
     const profile: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(page, '/system/user/profile/detail', (): Promise<void> =>
@@ -57,8 +56,8 @@ await run(async (page: Page): Promise<void> => {
     await tab('个人信息').click()
     assert((await panel.innerText()).includes(mail))
     assert.equal((await header.innerText()).trim(), nick, '导航栏昵称应立即更新')
-    const loaded: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(page, '/system/user/profile/detail', (): Promise<Response | null> => page.reload())
-    await page.getByRole('dialog', {name:'安全提示'}).getByText('取消').click()
+    const loaded: JsonResult<{user: TestUser}> = await api<{user: TestUser}>(page, '/system/user/profile/detail',
+      (): Promise<void> => checkPasswordNotice(page, (): Promise<Response | null> => page.reload()))
     assert.equal(loaded.data.user.email, mail)
     assert.equal(loaded.data.user.sex, '1')
     console.log('个人资料校验、保存、重新载入通过')

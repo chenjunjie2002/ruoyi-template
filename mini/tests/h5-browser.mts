@@ -108,6 +108,7 @@ export async function launch(): Promise<BrowserSession> {
         page.on('response', (res: Response): void => {
             const url: URL = new URL(res.url())
             if (url.origin !== host || !url.pathname.startsWith(prefix + '/')) return
+            if (res.request().isNavigationRequest() && [prefix + '/druid/login.html', prefix + '/swagger-ui/index.html'].includes(url.pathname)) return
             const path: string = url.pathname.slice(prefix.length)
             paths.add(path)
             if (!res.ok() || url.search) errors.push(path + ' 请求或响应异常')

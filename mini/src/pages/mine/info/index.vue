@@ -14,7 +14,7 @@
       <view v-else>
         <view v-for="field in fields" :key="field.label" class="list-cell">
           <field-label :label="field.label"/>
-          <text class="profile-value" selectable>{{ field.value }}</text>
+          <text class="profile-value" selectable>{{ field.value || '—' }}</text>
         </view>
       </view>
     </view>
@@ -48,9 +48,11 @@ type ProfileField = {
   value: string | undefined
 }
 const fields: ComputedRef<ProfileField[]> = computed<ProfileField[]>((): ProfileField[] => [
+  {label: '登录账号', value: user.value.userName},
   {label: '昵称', value: user.value.nickName},
   {label: '手机号码', value: formatPhone(user.value.phonenumber)},
   {label: '邮箱', value: user.value.email},
+  {label: '所属部门', value: user.value.dept?.deptName},
   {label: '岗位', value: postGroup.value},
   {label: '角色', value: roleGroup.value},
   {label: '创建日期', value: parseTime(user.value.createTime) || user.value.createTime}

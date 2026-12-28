@@ -39,11 +39,11 @@
           </template>
           <template #status="{ row }">
             <el-radio-group
-                v-model="row.status"
+                :model-value="row.status"
                 :aria-label="row.userName"
                 class="table-status"
-                :disabled="row.userId === adminUserId || !checkPermi(['system:user:edit'])"
-                @change="handleStatusChange(row)"
+                :disabled="changingStatus || loading || row.userId === adminUserId || !checkPermi(['system:user:edit'])"
+                @change="handleStatusChange(row, String($event))"
             >
               <el-radio v-for="dict in sys_normal_disable" :class="statusTone(dict.label)" :key="dict.value" :value="dict.value!">{{
                   dict.label
@@ -165,8 +165,8 @@ import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
 import useUserStore from '@/store/modules/user'
-import {adminUserId} from '@shared/ui-fields'
-import {isVersionConflict} from '@shared/error-code'
+import {adminUserId, normalStatus} from '@shared/ui-fields'
+import {isNotified, isVersionConflict} from '@shared/error-code'
 import {useEventBus} from '@vueuse/core'
 import {accountLength, emailRule, lengthRule, mobileRule, passwordLength} from '@shared/utils/form'
 import modal, {validForm} from '@/plugins/modal'
@@ -377,23 +377,31 @@ function handleExport(): Promise<void> {
   }, `user_${new Date().getTime()}.xlsx`)
 }
 
+const changingStatus: Ref<boolean> = ref<boolean>(false)
+
 /**
- * 确认用户启停操作，取消或失败时还原开关状态。
+ * 确认后提交用户状态，等待列表刷新前保持原选项。
  *
- * @param row - 带目标状态和原版本号的用户
+ * @param row - 带原状态及版本号的用户
+ * @param status - 字典中选定的目标状态
+ * @returns 确认、写入及列表刷新完成
  */
-function handleStatusChange(row: SysUser): void {
+async function handleStatusChange(row: SysUser, status: string): Promise<void> {
+  if (changingStatus.value || loading.value || row.status === status || row.userId === adminUserId) return
   reset()
-  const text: string = row.status === "0" ? "启用" : "停用"
-  modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function (): Promise<R<void>> {
-    return changeUserStatus(row.userId!, row.status!, row.version!)
-  }).then((): void => {
-    getList()
+  changingStatus.value = true
+  try {
+    const text: string = status === normalStatus ? "启用" : "停用"
+    if (!await modal.confirm('确认要' + text + '用户“' + row.userName + '”吗？').then((): boolean => true, (): boolean => false)) return
+    await changeUserStatus(row.userId!, status, row.version!)
     modal.msgSuccess(text + "成功")
-  }).catch((error: unknown): Promise<void> | undefined => {
-    row.status = row.status === "0" ? "1" : '0'
-    if (isVersionConflict(error)) return getList()
-  })
+    await getList()
+  } catch (error: unknown) {
+    if (isVersionConflict(error)) await getList()
+    if (!isNotified(error)) throw error
+  } finally {
+    changingStatus.value = false
+  }
 }
 
 /**

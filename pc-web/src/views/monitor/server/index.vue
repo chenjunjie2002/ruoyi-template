@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra><async-button kind="refresh" @click="getList">重新加载</async-button></template>
+      <template #extra><async-button kind="refresh" :action="getList">重新加载</async-button></template>
     </el-result>
     <el-tabs v-show="!failure">
       <el-tab-pane label="CPU">
@@ -132,11 +132,15 @@ const javaRows: ComputedRef<Metric[]> = computed<Metric[]>((): Metric[] => {
 
 
 const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
-/** 请求服务监控快照并记录加载失败状态，供页面重试。 */
-function getList(): void {
+/**
+ * 请求服务监控快照并记录加载失败状态，供页面重试。
+ *
+ * @returns 监控数据读取及加载提示关闭任务
+ */
+function getList(): Promise<void> {
   failure.value = undefined
   modal.loading("正在加载服务监控数据，请稍候！")
-  getServer().then((response: R<ServerInfo>): void => {
+  return getServer().then((response: R<ServerInfo>): void => {
     server.value = response.data
   }).catch((error: unknown): void => {
     failure.value = queryFailure(error)

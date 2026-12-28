@@ -64,7 +64,7 @@ public class ServerInfoVo {
          * @return 系统态 CPU 使用率（%）
          */
         public double getSys() {
-            return Arith.round(Arith.mul(sys / total, 100), 2);
+            return total <= 0 ? 0 : Arith.round(Arith.mul(sys / total, 100), 2);
         }
 
         /**
@@ -73,7 +73,7 @@ public class ServerInfoVo {
          * @return 用户态 CPU 使用率（%）
          */
         public double getUsed() {
-            return Arith.round(Arith.mul(used / total, 100), 2);
+            return total <= 0 ? 0 : Arith.round(Arith.mul(used / total, 100), 2);
         }
 
         /**
@@ -82,7 +82,7 @@ public class ServerInfoVo {
          * @return CPU 等待 I/O 的时间占比（%）
          */
         public double getWait() {
-            return Arith.round(Arith.mul(wait / total, 100), 2);
+            return total <= 0 ? 0 : Arith.round(Arith.mul(wait / total, 100), 2);
         }
 
         /**
@@ -91,7 +91,7 @@ public class ServerInfoVo {
          * @return CPU 空闲时间占比（%）
          */
         public double getFree() {
-            return Arith.round(Arith.mul(free / total, 100), 2);
+            return total <= 0 ? 0 : Arith.round(Arith.mul(free / total, 100), 2);
         }
     }
 
@@ -142,7 +142,7 @@ public class ServerInfoVo {
          * @return 物理内存使用率（%）
          */
         public double getUsage() {
-            return Arith.mul(Arith.div(used, total, 4), 100);
+            return total <= 0 ? 0 : Arith.mul(Arith.div(used, total, 4), 100);
         }
     }
 
@@ -206,7 +206,7 @@ public class ServerInfoVo {
          * @return JVM 已分配内存的使用率（%）
          */
         public double getUsage() {
-            return Arith.mul(Arith.div(total - free, total, 4), 100);
+            return total <= 0 ? 0 : Arith.mul(Arith.div(total - free, total, 4), 100);
         }
 
         /**

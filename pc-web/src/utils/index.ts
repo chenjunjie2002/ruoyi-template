@@ -396,11 +396,11 @@ export function camelCase(str: string): string {
 }
 
 /**
- * 校验十进制整数或小数文本，可带正负号且不接受多余前导零。
+ * 判断选项文本能否作为十进制数保存，保留前导零和超出安全整数范围的标识为字符串。
  *
  * @param str - 需要检查的字符串
- * @returns 文本符合数值格式时为 true
+ * @returns 符合数值格式且整数部分在安全范围内时为 true
  */
 export function isNumberStr(str: string): boolean {
-    return /^[+-]?(0|([1-9]\d*))(\.\d+)?$/g.test(str)
+    return /^[+-]?(0|[1-9]\d*)(\.\d+)?$/.test(str) && Math.abs(Number(str)) <= Number.MAX_SAFE_INTEGER
 }

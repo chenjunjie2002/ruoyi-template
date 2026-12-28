@@ -11,14 +11,27 @@ import {onLaunch, onShow, onHide} from '@dcloudio/uni-app'
 import {useRouter, type RouteLocationNormalizedGeneric} from 'vue-router'
 import {playGlassRipple} from '@shared/liquid-metal'
 import {sessionCurrent} from './utils/request'
+import {screenLockKey} from './utils/auth'
 
 // 地址栏、浏览器前进和后退不经过 uni 的方法拦截器，挂载目标页面前复用同一登录判断。
 const removeLoginGuard: () => void = useRouter().beforeEach((to: RouteLocationNormalizedGeneric): true | { path: string; replace: true; force: true } => {
-  const path: '/pages/index' | '/pages/login' | undefined = loginRedirect(to.path)
+  const path: ReturnType<typeof loginRedirect> = loginRedirect(to.path)
   // 回退时可能仍显示登录页，需同时改写已改变的浏览器地址。
   return path ? {path, replace: true, force: true} : true
 })
 onBeforeUnmount(removeLoginGuard)
+
+/**
+ * H5 同源标签页切换锁屏状态时，同步检查当前页面。
+ *
+ * @param event - 存储变更事件
+ */
+function syncScreenLock(event: StorageEvent): void {
+  if (event.key?.endsWith(screenLockKey) && sessionCurrent()) checkCurrentPage()
+}
+
+window.addEventListener('storage', syncScreenLock)
+onBeforeUnmount((): void => window.removeEventListener('storage', syncScreenLock))
 
 /** H5 中允许响应指针水波反馈的元素选择器。 */
 const motionTargets: string = [
@@ -75,10 +88,19 @@ onBeforeUnmount((): void => uni.offNetworkStatusChange?.(networkStatus))
 const appearance: ReturnType<typeof useConfigStore> = useConfigStore()
 const stopAppearance: () => void = appearance.followSystem()
 onBeforeUnmount((): void => stopAppearance?.())
+
+/** 恢复前台时检查已存在的页面，新启动时由启动路径和登录页负责。 */
+function checkCurrentPage(): void {
+  const pages: ReturnType<typeof getCurrentPages> = getCurrentPages()
+  const route: string | undefined = pages[pages.length - 1]?.route
+  if (route) checkLogin('/' + route)
+}
+
 onShow((): void => {
   // #ifdef H5
   if (!sessionCurrent()) return
   // #endif
+  checkCurrentPage()
   appearance.applyTheme()
   resumeVersionCheck()
 })
@@ -107,8 +129,8 @@ onLaunch((options: App.LaunchShowOption | undefined): void => {
   appearance.applyTheme()
   // #ifdef H5
   document.addEventListener('pointerdown', showRipple, {capture: true, passive: true})
-  if (options?.path && options.path !== 'pages/login') checkLogin('/' + options.path)
   // #endif
+  if (options?.path && options.path !== 'pages/login') checkLogin('/' + options.path)
 })
 </script>
 

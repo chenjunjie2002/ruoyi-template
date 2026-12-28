@@ -175,7 +175,7 @@ const canDelete: (row: SysOperLog) => boolean = (row: SysOperLog): boolean => ro
  * @param selection - 表格当前选中的日志
  */
 function handleSelectionChange(selection: SysOperLog[]): void {
-  ids.value = selection.filter((item: SysOperLog): boolean | undefined => item.clearable).map((item: SysOperLog): string => item.operId!)
+  ids.value = selection.filter(canDelete).map((item: SysOperLog): string => item.operId!)
   multiple.value = !ids.value.length
 }
 

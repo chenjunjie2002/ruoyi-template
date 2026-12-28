@@ -103,6 +103,24 @@ export async function login(page: Page, user: string = account!, pass: string = 
   await page.locator('main').waitFor()
 }
 
+/**
+ * 根据本次登录或页面重载取得的真实密码策略，检查提示和取消操作。
+ *
+ * @param page - 个人资料所在浏览器页面
+ * @param enter - 会触发身份查询的登录或导航操作
+ * @returns 策略与提示一致且可以继续编辑资料
+ */
+export async function checkPasswordNotice(page: Page, enter: Click): Promise<void> {
+  type Policy = {isDefaultModifyPwd: boolean, isPasswordExpired: boolean}
+  const {data}: JsonResult<Policy> = await api<Policy>(page, '/getInfo', enter)
+  const warning: Locator = page.getByRole('dialog', {name: '安全提示'})
+  if (data.isDefaultModifyPwd || data.isPasswordExpired) {
+    await warning.getByText(data.isDefaultModifyPwd ? '初始密码' : '密码已过期').waitFor()
+    await warning.getByText('取消', {exact: true}).click()
+  }
+  await warning.waitFor({state: 'hidden'})
+}
+
 export async function run(suite: (page: Page) => Promise<void>): Promise<void> {
   console.log('开始', tag)
   const browser: Browser = await chromium.launch({channel: 'chrome', headless: true})

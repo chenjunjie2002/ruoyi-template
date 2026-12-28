@@ -11,6 +11,8 @@
     "paths": {
       // 共享构建插件使用当前工程的 Vite 类型。
       "vite": ["./node_modules/vite"],
+      "@e965/xlsx": ["./node_modules/@e965/xlsx"],
+      "fflate": ["./node_modules/fflate"],
       "@shared/*": ["../shared/*"],
       "@/*": [
         "src/*"

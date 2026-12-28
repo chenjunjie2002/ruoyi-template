@@ -1,0 +1,4 @@
+{
+  "mavenRepository": "/var/jenkins_home/.m2/repository",
+  "archiveRoot": "/var/lib/jenkins/ruoyi-releases"
+}

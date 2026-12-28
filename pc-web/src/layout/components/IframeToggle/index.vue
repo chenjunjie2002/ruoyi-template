@@ -3,6 +3,7 @@
       v-for="(item, index) in tagsViewStore.iframeViews"
       :key="item.path"
       :iframeId="'iframe' + index"
+      :title="item.meta.title"
       v-show="route.path === item.path"
       :src="iframeUrl(item.meta.link, item.query)"
   ></inner-link>
@@ -10,6 +11,7 @@
 
 <script setup lang="ts">
 import type {RouteLocationNormalizedLoaded} from 'vue-router'
+import {stringifyQuery} from 'vue-router'
 import InnerLink from "../InnerLink/index.vue"
 import useTagsViewStore from "@/store/modules/tagsView"
 
@@ -24,10 +26,11 @@ const tagsViewStore: ReturnType<typeof useTagsViewStore> = useTagsViewStore()
  * @returns 内嵌页面的完整地址
  */
 function iframeUrl(url: string = '', query: import('vue-router').LocationQueryRaw = {}): string {
-  if (Object.keys(query).length > 0) {
-    const params: string = Object.keys(query).map((key: string): string => key + "=" + query[key]).join("&")
-    return url + "?" + params
-  }
-  return url
+  const params: string = stringifyQuery(query)
+  if (!params) return url
+  const hash: number = url.indexOf('#')
+  const base: string = hash < 0 ? url : url.slice(0, hash)
+  const separator: string = base.includes('?') ? (/[?&]$/.test(base) ? '' : '&') : '?'
+  return base + separator + params + (hash < 0 ? '' : url.slice(hash))
 }
 </script>

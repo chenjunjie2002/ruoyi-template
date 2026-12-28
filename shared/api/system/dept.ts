@@ -1,5 +1,5 @@
 import type {HttpClient} from '../client'
-import type {R, DeptQueryParams, SysDept, Department} from '../../types'
+import type {DeptSortParams, R, DeptQueryParams, SysDept, Department} from '../../types'
 
 /** 部门的跨端调用接口。 */
 export interface DeptApi {
@@ -51,6 +51,14 @@ export interface DeptApi {
      * @returns 部门删除结果，data 为空
      */
     delDept(deptId: string): Promise<R<void>>
+    /**
+     * 批量调整部门顺序。 `POST /system/dept/updateSort`
+     * 部门编号、顺序和版本按数组下标对应，任一记录冲突时整批回滚。
+     *
+     * @param data - 等长的部门编号、显示顺序和版本号数组
+     * @returns 排序保存结果，data 为空
+     */
+    updateDeptSort(data: DeptSortParams): Promise<R<void>>
 }
 
 /**
@@ -91,6 +99,10 @@ export function createDeptApi(http: HttpClient): DeptApi {
         // 删除部门
         delDept(deptId: string): Promise<R<void>> {
             return http.post<R<void>>('/system/dept/remove', {deptId})
+        },
+
+        updateDeptSort(data: DeptSortParams): Promise<R<void>> {
+            return http.post<R<void>>('/system/dept/updateSort', data)
         }
     }
 }

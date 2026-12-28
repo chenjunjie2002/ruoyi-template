@@ -6,6 +6,7 @@ import {apiClient} from '@/utils/request'
 import type {HttpClient} from '@shared/api/client'
 import {userApi as user} from './user'
 import type {TreeRow} from '@shared/tree-branches'
+import {createOnlineApi, type OnlineApi} from '@shared/api/monitor/online'
 import {createRoleApi, type RoleApi} from '@shared/api/system/role'
 import {createMenuApi, type MenuApi} from '@shared/api/system/menu'
 import {createDeptApi, type DeptApi} from '@shared/api/system/dept'
@@ -177,6 +178,14 @@ interface WorkApi {
          */
         remove(operId: string): Promise<R<number>>
     }
+    /** 在线会话、公告阅读名单和角色授权对象。 */
+    online: PageApi
+    /** 指定公告的阅读记录。 */
+    read: PageApi
+    /** 角色已有成员。 */
+    allocated: PageApi
+    /** 角色可添加的用户。 */
+    unallocated: PageApi
     /** 登录日志查询和删除 */
     logininfor: PageApi & Pick<EditApi, 'remove'>
     /** 变更事件分页及筛选选项 */
@@ -193,7 +202,7 @@ interface WorkApi {
 /** 工作台各模块共用的移动端请求客户端。 */
 const http: HttpClient = apiClient()
 /** 工作台角色管理接口。 */
-const role: RoleApi = createRoleApi(http)
+export const role: RoleApi = createRoleApi(http)
 /** 工作台菜单管理接口。 */
 const menu: MenuApi = createMenuApi(http)
 /** 工作台部门管理接口。 */
@@ -205,11 +214,22 @@ const config: ConfigApi = createConfigApi(http)
 /** 工作台通知公告接口。 */
 const notice: NoticeApi = createNoticeApi(http)
 /** 工作台操作日志和变更审计接口。 */
-const operlog: OperlogApi = createOperlogApi(http)
+export const operlog: OperlogApi = createOperlogApi(http)
 /** 工作台登录日志接口。 */
-const logininfor: LogininforApi = createLogininforApi(http)
+export const logininfor: LogininforApi = createLogininforApi(http)
 /** 工作台日期选择器使用的年度日历查询接口。 */
 const holiday: HolidayApi = createHolidayApi(http)
+
+/** 在线用户查询与强退。 */
+export const online: OnlineApi = createOnlineApi(http)
+/** 按接口实际的批量删除入参绑定可勾选模块。 */
+export const batchDelete: Partial<Record<import('@/utils/constant').WorkPage, (ids: string[]) => Promise<R<void | number>>>> = {
+    user: user.delUser, role: role.delRole, post: post.delPost, dict: delType, data: delData,
+    notice: notice.delNotice, config: config.delConfig, operlog: operlog.delOperlog, logininfor: logininfor.delLogininfor
+}
+export const {refreshCache: refreshConfig, getConfigKey}: ConfigApi = config
+export const {updateMenuSort}: MenuApi = menu
+export const {updateDeptSort}: DeptApi = dept
 
 /** 工作台模块与共享 API 的对应关系，菜单与部门读完整列表，其余模块按页请求。 */
 export const workApi: WorkApi = {
@@ -249,6 +269,16 @@ export const workApi: WorkApi = {
         list: listData, get: getData, add: addData,
         update: updateData, remove: delData
     },
+    online: {list: async (params: PageQuery): Promise<PageRes<WorkRow>> => {
+        const result: Awaited<ReturnType<OnlineApi['list']>> = await online.list(params)
+        return {...result, data: result.data.map((item: typeof result.data[number]): WorkRow => ({...item}))}
+    }},
+    read: {list: async (params: PageQuery): Promise<PageRes<WorkRow>> => {
+        const result: Awaited<ReturnType<NoticeApi['listNoticeReadUsers']>> = await notice.listNoticeReadUsers(params)
+        return {...result, data: result.data.map((item: typeof result.data[number]): WorkRow => ({...item}))}
+    }},
+    allocated: {list: (params: PageQuery): Promise<PageRes<WorkRow>> => role.allocatedUserList({...params, roleId: String(params.roleId)})},
+    unallocated: {list: (params: PageQuery): Promise<PageRes<WorkRow>> => role.unallocatedUserList({...params, roleId: String(params.roleId)})},
     operlog: {list: operlog.list, detail: operlog.getOperlog, remove: operlog.delOperlog},
     logininfor: {list: logininfor.list, remove: logininfor.delLogininfor},
     changes: {list: operlog.listChanges, options: operlog.changeOptions}
@@ -257,5 +287,5 @@ export const workApi: WorkApi = {
 export const {deptTreeSelect: getDeptTree}: typeof user = user
 export const {listDeptExcludeChild: getDeptParents}: DeptApi = dept
 export const {treeselect: getMenuTree, roleMenuTreeselect: getRoleMenuTree}: MenuApi = menu
-export const {listNoticeTop, markNoticeRead}: NoticeApi = notice
+export const {listNoticeTop, markNoticeRead, markNoticeReadAll}: NoticeApi = notice
 export const {getHolidayCalendar}: HolidayApi = holiday

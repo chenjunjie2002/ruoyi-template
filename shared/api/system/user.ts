@@ -1,5 +1,7 @@
 import type {HttpClient} from '../client'
 import type {
+    SysUserRoles,
+    UserAuthRoleResult,
     R,
     PageRes,
     TreeSelect,
@@ -94,6 +96,41 @@ export interface UserApi {
         /** 当前用户更新后的头像访问地址 */
         url: string
     }>>
+    /**
+     * 重置用户密码。 `POST /system/user/resetPwd`
+     * 管理员为指定用户设置新密码，无需提供原密码。
+     *
+     * @param userId - 用户编号
+     * @param password - 管理员指定的新密码
+     * @returns 密码重置结果，data 为空
+     */
+    resetUserPwd(userId: string, password: string): Promise<R<void>>
+    /**
+     * 启用或停用用户。 `POST /system/user/changeStatus`
+     * 按用户版本更新账号状态。
+     *
+     * @param userId - 用户编号
+     * @param status - 目标状态，0 启用，1 停用
+     * @param version - 列表或详情中的用户版本号
+     * @returns 账号状态更新结果，data 为空
+     */
+    changeUserStatus(userId: string, status: string, version: number): Promise<R<void>>
+    /**
+     * 查询用户角色授权。 `POST /system/user/authRole`
+     * 以角色的 flag 判断该用户是否已获授权。
+     *
+     * @param userId - 待授权的用户编号
+     * @returns 用户资料及带授权标记的角色列表
+     */
+    getAuthRole(userId: string): Promise<R<UserAuthRoleResult>>
+    /**
+     * 分配用户角色。 `POST /system/user/assignRole`
+     * 按用户版本替换全部角色关联，提交空列表可清空授权。
+     *
+     * @param data - 用户编号、用户版本号和完整的角色编号列表
+     * @returns 角色分配结果，data 为空
+     */
+    updateAuthRole(data: SysUserRoles): Promise<R<void>>
 }
 
 /**
@@ -163,6 +200,31 @@ export function createUserApi(http: HttpClient): UserApi {
 
         saveAvatar(key: string): Promise<R<{url: string}>> {
             return http.post<R<{url: string}>>('/system/user/profile/avatar', {key})
+        },
+
+        resetUserPwd(userId: string, password: string): Promise<R<void>> {
+            const data: { userId: string; password: string } = {
+                userId,
+                password
+            }
+            return http.post<R<void>>('/system/user/resetPwd', data)
+        },
+
+        changeUserStatus(userId: string, status: string, version: number): Promise<R<void>> {
+            const data: { userId: string; status: string; version: number } = {
+                userId,
+                status,
+                version
+            }
+            return http.post<R<void>>('/system/user/changeStatus', data)
+        },
+
+        getAuthRole(userId: string): Promise<R<UserAuthRoleResult>> {
+            return http.query<R<UserAuthRoleResult>>('/system/user/authRole', {userId})
+        },
+
+        updateAuthRole(data: SysUserRoles): Promise<R<void>> {
+            return http.post<R<void>>('/system/user/assignRole', data)
         }
     }
 }

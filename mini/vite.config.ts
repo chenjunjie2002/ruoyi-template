@@ -17,7 +17,7 @@ export default defineConfig(({mode, command}: ConfigEnv): UserConfig => {
     return {
         envDir: __dirname,
         resolve: {
-            dedupe: ['@fluentui/svg-icons'],
+            dedupe: ['@fluentui/svg-icons', '@e965/xlsx', 'fflate'],
             alias: {'@shared': fileURLToPath(new URL('../shared', import.meta.url))}
         },
         server: {port: 9090},

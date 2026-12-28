@@ -23,8 +23,8 @@ import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.spring.SpringUtils;
 import com.ruoyi.system.mapper.SysDeptMapper;
 import com.ruoyi.system.mapper.SysRoleDeptMapper;
-import com.ruoyi.system.mapper.SysRoleMapper;
 import com.ruoyi.system.service.ISysDeptService;
+import com.ruoyi.system.service.ISysRoleService;
 import com.ruoyi.system.service.impl.facility.SysDeptServiceImplFacility;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,7 +48,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     private SysDeptMapper deptMapper;
 
     @Autowired
-    private SysRoleMapper roleMapper;
+    private ISysRoleService roleService;
 
     @Autowired
     private SysRoleDeptMapper roleDeptMapper;
@@ -107,10 +107,15 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
      *
      * @param roleId 角色编号
      * @return 应选中的部门编号列表
+     * @throws ServiceException 角色不可见或已删除
      */
     @Override
     public List<String> selectDeptListByRoleId(String roleId) {
-        SysRole role = roleMapper.selectRoleById(roleId);
+        roleService.checkRoleDataScope(roleId);
+        SysRole role = roleService.selectRoleById(roleId);
+        if (role == null) {
+            throw new ServiceException(ErrorCodeEnums.VERSION_CONFLICT);
+        }
         return deptMapper.selectDeptListByRoleId(roleId, role.getDeptCheckStrictly());
     }
 

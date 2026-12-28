@@ -49,7 +49,7 @@ import PageFeedback from '@/components/PageFeedback.vue'
 import {computed, ref, type Ref, type ComputedRef} from 'vue'
 import {onPageScroll, onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {type MenuRoute, getRouters, type LoginInfo} from '@/api/login'
-import {type WorkPage, changePermissions, logPages, workPages} from '@/utils/constant'
+import {type WorkPage, changePermissions, logPages, workPages, workTools} from '@/utils/constant'
 import {getToken} from '@/utils/auth'
 import {useUserStore} from '@/store'
 import auth from '@/plugins/auth'
@@ -58,7 +58,7 @@ import tab from '@/plugins/tab'
 /** 工作台中用户有权访问的功能入口。 */
 type Entry = {
   /** 入口对应的工作台页面。 */
-  type: WorkPage;
+  type: string;
   /** 彩色入口图标资源。 */
   artwork: string;
   /** 备用图标名称。 */
@@ -70,7 +70,7 @@ type Entry = {
 }
 const entries: Ref<Entry[]> = ref<Entry[]>([])
 const keyword: Ref<string> = ref<string>('')
-const opening: Ref<WorkPage | undefined> = ref<WorkPage>()
+const opening: Ref<string | undefined> = ref<string>()
 const loading: Ref<boolean> = ref<boolean>(false)
 const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnType<typeof loadFailure>>(false)
 
@@ -109,8 +109,16 @@ async function loadMenus(): Promise<void> {
           visit(route.children, route.meta?.title)
           continue
         }
+        if (!route.component || !route.meta?.title) continue
+        const tool: string | undefined = Object.keys(workTools).find((key: string): boolean => workTools[key].component === route.component)
+        if (tool) {
+          if (auth.hasPermi(workTools[tool].permission) && !result.some((entry: Entry): boolean => entry.type === tool)) {
+            result.push({type: tool, title: route.meta.title, artwork: colorIcon(tool), icon: workTools[tool].icon})
+          }
+          continue
+        }
         const type: WorkPage | undefined = (Object.keys(workPages) as WorkPage[]).find((key: WorkPage): boolean => workPages[key].component === route.component)
-        if (!type || !route.component || !route.meta?.title || !auth.hasPermi(workPages[type].permission + ':list')) continue
+        if (!type || !auth.hasPermi(workPages[type].permission + ':list')) continue
         if (type === 'changes' && !auth.hasPermiOr(changePermissions)) continue
         const isLog: boolean = logPages.includes(type)
         if (result.some((item: Entry): boolean => item.type === type)) continue
@@ -146,11 +154,13 @@ function openMatch(): void {
  * @param type - 工作台页面类型
  * @returns 业务列表导航任务
  */
-async function openPage(type: WorkPage): Promise<void> {
-  if (loading.value || opening.value) return
+async function openPage(type: string): Promise<void> {
+  if (loading.value || opening.value || !entries.value.some((entry: Entry): boolean => entry.type === type)) return
   opening.value = type
   try {
-    await tab.navigateTo('/pages/work/list?type=' + type)
+    const path: string = type === 'druid' || type === 'swagger' ? '/pages/common/webview/index?tool=' + type
+      : '/pages/work/' + (workTools[type]?.path ?? 'list?type=' + type)
+    await tab.navigateTo(path)
   } finally {
     opening.value = undefined
   }
@@ -194,7 +204,7 @@ onPageScroll(scroll)
 
 .work-entry {
   width: 100%;
-  min-height: clamp(98px, 13.6vh, 126px);
+  min-height: clamp(92px, 13.2vh, 126px);
   padding: 12px 2px;
   line-height: 1.5;
   display: flex;

@@ -50,7 +50,7 @@
             </template>
           </el-input>
           <div class="auth-captcha">
-            <button type="button" aria-label="验证码" @click="getCode">
+            <button type="button" aria-label="刷新验证码" :disabled="loading || configLoading" @click="getCode">
               <img :src="codeUrl" alt="" class="auth-captcha-image"/>
             </button>
           </div>
@@ -175,7 +175,7 @@ async function handleLogin(): Promise<void> {
 }
 
 /**
- * 读取验证码开关和图片，启用时重置验证码输入并更新请求标识。
+ * 读取验证码开关和图片，清除上次答案并同步请求标识。
  *
  * @returns 验证码配置及图片加载任务
  */
@@ -186,11 +186,9 @@ async function getCode(): Promise<void> {
   try {
     const {data}: R<CaptchaInfoResult> = await getCodeImg()
     captchaEnabled.value = data.captchaEnabled
-    if (data.captchaEnabled) {
-      loginForm.value.code = ''
-      codeUrl.value = "data:image/gif;base64," + data.img
-      loginForm.value.uuid = data.uuid
-    }
+    loginForm.value.code = ''
+    loginForm.value.uuid = data.captchaEnabled ? data.uuid : ''
+    codeUrl.value = data.captchaEnabled ? "data:image/gif;base64," + data.img : ''
   } catch {
     // 请求层已提示错误，保留输入内容并允许原地重试。
     configFailed.value = true

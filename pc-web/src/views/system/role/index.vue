@@ -24,11 +24,11 @@
                    :selectable="canDelete" @update:selection="handleSelectionChange">
       <template #status="{ row }">
         <el-radio-group
-            v-model="row.status"
+            :model-value="row.status"
             :aria-label="row.roleName"
             class="table-status"
-            :disabled="row.roleId === adminRoleId || !checkPermi(['system:role:edit'])"
-            @change="handleStatusChange(row)"
+            :disabled="changingStatus || loading || row.roleId === adminRoleId || !checkPermi(['system:role:edit'])"
+            @change="handleStatusChange(row, String($event))"
         >
           <el-radio v-for="dict in sys_normal_disable" :class="statusTone(dict.label)" :key="dict.value" :value="dict.value">{{
               dict.label
@@ -154,9 +154,9 @@ import {download} from '@/utils/request'
 import {DEFAULT_PAGINATION, FIRST_PAGE} from '@shared/constants/pagination'
 import {parseTime, useTableQuery} from '@/utils/ruoyi'
 import {checkPermi} from '@/utils/permission'
-import {adminRoleId} from '@shared/ui-fields'
+import {adminRoleId, normalStatus} from '@shared/ui-fields'
 import {requiredInput, sortOrderRule} from '@/utils/validate'
-import {isVersionConflict} from '@shared/error-code'
+import {isNotified, isVersionConflict} from '@shared/error-code'
 import modal, {validForm} from '@/plugins/modal'
 import type {TableColumnMenu, TreeSelect} from '@/types/api/common'
 import {
@@ -339,23 +339,31 @@ function handleSelectionChange(selection: SysRole[]): void {
   multiple.value = !selection.length
 }
 
+const changingStatus: Ref<boolean> = ref<boolean>(false)
+
 /**
- * 确认角色启停操作，取消或失败时还原开关，版本冲突时刷新列表。
+ * 确认后提交角色状态，等待列表刷新前保持原选项。
  *
- * @param row - 带目标状态和原版本号的角色
+ * @param row - 带原状态及版本号的角色
+ * @param status - 字典中选定的目标状态
+ * @returns 确认、写入及列表刷新完成
  */
-function handleStatusChange(row: SysRole): void {
+async function handleStatusChange(row: SysRole, status: string): Promise<void> {
+  if (changingStatus.value || loading.value || row.status === status || row.roleId === adminRoleId) return
   reset()
-  const text: string = row.status === "0" ? "启用" : "停用"
-  modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function (): Promise<R<void>> {
-    return changeRoleStatus(row.roleId!, row.status!, row.version!)
-  }).then((): void => {
-    getList()
+  changingStatus.value = true
+  try {
+    const text: string = status === normalStatus ? "启用" : "停用"
+    if (!await modal.confirm('确认要' + text + '角色“' + row.roleName + '”吗？').then((): boolean => true, (): boolean => false)) return
+    await changeRoleStatus(row.roleId!, status, row.version!)
     modal.msgSuccess(text + "成功")
-  }).catch((error: unknown): Promise<void> | undefined => {
-    row.status = row.status === "0" ? "1" : '0'
-    if (isVersionConflict(error)) return getList()
-  })
+    await getList()
+  } catch (error: unknown) {
+    if (isVersionConflict(error)) await getList()
+    if (!isNotified(error)) throw error
+  } finally {
+    changingStatus.value = false
+  }
 }
 
 /**
@@ -539,6 +547,7 @@ async function submitForm(): Promise<void> {
 /** 关闭角色编辑对话框并重置表单。 */
 function cancel(): void {
   open.value = false
+  openDataScope.value = false
   reset()
 }
 

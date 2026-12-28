@@ -10,7 +10,9 @@ import com.ruoyi.common.constant.FileConstants;
 import com.ruoyi.common.core.domain.entity.SysNotice;
 import com.ruoyi.common.core.domain.pojo.SysNoticeQueryPojo;
 import com.ruoyi.common.enums.ErrorCodeEnums;
+import com.ruoyi.common.enums.NoticeStatus;
 import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.system.mapper.SysNoticeMapper;
 import com.ruoyi.system.service.ISysFileReferenceService;
 import com.ruoyi.system.service.ISysNoticeReadService;
@@ -41,11 +43,19 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
      * 根据编号读取含正文的通知公告。
      *
      * @param noticeId 公告编号
-     * @return 公告详情，不存在时返回 null
+     * @return 公告详情，不存在或已关闭且无公告管理权限时返回 null
      */
     @Override
     public SysNotice selectNoticeById(String noticeId) {
-        return baseMapper.selectNoticeById(noticeId);
+        SysNotice notice = baseMapper.selectNoticeById(noticeId);
+        if (notice == null || NoticeStatus.NORMAL.getValue().equals(notice.getStatus())) {
+            return notice;
+        }
+        if (SecurityUtils.hasPermi(FileConstants.NOTICE_QUERY) || SecurityUtils.hasPermi("system:notice:list")
+                || SecurityUtils.hasPermi(FileConstants.NOTICE_EDIT)) {
+            return notice;
+        }
+        return null;
     }
 
     /**

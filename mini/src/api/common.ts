@@ -1,8 +1,8 @@
-import {getUploadToken} from '@shared/api/upload'
+import {loadPicture} from '@/utils/upload'
 import {createRegionApi, type RegionApi} from '@shared/api/system/region'
-import type {R, PublicUploadToken, UploadFileResult} from '@shared/types'
+import type {UploadFileResult} from '@shared/types'
 import {apiClient} from '@/utils/request'
-import upload from '@/utils/upload'
+import {useUploads} from '@/store/modules/uploads'
 
 export const {regionOptions}: RegionApi = createRegionApi(apiClient())
 
@@ -15,9 +15,8 @@ export const {regionOptions}: RegionApi = createRegionApi(apiClient())
  * @returns 上传成功后的对象键和公开地址
  */
 export async function uploadFile(filePath: string, fileName: string, avatar: boolean): Promise<UploadFileResult> {
-    const {data: token}: R<PublicUploadToken> = await getUploadToken(apiClient(), {
-        fileName, sourceKey: avatar ? 'avatar' : 'notice'
-    })
-    await upload(token, filePath)
-    return {key: token.key, url: token.url}
+    const queue: ReturnType<typeof useUploads> = useUploads()
+    const owner: string = queue.owner
+    const input: Awaited<ReturnType<typeof loadPicture>> = await loadPicture(filePath, fileName)
+    return queue.enqueue(input, avatar ? 'avatar' : 'notice', owner)
 }

@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <el-result v-if="failure" icon="warning" :title="failure === 'forbidden' ? '暂无权限' : '加载失败'">
-      <template #extra><async-button kind="refresh" @click="getList">重新加载</async-button></template>
+      <template #extra><async-button kind="refresh" :action="getList">重新加载</async-button></template>
     </el-result>
     <el-tabs v-show="!failure" @tab-change="resizeCharts">
       <el-tab-pane label="基本信息">
@@ -117,11 +117,15 @@ onBeforeUnmount((): void => {
 })
 
 const failure: Ref<'forbidden' | 'failed' | undefined> = ref<'forbidden' | 'failed'>()
-/** 加载缓存监控数据，填充指标表并绘制命令统计和内存使用图。 */
-function getList(): void {
+/**
+ * 加载缓存监控数据，填充指标表并绘制命令统计和内存使用图。
+ *
+ * @returns 指标读取和图表初始化任务
+ */
+function getList(): Promise<void> {
   failure.value = undefined
   modal.loading("正在加载缓存监控数据，请稍候！")
-  getCache().then((response: R<CacheInfo>): void => {
+  return getCache().then((response: R<CacheInfo>): void => {
     cache.value = response.data
 
     if (!commandstats.value || !usedmemory.value) return

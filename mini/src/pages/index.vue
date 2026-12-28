@@ -11,6 +11,10 @@
         <view class="notice-heading">
           <view class="module-icon"><image class="module-glyph" :src="colorIcon('notice')" mode="aspectFit" aria-hidden="true"/></view>
           <text>通知公告</text>
+          <button v-if="unreadCount" class="mobile-action mark-all" :class="buttonActions.detail.tone"
+                  :disabled="reading || loading" @click="markAll">
+            <uni-icons type="checkmarkempty" size="18" color="var(--action-tone)"/>全部已读
+          </button>
           <uni-badge v-if="unreadCount" :text="unreadCount" type="error"/>
         </view>
         <view v-if="loading" class="page-state">加载中</view>
@@ -54,7 +58,7 @@ import {onPageScroll} from '@dcloudio/uni-app'
 import {ref, type Ref} from 'vue'
 import {onPullDownRefresh, onShow} from '@dcloudio/uni-app'
 import {getToken} from '@/utils/auth'
-import {type NoticeItem, listNoticeTop, markNoticeRead, workApi, type NoticeDetail} from '@/api/system/work'
+import {type NoticeItem, listNoticeTop, markNoticeRead, markNoticeReadAll, workApi, type NoticeDetail} from '@/api/system/work'
 
 const notices: Ref<NoticeItem[]> = ref<NoticeItem[]>([])
 const unreadCount: Ref<number> = ref<number>(0)
@@ -70,7 +74,7 @@ const failed: Ref<false | ReturnType<typeof loadFailure>> = ref<false | ReturnTy
  * @returns 读取公告和更新未读数的任务
  */
 async function loadNotices(): Promise<void> {
-  if (!getToken() || loading.value) return
+  if (!getToken() || loading.value || reading.value) return
   loading.value = true
   failed.value = false
   selectedId.value = undefined
@@ -94,7 +98,7 @@ async function loadNotices(): Promise<void> {
  * @returns 公告展示和已读状态更新任务
  */
 async function openNotice(item: NoticeItem): Promise<void> {
-  if (reading.value) return
+  if (reading.value || loading.value) return
   if (selectedId.value === item.noticeId) {
     selectedId.value = undefined
     return
@@ -113,6 +117,27 @@ async function openNotice(item: NoticeItem): Promise<void> {
     }
   } catch {
     selectedId.value = undefined
+  } finally {
+    reading.value = false
+  }
+}
+
+/**
+ * 只标记本次展示的未读公告，服务端确认成功后更新徽标。
+ *
+ * @returns 批量标记任务
+ */
+async function markAll(): Promise<void> {
+  if (reading.value || loading.value) return
+  const unread: NoticeItem[] = notices.value.filter((item: NoticeItem): boolean => !item.isRead)
+  if (!unread.length) return
+  reading.value = true
+  try {
+    await markNoticeReadAll(unread.map((item: NoticeItem): string => item.noticeId))
+    unread.forEach((item: NoticeItem): void => { item.isRead = true })
+    unreadCount.value = 0
+  } catch {
+    // 请求层已提示，保留未读状态供重试。
   } finally {
     reading.value = false
   }
@@ -141,7 +166,10 @@ onPageScroll(scroll)
   color: var(--admin-fg);
 }
 
+.mark-all { margin-left: auto; font-size: 14px; }
+
 .notice-heading {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 10px;

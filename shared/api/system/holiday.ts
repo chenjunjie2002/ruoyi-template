@@ -13,6 +13,14 @@ export interface HolidayApi {
      * @returns 全年逐日数据和最近一次公告同步时间
      */
     getHolidayCalendar(year: number): Promise<R<HolidayCalendar>>
+    /**
+     * 同步年度节假日公告。 `POST /system/holiday/sync`
+     * 拉取并校验指定年份的放假与调休安排，成功后可重新查询日历。
+     *
+     * @param year - 需要同步的公历年份，范围为 2007 年至下一年
+     * @returns 公告同步结果，data 为空
+     */
+    syncHolidayCalendar(year: number): Promise<R<void>>
 }
 
 /**
@@ -26,6 +34,10 @@ export function createHolidayApi(http: HttpClient): HolidayApi {
         // 日期选择器中的节假日是辅助信息，数据源不可用时仍须能选普通日期。
         getHolidayCalendar(year: number): Promise<R<HolidayCalendar>> {
             return http.query<R<HolidayCalendar>>('/system/holiday/detail', {year}, {silentError: true, timeout: HOLIDAY_TIMEOUT})
+        },
+
+        syncHolidayCalendar(year: number): Promise<R<void>> {
+            return http.post<R<void>>('/system/holiday/sync', {year}, {timeout: HOLIDAY_TIMEOUT})
         }
     }
 }
