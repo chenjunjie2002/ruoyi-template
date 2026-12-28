@@ -30,8 +30,7 @@ def withReleaseConfig(Closure action) {
         managedFile("${env.TARGET}-deploy", 'DEPLOY_CONFIG'),
         projectEnv('backend', 'RUNTIME_FILE'),
         projectEnv('pc-web', 'PC_ENV_FILE'),
-        projectEnv('mini', 'MINI_ENV_FILE'),
-        managedFile("${env.TARGET}-nginx", 'NGINX_FILE')
+        projectEnv('mini', 'MINI_ENV_FILE')
     ], action)
 }
 
@@ -91,6 +90,7 @@ pipeline {
         jdk 'jdk25'
         maven 'maven'
         nodejs 'node'
+        dockerTool 'docker'
     }
     options {
         skipDefaultCheckout(true)
@@ -153,7 +153,7 @@ pipeline {
                         env.CONFIG_SHA = settings.digest
                         env.WEB_ROOT = settings.webRoot
                         env.H5_ROOT = settings.h5Root
-                        echo "同一台 Nginx 上的 PC 目录 ${env.WEB_ROOT}，H5 目录 ${env.H5_ROOT}"
+                        echo "PC dist 目录 ${env.WEB_ROOT}，H5 dist 目录 ${env.H5_ROOT}"
                         echo "宿主机上传目录 ${settings.uploadRoot}，日志目录 ${settings.logRoot}"
                     }
                 }
@@ -176,7 +176,7 @@ pipeline {
                 }
             }
         }
-        stage('全量归档或核验历史版本') {
+        stage('构建应用镜像并归档或核验历史版本') {
             steps {
                 script {
                     env.STEP_NAME = env.STAGE_NAME
@@ -187,7 +187,9 @@ pipeline {
                         }
                         env.TAG_STATUS = '已核验历史标签'
                     } else {
-                        sh 'node scripts/jenkins/release.mjs archive'
+                        withReleaseConfig {
+                            sh label: '将 JAR 和受管 YAML 打入 Docker 镜像并归档', script: 'node scripts/jenkins/release.mjs archive'
+                        }
                         archiveArtifacts artifacts: 'mp-weixin.tar.gz', fingerprint: true
                     }
                 }
@@ -199,20 +201,19 @@ pipeline {
                 script {
                     env.STEP_NAME = env.STAGE_NAME
                     timeout(time: 30, unit: 'MINUTES') {
-                        input message: "生产环境${params['操作类型']}，更新后端、PC ${env.WEB_ROOT} 和 H5 ${env.H5_ROOT}。版本 ${env.RELEASE_TAG}，提交 ${env.REVISION}", ok: '确认执行'
+                        input message: "生产环境${params['操作类型']}，使用镜像内的后端配置，替换 PC ${env.WEB_ROOT} 和 H5 ${env.H5_ROOT}。版本 ${env.RELEASE_TAG}，提交 ${env.REVISION}", ok: '确认执行'
                     }
                 }
             }
         }
-        stage('SSH 部署 Java 并切换 Nginx 双站点') {
+        stage('SSH Agent 部署应用镜像并替换 PC 和 H5 的 dist') {
             steps {
                 script {
                     env.STEP_NAME = env.STAGE_NAME
                     withReleaseConfig {
                         sshagent(credentials: ["ruoyi-${env.TARGET}-ssh"]) {
                             env.RELEASE_STATUS = '未确认完成，请核查 Jenkins 发布日志'
-                            // 同一把构建节点文件锁保护两个分支共享的 Nginx 配置检查与重载。
-                            sh label: 'Jenkins 执行发布及故障恢复', script: 'flock -w 1800 "$ARCHIVE_ROOT/.ruoyi-nginx.lock" node scripts/jenkins/release.mjs deploy'
+                            sh label: 'Jenkins 执行发布及故障恢复', script: 'node scripts/jenkins/release.mjs deploy'
                             env.RELEASE_STATUS = 'Java、PC、H5 已切换'
                         }
                     }

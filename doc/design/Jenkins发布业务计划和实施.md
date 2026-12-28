@@ -2,7 +2,7 @@
 
 <!-- 实施日期 2026-12-28 -->
 
-[根目录 Jenkinsfile](../../Jenkinsfile) 由 Jenkins 多分支任务执行。`test` 对应测试，`master` 对应生产。**每个环境只有一份后端运行文件，MySQL、Redis、令牌和应用参数放在一起。** PC、H5 和小程序的公开构建配置也来自 Jenkins Managed files。
+[根目录 Jenkinsfile](../../Jenkinsfile) 由 Jenkins 多分支任务执行。`test` 对应测试，`master` 对应生产。**每个环境的 MySQL、Redis、令牌和应用参数都在一份受管 YAML 中。Jenkins 将 YAML 和 JAR 一起打入应用镜像。** 前端使用 Jenkins 提供的公开变量构建。PC 和 H5 分别替换同一台服务器上的两个 `dist` 目录。
 
 参考聆风 `master` 的 `301a5868` 及其根目录 `Jenkinsfile`，沿用分支、受管文件、历史归档、生产确认、注释标签和飞书通知。按本项目要求，所有发布、校验和恢复逻辑在 Jenkins 构建节点上运行。目标机只接收逐条系统命令、制品及配置数据，既不预装脚本，也不通过 SSH 标准输入执行脚本。项目未接入 Gitee 的 `.workflow` 或 `scripts/ci`。
 
@@ -20,35 +20,36 @@ flowchart TD
     F --> H[PC 单测、类型检查、构建]
     F --> I[移动端单测、类型检查<br/>构建 H5 和小程序]
     I --> W[小程序仅在 Jenkins 单独归档]
-    G --> J[归档 JAR、Compose、PC、H5<br/>核验内容和 SHA256]
+    G --> D1[Jenkins 从配置中心再次读取后端 YAML<br/>将 JAR 和 YAML 构建成 Java 应用镜像]
+    D1 --> J[导出镜像并与 Compose、PC、H5 一起私有归档<br/>核对版本和 SHA256]
     H --> J
     I --> J
-    E -->|历史回滚| K[核验同环境成功归档<br/>远端注释标签、提交、API 和 SHA256]
+    E -->|历史回滚| K[核验同环境成功归档和注释标签<br/>复用历史镜像及其中的 YAML]
     J --> L{生产环境}
     K --> L
     L -->|是| M{30 分钟内人工确认}
     M -->|取消或超时| X[不发布]
-    M -->|确认| N[再次读取配置并比对摘要]
+    M -->|确认| N[重新核对受管文件摘要]
     L -->|否| N
-    N --> O[Jenkins 加锁，逐条 SSH 检查同一台服务器<br/>宿主机目录、镜像、旧版本、Nginx 入口]
-    O --> P[分别传制品、后端 YAML 和 Nginx 配置<br/>核对摘要、权限和四处绑定挂载]
-    P --> Q[启动 Java 容器<br/>核对当前进程和 Spring 启动日志]
-    Q -->|成功| R[安装双站点配置<br/>nginx -t 通过后 reload]
-    R -->|成功| S[原子切换 current<br/>PC 和 H5 目录同时生效]
-    Q -->|失败| T[Jenkins 恢复原站点配置及后端<br/>首发撤销本次新增项]
+    N --> O[Jenkins SSH Agent 连接目标机<br/>核验目录、旧版本及容器]
+    O --> P[传输归档并校验<br/>docker image load 导入应用镜像]
+    P --> Q[Compose 启动 Java<br/>检查容器状态和本次 Spring 启动日志]
+    Q -->|成功| R[替换 PC 的 webRoot]
+    R -->|成功| S[替换 H5 的 h5Root]
+    Q -->|失败| T[恢复已更换的目录和上一版容器<br/>首次发布撤销本次变更]
     R -->|失败| T
-    S -->|切换失败| T
-    S -->|成功| U[清理临时文件<br/>新构建标记成功并推送注释标签]
+    S -->|失败| T
+    S -->|成功| U[记录当前版本并清理临时文件<br/>新构建标记成功并推送注释标签]
     U --> V[飞书通知]
     T --> V
     X --> V
 ```
 
-构建、配置校验和部署前检查失败时中止。CI/CD 测试范围只有单元测试。容器启动判断只看进程状态和本次启动日志，无业务接口请求、集成测试、浏览器测试、SQL、定时任务或小程序上传。PC 和 H5 只发布到同一台 Nginx 的两个目录，不上传腾讯云。
+构建、配置校验和部署前检查失败时中止。CI/CD 测试范围只有单元测试。容器启动判断只看进程状态和本次启动日志，无业务接口请求、集成测试、浏览器测试、SQL、定时任务或小程序上传。PC 和 H5 只更新静态文件，不上传腾讯云，不管理 Web 服务。
 
 ## 环境变量与配置来源
 
-在 Jenkins 的 Config File Provider 创建 **12 份 Custom file**。测试和生产各 5 份，另有 2 份共用文件。ID 必须与表中一致。全部设置 `replaceTokens: false`，保留 YAML 文本及 Nginx 自身的变量。不要把填有真实凭据的文件提交到 Git。
+在 Jenkins 的 Config File Provider 创建 **10 份 Custom file**。测试和生产各 4 份，另有 2 份共用文件。表中列出了所需 ID，流水线设置 `replaceTokens: false`。不要把填有真实凭据的文件提交到 Git。
 
 | 用途 | 测试文件 ID | 生产文件 ID | 格式和示例 |
 | --- | --- | --- | --- |
@@ -56,19 +57,19 @@ flowchart TD
 | PC 公开配置 | `ruoyi-test-pc-web-env` | `ruoyi-prod-pc-web-env` | [测试](../../scripts/jenkins/env-examples/pc-web.test.env.example) · [生产](../../scripts/jenkins/env-examples/pc-web.prod.env.example) |
 | H5 和微信小程序公开配置 | `ruoyi-test-mini-env` | `ruoyi-prod-mini-env` | [测试](../../scripts/jenkins/env-examples/mini.test.env.example) · [生产](../../scripts/jenkins/env-examples/mini.prod.env.example) |
 | 目标机和部署路径 | `ruoyi-test-deploy` | `ruoyi-prod-deploy` | [测试 JSON](../../scripts/jenkins/env-examples/deploy.test.json.example) · [生产 JSON](../../scripts/jenkins/env-examples/deploy.prod.json.example) |
-| 两个站点的 Nginx 配置 | `ruoyi-test-nginx` | `ruoyi-prod-nginx` | [站点模板](../../scripts/jenkins/env-examples/nginx.conf.example)，每个环境一份 |
-| 共享 Maven 缓存和归档目录 | `ruoyi-build` | 同一份 | [构建路径 JSON](../../scripts/jenkins/env-examples/build.json.example) |
+| Java 基础镜像、共享 Maven 缓存和归档目录 | `ruoyi-build` | 同一份 | [构建路径 JSON](../../scripts/jenkins/env-examples/build.json.example) |
 | SSH 主机公钥 | `ruoyi-known-hosts` | 同一份 | 经核实的 OpenSSH known_hosts 内容，包含部署主机和使用 SSH 的 Git 主机。非标准端口写作 `[主机]:端口` |
 
-Git 认证使用多分支任务绑定的 SCM 凭据。Jenkins Credentials 中配置 `ruoyi-test-ssh`、`ruoyi-prod-ssh` 两份 SSH Username with private key，以及 `ruoyi-feishu-webhook` 一份 Secret text。SSH 用户名与部署 JSON 一致。发布用的 SCM 凭据需要读仓库和推送注释标签权限。
+Jenkins Credentials 中配置 `ruoyi-test-ssh`、`ruoyi-prod-ssh` 两份 SSH Username with private key，以及 `ruoyi-feishu-webhook` 一份 Secret text。部署步骤通过 Jenkins SSH Agent 插件的 `sshagent` 绑定对应凭据，Node.js 调用系统 `ssh` 并继承 `SSH_AUTH_SOCK`。用户名取自部署 JSON。SSH 严格核对 `ruoyi-known-hosts`，不指定磁盘私钥。Git 使用多分支任务绑定的 SCM 凭据，需有读仓库和推送注释标签权限。
 
 ### 后端配置
 
 - 在同一份 YAML 中配置 `spring.datasource.druid.master`、可选从库、`spring.data.redis`、`token.secret`、存储、日志、MyBatis、登录策略等。将 `spring.config.activate.on-profile` 设为 `test` 或 `prod`。替换所有 `REPLACE_` 参数，敏感字符串用引号包围，密钥按环境隔离。
 - 数据库地址和缓存地址从 Java 容器视角填写。模板 MySQL 使用 `sslMode=VERIFY_IDENTITY`，需要 JVM 信任服务端证书且主机名匹配。默认使用宿主机本地附件存储，`storage.local-url` 与移动端完整 HTTPS API 相同。示例关闭 XXL-JOB。
 - [Maven 打包](../../scripts/jenkins/package.mjs) 从干净 Git 副本排除 Spring 环境文件，[归档工具](../../scripts/jenkins/release.mjs) 拒绝携带 Spring 环境配置的 JAR。测试只用模拟依赖，无需向 Maven 提供数据库和 Redis 连接信息。
-- [配置预检](../../scripts/jenkins/config.mjs) 和 [YAML 校验](../../scripts/jenkins/runtime-config.mjs) 在构建节点执行。Groovy 只接收公开字段和摘要。部署时另行传送配置，安装为版本私有目录的 `runtime.yml`，权限 `0600`。容器使用 `SPRING_CONFIG_LOCATION=file:/app/runtime.yml`。运行配置不进入 JAR、静态站点或 Jenkins 发布归档。
-- 有权限查看 Managed files 的人员可以读取其中的密码。只对可信任务和运维人员开放受管文件、任务配置、构建节点及脚本修改权限。运行机的配置快照也需按敏感资料管理。
+- [配置预检](../../scripts/jenkins/config.mjs) 和 [YAML 校验](../../scripts/jenkins/runtime-config.mjs) 在 Jenkins 构建节点执行。Groovy 只接收公开字段和摘要。[构建脚本](../../scripts/jenkins/image.mjs) 在私有临时目录中放入 [Dockerfile](../../scripts/jenkins/Dockerfile)、`ruoyi-admin.jar` 和 Jenkins 提供的 `runtime.yml`。构建镜像 `ruoyi-backend:<发布标签>`，标记环境和提交，导出后清除临时目录和本地镜像标签。
+- 容器通过 `SPRING_CONFIG_LOCATION=file:/app/runtime.yml` 读取镜像内的配置。服务器无需预存或单独接收 JAR 和 YAML。更新运行配置后重新构建镜像。
+- **镜像及历史归档中包含数据库、Redis 和令牌密钥。** 能读取镜像的人也能取出这些值。仅向可信任务和运维人员开放配置中心、Docker 引擎和构建缓存、归档目录及目标机。版本目录权限为 `0700`，发布包权限为 `0600`。应用镜像不上推公共仓库，Jenkins 可下载的构建产物只包含小程序包。
 
 ### PC、H5 和小程序
 
@@ -79,44 +80,45 @@ PC 受管文件含标题、模式、API 和压缩选择。移动端受管文件�
 ## 构建节点与目标机
 
 1. Jenkins 创建 Git 多分支任务，入口 `Jenkinsfile`，只发现可信 `test`、`master`，关闭 PR 与标签发现。未创建的分支不会出现任务。扫描可能自动触发构建。
-2. Jenkins 需要 Pipeline、Multibranch、Git、Git Parameter、Config File Provider、Credentials Binding、SSH Agent、NodeJS、JUnit、Timestamper、Pipeline Utility Steps、HTTP Request。全局工具名为 `jdk25`、`maven`、`node`、`Default`。Linux 节点标签为 `ruoyi`，准备 JDK 25、Maven 3.9、Node.js 24.11+、npm、Git、OpenSSH 和 `flock`。
-3. `ruoyi-build` 的 `mavenRepository` 和 `archiveRoot` 使用工作区外的两个独立绝对路径。测试和生产共享同一份 Maven 仓库，同一把文件锁串行写入。多节点须能访问同一份支持文件锁的持久目录。归档根的第二把锁保护两个分支的 Nginx 更新。单次构建上限 120 分钟。
-4. 目标机只需具备 Linux、SSH、GNU 文件工具、tar、gzip、Docker、Compose V2、Nginx、sudo 及指定摘要的 Java 25 运行镜像。容器以部署账号 UID/GID 运行，禁止镜像声明额外数据卷。镜像不自动拉取。保留上个版本的镜像供恢复使用。
-5. 准备可写的空环境根目录 `<root>/<target>`、两个站点的父目录和宿主机上传、日志目录。发布账号使用非 root 用户，需要 Docker 权限，Nginx 工作进程可穿过静态站点父目录。上述路径不得借助额外链接跳转。站点、数据和发布区路径不得重合或互相嵌套。实际站点入口、版本目录、配置和发布锁由 Jenkins 管理。
+2. 插件包括 Pipeline、Multibranch、Git、Git Parameter、Config File Provider、Credentials Binding、SSH Agent、NodeJS、Docker Commons、JUnit、Timestamper、Pipeline Utility Steps、HTTP Request。Linux 构建节点标签为 `ruoyi`。直接使用 Jenkins 全局工具 `jdk25`、`maven`、`node` 和 `docker`，Git 工具名为 `Default`。示例环境使用 JDK 25、Maven 3.9、Node.js 24.11+ 和 npm。节点需可用 Docker 引擎、OpenSSH 和 `flock`。
+3. 共用文件 `ruoyi-build` 指定 `javaBaseImage`、`mavenRepository` 和 `archiveRoot`。示例基础镜像为 `eclipse-temurin:25-jre`，可指定可信仓库及摘要。Maven 仓库和私有归档使用工作区外的两个独立绝对路径。测试和生产共用同一个 Maven 仓库，写入时加文件锁。多节点需能访问同一份支持文件锁的持久目录。
+4. 目标机需要 Linux、SSH、GNU 文件工具、tar、gzip、Docker 和 Compose V2。使用有 Docker 权限的非 root 发布账号。镜像由 Jenkins 导出并传输，目标机使用 `docker image load`，无需拉取或构建镜像。构建和运行平台的系统与架构应匹配。
+5. 发布账号应能写入环境目录 `<root>/<target>`、两个静态目录的父目录、宿主机上传目录和日志目录。上述路径彼此隔离，测试和生产分开。目标机无需预放任何项目配置或脚本，也无需为流水线配置 Web 服务。
 
-### 首次接入 Nginx
+### PC 和 H5 目录
 
-**服务器无需预先放置本项目的站点配置、后端配置、Compose 文件或任何发布脚本。** 使用现有 Nginx 的基础安装，主配置需加载 `/etc/nginx/conf.d/*.conf`，并由有权读取私有配置的主进程执行重载。无需提前创建本站的 server 块或两个站点软链。
+| 构建产物 | 同一台服务器上的部署目录 | 测试环境示例 |
+| --- | --- | --- |
+| `pc-web/dist/` | `webRoot` | `/var/www/ruoyi-pc-test` |
+| `mini/dist/build/<target>/h5/` | `h5Root` | `/var/www/ruoyi-h5-test` |
 
-- 在 Jenkins 站点模板中替换 `REPLACE_WEB_DOMAIN`，保留 `@@WEB_ROOT@@`、`@@H5_ROOT@@`、`@@API_PREFIX@@`、`@@HTTP_PORT@@` 和 `@@MOBILE_HOST@@`。Jenkins 读取部署 JSON 和两份前端配置后填入这些值。示例使用 PC 独立域名、H5 与移动 API 同域，两个站点分目录。示例监听 80 端口，假设 HTTPS 由保留 Host 的上游网关终止。由本站终止 TLS 时，请在受管模板中配置相应证书路径及监听方式。
-- [Nginx 控制逻辑](../../scripts/jenkins/nginx.mjs) 首次创建 `/etc/nginx/conf.d/ruoyi-<target>.conf`，指向 `<root>/<target>/nginx-active.conf`，再指向当前版本的 `private/nginx.conf`。更新前验证既有链接归属。拒绝覆盖同名文件或不属于本项目的链接。
-- 发布账号需能以 `sudo -n` 运行 `nginx -t`、`nginx -s reload`，以及仅对本环境指定入口执行 `ln -sT -- <环境根>/nginx-active.conf /etc/nginx/conf.d/ruoyi-<target>.conf` 和 `rm -- /etc/nginx/conf.d/ruoyi-<target>.conf`。后两条用于首次接入和首次失败撤销。限制授权路径和参数，受管 Nginx 模板只允许高权限运维人员修改。
-- PC 的 `webRoot` 指向 `current/web`，H5 的 `h5Root` 指向 `current/h5`。两者位于同一主机，允许不同父目录。Java 启动、站点配置检查和重载均成功后，通过一次替换 `current` 同时切换两站。
+两个路径均指向各自的静态文件根目录，里面直接是 `index.html`。支持首次创建、空目录和已有前端目录。为避免误覆盖，遇到软链接或不含 `index.html` 的非空目录会停止。不要在这两个目录内放业务数据。Jenkins 先把新版文件放在各自父目录下，Java 启动后依次替换两个目录，成功后删除旧文件。两次替换之间可能短暂出现前后版本不一致。
 
 ### 宿主机目录
 
-[Compose](../../scripts/jenkins/compose.yaml) 使用四处 `type: bind`，均禁止自动创建宿主机路径。环境目录、上传和日志在测试与生产之间隔离。发布与回滚不会删除上传数据或日志。
+[Compose](../../scripts/jenkins/compose.yaml) 只绑定两个可写宿主机目录，均禁用自动创建路径。容器以发布账号 UID/GID 运行。发布和回滚不清空数据或日志。
 
-| 宿主机路径 | 容器路径 | 权限 |
+| 宿主机路径 | 容器路径 | 内容 |
 | --- | --- | --- |
-| `uploadRoot` | `/home/ruoyi/uploads` | 读写，含 `public` 和 `public-private` |
-| `logRoot` | `/home/ruoyi/logs` | 读写 |
-| 版本 `private/ruoyi-admin.jar` | `/app/ruoyi-admin.jar` | 只读 |
-| 版本 `private/runtime.yml` | `/app/runtime.yml` | 只读 |
+| `uploadRoot` | `/home/ruoyi/uploads` | 公开和私有附件 |
+| `logRoot` | `/home/ruoyi/logs` | 应用日志 |
 
 ## 发布、回滚与核查
 
 - [SSH 传输](../../scripts/jenkins/ssh.mjs) 校验主机公钥，在同一台服务器复用受控连接。每次发送一个系统命令和独立转义的参数。文件写入用 `install` 建立受限文件后通过 `dd` 写入数据。目标机不需要 Node.js、Python、项目源代码或发布脚本。
-- [部署逻辑](../../scripts/jenkins/deploy.mjs) 在 Jenkins 上检查目录、容器归属、镜像摘要、用户、回环端口、运行参数和绑定挂载。首次发布若发现同名 Compose 项目已有容器会中止。旧版只接受唯一、归属正确的运行中或已停止容器。Java 容器替换可能短暂中断。
-- 归档目录为 `<archiveRoot>/<target>/<tag>`。发布包只含 PC、H5 静态文件、JAR 和受信任的 Compose 模板。生产需在 30 分钟内确认，确认后重新读取全部受管配置并核对摘要。变更后需重新构建。
-- **手动回滚**选择同环境成功标签。核对归档摘要、注释标签指向的提交、PC 和移动 API 及 Compose 模板。静态站点沿用历史构建时的公开配置，使用当前受管的后端和 Nginx 配置。小程序不会自动变更。历史 Compose 与当前模板不同时，需先审核兼容性。
-- **失败恢复**由 Jenkins 重新应用上个版本的 Nginx 配置、容器参数和后端配置快照。首发失败尝试停掉候选容器并撤销本次入口。成功版本保留 `private` 目录供恢复，运行文件和站点文件权限为 `0600`，不对外提供。成功记录、标签或通知失败时会告警，不自动撤销已生效的发布。
-- 若连接中断，Jenkins 尝试重新核对 `current` 的实际指向。构建进程被强杀、SSH 持续失联或恢复失败时，目标机没有自治恢复脚本。先检查 Jenkins 日志、`.deploy.lock/owner`、`current`、`nginx-active.conf`、候选版本私有目录和实际容器。确认没有并发发布并恢复到一致状态后再处理遗留锁、临时目录或旧版快照。不要删除仍被使用的目录和镜像。
+- [部署逻辑](../../scripts/jenkins/deploy.mjs) 在 Jenkins 上检查目录、容器归属、镜像 ID、提交、环境、用户、端口和宿主机绑定。首次发布若已有同名 Compose 项目容器会中止。旧版只接受唯一、归属正确的运行中或已停止容器。Java 容器替换可能短暂中断。
+- 归档目录为 `<archiveRoot>/<target>/<tag>`。发布包只含应用镜像、Compose 和两份静态文件。生产需在 30 分钟内确认，确认后重新读取受管配置并核对摘要。配置变更后需重新构建。
+- **手动回滚**选择同环境成功标签。核对归档摘要、注释标签指向的提交、PC 和移动 API 及 Compose 模板。后端使用历史镜像内的 YAML，前端使用历史静态文件。若旧口令已经失效，需使用有效配置重新构建。小程序不会自动变更。
+- **失败恢复**由 Jenkins 还原本次已替换的静态目录，再按上次部署快照启动原镜像。首发失败则停止新容器。保留旧镜像用于恢复。`current` 只记录后端部署版本。成功记录、标签或通知失败时告警，不自动撤销已生效的发布。
+- 若连接中断，Jenkins 尝试核实切换结果。构建进程被强杀、SSH 持续失联或恢复失败时，目标机没有自治恢复脚本。检查 Jenkins 日志、`.deploy.lock/owner`、`current`、实际容器和两个静态目录旁的 `.jenkins-<编号>` 临时目录。恢复一致后再清理遗留锁或备份。
 
 ## 本地验证记录
 
 <!-- 实施日期 2026-12-28 -->
 
-- Jenkins 工具使用单独的 `package-lock.json`。在 `scripts/jenkins` 执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm test`。Node.js 发布工具共 84 项单测，覆盖受管配置、敏感信息隔离、三端构建规则、单命令传输、双站点、容器恢复、归档和历史回滚。SSH、Git 写入、提权、Nginx 及 Docker 发布操作使用替身。另用本地 Linux 临时目录核验 `install` 和 `dd` 的字节传输及文件权限。
-- 独立源码副本去除 Spring 配置后，Java 55 项单测与可执行 JAR 打包通过。分别完成测试、生产的 PC、H5 和微信小程序离线构建。使用实际 JAR 和静态产物、示例提交号及成功标记完成离线归档和回滚核验。Groovy 语法及本地 `docker compose config` 四处绑定检查通过。
-- 未在真实 Jenkins 控制器创建配置或启动任务，未连接真实发布主机、数据库、微信或飞书，未发布。以上仅为本地验证结果。
+- 在 `scripts/jenkins` 执行 `npm ci --ignore-scripts --no-audit --no-fund` 和 `npm test`。Windows 和 Linux 上均通过 85 项发布工具单元测试，覆盖受管文件、前端构建、镜像打包、SSH Agent 绑定规则、两份 dist 的替换与失败恢复、归档及回滚。单测使用命令替身。
+- 独立源码副本去除 Spring 配置后，Java 55 项单测和可执行 JAR 打包通过。分别完成测试、生产的 PC、H5 和微信小程序离线构建。Groovy 语法和本地测试、生产两份 Compose 渲染检查通过，均仅含上传和日志两个目录绑定。
+- 本地 Docker 用实际 JAR 和模拟 YAML 构建、导出、重新加载应用镜像。核对镜像 ID、提交、环境和入口，从未启动的容器取出两个文件，比对内容一致。未启动 Java 服务。
+- 使用实际应用镜像、模拟受管配置和最小静态文件，在临时目录完成发布包归档、内容检查、成功标记和历史版本核验。包内没有单独的 JAR 或后端 YAML。通过 `ssh -G` 离线核对主机公钥检查及禁用磁盘私钥的设置。
+- 在 Linux 临时目录用实际文件命令替换两份 dist，确认嵌套文件、过期文件清理和权限。模拟第二份替换失败后两份原目录均恢复。此项使用 SSH 和容器操作替身。
+- 未在真实 Jenkins 控制器创建配置或启动任务，未连接真实发布主机、数据库、微信或飞书，未发布。

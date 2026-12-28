@@ -5,7 +5,7 @@ import {isAbsolute, relative, resolve, sep} from 'node:path'
 import {settings} from './frontend.mjs'
 import {validate} from './runtime-config.mjs'
 
-const fileKeys = ['BUILD_CONFIG', 'DEPLOY_CONFIG', 'KNOWN_HOSTS', 'PC_ENV_FILE', 'MINI_ENV_FILE', 'RUNTIME_FILE', 'NGINX_FILE']
+const fileKeys = ['BUILD_CONFIG', 'DEPLOY_CONFIG', 'KNOWN_HOSTS', 'PC_ENV_FILE', 'MINI_ENV_FILE', 'RUNTIME_FILE']
 const directories = ['root', 'webRoot', 'h5Root', 'uploadRoot', 'logRoot']
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -28,7 +28,8 @@ function inside(parent, child) {
 
 export function buildPaths(input) {
   const paths = [process.cwd()]
-  const result = {}
+  check(/^[a-z0-9][a-z0-9._/:-]*(?:@sha256:[a-f0-9]{64})?$/.test(input.javaBaseImage ?? ''), 'Java 基础镜像无效')
+  const result = {javaBaseImage: input.javaBaseImage}
   for (const key of ['mavenRepository', 'archiveRoot']) {
     const path = input[key]
     check(typeof path === 'string' && isAbsolute(path) && resolve(path) === path &&
@@ -56,21 +57,7 @@ export function deployConfig(config, target) {
       '发布、站点、上传与日志目录不能重叠')
     paths.push(path)
   }
-  check(/^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$/.test(config.image ?? ''), 'Java 镜像摘要无效')
   return config
-}
-
-function renderNginx(template, config, pcApi, api) {
-  const values = {WEB_ROOT: config.webRoot, H5_ROOT: config.h5Root, HTTP_PORT: config.httpPort,
-    API_PREFIX: pcApi, MOBILE_HOST: new URL(api).hostname}
-  let text = template.toString('utf8').replace(/^\uFEFF/, '')
-  for (const [key, value] of Object.entries(values)) {
-    const marker = '@@' + key + '@@'
-    check(text.includes(marker), 'Nginx 模板缺少参数 ' + key)
-    text = text.replaceAll(marker, String(value))
-  }
-  check(!/@@|REPLACE_|\0/.test(text), '请核对 Nginx 模板占位符')
-  return Buffer.from(text)
 }
 
 export function managed(env, expected) {
@@ -93,9 +80,8 @@ export function managed(env, expected) {
   if (backend.storage.type === 'local') {
     check(backend.storage['local-url'] === api, '本地存储公开地址与移动 API 不一致')
   }
-  const nginxConfig = renderNginx(files.NGINX_FILE, config, pcApi, api)
   const {webRoot, h5Root, uploadRoot, logRoot} = config
   const summary = {...build, digest, pcDigest: hashes.PC_ENV_FILE, miniDigest: hashes.MINI_ENV_FILE,
     pcApi, api, webRoot, h5Root, uploadRoot, logRoot}
-  return {summary, config, runtime, nginxConfig}
+  return {summary, config, runtime}
 }

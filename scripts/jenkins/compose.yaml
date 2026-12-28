@@ -1,10 +1,9 @@
 services:
   backend:
-    image: ${JAVA_IMAGE:?}
+    image: ${BACKEND_IMAGE:?}
+    pull_policy: never
     user: ${RUN_AS:?}
     restart: unless-stopped
-    working_dir: /app
-    entrypoint: [java, -jar, /app/ruoyi-admin.jar]
     environment:
       SPRING_PROFILES_ACTIVE: ${PROFILE:?}
       SPRING_CONFIG_LOCATION: file:/app/runtime.yml
@@ -15,18 +14,6 @@ services:
     ports:
       - "127.0.0.1:${HTTP_PORT:?}:8080"
     volumes:
-      - type: bind
-        source: ${APP_DIR:?}/ruoyi-admin.jar
-        target: /app/ruoyi-admin.jar
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${APP_DIR:?}/runtime.yml
-        target: /app/runtime.yml
-        read_only: true
-        bind:
-          create_host_path: false
       - type: bind
         source: ${UPLOAD_ROOT:?}
         target: /home/ruoyi/uploads

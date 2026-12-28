@@ -1,18 +1,14 @@
 /** 只在 Jenkins 节点运行。远端每次调用一个系统命令，标准输入只传制品、配置和普通数据。 */
-import {createHash} from 'node:crypto'
 import {closeSync, openSync} from 'node:fs'
 import {posix} from 'node:path'
+import {imageName} from './image.mjs'
 
 function check(condition, message) {
   if (!condition) throw new Error(message)
 }
 
-function sha(bytes) {
-  return createHash('sha256').update(bytes).digest('hex')
-}
-
 /** 对照 Compose 实际解析结果，阻止外部环境变量改变镜像、账号、端口或挂载。 */
-function verifyService(rendered, path, image, port, user, config) {
+function verifyService(rendered, image, port, user, config) {
   const service = rendered.services?.backend
   check(service && Object.keys(rendered.services).length === 1, 'Compose 服务不一致')
   check(service.image === image && service.user === user, 'Compose 镜像或账号不一致')
@@ -25,8 +21,6 @@ function verifyService(rendered, path, image, port, user, config) {
   }
   check(Object.entries(env).every(([key, value]) => service.environment?.[key] === value), '应用环境或数据目录不一致')
   const mounts = [
-    ['/app/runtime.yml', path + '/private/runtime.yml', true],
-    ['/app/ruoyi-admin.jar', path + '/private/ruoyi-admin.jar', true],
     ['/home/ruoyi/uploads', config.uploadRoot, false],
     ['/home/ruoyi/logs', config.logRoot, false]
   ]
@@ -36,24 +30,23 @@ function verifyService(rendered, path, image, port, user, config) {
 }
 
 /**
- * 新发布和历史回滚使用相同流程。自动恢复使用上一版运行快照，手动回滚使用本次受管配置。
+ * 新发布和历史回滚使用相同流程。应用配置随镜像切换，端口和宿主机目录由部署配置提供。
  * @param {object} remote Jenkins 节点提供的 SSH 单命令与文件传输接口
- * @param {object} plan 已校验的站点、运行配置和归档
- * @param {object} nginx Jenkins 节点上的 Nginx 配置控制器
+ * @param {object} plan 已校验的部署目录、镜像清单和归档
  */
-export function deploy(remote, plan, nginx) {
-  const {config, manifest, runtime, nginxConfig, bundle, composeSha, id} = plan
+export function deploy(remote, plan) {
+  const {config, manifest, bundle, composeSha, id} = plan
   const {target, webRoot, h5Root, uploadRoot, logRoot} = config
-  check(['test', 'prod'].includes(target) && /^[a-f0-9]{32}$/.test(id)
-    && new RegExp('^' + target + '-[0-9]{8}-[0-9]{6}-[1-9][0-9]*$').test(manifest.tag), '部署环境或版本号无效')
-  check(runtime?.length && nginxConfig?.length, '缺少受管运行或站点配置')
+  const image = imageName(target, manifest.tag)
+  check(/^[a-f0-9]{32}$/.test(id) && /^sha256:[a-f0-9]{64}$/.test(manifest.imageId), '部署编号或镜像 ID 无效')
   const root = config.root + '/' + target
   const current = root + '/current'
   const release = root + '/releases/' + manifest.tag + '-' + id
   const lock = root + '/.deploy.lock'
   const stage = root + '/.jenkins/' + id
-  const sites = [[webRoot, current + '/web'], [h5Root, current + '/h5']]
-  const created = []
+  const sites = [[webRoot, 'web'], [h5Root, 'h5']].map(([path, name]) => ({
+    path, name, temp: path + '.jenkins-' + id
+  }))
   const project = 'ruoyi-' + target
   const run = (args, options) => remote.run(args, options)
   const test = (flag, path) => remote.test(['test', flag, path])
@@ -87,10 +80,47 @@ export function deploy(remote, plan, nginx) {
     check(entries.every(([, digest], i) => actual[i]?.slice(0, 64) === digest), '部署文件 SHA256 校验失败')
   }
 
-  function checkSites(required = false) {
-    for (const [path, destination] of sites) {
-      directory(posix.dirname(path))
-      if (required || exists(path)) check(link(path) === destination, '拒绝接管已有站点或异常链接 ' + path)
+  // 目标是两个普通 dist 目录。先将新文件放到各自的同级临时目录，避免跨文件系统移动半成品。
+  function checkSites() {
+    for (const site of sites) {
+      const parent = posix.dirname(site.path)
+      directory(parent)
+      check(test('-w', parent), '静态目录的父目录不可写 ' + parent)
+      site.existed = exists(site.path)
+      if (site.existed) {
+        directory(site.path)
+        check(test('-f', site.path + '/index.html') || !run(['ls', '-A', '--', site.path]),
+          '拒绝替换非空且没有 index.html 的目录 ' + site.path)
+      }
+    }
+  }
+
+  const move = (from, to) => run(['mv', '-T', '--', from, to], {timeout: 300000})
+
+  function prepareDist(site) {
+    mkdir(site.temp, '0700')
+    site.prepared = true
+    move(release + '/' + site.name, site.temp + '/dist')
+    files([site.temp + '/dist/index.html', site.temp + '/dist/version.json'])
+  }
+
+  function replaceDist(site) {
+    if (site.existed) directory(site.path)
+    else check(!exists(site.path), '静态目录已被占用 ' + site.path)
+    site.changing = true
+    if (site.existed) move(site.path, site.temp + '/previous')
+    move(site.temp + '/dist', site.path)
+  }
+
+  function restoreDist(site) {
+    // SSH 回执可能丢失，依据两个目录的实际位置恢复。
+    if (!exists(site.temp + '/dist')) {
+      directory(site.path)
+      move(site.path, site.temp + '/dist')
+    }
+    if (site.existed && exists(site.temp + '/previous')) {
+      check(!exists(site.path), '静态目录被占用，保留旧文件 ' + site.path)
+      move(site.temp + '/previous', site.path)
     }
   }
 
@@ -102,39 +132,43 @@ export function deploy(remote, plan, nginx) {
     }
   }
 
-  function environment(path, image, port) {
-    return ['JAVA_IMAGE=' + image, 'RUN_AS=' + user, 'PROFILE=' + target, 'HTTP_PORT=' + port,
-      'APP_DIR=' + path + '/private', 'UPLOAD_ROOT=' + uploadRoot, 'LOG_ROOT=' + logRoot].join('\n')
+  function environment(name, port) {
+    return ['BACKEND_IMAGE=' + name, 'RUN_AS=' + user, 'PROFILE=' + target, 'HTTP_PORT=' + port,
+      'UPLOAD_ROOT=' + uploadRoot, 'LOG_ROOT=' + logRoot].join('\n')
   }
 
-  function checkImage(image) {
-    const volumes = JSON.parse(run(['docker', 'image', 'inspect', '--format', '{{json .Config.Volumes}}', image]))
-    check(!volumes || Object.keys(volumes).length === 0, 'Java 镜像可能自动创建匿名卷')
-  }
-
-  function verifyVersion(path, old = false) {
+  function verifyVersion(path) {
     const privateDir = path + '/private/'
-    files(['web/index.html', 'h5/index.html', 'web/version.json', 'h5/version.json', 'private/ruoyi-admin.jar',
-      'private/compose.env', 'private/compose.yaml'].map(name => path + '/' + name))
-    files([privateDir + 'runtime.yml', privateDir + 'nginx.conf'], true)
+    files([privateDir + 'manifest.json', privateDir + 'compose.env'], true)
     checksums([[privateDir + 'compose.yaml', composeSha]])
+    const saved = JSON.parse(run(['cat', '--', privateDir + 'manifest.json']))
+    const name = imageName(target, saved.tag)
     const snapshot = run(['cat', '--', privateDir + 'compose.env'])
-    const image = old ? /^JAVA_IMAGE=(.*)$/m.exec(snapshot)?.[1] : config.image
-    const port = old ? Number(/^HTTP_PORT=(\d+)$/m.exec(snapshot)?.[1]) : config.httpPort
-    check(/^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$/.test(image) && Number.isInteger(port)
-      && port > 0 && port <= 65535 && snapshot === environment(path, image, port), '版本镜像或配置快照不一致')
-    verifyService(JSON.parse(compose(path, 'config', '--format', 'json')), path, image, port, user, config)
-    if (old) checkImage(image)
-    return {path, image}
+    const port = Number(/^HTTP_PORT=(\d+)$/m.exec(snapshot)?.[1])
+    check(Number.isInteger(port) && port > 0 && port <= 65535 && snapshot === environment(name, port),
+      '版本运行参数不一致')
+    if (path === release) {
+      check(name === image && saved.imageId === manifest.imageId && saved.revision === manifest.revision
+        && port === config.httpPort, '新版本与发布清单不一致')
+    }
+    const [loaded] = JSON.parse(run(['docker', 'image', 'inspect', name]))
+    const labels = loaded.Config.Labels
+    check(/^sha256:[0-9a-f]{64}$/.test(loaded.Id) && loaded.Id === saved.imageId
+      && labels?.['org.opencontainers.image.revision'] === saved.revision
+      && labels?.['ruoyi.environment'] === target, '应用镜像 ID、提交或环境不一致')
+    check(!Object.keys(loaded.Config.Volumes ?? {}).length, '应用镜像禁止声明匿名卷')
+    verifyService(JSON.parse(compose(path, 'config', '--format', 'json')), name, port, user, config)
+    return {path, image: name, imageId: loaded.Id}
   }
 
-  function state(container, image) {
+  function state(container, version) {
     check(/^[a-f0-9]{12,64}$/.test(container), '未找到唯一后端容器')
     const format = '{{.State.Status}} {{.State.StartedAt}} {{.RestartCount}} {{.Config.Image}} {{.Config.User}} ' +
-      '{{index .Config.Labels "com.docker.compose.project"}} {{index .Config.Labels "com.docker.compose.service"}}'
+      '{{index .Config.Labels "com.docker.compose.project"}} {{index .Config.Labels "com.docker.compose.service"}} {{.Image}}'
     const result = run(['docker', 'inspect', '--format', format, container])
-    const [status, started, restarts, actual, account, owner, service] = result.split(' ')
-    check(actual === image && account === user && owner === project && service === 'backend', '容器归属、镜像或账号不一致')
+    const [status, started, restarts, actual, account, owner, service, imageId] = result.split(' ')
+    check(actual === version.image && imageId === version.imageId && account === user && owner === project
+      && service === 'backend', '容器归属、镜像或账号不一致')
     return {status, started, restarts, result}
   }
 
@@ -145,29 +179,30 @@ export function deploy(remote, plan, nginx) {
     }
     const path = link(current)
     check(path && posix.dirname(path) === root + '/releases', 'current 指向了其他目录')
-    const old = verifyVersion(path, true)
+    const old = verifyVersion(path)
     const container = compose(path, 'ps', '--all', '-q', 'backend')
-    check(['running', 'exited'].includes(state(container, old.image).status), '原容器状态异常')
+    check(['running', 'exited'].includes(state(container, old).status), '原容器状态异常')
     return old
   }
 
-  function start({path, image}) {
+  function start(version) {
+    const {path} = version
     compose(path, 'up', '--detach', '--force-recreate', '--no-build', '--pull', 'never')
     const deadline = Date.now() + 180000
     do {
       const container = compose(path, 'ps', '--status', 'running', '-q', 'backend')
       if (container) {
-        const before = state(container, image)
+        const before = state(container, version)
         check(before.restarts === '0' && before.status === 'running', '后端启动期间发生重启或异常退出')
         const logs = compose(path, 'logs', '--no-color', '--since', before.started, 'backend')
-        if (logs.includes('Started RuoYiApplication in ') && state(container, image).result === before.result) return
+        if (logs.includes('Started RuoYiApplication in ') && state(container, version).result === before.result) return
       }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000)
     } while (Date.now() < deadline)
     throw new Error('未看到本次 Spring 启动成功标记')
   }
 
-  let previous, staged = false, installed = false, started = false, applied = false, switching = false
+  let previous, staged = false, started = false, switching = false
   let keepLock = false
 
   function upload() {
@@ -178,23 +213,18 @@ export function deploy(remote, plan, nginx) {
     } finally {
       closeSync(fd)
     }
-    remote.put(stage + '/nginx.conf', nginxConfig)
-    remote.put(stage + '/runtime.yml', runtime)
-    const protectedFiles = [['nginx.conf', sha(nginxConfig)], ['runtime.yml', sha(runtime)]]
-    files([archive, stage + '/nginx.conf', stage + '/runtime.yml'], true)
-    checksums([[archive, manifest.sha256], ...protectedFiles.map(([name, sum]) => [stage + '/' + name, sum])])
+    files([archive], true)
+    checksums([[archive, manifest.sha256]])
     mkdir(release, '0700')
     const privateDir = release + '/private'
     mkdir(privateDir, '0700')
-    run(['tar', '--no-same-owner', '--no-same-permissions', '-xzf', archive, '-C', release])
+    run(['tar', '--no-same-owner', '--no-same-permissions', '-xzf', archive, '-C', release], {timeout: 300000})
     run(['chmod', '0700', '--', privateDir])
-    installed = true
-    run(['install', '-m', '0600', '--', stage + '/runtime.yml', stage + '/nginx.conf', privateDir + '/'])
-    checksums(protectedFiles.map(([name, sum]) => [privateDir + '/' + name, sum]))
-    remote.put(privateDir + '/compose.env', Buffer.from(environment(release, config.image, config.httpPort) + '\n'))
-    remote.put(privateDir + '/manifest.json', Buffer.from(JSON.stringify(manifest)))
     run(['chmod', '-R', 'a-x,u=rwX,go=rX', '--', release + '/web', release + '/h5'])
-    run(['chmod', '0755', '--', release])
+    remote.put(privateDir + '/compose.env', Buffer.from(environment(image, config.httpPort) + '\n'))
+    remote.put(privateDir + '/manifest.json', Buffer.from(JSON.stringify(manifest)))
+    const tar = privateDir + '/backend.tar'
+    run(['docker', 'image', 'load', '--input', tar], {timeout: 600000})
     return verifyVersion(release)
   }
 
@@ -211,16 +241,10 @@ export function deploy(remote, plan, nginx) {
         throw new AggregateError([error, unknown], '无法确认 current，保留发布锁及运行快照，请核查目标机')
       }
     }
-    if (applied) attempt(() => nginx.restore())
-    if (started) attempt(() => previous ? start(previous) : compose(release, 'down'))
-    for (const [path, destination] of created) {
-      attempt(() => { if (link(path) === destination) run(['rm', '--', path]) })
+    for (const site of sites.slice().reverse()) {
+      if (site.changing) attempt(() => restoreDist(site))
     }
-    // 恢复失败时原站点或容器可能仍引用候选配置，保留受限快照供人工确认。
-    if (installed && !failures.length) attempt(() => {
-      directory(release + '/private')
-      run(['rm', '-f', '--', release + '/private/runtime.yml', release + '/private/nginx.conf'])
-    })
+    if (started) attempt(() => previous ? start(previous) : compose(release, 'down'))
     if (failures.length) {
       keepLock = true
       throw new AggregateError([error, ...failures], '恢复未完成，保留发布锁和配置快照，请核查站点及容器')
@@ -234,27 +258,20 @@ export function deploy(remote, plan, nginx) {
     remote.put(lock + '/owner', Buffer.from(id))
     checkData()
     checkSites()
-    nginx.preflight()
     for (const [path, mode] of [[root + '/releases', '0755'], [root + '/.jenkins', '0700']]) {
       if (!exists(path)) mkdir(path, mode)
       directory(path)
     }
     previous = previousVersion()
-    checkImage(config.image)
+    if (previous?.image === image) check(previous.imageId === manifest.imageId, '当前标签已被其他镜像占用')
     mkdir(stage, '0700')
     staged = true
     const next = upload()
-    for (const [path, destination] of sites) {
-      if (link(path) !== null) continue
-      run(['ln', '-sT', '--', destination, path])
-      created.push([path, destination])
-    }
+    for (const site of sites) prepareDist(site)
     run(['ln', '-sT', '--', release, release + '/.next'])
     started = true
     start(next)
-    applied = true
-    nginx.apply()
-    checkSites(true)
+    for (const site of sites) replaceDist(site)
     switching = true
     run(['mv', '-Tf', '--', release + '/.next', current])
   } catch (error) {
@@ -265,10 +282,19 @@ export function deploy(remote, plan, nginx) {
       check(run(['cat', '--', lock + '/owner']) === id, '发布锁已更换')
       if (staged) {
         directory(stage)
-        run(['rm', '-f', '--', stage + '/runtime.yml', stage + '/nginx.conf', stage + '/release.tar.gz'])
+        run(['rm', '-f', '--', stage + '/release.tar.gz'])
+        if (exists(release + '/private/backend.tar')) {
+          directory(release + '/private')
+          run(['rm', '-f', '--', release + '/private/backend.tar'])
+        }
         run(['rmdir', '--', stage])
       }
       if (!keepLock) {
+        for (const site of sites) {
+          if (!site.prepared) continue
+          directory(site.temp)
+          run(['rm', '-r', '--one-file-system', '--', site.temp], {timeout: 300000})
+        }
         run(['rm', '--', lock + '/owner'])
         run(['rmdir', '--', lock])
       }

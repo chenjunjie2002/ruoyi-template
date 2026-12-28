@@ -1,4 +1,5 @@
 {
+  "javaBaseImage": "eclipse-temurin:25-jre",
   "mavenRepository": "/var/jenkins_home/.m2/repository",
   "archiveRoot": "/var/lib/jenkins/ruoyi-releases"
 }

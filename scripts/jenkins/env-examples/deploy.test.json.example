@@ -5,9 +5,8 @@
   "port": 22,
   "root": "/srv/ruoyi",
   "webRoot": "/var/www/ruoyi-pc-test",
-  "h5Root": "/data/nginx/ruoyi-h5-test",
+  "h5Root": "/var/www/ruoyi-h5-test",
   "uploadRoot": "/data/ruoyi/test/uploads",
   "logRoot": "/var/log/ruoyi/test",
-  "httpPort": 18080,
-  "image": "registry.example.org/java25@sha256:REPLACE_IMAGE_DIGEST"
+  "httpPort": 18080
 }

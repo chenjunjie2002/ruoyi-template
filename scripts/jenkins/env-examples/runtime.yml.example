@@ -1,4 +1,5 @@
 # 在 Jenkins Managed files 中分别保存测试和生产配置。替换所有占位符，不将填好的文件提交到 Git。
+# Jenkins 将本文件复制到应用镜像的 /app/runtime.yml。镜像和归档都包含密钥，请限制访问。
 # test 对应 /stage-api，prod 对应 /prod-api。两个环境分别使用自己的数据库、缓存和令牌密钥。
 # 密码和密钥使用带引号的字符串。单引号内的单引号写成两个单引号。
 spring:
@@ -141,7 +142,7 @@ storage:
   # 文件默认写入宿主机挂载目录。填写本环境完整的 HTTPS API 根地址，含路径，不以斜杠结尾。
   type: local
   local-url: 'REPLACE_PUBLIC_API'
-  # 以下配置只用于业务附件，按实际选择的存储类型填写。前端静态资源始终部署到 Nginx。
+  # 以下配置只用于业务附件，按实际选择的存储类型填写。前端 dist 直接部署到各自的目录。
   minio:
     endpoint: ''
     bucket: ''

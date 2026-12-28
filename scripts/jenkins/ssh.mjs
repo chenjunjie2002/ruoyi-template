@@ -5,8 +5,8 @@ import {tmpdir} from 'node:os'
 import {join, posix} from 'node:path'
 
 const systemCommands = new Set(['test', 'id', 'stat', 'realpath', 'readlink', 'mkdir', 'install', 'dd',
-  'chmod', 'sha256sum', 'tar', 'ln', 'mv', 'rm', 'rmdir', 'cat', 'docker', 'sudo'])
-const allowedFiles = new Set(['owner', 'release.tar.gz', 'runtime.yml', 'nginx.conf', 'compose.env', 'manifest.json'])
+  'chmod', 'sha256sum', 'tar', 'ln', 'mv', 'rm', 'rmdir', 'cat', 'docker', 'ls'])
+const allowedFiles = new Set(['owner', 'release.tar.gz', 'compose.env', 'manifest.json'])
 
 function quote(value) {
   if (typeof value !== 'string' || /[\r\n\0]/.test(value)) throw new Error('SSH 命令参数无效')
@@ -26,13 +26,6 @@ export function ssh(config, knownHosts, execute = spawnSync) {
 
   function call(argv, {timeout = 30000} = {}, data, predicate = false) {
     if (!systemCommands.has(argv[0])) throw new Error('不允许该远端命令')
-    if (argv[0] === 'sudo') {
-      const entry = config.root + '/' + config.target + '/nginx-active.conf'
-      const site = '/etc/nginx/conf.d/ruoyi-' + config.target + '.conf'
-      const allowed = [['nginx', '-t'], ['nginx', '-s', 'reload'], ['ln', '-sT', '--', entry, site], ['rm', '--', site]]
-      if (argv[1] !== '-n' || !allowed.some(parts => parts.length + 2 === argv.length &&
-          parts.every((part, i) => argv[i + 2] === part))) throw new Error('禁止非站点管理的提权请求')
-    }
     const command = argv.map(quote).join(' ')
     const fd = typeof data === 'number'
     const result = execute('ssh', [...args, command], {
