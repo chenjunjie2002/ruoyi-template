@@ -47,7 +47,7 @@ public class LocalFileController {
      *
      * @param request 探测票据，填入 ticket 字段
      * @param response 设置文件不存在或票据失效时的 HTTP 状态码
-     * @return 已上传文件的字节数
+     * @return 探测成功时返回文件字节数，HTTP 403 或 404 时 data 为 null
      * @throws IOException 读取文件大小失败
      */
     @PostMapping("/probe")

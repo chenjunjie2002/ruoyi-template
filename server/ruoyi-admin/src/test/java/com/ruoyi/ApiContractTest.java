@@ -214,14 +214,21 @@ class ApiContractTest {
         assertThat(SysUserOnlineServiceImplFacility.matchesSession(session, filter)).isFalse();
     }
 
-    /** 验证缺失的详情返回冲突，空列表和无返回值的成功请求仍视为有效。 */
+    /** 验证详情缺失时返回冲突，成功响应保留 data 键并区分 null 和空数组。 */
     @Test
     void missingDetailsConflictButVoidSuccessAndEmptyListsRemainValid() {
         assertThatThrownBy(() -> R.detail(null)).isInstanceOfSatisfying(ServiceException.class,
                 (ServiceException ex) -> assertThat(ex.getCode()).isEqualTo(ErrorCodeEnums.VERSION_CONFLICT.getValue()));
-        assertThat(R.detail("record").getData()).isEqualTo("record");
-        assertThat(R.ok().getCode()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
-        assertThat(R.ok(List.of()).getCode()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode detail = mapper.valueToTree(R.detail("record"));
+        assertThat(detail.path("data").textValue()).isEqualTo("record");
+        JsonNode noContent = mapper.valueToTree(R.<Void>ok());
+        assertThat(noContent.path("code").asInt()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
+        assertThat(noContent.path("data").isNull()).isTrue();
+        JsonNode emptyList = mapper.valueToTree(R.ok(List.of()));
+        assertThat(emptyList.path("code").asInt()).isEqualTo(ErrorCodeEnums.SUCCESS.getValue());
+        assertThat(emptyList.path("data").isArray()).isTrue();
+        assertThat(emptyList.path("data").isEmpty()).isTrue();
     }
 
     /**

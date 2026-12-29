@@ -13,6 +13,7 @@ import java.io.Serializable;
 
 /**
  * 统一业务响应，调用方根据 code 判断操作结果。
+ * 成功响应保留 data 键。无回显时其值为 null，其他允许 null 的情况见对应接口的返回说明。
  *
  * @param <T> 业务数据类型，无数据时使用 Void
  * @author ruoyi
@@ -45,10 +46,9 @@ public class R<T> implements Serializable {
     private String msg;
 
     /**
-     * 业务数据，无回显的成功响应保留此字段，值为 {@code null}
+     * 业务数据
      *
      * @required
-     * @Nullable
      */
     private T data;
 

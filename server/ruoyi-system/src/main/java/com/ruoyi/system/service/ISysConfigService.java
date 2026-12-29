@@ -25,7 +25,7 @@ public interface ISysConfigService extends IService<SysConfig> {
      * 按键名读取系统参数值，缓存未命中时查询数据库并回填。
      *
      * @param configKey 参数键名
-     * @return 参数值，记录不存在时返回空字符串
+     * @return 记录不存在时返回空字符串，记录存在时原样返回参数值，允许为 null
      */
     public String selectConfigByKey(String configKey);
 

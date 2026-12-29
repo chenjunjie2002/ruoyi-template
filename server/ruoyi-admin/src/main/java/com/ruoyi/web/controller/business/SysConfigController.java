@@ -93,7 +93,8 @@ public class SysConfigController {
      * 优先读取缓存，未命中时查询系统配置。需要登录。
      *
      * @param request 参数键名
-     * @return 参数值，未找到时返回空字符串
+     * @return 记录不存在时返回空字符串，记录存在时原样返回参数值，允许为 null
+     * @Nullable data
      */
     @PostMapping("/configKey")
     public R<String> getConfigKey(@Valid @RequestBody SysConfigKeyDto request) {

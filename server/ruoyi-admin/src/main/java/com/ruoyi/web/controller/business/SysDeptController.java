@@ -43,7 +43,7 @@ public class SysDeptController {
      * 在可见范围内筛选部门，客户端可按 parentId 组装树。需要 system:dept:list 权限。
      *
      * @param sysDeptListDto 部门筛选条件，无条件时发送空对象
-     * @return 未分页的部门列表
+     * @return 未分页的部门列表，无匹配记录时返回空数组
      */
     @PreAuthorize("@ss.hasPermi('system:dept:list')")
     @PostMapping("/list")

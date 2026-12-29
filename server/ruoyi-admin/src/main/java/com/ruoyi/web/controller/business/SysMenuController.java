@@ -61,7 +61,7 @@ public class SysMenuController {
      * 读取单个目录、菜单或按钮的配置。需要 system:menu:query 权限。
      *
      * @param request 菜单编号
-     * @return 菜单的路由、权限、显示配置及版本号
+     * @return 菜单的路由、权限、显示配置及版本号，菜单不存在时返回业务错误
      */
     @PreAuthorize("@ss.hasPermi('system:menu:query')")
     @PostMapping("/detail")

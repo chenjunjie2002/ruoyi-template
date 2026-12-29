@@ -34,12 +34,20 @@ private String status;
 
 ### 响应字段的必有性与空值
 
-对控制器成功响应的 `R<T>`、`PageRes<T>`、VO、嵌套对象及仅由 getter 输出的属性，逐个检查 JSON 中的键和值。每个标签在 Javadoc 中单独写一行，保留枚举的 `@see`。项目通过 [Apifox 配置](../../../.apifox-helper.properties) 读取这些标签。不要为生成文档给 VO 增加校验注解，也不要据此推断请求 DTO 的必填性。
+按控制器的业务成功分支检查 JSON 中的键和值。每个标签在 Javadoc 中单独写一行，保留枚举的 `@see`。项目通过 [Apifox 配置](../../../.apifox-helper.properties) 读取这些标签。不要为生成文档给 VO 增加校验注解，也不要据此推断请求 DTO 的必填性。
+
+#### 顶层 data
+
+- 普通响应 [R.data](../../../server/ruoyi-common/src/main/java/com/ruoyi/common/core/domain/R.java) 只标 `@required`。空值规则按接口解析，禁止在通用字段上统一加 `@Nullable` 或 `@NotNull`。
+- `R<Void>` 的成功响应包含 `"data": null`，由插件按泛型识别，无需重复标注。其他 `R<T>` 默认返回非 null 的数据。逐个检查所有成功分支，包括服务和转换器的返回值。若确实可能返回 `"data": null`，在 **Controller 方法** 的 Javadoc 单独写 `@Nullable data`，并在 `@return` 写清触发条件。参见 [按键名读取参数值](../../../server/ruoyi-admin/src/main/java/com/ruoyi/web/controller/business/SysConfigController.java)。
+- `R.detail` 查不到记录时抛业务异常。空字符串、空数组、数字 0、对象中的可空子字段以及失败响应中的 null 均不触发方法级标记。分页 [PageRes.data](../../../server/ruoyi-common/src/main/java/com/ruoyi/common/core/page/PageRes.java) 保持 `@required` 和 `@NotNull`，空页返回 `[]`。直接写响应流或 HTTP 状态的接口不套用此规则。
+
+#### VO、嵌套对象及仅由 getter 输出的属性
 
 | 成功响应中的实际行为 | Javadoc 标签 | 示例 |
 | --- | --- | --- |
 | 键必有，值不能为 `null` | `@required` 和 `@NotNull` | `SysLoginVo.token`、空页也返回数组的 `PageRes.data` |
-| 键必有，值允许为 `null` | `@required` 和 `@Nullable` | `R.data`、新增表单的 `SysUserDetailVo.user` |
+| 键必有，值允许为 `null` | `@required` 和 `@Nullable` | 新增表单的 `SysUserDetailVo.user` |
 | 键可能省略，出现时值不能为 `null` | 仅 `@NotNull` | 空列表会被省略的 `SysMenuTreeVo.children` |
 | 键可能省略，出现时也允许为 `null` | 仅 `@Nullable` | 按实际分支标注，说明省略或返回 `null` 的条件 |
 
@@ -103,6 +111,7 @@ private String status;
 
 ## 交付自检
 
+- 修改顶层 `data` 规则时，同批解析两种 `R<String>` 接口并交换顺序，确认 `/system/config/configKey` 允许 null、`/` 不允许 null。再核对 `R<Void>`、对象详情、普通列表、空页与嵌套可空字段，防止方法之间复用错误的空值设置。
 - 用实际序列化结果核对键是否存在和是否为 `null`，覆盖空页、缺失关联、按条件省略等分支。在 Apifox 中分别核对「必需」和「允许为 null」。使用 JDK 标准 doclet 时以 `-tag required:fm:Required -tag NotNull:fm:NotNull -tag Nullable:fm:Nullable` 注册自定义标签。
 - 逐项核对本次新增和修改的声明，确认 Javadoc 与签名、校验规则、实际返回及前端 TSDoc 一致，`@see` 能解析到正确枚举。批量改动用语法树检查遗漏，按需用 IDEA 或 JDK 文档检查验证引用。替换手写方法时验证既有调用和序列化结果。
 - 同时检查 `src/main/java` 和 `src/test/java` 的显式类型。批量整改用 Java 语法树复查变量、Lambda 和泛型构造，编译通过仍可能存在类型推断。
