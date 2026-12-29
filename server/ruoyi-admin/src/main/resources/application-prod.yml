@@ -1,4 +1,8 @@
 spring:
+  output:
+    ansi:
+      # 生产环境默认关闭控制台颜色，避免 ELK 采集到 ANSI 转义码。
+      enabled: never
   # 生产控制台保留原生请求行、状态码及耗时，避免输出请求头和完整报文。
   cloud:
     openfeign:

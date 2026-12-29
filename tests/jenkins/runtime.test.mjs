@@ -47,6 +47,7 @@ test('两个环境使用同一份完整模板，容器端口和挂载点由 Comp
   assert.equal(config.storage.type, 'local')
   assert.equal(config.xss.enabled, true)
   assert.equal(config.logging.level['com.ruoyi'], 'info')
+  assert.equal(config.spring.output.ansi.enabled, 'never')
   assert.equal(config.spring.cloud.openfeign.client.config['holiday-cn'].readTimeout, 10000)
   const source = example({REPLACE_PROFILE: 'prod', REPLACE_PUBLIC_API: 'https://api.example.org/prod-api'})
   assert.equal(validate(source, 'prod').storage['local-url'], 'https://api.example.org/prod-api')

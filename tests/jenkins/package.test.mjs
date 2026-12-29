@@ -9,7 +9,7 @@ import {packageBackend} from '../../scripts/jenkins/package.mjs'
 
 const {create} = createRequire(new URL('../../scripts/jenkins/package.json', import.meta.url))('tar')
 const suites = ['ApiContractTest', 'ExcelContractTest', 'FileStorageTest', 'HolidayServiceTest',
-  'OperLogContextTest', 'SysUserOnlineServiceTest', 'AccountServiceTest',
+  'OperLogContextTest', 'ConsoleColorConverterTest', 'SysUserOnlineServiceTest', 'AccountServiceTest',
   'ManagementServiceTest', 'MonitoringServiceTest', 'ResourceServiceTest']
 const scheduled = 'linksScheduledFeignCallsAndRestoresTheExecutorThread'
 

@@ -8,7 +8,8 @@ spring:
       on-profile: 'REPLACE_PROFILE'
   output:
     ansi:
-      enabled: always
+      # 容器日志默认使用纯文本，避免 ELK 采集到 ANSI 转义码。需要彩色控制台时改为 always。
+      enabled: never
   messages:
     basename: i18n/messages
   cache:

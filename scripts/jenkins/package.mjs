@@ -7,7 +7,7 @@ import {extract} from 'tar'
 
 const suites = [
   'ApiContractTest', 'ExcelContractTest', 'FileStorageTest', 'HolidayServiceTest',
-  'OperLogContextTest', 'SysUserOnlineServiceTest', 'AccountServiceTest',
+  'OperLogContextTest', 'ConsoleColorConverterTest', 'SysUserOnlineServiceTest', 'AccountServiceTest',
   'ManagementServiceTest', 'MonitoringServiceTest', 'ResourceServiceTest'
 ]
 const scheduled = 'linksScheduledFeignCallsAndRestoresTheExecutorThread'

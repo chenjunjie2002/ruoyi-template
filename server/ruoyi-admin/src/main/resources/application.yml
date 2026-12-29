@@ -63,6 +63,7 @@ user:
 spring:
   output:
     ansi:
+      # 控制台颜色开关，always 开启，never 关闭，detect 自动检测终端。文件日志始终使用纯文本。
       enabled: always
   cache:
     type: redis
